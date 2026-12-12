@@ -112,6 +112,8 @@ text_enum!(
         Manuell => "manuell",
         Feilmelding => "feilmelding",
         Plan => "plan",
+        /// Forespørsel eller melding fra kundesiden.
+        Kunde => "kunde",
     }
 );
 

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.title, t.description, t.site_id, s.name AS \"site_name?\",\n                  ST_Y(s.position) AS site_lat, ST_X(s.position) AS site_lon,\n                  t.object_id, o.name AS \"object_name?\", t.template_id, t.plan_id, t.checklist, t.answers,\n                  t.assigned_to, a.name AS \"assigned_name?\", t.due_date, t.status, t.source, t.module, t.note, t.reporter_name, t.reporter_contact,\n                  t.started_at, t.completed_at, cb.name AS \"completed_by_name?\", t.created_at,\n                  (SELECT count(*) FROM deviations d WHERE d.task_id = t.id AND d.status = 'apen') AS \"open_deviations!\",\n                  ARRAY(SELECT f.id FROM files f WHERE f.entity = 'task' AND f.entity_id = t.id\n                         ORDER BY f.created_at) AS \"image_ids!\"\n             FROM tasks t\n             LEFT JOIN sites s ON s.id = t.site_id\n             LEFT JOIN objects o ON o.id = t.object_id\n             LEFT JOIN users a ON a.id = t.assigned_to\n             LEFT JOIN users cb ON cb.id = t.completed_by\n            WHERE ($1::uuid IS NULL OR t.id = $1)\n              AND (cardinality($2::text[]) = 0 OR t.status = ANY($2))\n              AND ($3::uuid IS NULL OR t.site_id = $3)\n              AND ($4::uuid IS NULL OR t.object_id = $4)\n              AND ($5 = 'all' OR t.assigned_to = $6 OR ($5 = 'mine_unassigned' AND t.assigned_to IS NULL))\n            ORDER BY t.due_date NULLS LAST, t.created_at",
+  "query": "SELECT t.id, t.title, t.description, t.site_id, s.name AS \"site_name?\",\n                  ST_Y(s.position) AS site_lat, ST_X(s.position) AS site_lon,\n                  t.object_id, o.name AS \"object_name?\", t.template_id, t.plan_id, t.checklist, t.answers,\n                  t.assigned_to, a.name AS \"assigned_name?\", t.due_date, t.status, t.source, t.module, t.note, t.reporter_name, t.reporter_contact,\n                  t.customer_id, cu.name AS \"customer_name?\", t.reply,\n                  t.started_at, t.completed_at, cb.name AS \"completed_by_name?\", t.created_at,\n                  (SELECT count(*) FROM deviations d WHERE d.task_id = t.id AND d.status = 'apen') AS \"open_deviations!\",\n                  ARRAY(SELECT f.id FROM files f WHERE f.entity = 'task' AND f.entity_id = t.id\n                         ORDER BY f.created_at) AS \"image_ids!\"\n             FROM tasks t\n             LEFT JOIN sites s ON s.id = t.site_id\n             LEFT JOIN objects o ON o.id = t.object_id\n             LEFT JOIN users a ON a.id = t.assigned_to\n             LEFT JOIN users cb ON cb.id = t.completed_by\n             LEFT JOIN customers cu ON cu.id = t.customer_id\n            WHERE ($1::uuid IS NULL OR t.id = $1)\n              AND (cardinality($2::text[]) = 0 OR t.status = ANY($2))\n              AND ($3::uuid IS NULL OR t.site_id = $3)\n              AND ($4::uuid IS NULL OR t.object_id = $4)\n              AND ($5 = 'all' OR t.assigned_to = $6 OR ($5 = 'mine_unassigned' AND t.assigned_to IS NULL))\n            ORDER BY t.due_date NULLS LAST, t.created_at",
   "describe": {
     "columns": [
       {
@@ -115,31 +115,46 @@
       },
       {
         "ordinal": 22,
-        "name": "started_at",
-        "type_info": "Timestamptz"
+        "name": "customer_id",
+        "type_info": "Uuid"
       },
       {
         "ordinal": 23,
-        "name": "completed_at",
-        "type_info": "Timestamptz"
+        "name": "customer_name?",
+        "type_info": "Text"
       },
       {
         "ordinal": 24,
-        "name": "completed_by_name?",
+        "name": "reply",
         "type_info": "Text"
       },
       {
         "ordinal": 25,
-        "name": "created_at",
+        "name": "started_at",
         "type_info": "Timestamptz"
       },
       {
         "ordinal": 26,
+        "name": "completed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 27,
+        "name": "completed_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 28,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 29,
         "name": "open_deviations!",
         "type_info": "Int8"
       },
       {
-        "ordinal": 27,
+        "ordinal": 30,
         "name": "image_ids!",
         "type_info": "UuidArray"
       }
@@ -178,6 +193,9 @@
       true,
       true,
       true,
+      false,
+      true,
+      true,
       true,
       false,
       false,
@@ -185,5 +203,5 @@
       null
     ]
   },
-  "hash": "82dab9bfa7d67c3790c48886a1a4936375b536aa57cb84a413b54f0cfacbcb5c"
+  "hash": "6c7f934d15146f669c9277010bfadd3af934182c69414296f28fb10a31f89e6b"
 }
