@@ -1,0 +1,171 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.title, t.description, t.site_id, s.name AS \"site_name?\",\n                  ST_Y(s.position) AS site_lat, ST_X(s.position) AS site_lon,\n                  t.object_id, o.name AS \"object_name?\", t.template_id, t.checklist, t.answers,\n                  t.assigned_to, a.name AS \"assigned_name?\", t.due_date, t.status, t.source, t.module, t.note,\n                  t.started_at, t.completed_at, cb.name AS \"completed_by_name?\", t.created_at,\n                  (SELECT count(*) FROM deviations d WHERE d.task_id = t.id AND d.status = 'apen') AS \"open_deviations!\",\n                  ARRAY(SELECT f.id FROM files f WHERE f.entity = 'task' AND f.entity_id = t.id\n                         ORDER BY f.created_at) AS \"image_ids!\"\n             FROM tasks t\n             LEFT JOIN sites s ON s.id = t.site_id\n             LEFT JOIN objects o ON o.id = t.object_id\n             LEFT JOIN users a ON a.id = t.assigned_to\n             LEFT JOIN users cb ON cb.id = t.completed_by\n            WHERE ($1::uuid IS NULL OR t.id = $1)\n              AND (cardinality($2::text[]) = 0 OR t.status = ANY($2))\n              AND ($3::uuid IS NULL OR t.site_id = $3)\n              AND ($4::uuid IS NULL OR t.object_id = $4)\n              AND ($5 = 'all' OR t.assigned_to = $6 OR ($5 = 'mine_unassigned' AND t.assigned_to IS NULL))\n            ORDER BY t.due_date NULLS LAST, t.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "site_lat",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 6,
+        "name": "site_lon",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 7,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 8,
+        "name": "object_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "template_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 10,
+        "name": "checklist",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 11,
+        "name": "answers",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 12,
+        "name": "assigned_to",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 13,
+        "name": "assigned_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 14,
+        "name": "due_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 15,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 16,
+        "name": "source",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 17,
+        "name": "module",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 18,
+        "name": "note",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 19,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 20,
+        "name": "completed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 21,
+        "name": "completed_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 22,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 23,
+        "name": "open_deviations!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 24,
+        "name": "image_ids!",
+        "type_info": "UuidArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "a57bd367d6ccf12a08cc82a0326929f0068c45574cdcb6fe98cf5c2a7a8eb209"
+}

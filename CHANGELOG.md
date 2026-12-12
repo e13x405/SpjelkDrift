@@ -6,6 +6,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kjernen som alle modulene bygger på: objekter på steder (brannslukker, sluk, lekeplass), sjekklistemaler
+  (OK/avvik, tekst og tall), oppgaver med ansvarlig og frist, og avvik som følges opp til de er lukket.
+- Feltarbeideren ser egne og ufordelte oppgaver, trykker «Start» og «Ferdig». Et sjekkpunkt som ikke er OK
+  blir automatisk et avvik. Ekstern leverandør ser bare egne oppdrag.
+- Bilder på oppgaver og avvik (JPEG, PNG, WebP, HEIC). Avvik, bilder og «Ferdig» kan sendes på nytt fra
+  telefonen uten å bli doble, så alt virker uten dekning.
 - Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler
   (fastpris, per tur, per time eller en blanding).
 - Turer som sjåføren starter og stopper selv. GPS-punkter kan sendes i bunter og på nytt fra telefonens

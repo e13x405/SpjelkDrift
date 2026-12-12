@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE checklist_templates\n              SET name = $2, module = $3, items = $4, updated_at = now(),\n                  archived_at = CASE WHEN $5 THEN COALESCE(archived_at, now()) END\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bb7ccb425a71c95581e435ccd454bc5f05d7af97b98beaa4c67bdec67736f060"
+}

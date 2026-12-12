@@ -86,6 +86,54 @@ text_enum!(
     }
 );
 
+text_enum!(
+    /// Hvor langt en oppgave har kommet.
+    TaskStatus {
+        Apen => "apen",
+        Pagar => "pagar",
+        Utfort => "utfort",
+        Avbrutt => "avbrutt",
+    }
+);
+
+text_enum!(
+    /// Hvor en oppgave kom fra.
+    TaskSource {
+        Manuell => "manuell",
+        Feilmelding => "feilmelding",
+        Plan => "plan",
+    }
+);
+
+text_enum!(
+    /// Hva slags punkt i en sjekkliste.
+    ChecklistItemKind {
+        /// OK eller avvik.
+        Sjekk => "sjekk",
+        /// Fritekst.
+        Tekst => "tekst",
+        /// Et tall, for eksempel trykk på et slukkeapparat.
+        Tall => "tall",
+    }
+);
+
+text_enum!(
+    /// Hvor alvorlig et avvik er.
+    Severity {
+        Lav => "lav",
+        Middels => "middels",
+        Hoy => "hoy",
+    }
+);
+
+text_enum!(
+    /// Om et avvik er åpent eller lukket.
+    DeviationStatus {
+        Apen => "apen",
+        Lukket => "lukket",
+    }
+);
+
 /// Fjerner mellomrom og gjør tom tekst om til None.
 pub fn clean(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())

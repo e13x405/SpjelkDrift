@@ -41,6 +41,30 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::steder::update))
         .routes(routes!(routes::kart::snap))
         .routes(routes!(
+            routes::kjerne::objekter::list,
+            routes::kjerne::objekter::create
+        ))
+        .routes(routes!(routes::kjerne::objekter::update))
+        .routes(routes!(
+            routes::kjerne::sjekklister::list,
+            routes::kjerne::sjekklister::create
+        ))
+        .routes(routes!(routes::kjerne::sjekklister::update))
+        .routes(routes!(
+            routes::kjerne::oppgaver::list,
+            routes::kjerne::oppgaver::create
+        ))
+        .routes(routes!(routes::kjerne::oppgaver::get, routes::kjerne::oppgaver::update))
+        .routes(routes!(routes::kjerne::oppgaver::start))
+        .routes(routes!(routes::kjerne::oppgaver::complete))
+        .routes(routes!(routes::kjerne::oppgaver::cancel))
+        .routes(routes!(routes::kjerne::bilder::add_to_task))
+        .routes(routes!(routes::kjerne::avvik::list, routes::kjerne::avvik::create))
+        .routes(routes!(routes::kjerne::avvik::update))
+        .routes(routes!(routes::kjerne::avvik::close))
+        .routes(routes!(routes::kjerne::bilder::add_to_deviation))
+        .routes(routes!(routes::kjerne::bilder::get))
+        .routes(routes!(
             routes::sesongdrift::ruter::list,
             routes::sesongdrift::ruter::create
         ))

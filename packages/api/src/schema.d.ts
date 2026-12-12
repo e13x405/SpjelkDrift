@@ -36,6 +36,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/avvik": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avvik brukeren ser. Leverandører ser bare avvik de har meldt, har ansvar for eller som gjelder deres oppgaver. */
+        get: operations["avvik_list"];
+        put?: never;
+        /** Meld et avvik. Trygt å sende flere ganger med samme id. */
+        post: operations["avvik_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/avvik/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Endre et avvik: alvorlighet, ansvarlig og frist. Driftsleder eller den ansvarlige. */
+        put: operations["avvik_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/avvik/{id}/bilder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Legg et bilde på et avvik. */
+        post: operations["avvik_add_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/avvik/{id}/lukk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lukk et avvik når det er rettet. Driftsleder eller den ansvarlige. */
+        post: operations["avvik_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bilder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hent et bilde fra en oppgave eller et avvik brukeren ser. */
+        get: operations["bilder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/filer/{id}": {
         parameters: {
             query?: never;
@@ -201,6 +287,146 @@ export interface paths {
         get: operations["me"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/objekter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Objekter i organisasjonen. */
+        get: operations["objekter_list"];
+        put?: never;
+        post: operations["objekter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/objekter/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["objekter_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oppgaver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Oppgaver brukeren ser. Driftsleder ser alle, feltarbeider sine egne og ufordelte, leverandør bare sine. */
+        get: operations["oppgaver_list"];
+        put?: never;
+        /** Lag en oppgave. */
+        post: operations["oppgaver_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oppgaver/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Én oppgave. */
+        get: operations["oppgaver_get"];
+        /** Endre en oppgave. Sjekklisten byttes bare hvis malen endres og oppgaven ikke er påbegynt. */
+        put: operations["oppgaver_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oppgaver/{id}/avbryt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Avbryt en oppgave som ikke skal gjøres likevel. */
+        post: operations["oppgaver_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oppgaver/{id}/bilder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Legg et bilde på en oppgave. */
+        post: operations["oppgaver_add_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oppgaver/{id}/ferdig": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marker oppgaven som utført. Sjekkpunkter som ikke er OK blir avvik, hvis appen ikke allerede har
+         *     meldt dem. Trygt å sende flere ganger.
+         */
+        post: operations["oppgaver_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oppgaver/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start en oppgave. En ufordelt oppgave blir tildelt den som starter den. */
+        post: operations["oppgaver_start"];
         delete?: never;
         options?: never;
         head?: never;
@@ -775,6 +1001,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sjekklister": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sjekklistemaler i organisasjonen. */
+        get: operations["sjekklister_list"];
+        put?: never;
+        post: operations["sjekklister_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sjekklister/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["sjekklister_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder": {
         parameters: {
             query?: never;
@@ -911,8 +1170,54 @@ export interface components {
              */
             site_id?: string | null;
         };
+        Answer: {
+            item_id: string;
+            note?: string | null;
+            /** @description For sjekkpunkter: `true` = OK, `false` = avvik. */
+            ok?: boolean | null;
+            /** @description For tekst- og tallpunkter. */
+            value?: string | null;
+        };
+        ChecklistItem: {
+            /** @description Stabil id for punktet (lages av klienten, for eksempel «p1»). Svar og avvik peker hit. */
+            id: string;
+            kind: components["schemas"]["ChecklistItemKind"];
+            text: string;
+        };
+        /**
+         * @description Hva slags punkt i en sjekkliste.
+         * @enum {string}
+         */
+        ChecklistItemKind: "sjekk" | "tekst" | "tall";
+        ChecklistTemplate: {
+            archived: boolean;
+            /** Format: uuid */
+            id: string;
+            items: components["schemas"]["ChecklistItem"][];
+            module?: null | components["schemas"]["Module"];
+            name: string;
+        };
+        ChecklistTemplateInput: {
+            archived?: boolean;
+            items: components["schemas"]["ChecklistItem"][];
+            module?: null | components["schemas"]["Module"];
+            name: string;
+        };
         /** @enum {string} */
         Client: "web" | "mobil";
+        CloseInput: {
+            /** @description Hva som ble gjort. */
+            note?: string | null;
+        };
+        CompleteInput: {
+            answers?: components["schemas"]["Answer"][];
+            /**
+             * Format: date-time
+             * @description Når oppgaven ble gjort, hvis den ble gjort uten dekning. Standard nå.
+             */
+            completed_at?: string | null;
+            note?: string | null;
+        };
         Customer: {
             address?: string | null;
             archived: boolean;
@@ -942,6 +1247,56 @@ export interface components {
          * @enum {string}
          */
         CustomerKind: "privat" | "bedrift" | "offentlig";
+        Deviation: {
+            checklist_item_id?: string | null;
+            /** Format: date-time */
+            closed_at?: string | null;
+            closed_by_name?: string | null;
+            closing_note?: string | null;
+            description?: string | null;
+            /** Format: date */
+            due_date?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Bilder (hent med `/api/bilder/{id}`). */
+            image_ids: string[];
+            /** Format: double */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
+            /** Format: uuid */
+            object_id?: string | null;
+            object_name?: string | null;
+            /** Format: date-time */
+            reported_at: string;
+            reported_by_name?: string | null;
+            /** Format: uuid */
+            responsible_id?: string | null;
+            responsible_name?: string | null;
+            severity: components["schemas"]["Severity"];
+            /** Format: uuid */
+            site_id?: string | null;
+            site_name?: string | null;
+            status: components["schemas"]["DeviationStatus"];
+            /** Format: uuid */
+            task_id?: string | null;
+            task_title?: string | null;
+            title: string;
+        };
+        /**
+         * @description Om et avvik er åpent eller lukket.
+         * @enum {string}
+         */
+        DeviationStatus: "apen" | "lukket";
+        DeviationUpdate: {
+            description?: string | null;
+            /** Format: date */
+            due_date?: string | null;
+            /** Format: uuid */
+            responsible_id?: string | null;
+            severity: components["schemas"]["Severity"];
+            title: string;
+        };
         Document: {
             content_type: string;
             /** Format: date-time */
@@ -993,6 +1348,15 @@ export interface components {
         Health: {
             status: string;
             version: string;
+        };
+        Image: {
+            content_type: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            size_bytes: number;
         };
         InvoiceBasis: {
             /** Format: date */
@@ -1133,6 +1497,32 @@ export interface components {
             module: components["schemas"]["Module"];
             name: string;
         };
+        NewDeviation: {
+            checklist_item_id?: string | null;
+            description?: string | null;
+            /**
+             * Format: uuid
+             * @description Lages av appen, så avviket kan sendes på nytt uten å bli dobbelt.
+             */
+            id: string;
+            /** Format: double */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
+            /** Format: uuid */
+            object_id?: string | null;
+            /**
+             * Format: date-time
+             * @description Når avviket ble sett, hvis det ble meldt uten dekning. Standard nå.
+             */
+            reported_at?: string | null;
+            severity?: null | components["schemas"]["Severity"];
+            /** Format: uuid */
+            site_id?: string | null;
+            /** Format: uuid */
+            task_id?: string | null;
+            title: string;
+        };
         NewLead: {
             epost?: string | null;
             firma: string;
@@ -1144,6 +1534,15 @@ export interface components {
             /** @description Honningkrukke. Skjult i skjemaet, så bare roboter fyller det ut. */
             nettsted?: string | null;
             tlf: string;
+        };
+        ObjectInput: {
+            archived?: boolean;
+            category?: string | null;
+            location?: string | null;
+            name: string;
+            note?: string | null;
+            /** Format: uuid */
+            site_id: string;
         };
         OrgOverview: {
             /** Format: int64 */
@@ -1255,6 +1654,11 @@ export interface components {
         SetModuleRequest: {
             enabled: boolean;
         };
+        /**
+         * @description Hvor alvorlig et avvik er.
+         * @enum {string}
+         */
+        Severity: "lav" | "middels" | "hoy";
         SignInput: {
             /** @description Navnet som står på signaturen. Tomt betyr ditt eget navn. */
             navn?: string | null;
@@ -1429,6 +1833,77 @@ export interface components {
             /** @description Det supporten har gjort, og når tilgang ble gitt og trukket. Nyeste først. */
             hendelser: components["schemas"]["SupportHendelse"][];
         };
+        Task: {
+            answers: components["schemas"]["Answer"][];
+            assigned_name?: string | null;
+            /** Format: uuid */
+            assigned_to?: string | null;
+            checklist: components["schemas"]["ChecklistItem"][];
+            /** Format: date-time */
+            completed_at?: string | null;
+            completed_by_name?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            description?: string | null;
+            /** Format: date */
+            due_date?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Bilder på oppgaven (hent med `/api/bilder/{id}`). */
+            image_ids: string[];
+            module?: null | components["schemas"]["Module"];
+            note?: string | null;
+            /** Format: uuid */
+            object_id?: string | null;
+            object_name?: string | null;
+            /**
+             * Format: int64
+             * @description Åpne avvik knyttet til oppgaven.
+             */
+            open_deviations: number;
+            /** Format: uuid */
+            site_id?: string | null;
+            /** Format: double */
+            site_lat?: number | null;
+            /** Format: double */
+            site_lon?: number | null;
+            site_name?: string | null;
+            source: components["schemas"]["TaskSource"];
+            /** Format: date-time */
+            started_at?: string | null;
+            status: components["schemas"]["TaskStatus"];
+            /** Format: uuid */
+            template_id?: string | null;
+            title: string;
+        };
+        TaskInput: {
+            /** Format: uuid */
+            assigned_to?: string | null;
+            description?: string | null;
+            /** Format: date */
+            due_date?: string | null;
+            module?: null | components["schemas"]["Module"];
+            /** Format: uuid */
+            object_id?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Sjekklistemal. Punktene kopieres inn i oppgaven.
+             */
+            template_id?: string | null;
+            title: string;
+        };
+        /**
+         * @description Hvor en oppgave kom fra.
+         * @enum {string}
+         */
+        TaskSource: "manuell" | "feilmelding" | "plan";
+        /**
+         * @description Hvor langt en oppgave har kommet.
+         * @enum {string}
+         */
+        TaskStatus: "apen" | "pagar" | "utfort" | "avbrutt";
         TermSuggestion: {
             body: string;
             name: string;
@@ -1607,6 +2082,250 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    avvik_list: {
+        parameters: {
+            query?: {
+                /** @description Uten: bare åpne. */
+                status?: components["schemas"]["DeviationStatus"];
+                site_id?: string;
+                task_id?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deviation"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    avvik_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDeviation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deviation"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    avvik_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviationUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deviation"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    avvik_add_image: {
+        parameters: {
+            query: {
+                /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
+                id: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    avvik_close: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deviation"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bilder_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
         };
     };
@@ -2103,6 +2822,461 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    objekter_list: {
+        parameters: {
+            query?: {
+                /** @description Bare objekter på dette stedet. */
+                site_id?: string;
+                /** @description Ta med arkiverte. */
+                arkiverte?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    objekter_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    objekter_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_list: {
+        parameters: {
+            query?: {
+                /** @description Bare denne statusen. Uten: åpne og pågående. */
+                status?: components["schemas"]["TaskStatus"];
+                site_id?: string;
+                object_id?: string;
+                /** @description Bare oppgaver tildelt meg. */
+                mine?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_cancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_add_image: {
+        parameters: {
+            query: {
+                /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
+                id: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_complete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_start: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3716,6 +4890,125 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sjekklister_list: {
+        parameters: {
+            query?: {
+                /** @description Ta med arkiverte. */
+                arkiverte?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sjekklister_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sjekklister_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             404: {

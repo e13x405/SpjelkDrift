@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tasks SET status = 'pagar', started_at = now(), updated_at = now(),\n                  assigned_to = COALESCE(assigned_to, $2)\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cb06ee9df435f80d2b173053109ea0e5950971f5209083e5cc23569474801f5d"
+}
