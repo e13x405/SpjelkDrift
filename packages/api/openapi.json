@@ -89,14 +89,18 @@
           "kart"
         ],
         "summary": "La en linje følge veien.",
-        "operationId": "snap",
+        "operationId": "kart_snap",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -151,22 +155,26 @@
           "kunder"
         ],
         "summary": "Alle kunder. Bare driftsleder og administrator.",
-        "operationId": "list",
+        "operationId": "kunder_list",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
           {
             "name": "arkiverte",
-            "in": "path",
+            "in": "query",
             "description": "Ta med arkiverte.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "boolean"
             }
@@ -202,14 +210,18 @@
         "tags": [
           "kunder"
         ],
-        "operationId": "create",
+        "operationId": "kunder_create",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -263,14 +275,18 @@
         "tags": [
           "kunder"
         ],
-        "operationId": "update",
+        "operationId": "kunder_update",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -370,9 +386,13 @@
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -412,9 +432,13 @@
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -469,36 +493,37 @@
         "tags": [
           "sesongdrift"
         ],
-        "operationId": "list",
+        "operationId": "avtaler_list",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
           {
             "name": "arkiverte",
-            "in": "path",
+            "in": "query",
             "description": "Ta med arkiverte.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "boolean"
             }
           },
           {
             "name": "kunde",
-            "in": "path",
+            "in": "query",
             "description": "Bare avtaler for denne kunden.",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "format": "uuid"
             }
           }
@@ -533,14 +558,18 @@
         "tags": [
           "sesongdrift"
         ],
-        "operationId": "create",
+        "operationId": "avtaler_create",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -594,14 +623,18 @@
         "tags": [
           "sesongdrift"
         ],
-        "operationId": "update",
+        "operationId": "avtaler_update",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -665,14 +698,18 @@
           "sesongdrift"
         ],
         "summary": "Turer som pågår nå (startet siste døgn).",
-        "operationId": "live",
+        "operationId": "sesongdrift_live",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -709,22 +746,26 @@
         "tags": [
           "sesongdrift"
         ],
-        "operationId": "list",
+        "operationId": "ruter_list",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
           {
             "name": "arkiverte",
-            "in": "path",
+            "in": "query",
             "description": "Ta med arkiverte.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "boolean"
             }
@@ -760,14 +801,18 @@
         "tags": [
           "sesongdrift"
         ],
-        "operationId": "create",
+        "operationId": "ruter_create",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -821,14 +866,18 @@
         "tags": [
           "sesongdrift"
         ],
-        "operationId": "update",
+        "operationId": "ruter_update",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -896,9 +945,13 @@
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -933,14 +986,18 @@
           "sesongdrift"
         ],
         "summary": "Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen\ntur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.",
-        "operationId": "start",
+        "operationId": "tur_start",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -1005,14 +1062,18 @@
           "sesongdrift"
         ],
         "summary": "Din pågående tur, eller null.",
-        "operationId": "active",
+        "operationId": "tur_active",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -1043,14 +1104,18 @@
         "tags": [
           "sesongdrift"
         ],
-        "operationId": "get",
+        "operationId": "tur_get",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1094,14 +1159,18 @@
           "sesongdrift"
         ],
         "summary": "Avslutt turen. Idempotent: en avsluttet tur forblir som den er.",
-        "operationId": "end",
+        "operationId": "tur_end",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1155,14 +1224,18 @@
           "sesongdrift"
         ],
         "summary": "Send GPS-punkter for turen. Trygt å sende samme punkter flere ganger.",
-        "operationId": "points",
+        "operationId": "tur_points",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1226,14 +1299,18 @@
           "sesongdrift"
         ],
         "summary": "Sporet for turen. For driftsleder og turens egen sjåfør.",
-        "operationId": "track",
+        "operationId": "tur_track",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1248,14 +1325,11 @@
           },
           {
             "name": "minutter",
-            "in": "path",
+            "in": "query",
             "description": "Bare de siste så mange minuttene.",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           }
@@ -1290,14 +1364,18 @@
           "sesongdrift"
         ],
         "summary": "Marker et sted som ferdig eller hoppet over.",
-        "operationId": "set_stop",
+        "operationId": "tur_set_stop",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1370,14 +1448,18 @@
           "sesongdrift"
         ],
         "summary": "Timeforslag for turen. Hent det etter at appen har sendt alle punktene.",
-        "operationId": "get",
+        "operationId": "timeforslag_get",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1421,14 +1503,18 @@
           "sesongdrift"
         ],
         "summary": "Lagre timene for turen, slik sjåføren har godtatt eller rettet dem. Erstatter timer som er\nlagret for turen fra før, så lenge ingen av dem er godkjent.",
-        "operationId": "save",
+        "operationId": "timeforslag_save",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1495,22 +1581,26 @@
           "steder"
         ],
         "summary": "Alle steder i organisasjonen.",
-        "operationId": "list",
+        "operationId": "steder_list",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
           {
             "name": "arkiverte",
-            "in": "path",
+            "in": "query",
             "description": "Ta med arkiverte.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "boolean"
             }
@@ -1546,14 +1636,18 @@
         "tags": [
           "steder"
         ],
-        "operationId": "create",
+        "operationId": "steder_create",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -1607,14 +1701,18 @@
         "tags": [
           "steder"
         ],
-        "operationId": "update",
+        "operationId": "steder_update",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1678,53 +1776,48 @@
           "timer"
         ],
         "summary": "Timer i perioden. Feltarbeidere ser sine egne, driftsleder ser alle.",
-        "operationId": "list",
+        "operationId": "timer_list",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
           {
             "name": "fra",
-            "in": "path",
+            "in": "query",
             "description": "Fra og med dato (norsk tid).",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "format": "date"
             }
           },
           {
             "name": "til",
-            "in": "path",
+            "in": "query",
             "description": "Til og med dato (norsk tid).",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "format": "date"
             }
           },
           {
             "name": "user_id",
-            "in": "path",
+            "in": "query",
             "description": "Bare for driftsleder: én bestemt ansatt.",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "format": "uuid"
             }
           }
@@ -1762,14 +1855,18 @@
           "timer"
         ],
         "summary": "Rett en timeføring. Egne timer kan rettes til de er godkjent; driftsleder kan rette alle.",
-        "operationId": "update",
+        "operationId": "timer_update",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -1843,14 +1940,18 @@
           "timer"
         ],
         "summary": "Godkjenn en timeføring. Bare driftsleder og administrator.",
-        "operationId": "approve",
+        "operationId": "timer_approve",
         "parameters": [
           {
             "name": "x-org-id",
             "in": "header",
-            "required": true,
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
             "schema": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           },
@@ -2654,7 +2755,11 @@
               "object",
               "null"
             ],
-            "description": "GeoJSON-geometri (WGS84), hvis stedet er tegnet som linje eller område."
+            "description": "GeoJSON-geometri (WGS84), hvis stedet er tegnet som linje eller område.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "id": {
             "type": "string",
@@ -2722,7 +2827,11 @@
               "object",
               "null"
             ],
-            "description": "GeoJSON Point, LineString, Polygon, MultiLineString eller MultiPolygon (WGS84)."
+            "description": "GeoJSON Point, LineString, Polygon, MultiLineString eller MultiPolygon (WGS84).",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "kind": {
             "$ref": "#/components/schemas/SiteKind"
@@ -2804,7 +2913,11 @@
           },
           "geometry": {
             "type": "object",
-            "description": "GeoJSON LineString langs veien."
+            "description": "GeoJSON LineString langs veien.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3121,7 +3234,11 @@
               "object",
               "null"
             ],
-            "description": "GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet)."
+            "description": "GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet).",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           }
         }
       },
