@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT organization_id AS \"org_id!\", site_id AS \"site_id!\", org_name AS \"org_name!\", site_name AS \"site_name!\"\n             FROM feilmelding_sted($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "org_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "org_name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_name!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "608525e7af085b4224cd702b73c6672a414645fc4a8e306bd619b1452d3cedf6"
+}
