@@ -7,7 +7,8 @@ import { avtalerQuery, kunderQuery, lagreKunde, leggIListe, stederQuery } from "
 import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT } from "../../lib/typer";
 import { kundeRoute } from "../../router";
-import { Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Badge, Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { invitasjonerQuery, Inviter, medlemmerQuery } from "../Brukere";
 import { Valgknapper } from "../../Velger";
 import { AvtaleDokumenter } from "./AvtaleDokumenter";
 import { AvtaleEditor } from "./AvtaleEditor";
@@ -151,6 +152,8 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
               )}
             </Card>
 
+            <KundeTilgang kunde={kunde} />
+
             <Card>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <h2 className="text-lg font-bold">Steder</h2>
@@ -183,6 +186,49 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Hvem hos kunden som kan logge inn på kundesiden, og invitasjon dit. */
+function KundeTilgang({ kunde }: { kunde: KundeT }) {
+  const medlemmer = useQuery(medlemmerQuery);
+  const invitasjoner = useQuery(invitasjonerQuery);
+  const [inviterer, setInviterer] = useState(false);
+  const har = (medlemmer.data ?? []).filter((m) => m.customer_id === kunde.id);
+  const venter = (invitasjoner.data ?? []).filter((i) => i.customer_id === kunde.id);
+  // Bare driftsleder og administrator får lese medlemmer; andre ser ikke kortet.
+  if (medlemmer.isError) return null;
+  if (inviterer) return <Inviter erAdmin={false} lukk={() => setInviterer(false)} kunde={{ id: kunde.id, navn: kunde.name, epost: kunde.email }} />;
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Kundesiden</h2>
+        <button type="button" onClick={() => setInviterer(true)} className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised">
+          <Ikon navn="pluss" />
+          Gi tilgang
+        </button>
+      </div>
+      {har.length === 0 && venter.length === 0 ? (
+        <p className="text-muted">Ingen hos kunden har tilgang ennå. Med tilgang ser de stedene sine og kan be om ekstra tur.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {har.map((m) => (
+            <li key={m.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+              <span>
+                <span className="font-semibold">{m.name}</span> <span className="text-sm text-muted">{m.email}</span>
+              </span>
+              <Badge tone="ok">Har tilgang</Badge>
+            </li>
+          ))}
+          {venter.map((i) => (
+            <li key={i.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+              <span className="font-semibold">{i.name || i.email}</span>
+              <Badge>Invitert</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

@@ -14,8 +14,8 @@ import { Velger } from "../Velger";
 type Rolle = Schemas["Role"];
 type Medlem = Schemas["Member"];
 
-const medlemmerQuery = { queryKey: ["medlemmer"], queryFn: () => krev(api.GET("/api/org/medlemmer")) };
-const invitasjonerQuery = { queryKey: ["invitasjoner"], queryFn: () => krev(api.GET("/api/org/invitasjoner")) };
+export const medlemmerQuery = { queryKey: ["medlemmer"], retry: false, queryFn: () => krev(api.GET("/api/org/medlemmer")) };
+export const invitasjonerQuery = { queryKey: ["invitasjoner"], queryFn: () => krev(api.GET("/api/org/invitasjoner")) };
 
 /** Rollene i den rekkefølgen de oftest brukes, med en kort forklaring. */
 const roller: { verdi: Rolle; navn: string; hjelp: string }[] = [
@@ -196,12 +196,13 @@ function KundeVelger({ verdi, onVelg }: { verdi: string; onVelg: (id: string) =>
   return <Velger etikett="Kunde" husk="kunde" plassholder="Søk kunde" valg={valg} verdi={verdi} onVelg={onVelg} />;
 }
 
-function Inviter({ erAdmin, lukk }: { erAdmin: boolean; lukk: () => void }) {
+/** Med `kunde` er rollen låst til kunde for den kunden (brukes fra kundesiden i appen). */
+export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean; lukk: () => void; kunde?: { id: string; navn: string; epost?: string | null } }) {
   const qc = useQueryClient();
-  const [epost, setEpost] = useState("");
+  const [epost, setEpost] = useState(fastKunde?.epost ?? "");
   const [navn, setNavn] = useState("");
-  const [rolle, setRolle] = useState<Rolle>("feltarbeider");
-  const [kunde, setKunde] = useState("");
+  const [rolle, setRolle] = useState<Rolle>(fastKunde ? "kunde" : "feltarbeider");
+  const [kunde, setKunde] = useState(fastKunde?.id ?? "");
   const [kopiert, setKopiert] = useState(false);
   const send = useMutation({
     mutationFn: () =>
@@ -224,7 +225,8 @@ function Inviter({ erAdmin, lukk }: { erAdmin: boolean; lukk: () => void }) {
 
   return (
     <div className="space-y-4 rounded-card border border-line bg-surface p-5">
-      <h2 className="text-lg font-bold">Inviter en person</h2>
+      <h2 className="text-lg font-bold">{fastKunde ? `Gi ${fastKunde.navn} tilgang til kundesiden` : "Inviter en person"}</h2>
+      {fastKunde && !lenke && <p className="text-sm text-muted">Kunden ser stedene sine, når de sist ble brøytet, og kan be om ekstra tur eller sende en melding.</p>}
       {lenke ? (
         <>
           <p>
@@ -254,8 +256,8 @@ function Inviter({ erAdmin, lukk }: { erAdmin: boolean; lukk: () => void }) {
             <Field label="E-post" type="email" autoFocus required value={epost} onChange={(e) => setEpost(e.target.value)} />
             <Field label="Navn (valgfritt)" value={navn} onChange={(e) => setNavn(e.target.value)} />
           </div>
-          <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />
-          {rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
+          {!fastKunde && <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />}
+          {!fastKunde && rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
           <ErrorText>{send.error?.message}</ErrorText>
           <div className="flex gap-3">
             <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={send.isPending || !epost.trim() || (rolle === "kunde" && !kunde)}>
