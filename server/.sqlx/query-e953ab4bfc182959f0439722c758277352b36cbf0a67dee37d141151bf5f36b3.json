@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.name AS org_name, s.name AS \"site_name?\", t.description, t.status, t.created_at, t.started_at,\n                  t.completed_at\n             FROM tasks t\n             JOIN organizations o ON o.id = t.organization_id\n             LEFT JOIN sites s ON s.id = t.site_id\n            WHERE t.receipt_sha256 = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "org_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "completed_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "e953ab4bfc182959f0439722c758277352b36cbf0a67dee37d141151bf5f36b3"
+}
