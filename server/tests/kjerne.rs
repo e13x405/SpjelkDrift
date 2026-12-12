@@ -286,6 +286,22 @@ async fn ufordelt_oppgave_tas_av_den_som_starter(pool: PgPool) {
     .await;
     let id = oppgave["id"].as_str().unwrap();
 
+    // Driftsleder kan liste ansatte (ikke kunder) til tildeling; feltarbeider kan ikke.
+    let (s, brukere) = call(&app, "GET", "/api/org/brukere", Some(&admin), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK, "{brukere}");
+    let navn: Vec<&str> = brukere
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["name"].as_str().unwrap())
+        .collect();
+    assert!(
+        navn.contains(&"Kari") && navn.contains(&"Lev") && !navn.contains(&"Kunde"),
+        "{navn:?}"
+    );
+    let (s, _) = call(&app, "GET", "/api/org/brukere", Some(&tk), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
     // Leverandøren ser bare egne oppdrag, kunden ingenting.
     let (_, liste) = call(&app, "GET", "/api/oppgaver", Some(&tl), Some(o), None).await;
     assert_eq!(liste.as_array().unwrap().len(), 0);

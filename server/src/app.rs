@@ -28,6 +28,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::auth::me))
         .routes(routes!(routes::org::get_org))
         .routes(routes!(routes::org::set_module))
+        .routes(routes!(routes::org::users))
         .routes(routes!(routes::profil::get, routes::profil::update))
         .routes(routes!(
             routes::profil::logo_get,
