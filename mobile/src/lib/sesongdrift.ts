@@ -1,0 +1,79 @@
+// Kall mot sesongdrift-API-et (turer, GPS-punkter, steder og ruter), med typer generert fra serveren.
+// Feil deles i to: IkkeKontakt (prøv igjen senere) og ApiFeil (serveren svarte med en feil).
+import type { Schemas } from "@spjelkdrift/api";
+import { api, hentLegitimasjon } from "./session";
+
+export type Sted = Schemas["Site"];
+export type Rute = Schemas["Route"];
+export type Stopp = Schemas["Stop"];
+export type StoppStatus = Schemas["StopStatus"];
+export type Tur = Schemas["Trip"];
+export type Punkt = Schemas["GpsPoint"];
+export type Markering = Schemas["VisitMark"];
+
+/** Kallet nådde ikke serveren (ingen dekning, tidsavbrudd). Prøv igjen senere. */
+export class IkkeKontakt extends Error {}
+
+/** Serveren svarte med en feil. `status` sier hva slags. */
+export class ApiFeil extends Error {
+  constructor(
+    readonly status: number,
+    melding: string,
+  ) {
+    super(melding);
+  }
+}
+
+const TIDSAVBRUDD_MS = 20_000;
+
+type Svar<T> = { data?: T; error?: { message?: string }; response: Response };
+
+type Felles = { signal: AbortSignal; header: { "x-org-id": string } };
+
+async function hent<T>(kall: (f: Felles) => Promise<Svar<T>>): Promise<T> {
+  // Leses fra sikker lagring hvis appen ble vekket i bakgrunnen av GPS-oppgaven.
+  const leg = await hentLegitimasjon();
+  if (!leg) throw new ApiFeil(401, "Ikke logget inn");
+  const kontroll = new AbortController();
+  const timer = setTimeout(() => kontroll.abort(), TIDSAVBRUDD_MS);
+  let svar: Svar<T>;
+  try {
+    svar = await kall({ signal: kontroll.signal, header: { "x-org-id": leg.orgId } });
+  } catch {
+    throw new IkkeKontakt("Ingen kontakt med serveren");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!svar.response.ok || svar.data === undefined) {
+    throw new ApiFeil(svar.response.status, svar.error?.message ?? `Feil fra serveren (${svar.response.status})`);
+  }
+  return svar.data;
+}
+
+
+export const sesongdrift = {
+  steder: async () =>
+    (await hent(({ signal, header }) => api.GET("/api/steder", { params: { header }, signal }))).filter((s) => !s.archived),
+  ruter: async () =>
+    (await hent(({ signal, header }) => api.GET("/api/sesongdrift/ruter", { params: { header }, signal }))).filter(
+      (r) => !r.archived,
+    ),
+  startTur: (body: Schemas["StartTrip"]) =>
+    hent(({ signal, header }) => api.POST("/api/sesongdrift/turer", { params: { header }, body, signal })),
+  sendPunkter: (id: string, points: Punkt[]) =>
+    hent(({ signal, header }) =>
+      api.POST("/api/sesongdrift/turer/{id}/punkter", { params: { header, path: { id } }, body: { points }, signal }),
+    ),
+  avsluttTur: (id: string, ended_at: string) =>
+    hent(({ signal, header }) =>
+      api.POST("/api/sesongdrift/turer/{id}/avslutt", { params: { header, path: { id } }, body: { ended_at }, signal }),
+    ),
+  settStatus: (id: string, site_id: string, status: Markering | null) =>
+    hent(({ signal, header }) =>
+      api.PUT("/api/sesongdrift/turer/{id}/steder/{site_id}", {
+        params: { header, path: { id, site_id } },
+        body: { status },
+        signal,
+      }),
+    ),
+};

@@ -24,7 +24,18 @@
     "scheme": "spjelkdrift",
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SpjelkDrift bruker posisjonen til å registrere brøyteturen mens den pågår.",
+          "locationAlwaysAndWhenInUsePermission": "SpjelkDrift bruker posisjonen til å registrere brøyteturen også når skjermen er av. Posisjon lagres bare mens en tur pågår.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
