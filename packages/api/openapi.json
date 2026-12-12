@@ -1325,7 +1325,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Objekt"
                   }
                 }
               }
@@ -1379,7 +1379,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Objekt"
                 }
               }
             }
@@ -1453,7 +1453,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Objekt"
                 }
               }
             }
@@ -6695,6 +6695,54 @@
           "site_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "Objekt": {
+        "type": "object",
+        "description": "Heter `Objekt` fordi utoipa gjør navnet `Object` om til et tomt objekt i OpenAPI.",
+        "required": [
+          "id",
+          "site_id",
+          "site_name",
+          "name",
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
           }
         }
       },
