@@ -1,6 +1,8 @@
 # Endringslogg
 
-Eneste k- Timer kan lastes ned som CSV for hele måneden, klar for lønn eller regneark.
+Eneste k- Kundekortet viser hvem hos kunden som har tilgang til kundesiden, og «Gi tilgang» lager invitasjonen med kunden ferdig valgt.
+- Hurtigsøket finner også oppgaver og avvik, og åpner dem direkte. Avvik lenker til oppgaven de kom fra.
+- Timer kan lastes ned som CSV for hele måneden, klar for lønn eller regneark.
 - Oversikten viser det som venter: oppgaver (med forfalte), åpne avvik og timer å godkjenne. Trykk for å gå rett dit.
 - Kartlagvelgeren ligger nede til venstre, så den ikke havner under søkefeltet på smale skjermer.
 - Innstillinger > Brukere: inviter ansatte og kunder med en lenke, se hvem som venter på svar, endre rolle og fjern folk.

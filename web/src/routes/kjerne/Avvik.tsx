@@ -1,6 +1,7 @@
 // Avvik: det som ikke er i orden. Meldes fra appen eller sjekklister, følges opp og lukkes her.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import {
@@ -34,7 +35,17 @@ const rang: Record<Alvor, number> = { hoy: 0, middels: 1, lav: 2 };
 export function Avvik() {
   const [fane, setFane] = useState<AvvikStatus>("apen");
   const [sok, setSok] = useState("");
-  const [valgt, setValgt] = useState<string | "nytt" | null>(null);
+  // Valgt element står i adressen (?id=…), så lenker fra oversikten og søket åpner det direkte.
+  const { id: valgtId } = useSearch({ strict: false }) as { id?: string };
+  const navigate = useNavigate();
+  const [valgt, settValgt] = useState<string | "nytt" | null>(valgtId ?? null);
+  useEffect(() => {
+    if (valgtId) settValgt(valgtId);
+  }, [valgtId]);
+  const setValgt = (v: string | "nytt" | null) => {
+    settValgt(v);
+    if (valgtId && v !== valgtId) navigate({ to: ".", search: {}, replace: true });
+  };
   const avvik = useQuery(avvikQuery(fane));
 
   // Alvorlige først, så eldste.
@@ -143,7 +154,14 @@ function AvvikDetalj({ avvik: a, lukk }: { avvik: AvvikT; lukk: () => void }) {
         <div className="min-w-0 text-sm text-muted">
           Meldt {dato(a.reported_at)}
           {a.reported_by_name && ` av ${a.reported_by_name}`}
-          {a.task_title && ` fra oppgaven «${a.task_title}»`}
+          {a.task_title && a.task_id && (
+            <>
+              {" fra oppgaven "}
+              <Link to="/oppgaver" search={{ id: a.task_id }} className="font-semibold text-link underline-offset-2 hover:underline">
+                {a.task_title}
+              </Link>
+            </>
+          )}
           <div>{[a.site_name, a.object_name].filter(Boolean).join(" · ")}</div>
         </div>
         <button type="button" aria-label="Lukk" onClick={lukk} className="grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised">
