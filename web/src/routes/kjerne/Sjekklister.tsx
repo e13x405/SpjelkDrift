@@ -2,8 +2,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
-import { lagreSjekkliste, sjekklisterQuery, sjekkpunktTyper, type Sjekkliste, type Sjekkpunkt } from "../../lib/kjerne";
-import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
+import { bibliotekQuery, lagreSjekkliste, sjekklisterQuery, taIBruk, sjekkpunktTyper, type Sjekkliste, type Sjekkpunkt } from "../../lib/kjerne";
+import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 
 const nyttPunkt = (): Sjekkpunkt => ({ id: crypto.randomUUID(), kind: "sjekk", text: "" });
 
@@ -42,6 +42,7 @@ export function Sjekklister() {
               ))}
             </ul>
           )}
+          <Bibliotek brukte={new Set(maler.data?.map((m) => m.name))} apne={setRedigerer} />
         </div>
         {redigerer && (
           <div className="min-w-0 flex-[2_1_420px] rounded-card border border-line bg-surface p-5">
@@ -50,6 +51,48 @@ export function Sjekklister() {
         )}
       </div>
     </div>
+  );
+}
+
+const modulnavn: Record<string, string> = { brannvern: "Brannvern", vedlikehold: "Vedlikehold", hms: "HMS", sesongdrift: "Sesongdrift" };
+
+/** Ferdige sjekklister for modulene som er på. «Ta i bruk» lager en kopi som kan endres fritt. */
+function Bibliotek({ brukte, apne }: { brukte: Set<string>; apne: (m: Sjekkliste) => void }) {
+  const qc = useQueryClient();
+  const bibliotek = useQuery(bibliotekQuery);
+  const ta = useMutation({
+    mutationFn: taIBruk,
+    onSuccess: (mal) => {
+      qc.invalidateQueries({ queryKey: ["sjekklister"] });
+      apne(mal);
+    },
+  });
+  if (!bibliotek.data?.length) return null;
+  return (
+    <section className="mt-6 space-y-2">
+      <h2 className="font-bold">Ferdige sjekklister</h2>
+      <p className="text-sm text-muted">Klare til bruk. Du kan endre dem etterpå.</p>
+      <ErrorText>{ta.error?.message}</ErrorText>
+      <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+        {bibliotek.data.map((f) => (
+          <li key={f.key} className="flex min-h-12 items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-semibold">{f.name}</div>
+              <div className="text-sm text-muted">
+                {[modulnavn[f.module] ?? f.module, `${f.items.length} punkter`, f.interval].join(" · ")}
+              </div>
+            </div>
+            {brukte.has(f.name) ? (
+              <Badge tone="ok">I bruk</Badge>
+            ) : (
+              <SecondaryButton disabled={ta.isPending} onClick={() => ta.mutate(f.key)}>
+                Ta i bruk
+              </SecondaryButton>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

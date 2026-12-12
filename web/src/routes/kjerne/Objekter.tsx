@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
-import { lagreObjekt, objekterQuery, type Objekt } from "../../lib/kjerne";
+import { importerObjekter, lagreObjekt, objekterQuery, type Objekt } from "../../lib/kjerne";
 import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { passer, sistBrukt, Velger } from "../../Velger";
 
 export function Objekter() {
   const objekter = useQuery(objekterQuery);
   const [sok, setSok] = useState("");
-  const [redigerer, setRedigerer] = useState<Objekt | "ny" | null>(null);
+  const [redigerer, setRedigerer] = useState<Objekt | "ny" | "import" | null>(null);
 
   // Gruppert per sted, i stedenes rekkefølge fra serveren.
   const grupper = useMemo(() => {
@@ -27,6 +27,7 @@ export function Objekter() {
   return (
     <div className="space-y-5">
       <PageHeader title="Objekter">
+        <SecondaryButton onClick={() => setRedigerer("import")}>Importer fra Excel</SecondaryButton>
         <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
           <span className="inline-flex items-center gap-2">
             <Ikon navn="pluss" />
@@ -58,12 +59,80 @@ export function Objekter() {
             </section>
           ))}
         </div>
-        {redigerer && (
+        {redigerer === "import" && (
+          <div className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+            <Import ferdig={() => setRedigerer(null)} />
+          </div>
+        )}
+        {redigerer && redigerer !== "import" && (
           <div className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
             <ObjektSkjema key={redigerer === "ny" ? "ny" : redigerer.id} objekt={redigerer === "ny" ? null : redigerer} ferdig={() => setRedigerer(null)} />
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Import fra CSV: filen sjekkes først, og ingenting lagres før alt er i orden. */
+function Import({ ferdig }: { ferdig: () => void }) {
+  const qc = useQueryClient();
+  const [fil, setFil] = useState<File | null>(null);
+  const sjekk = useMutation({ mutationFn: (f: File) => importerObjekter(f, true) });
+  const lagre = useMutation({
+    mutationFn: (f: File) => importerObjekter(f, false),
+    onSuccess: (r) => {
+      if (!r.errors.length) qc.invalidateQueries({ queryKey: ["objekter"] });
+    },
+  });
+  const velg = (f: File | undefined) => {
+    if (!f) return;
+    setFil(f);
+    lagre.reset();
+    sjekk.mutate(f);
+  };
+  const resultat = lagre.data ?? sjekk.data;
+  const ferdigLagret = lagre.data && !lagre.data.dry_run;
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-bold">Importer objekter</h2>
+      <p className="text-sm text-muted">
+        Lagre regnearket som CSV i Excel («Lagre som» → CSV). Første rad er overskrifter. Kolonnene <b>Sted</b> og <b>Objekt</b> må være med;{" "}
+        <b>Kategori</b>, <b>Plassering</b> og <b>Notat</b> kan være med. Stedene må finnes fra før, med samme navn.
+      </p>
+      {!ferdigLagret && (
+        <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-control border border-dashed border-line px-4 text-center hover:bg-raised">
+          {fil ? fil.name : "Velg CSV-fil"}
+          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => velg(e.target.files?.[0])} />
+        </label>
+      )}
+      {sjekk.isPending && <p className="text-muted">Sjekker filen …</p>}
+      <ErrorText>{sjekk.error?.message ?? lagre.error?.message}</ErrorText>
+      {resultat && resultat.errors.length > 0 && (
+        <div className="rounded-card bg-crit-bg px-4 py-3 text-crit">
+          <div className="font-semibold">Rett dette i filen og prøv igjen</div>
+          <ul className="mt-1 max-h-64 list-disc overflow-auto pl-5 text-sm">
+            {resultat.errors.map((f, i) => (
+              <li key={i}>{f.line ? `Linje ${f.line}: ${f.message}` : f.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {ferdigLagret ? (
+        <>
+          <p className="rounded-card bg-ok-bg px-4 py-3 text-ok">{lagre.data!.created} objekter er lagt inn.</p>
+          <SecondaryButton onClick={ferdig}>Lukk</SecondaryButton>
+        </>
+      ) : (
+        <div className="flex gap-3">
+          {fil && sjekk.data && !sjekk.data.errors.length && (
+            <PrimaryButton className="px-6" disabled={lagre.isPending} onClick={() => lagre.mutate(fil)}>
+              {lagre.isPending ? "Importerer …" : `Importer ${sjekk.data.created} objekter`}
+            </PrimaryButton>
+          )}
+          <TextButton onClick={ferdig}>Avbryt</TextButton>
+        </div>
+      )}
     </div>
   );
 }
