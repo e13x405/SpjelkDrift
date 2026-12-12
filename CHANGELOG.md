@@ -1,6 +1,7 @@
 # Endringslogg
 
-Eneste k- Oversikten viser det som venter: oppgaver (med forfalte), åpne avvik og timer å godkjenne. Trykk for å gå rett dit.
+Eneste k- Timer kan lastes ned som CSV for hele måneden, klar for lønn eller regneark.
+- Oversikten viser det som venter: oppgaver (med forfalte), åpne avvik og timer å godkjenne. Trykk for å gå rett dit.
 - Kartlagvelgeren ligger nede til venstre, så den ikke havner under søkefeltet på smale skjermer.
 - Innstillinger > Brukere: inviter ansatte og kunder med en lenke, se hvem som venter på svar, endre rolle og fjern folk.
 - Oppgaver fra kunder viser kunden, og driftsleder kan svare kunden rett fra oppgaven.

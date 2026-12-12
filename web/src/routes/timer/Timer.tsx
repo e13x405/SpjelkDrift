@@ -5,7 +5,7 @@ import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { orgQuery } from "../../lib/queries";
-import { godkjennTime, isoDato, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
+import { godkjennTime, isoDato, lastNedTimerCsv, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
 import { appRoute } from "../../router";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
@@ -32,6 +32,17 @@ export function Timer() {
       for (const id of ider) await godkjennTime(id);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["timer"] }),
+  });
+
+  // Lønn kjøres gjerne per måned, så CSV-en tar hele måneden uka starter i.
+  const csv = useMutation({
+    mutationFn: async () => {
+      const mFra = isoDato(new Date(uke.getFullYear(), uke.getMonth(), 1));
+      const mTil = isoDato(new Date(uke.getFullYear(), uke.getMonth() + 1, 0));
+      const liste = await qc.fetchQuery(timerQuery(mFra, mTil, person || undefined));
+      if (!liste.length) throw new Error("Ingen timer den måneden.");
+      lastNedTimerCsv(liste, mFra, mTil);
+    },
   });
 
   const grupper = useMemo(() => {
@@ -71,6 +82,10 @@ export function Timer() {
           </button>
         </div>
         {!denneUka && <TextButton onClick={() => setUke(mandag(new Date()))}>Denne uka</TextButton>}
+        <TextButton disabled={csv.isPending} onClick={() => csv.mutate()}>
+          <Ikon navn="dokument" />
+          CSV for {uke.toLocaleDateString("nb-NO", { month: "long" })}
+        </TextButton>
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={bareApne} onChange={setBareApne} label="Bare ikke godkjente" />
           Bare ikke godkjente
@@ -82,7 +97,7 @@ export function Timer() {
         )}
       </div>
 
-      <ErrorText>{timer.error?.message ?? godkjenn.error?.message}</ErrorText>
+      <ErrorText>{timer.error?.message ?? godkjenn.error?.message ?? csv.error?.message}</ErrorText>
 
       {timer.data && timer.data.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-card border border-line bg-surface px-5 py-4">

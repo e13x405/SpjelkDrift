@@ -57,3 +57,35 @@ export function tilIso(dato: string, fra: string, til: string): { start: string;
   if (slutt <= start) slutt.setDate(slutt.getDate() + 1);
   return { start: start.toISOString(), end: slutt.toISOString() };
 }
+
+/** CSV for lønn/regneark: semikolon, desimalkomma og BOM, som Excel i Norge forventer. */
+export function lastNedTimerCsv(timer: Time[], fra: string, til: string) {
+  const felt = (v: string | null | undefined) => {
+    const s = (v ?? "").replace(/\r?\n/g, " ");
+    return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const linjer = [
+    ["Person", "Dato", "Fra", "Til", "Timer", "Sted", "Kunde", "Status", "Notat"].join(";"),
+    ...[...timer]
+      .sort((a, b) => a.user_name.localeCompare(b.user_name, "nb") || a.start.localeCompare(b.start))
+      .map((t) =>
+        [
+          felt(t.user_name),
+          isoDato(new Date(t.start)),
+          klokke(t.start),
+          klokke(t.end),
+          (t.minutes / 60).toFixed(2).replace(".", ","),
+          felt(t.site_name),
+          felt(t.customer_name),
+          t.status === "godkjent" ? "Godkjent" : "Ikke godkjent",
+          felt(t.note),
+        ].join(";"),
+      ),
+  ];
+  const blob = new Blob(["﻿" + linjer.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `timer-${fra}-${til}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
