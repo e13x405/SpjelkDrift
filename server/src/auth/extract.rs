@@ -3,10 +3,15 @@
 //! - [`CurrentUser`]: innlogget bruker, uansett organisasjon.
 //! - [`OrgContext`]: innlogget bruker som jobber i organisasjonen i `X-Org-Id`-headeren,
 //!   med rolle og påslåtte moduler. Gir 403 hvis brukeren ikke er medlem.
+//!
+//! Support: plattform-administratoren er ikke medlem, men slipper inn som administrator når
+//! kundens administrator har gitt support-tilgang som gjelder nå. Da er alt bare lesing, med mindre
+//! kunden har tillatt endring og supporten sender `X-Support-Modus: endre`. Hvert kall logges i
+//! kundens endringslogg.
 
 use axum::{
     extract::FromRequestParts,
-    http::{header::AUTHORIZATION, request::Parts},
+    http::{Method, header::AUTHORIZATION, request::Parts},
 };
 use axum_extra::extract::CookieJar;
 use sqlx::PgPool;
@@ -15,6 +20,7 @@ use uuid::Uuid;
 use super::{ORG_HEADER, SESSION_COOKIE, hash_token};
 use crate::{
     app::AppState,
+    audit,
     db::{Tx, scoped_tx},
     error::{AppError, AppResult},
     modules::Module,
@@ -75,7 +81,17 @@ pub struct OrgContext {
     pub org_id: Uuid,
     pub role: Role,
     pub modules: Vec<Module>,
+    /// Satt når dette er SpjelkDrift-support, ikke et medlem.
+    pub support: Option<Support>,
 }
+
+#[derive(Debug, Clone, Copy)]
+pub struct Support {
+    /// Supporten har valgt endringsmodus, og kunden har tillatt det.
+    pub write: bool,
+}
+
+pub const SUPPORT_MODE_HEADER: &str = "x-support-modus";
 
 impl OrgContext {
     /// Transaksjon der databasen bare slipper gjennom denne organisasjonens rader.
@@ -161,15 +177,22 @@ impl FromRequestParts<AppState> for OrgContext {
             .ok_or_else(|| AppError::BadRequest("X-Org-Id mangler eller er ugyldig".into()))?;
 
         let mut tx = scoped_tx(&state.pool, user.id, Some(org_id)).await?;
-        let role = sqlx::query_scalar!(
+        let member_role = sqlx::query_scalar!(
             "SELECT role FROM memberships WHERE organization_id = $1 AND user_id = $2",
             org_id,
             user.id,
         )
         .fetch_optional(&mut *tx)
         .await?
-        .and_then(|r| Role::parse(&r))
-        .ok_or(AppError::Forbidden)?;
+        .and_then(|r| Role::parse(&r));
+
+        let (role, support) = match member_role {
+            Some(role) => (role, None),
+            None => (
+                Role::Administrator,
+                Some(support_access(&mut tx, parts, &user, org_id).await?),
+            ),
+        };
 
         let modules = sqlx::query_scalar!(
             "SELECT module FROM organization_modules WHERE organization_id = $1 AND enabled",
@@ -187,6 +210,54 @@ impl FromRequestParts<AppState> for OrgContext {
             org_id,
             role,
             modules,
+            support,
         })
     }
+}
+
+/// Slipper plattform-administratoren inn hvis kunden har gitt support-tilgang, og logger kallet.
+async fn support_access(tx: &mut Tx, parts: &Parts, user: &CurrentUser, org_id: Uuid) -> AppResult<Support> {
+    let allow_write = sqlx::query_scalar!(
+        r#"SELECT g.allow_write
+             FROM support_grants g, users u
+            WHERE g.organization_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()
+              AND u.id = $2 AND u.platform_admin AND u.totp_secret IS NOT NULL AND u.disabled_at IS NULL
+            ORDER BY g.expires_at DESC
+            LIMIT 1"#,
+        org_id,
+        user.id,
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or(AppError::Forbidden)?;
+
+    let wants_write = parts
+        .headers
+        .get(SUPPORT_MODE_HEADER)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.eq_ignore_ascii_case("endre"));
+    if wants_write && !allow_write {
+        return Err(AppError::SupportReadOnly("Kunden har bare gitt lesetilgang".into()));
+    }
+    let safe = matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS);
+    if !wants_write && !safe {
+        return Err(AppError::SupportReadOnly(
+            "Du er inne med lesetilgang. Velg endringsmodus for å endre.".into(),
+        ));
+    }
+
+    audit::record(
+        tx,
+        audit::Entry {
+            org_id,
+            user_id: user.id,
+            action: if wants_write { "support.endre" } else { "support.les" },
+            entity: "api",
+            entity_id: format!("{} {}", parts.method, parts.uri.path()),
+            before: None,
+            after: None,
+        },
+    )
+    .await?;
+    Ok(Support { write: wants_write })
 }

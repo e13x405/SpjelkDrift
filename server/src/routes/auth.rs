@@ -21,6 +21,9 @@ pub struct LoginRequest {
     pub password: String,
     #[serde(default)]
     pub client: Client,
+    /// Koden fra autentiseringsappen, for kontoer med tofaktor. Svaret er 401 `totp_required` når den mangler.
+    #[serde(default)]
+    pub totp: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -47,6 +50,8 @@ pub struct MembershipDto {
 #[derive(Serialize, ToSchema)]
 pub struct MeResponse {
     pub user: UserDto,
+    /// Driver SpjelkDrift (driftsdashbordet). Ikke medlem av kundene.
+    pub platform_admin: bool,
     pub organizations: Vec<MembershipDto>,
 }
 
@@ -63,7 +68,7 @@ pub async fn login(
     Json(req): Json<LoginRequest>,
 ) -> AppResult<(CookieJar, Json<LoginResponse>)> {
     let row = sqlx::query!(
-        "SELECT id, email::text AS \"email!\", name, password_hash FROM users WHERE email = $1::text::citext AND disabled_at IS NULL",
+        "SELECT id, email::text AS \"email!\", name, password_hash, totp_secret, totp_last_step, platform_admin FROM users WHERE email = $1::text::citext AND disabled_at IS NULL",
         req.email.trim(),
     )
     .fetch_optional(&state.pool)
@@ -78,13 +83,22 @@ pub async fn login(
         }
     };
 
-    let token = auth::create_session(&state.pool, user.id, req.client).await?;
+    if let Some(secret) = user.totp_secret.as_deref() {
+        check_totp(&state, user.id, secret, user.totp_last_step, req.totp.as_deref()).await?;
+    }
+    let lifetime = if user.platform_admin {
+        auth::PLATFORM_SESSION
+    } else {
+        req.client.lifetime()
+    };
+
+    let token = auth::create_session(&state.pool, user.id, req.client, lifetime).await?;
     let cookie = Cookie::build((SESSION_COOKIE, token.clone()))
         .http_only(true)
         .secure(state.cfg.cookie_secure)
         .same_site(SameSite::Lax)
         .path("/")
-        .max_age(time_from_chrono(req.client.lifetime()))
+        .max_age(time_from_chrono(lifetime))
         .build();
 
     Ok((
@@ -98,6 +112,55 @@ pub async fn login(
             },
         }),
     ))
+}
+
+/// Høyst 5 feil koder per bruker per kvarter, så sekssifrede koder ikke kan gjettes.
+static TOTP_FEIL: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<Uuid, Vec<std::time::Instant>>>> =
+    std::sync::LazyLock::new(Default::default);
+const TOTP_MAKS_FEIL: usize = 5;
+const TOTP_VINDU: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+
+async fn check_totp(
+    state: &AppState,
+    user_id: Uuid,
+    secret: &str,
+    last_step: Option<i64>,
+    code: Option<&str>,
+) -> AppResult<()> {
+    let code = code
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .ok_or(AppError::TotpRequired)?;
+    {
+        let mut feil = TOTP_FEIL.lock().unwrap_or_else(|e| e.into_inner());
+        let liste = feil.entry(user_id).or_default();
+        liste.retain(|t| t.elapsed() < TOTP_VINDU);
+        if liste.len() >= TOTP_MAKS_FEIL {
+            return Err(AppError::TooManyRequests);
+        }
+    }
+    let Some(step) = auth::totp::verify(secret, code, chrono::Utc::now().timestamp(), last_step) else {
+        TOTP_FEIL
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(user_id)
+            .or_default()
+            .push(std::time::Instant::now());
+        return Err(AppError::BadTotp);
+    };
+    // Sperrer koden mot gjenbruk. Betingelsen tar to innlogginger med samme kode samtidig.
+    let updated = sqlx::query!(
+        "UPDATE users SET totp_last_step = $2 WHERE id = $1 AND (totp_last_step IS NULL OR totp_last_step < $2)",
+        user_id,
+        step,
+    )
+    .execute(&state.pool)
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        return Err(AppError::BadTotp);
+    }
+    Ok(())
 }
 
 fn time_from_chrono(d: chrono::Duration) -> time::Duration {
@@ -133,8 +196,10 @@ pub async fn me(State(state): State<AppState>, user: CurrentUser) -> AppResult<J
     .fetch_all(&mut *tx)
     .await?;
     tx.commit().await?;
+    let platform_admin = auth::is_platform_admin(&state.pool, user.id).await?;
 
     Ok(Json(MeResponse {
+        platform_admin,
         user: UserDto {
             id: user.id,
             email: user.email,

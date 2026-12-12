@@ -31,3 +31,29 @@ pub async fn record(tx: &mut Tx, e: Entry<'_>) -> sqlx::Result<()> {
     .await?;
     Ok(())
 }
+
+/// Endringslogg for plattformen selv (leads), som ikke hører til noen organisasjon.
+/// `user_id` er `None` når det er nettsiden som skriver.
+pub async fn record_platform(
+    tx: &mut Tx,
+    user_id: Option<Uuid>,
+    action: &str,
+    entity: &str,
+    entity_id: &str,
+    before: Option<Value>,
+    after: Option<Value>,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"INSERT INTO audit_log (organization_id, user_id, action, entity, entity_id, before, after)
+           VALUES (NULL, $1, $2, $3, $4, $5, $6)"#,
+        user_id,
+        action,
+        entity,
+        entity_id,
+        before,
+        after,
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}

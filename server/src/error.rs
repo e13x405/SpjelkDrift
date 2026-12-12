@@ -14,8 +14,14 @@ pub enum AppError {
     Unauthorized,
     #[error("Feil e-post eller passord")]
     BadCredentials,
+    #[error("Skriv inn koden fra autentiseringsappen")]
+    TotpRequired,
+    #[error("Feil kode fra autentiseringsappen")]
+    BadTotp,
     #[error("Du har ikke tilgang til dette")]
     Forbidden,
+    #[error("{0}")]
+    SupportReadOnly(String),
     #[error("Modulen «{}» er ikke slått på for organisasjonen", .0.name())]
     ModuleDisabled(Module),
     #[error("Fant ikke det du lette etter")]
@@ -24,6 +30,11 @@ pub enum AppError {
     BadRequest(String),
     #[error("{0}")]
     Conflict(String),
+    /// Skjemaet er fylt ut feil. Meldingen kan vises til brukeren.
+    #[error("{0}")]
+    Invalid(String),
+    #[error("For mange forsøk. Vent litt og prøv igjen.")]
+    TooManyRequests,
     #[error("Kartjenesten for å følge veien er ikke tilgjengelig")]
     SnapUnavailable,
     #[error(transparent)]
@@ -44,11 +55,16 @@ impl AppError {
         match self {
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
             AppError::BadCredentials => (StatusCode::UNAUTHORIZED, "bad_credentials"),
+            AppError::TotpRequired => (StatusCode::UNAUTHORIZED, "totp_required"),
+            AppError::BadTotp => (StatusCode::UNAUTHORIZED, "bad_totp"),
             AppError::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
+            AppError::SupportReadOnly(_) => (StatusCode::FORBIDDEN, "support_read_only"),
             AppError::ModuleDisabled(_) => (StatusCode::FORBIDDEN, "module_disabled"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "bad_request"),
             AppError::Conflict(_) => (StatusCode::CONFLICT, "conflict"),
+            AppError::Invalid(_) => (StatusCode::UNPROCESSABLE_ENTITY, "invalid"),
+            AppError::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
             AppError::SnapUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "snap_unavailable"),
             // Kobling til noe som ikke finnes i organisasjonen (fremmednøkkel).
             AppError::Db(sqlx::Error::Database(e)) if e.code().as_deref() == Some("23503") => {

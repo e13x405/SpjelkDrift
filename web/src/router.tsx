@@ -6,7 +6,7 @@ import {
   createRouter,
   redirect,
 } from "@tanstack/react-router";
-import { orgStore } from "./lib/api";
+import { orgStore, supportStore } from "./lib/api";
 import { meQuery } from "./lib/queries";
 import { AppShell } from "./routes/AppShell";
 import { Home } from "./routes/Home";
@@ -19,6 +19,8 @@ import { RuteEditor } from "./routes/ruter/RuteEditor";
 import { Ruter } from "./routes/ruter/Ruter";
 import { StedEditor } from "./routes/steder/StedEditor";
 import { Steder } from "./routes/steder/Steder";
+import { Plattform } from "./routes/plattform/Plattform";
+import { SupportSettings } from "./routes/SupportSettings";
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Outlet,
@@ -37,6 +39,9 @@ const appRoute = createRoute({
   beforeLoad: async ({ context }) => {
     const me = await context.queryClient.ensureQueryData(meQuery);
     if (!me) throw redirect({ to: "/logg-inn" });
+    // Support-modus: plattform-administratoren er inne hos en kunde som har gitt tilgang.
+    const support = me.platform_admin ? supportStore.get() : null;
+    if (support) return { me, orgId: support.orgId };
     const orgs = me.organizations;
     if (orgs.length === 0) return { me, orgId: null };
     const saved = orgStore.get();
@@ -65,11 +70,29 @@ const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/
 
 const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: Fakturagrunnlag });
 
+const supportSettingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/innstillinger/support",
+  component: SupportSettings,
+});
+
+// Emils driftsdashbord. Serveren sperrer for alle andre enn plattform-administratoren.
+const plattformRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/plattform",
+  beforeLoad: ({ context }) => {
+    if (!context.me.platform_admin) throw redirect({ to: "/" });
+  },
+  component: Plattform,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appRoute.addChildren([
     homeRoute,
     moduleSettingsRoute,
+    supportSettingsRoute,
+    plattformRoute,
     stederRoute,
     stedEditorRoute,
     ruterRoute,

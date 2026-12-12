@@ -26,13 +26,14 @@ export function Oversikt() {
   const steder = useQuery(stederQuery);
   const stederGeo = useMemo(() => stederSomGeoJson(steder.data ?? []), [steder.data]);
   // Kartet viser alle stedene, så det er nyttig også før noen har startet.
+  const klar = steder.isSuccess && live.isSuccess;
   const omfang = useMemo(
     () =>
-      avgrensning([
+      !klar ? null : avgrensning([
         ...(steder.data ?? []).map(stedGeometri),
         ...turer.filter((t) => t.lat != null && t.lon != null).map((t) => ({ type: "Point", coordinates: [t.lon!, t.lat!] }) as Geometry),
       ]),
-    [steder.data, turer],
+    [klar, steder.data, turer],
   );
 
   return (
