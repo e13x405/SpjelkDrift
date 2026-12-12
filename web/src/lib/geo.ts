@@ -1,0 +1,36 @@
+// Enkle mål for visning mens man tegner. Serveren regner de endelige tallene med PostGIS.
+import type { Position } from "geojson";
+
+const R = 6_371_008.8;
+const rad = (g: number) => (g * Math.PI) / 180;
+
+export function lengdeM(linje: Position[]): number {
+  let sum = 0;
+  for (let i = 1; i < linje.length; i++) {
+    const [lon1, lat1] = linje[i - 1];
+    const [lon2, lat2] = linje[i];
+    const dLat = rad(lat2 - lat1);
+    const dLon = rad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+    sum += 2 * R * Math.asin(Math.sqrt(a));
+  }
+  return sum;
+}
+
+/** Areal av en ring på kuleflaten (samme metode som mange kartbibliotek bruker). */
+export function arealM2(ring: Position[]): number {
+  if (ring.length < 3) return 0;
+  let sum = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [lon1, lat1] = ring[i];
+    const [lon2, lat2] = ring[(i + 1) % ring.length];
+    sum += rad(lon2 - lon1) * (2 + Math.sin(rad(lat1)) + Math.sin(rad(lat2)));
+  }
+  return Math.abs((sum * R * R) / 2);
+}
+
+const tall = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 });
+
+export const visMeter = (m: number) => (m >= 10_000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${tall.format(m)} m`);
+export const visAreal = (m2: number) =>
+  m2 >= 1_000_000 ? `${(m2 / 1_000_000).toFixed(1).replace(".", ",")} km²` : `${tall.format(m2)} m²`;

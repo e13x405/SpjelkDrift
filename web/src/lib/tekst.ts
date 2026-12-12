@@ -1,0 +1,43 @@
+// Visningstekster for verdier fra API-et.
+import type { Avtalelinje, Sted, StedType } from "./typer";
+import { visAreal, visMeter } from "./geo";
+
+export const stedTyper: { verdi: StedType; navn: string }[] = [
+  { verdi: "vei", navn: "Vei" },
+  { verdi: "parkering", navn: "Parkering" },
+  { verdi: "naering", navn: "Næringsbygg" },
+  { verdi: "privat", navn: "Privat innkjørsel" },
+  { verdi: "annet", navn: "Annet" },
+];
+
+export const stedTypeNavn = (k: StedType) => stedTyper.find((t) => t.verdi === k)?.navn ?? k;
+
+export function stedMal(s: Sted): string | null {
+  if (s.length_m) return visMeter(s.length_m);
+  if (s.area_m2) return visAreal(s.area_m2);
+  return null;
+}
+
+const kr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 2 });
+export const visKroner = (ore: number) => kr.format(ore / 100);
+
+export const linjeTyper: { verdi: Avtalelinje["kind"]; navn: string }[] = [
+  { verdi: "fastpris", navn: "Fastpris" },
+  { verdi: "per_tur", navn: "Per tur" },
+  { verdi: "per_time", navn: "Per time" },
+];
+
+export function linjeTekst(l: Avtalelinje): string {
+  const belop = visKroner(l.amount_ore);
+  switch (l.kind) {
+    case "fastpris":
+      return `Fastpris ${belop}`;
+    case "per_tur":
+      return l.after_visits ? `${belop} per tur over ${l.after_visits}` : `${belop} per tur`;
+    case "per_time":
+      return `${belop} per time`;
+  }
+}
+
+export const klokke = (iso: string) =>
+  new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });

@@ -1,0 +1,94 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Ikon } from "../../ikoner";
+import { avtalerQuery, kunderQuery, stederQuery } from "../../lib/drift";
+import { linjeTekst } from "../../lib/tekst";
+import { Empty, ErrorText, PageHeader } from "../../ui";
+import { kundeTyper } from "./felles";
+
+export function Kunder() {
+  const kunder = useQuery(kunderQuery);
+  const avtaler = useQuery(avtalerQuery);
+  const steder = useQuery(stederQuery);
+  const [sok, setSok] = useState("");
+  const [visArkiv, setVisArkiv] = useState(false);
+
+  const rader = useMemo(() => {
+    const s = sok.trim().toLowerCase();
+    return (kunder.data ?? [])
+      .filter((k) => visArkiv || !k.archived)
+      .filter((k) => !s || k.name.toLowerCase().includes(s) || (k.address ?? "").toLowerCase().includes(s))
+      .map((k) => ({
+        kunde: k,
+        steder: (steder.data ?? []).filter((x) => x.customer_id === k.id && !x.archived).length,
+        avtale: (avtaler.data ?? []).find((a) => a.customer_id === k.id && !a.archived),
+      }));
+  }, [kunder.data, steder.data, avtaler.data, sok, visArkiv]);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Kunder og avtaler">
+        <Link
+          to="/kunder/$id"
+          params={{ id: "ny" }}
+          className="inline-flex h-14 items-center gap-2 rounded-control bg-action px-5 font-semibold text-on-action"
+        >
+          <Ikon navn="pluss" />
+          Ny kunde
+        </Link>
+      </PageHeader>
+      <ErrorText>{kunder.error?.message}</ErrorText>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="relative block max-w-md flex-1">
+          <span className="sr-only">Søk</span>
+          <Ikon navn="sok" className="absolute top-3.5 left-3 text-muted" />
+          <input
+            value={sok}
+            onChange={(e) => setSok(e.target.value)}
+            placeholder="Søk på navn eller adresse"
+            className="h-12 w-full rounded-control border border-line bg-surface pr-3 pl-10 text-text outline-none focus:border-link"
+          />
+        </label>
+        <label className="flex min-h-12 items-center gap-2 text-muted">
+          <input type="checkbox" className="size-5 accent-[var(--sd-link)]" checked={visArkiv} onChange={(e) => setVisArkiv(e.target.checked)} />
+          Vis arkiverte
+        </label>
+      </div>
+      <section className="overflow-x-auto rounded-card border border-line bg-surface">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="text-left text-[13px] text-muted">
+              <th className="px-4 py-3.5 font-semibold">Kunde</th>
+              <th className="px-4 py-3.5 font-semibold">Type</th>
+              <th className="px-4 py-3.5 font-semibold">Steder</th>
+              <th className="px-4 py-3.5 font-semibold">Avtale</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rader.map(({ kunde, steder, avtale }) => (
+              <tr key={kunde.id} className="border-t border-line hover:bg-raised">
+                <td className="px-4 py-3">
+                  <Link to="/kunder/$id" params={{ id: kunde.id }} className="font-semibold text-link hover:underline">
+                    {kunde.name}
+                  </Link>
+                  <div className="text-sm text-muted">
+                    {[kunde.customer_number && `Kundenr. ${kunde.customer_number}`, kunde.address].filter(Boolean).join(" · ")}
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-muted">{kundeTyper.find((t) => t.verdi === kunde.kind)?.navn}</td>
+                <td className="tall px-4 py-3">{steder}</td>
+                <td className="px-4 py-3 text-muted">
+                  {avtale ? avtale.lines.map(linjeTekst).join(" + ") : <span className="text-warn">Mangler avtale</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {kunder.isSuccess && rader.length === 0 && (
+          <Empty>{kunder.data.length === 0 ? "Ingen kunder ennå." : "Ingen treff."}</Empty>
+        )}
+      </section>
+    </div>
+  );
+}
