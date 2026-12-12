@@ -63,7 +63,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** La en linje følge veien. */
-        post: operations["snap"];
+        post: operations["kart_snap"];
         delete?: never;
         options?: never;
         head?: never;
@@ -78,9 +78,9 @@ export interface paths {
             cookie?: never;
         };
         /** Alle kunder. Bare driftsleder og administrator. */
-        get: operations["list"];
+        get: operations["kunder_list"];
         put?: never;
-        post: operations["create"];
+        post: operations["kunder_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -95,7 +95,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update"];
+        put: operations["kunder_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -161,9 +161,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["avtaler_list"];
         put?: never;
-        post: operations["create"];
+        post: operations["avtaler_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -178,7 +178,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update"];
+        put: operations["avtaler_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -194,7 +194,7 @@ export interface paths {
             cookie?: never;
         };
         /** Turer som pågår nå (startet siste døgn). */
-        get: operations["live"];
+        get: operations["sesongdrift_live"];
         put?: never;
         post?: never;
         delete?: never;
@@ -210,9 +210,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["ruter_list"];
         put?: never;
-        post: operations["create"];
+        post: operations["ruter_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -227,7 +227,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update"];
+        put: operations["ruter_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -264,7 +264,7 @@ export interface paths {
          * Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
          *     tur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.
          */
-        post: operations["start"];
+        post: operations["tur_start"];
         delete?: never;
         options?: never;
         head?: never;
@@ -279,7 +279,7 @@ export interface paths {
             cookie?: never;
         };
         /** Din pågående tur, eller null. */
-        get: operations["active"];
+        get: operations["tur_active"];
         put?: never;
         post?: never;
         delete?: never;
@@ -295,7 +295,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["tur_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -314,7 +314,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Avslutt turen. Idempotent: en avsluttet tur forblir som den er. */
-        post: operations["end"];
+        post: operations["tur_end"];
         delete?: never;
         options?: never;
         head?: never;
@@ -331,7 +331,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Send GPS-punkter for turen. Trygt å sende samme punkter flere ganger. */
-        post: operations["points"];
+        post: operations["tur_points"];
         delete?: never;
         options?: never;
         head?: never;
@@ -346,7 +346,7 @@ export interface paths {
             cookie?: never;
         };
         /** Sporet for turen. For driftsleder og turens egen sjåfør. */
-        get: operations["track"];
+        get: operations["tur_track"];
         put?: never;
         post?: never;
         delete?: never;
@@ -364,7 +364,7 @@ export interface paths {
         };
         get?: never;
         /** Marker et sted som ferdig eller hoppet over. */
-        put: operations["set_stop"];
+        put: operations["tur_set_stop"];
         post?: never;
         delete?: never;
         options?: never;
@@ -380,7 +380,7 @@ export interface paths {
             cookie?: never;
         };
         /** Timeforslag for turen. Hent det etter at appen har sendt alle punktene. */
-        get: operations["get"];
+        get: operations["timeforslag_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -402,7 +402,7 @@ export interface paths {
          * Lagre timene for turen, slik sjåføren har godtatt eller rettet dem. Erstatter timer som er
          *     lagret for turen fra før, så lenge ingen av dem er godkjent.
          */
-        post: operations["save"];
+        post: operations["timeforslag_save"];
         delete?: never;
         options?: never;
         head?: never;
@@ -417,9 +417,9 @@ export interface paths {
             cookie?: never;
         };
         /** Alle steder i organisasjonen. */
-        get: operations["list"];
+        get: operations["steder_list"];
         put?: never;
-        post: operations["create"];
+        post: operations["steder_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -434,7 +434,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update"];
+        put: operations["steder_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -450,7 +450,7 @@ export interface paths {
             cookie?: never;
         };
         /** Timer i perioden. Feltarbeidere ser sine egne, driftsleder ser alle. */
-        get: operations["list"];
+        get: operations["timer_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -468,7 +468,7 @@ export interface paths {
         };
         get?: never;
         /** Rett en timeføring. Egne timer kan rettes til de er godkjent; driftsleder kan rette alle. */
-        put: operations["update"];
+        put: operations["timer_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -486,7 +486,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Godkjenn en timeføring. Bare driftsleder og administrator. */
-        post: operations["approve"];
+        post: operations["timer_approve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -726,7 +726,9 @@ export interface components {
             customer_id?: string | null;
             customer_name?: string | null;
             /** @description GeoJSON-geometri (WGS84), hvis stedet er tegnet som linje eller område. */
-            geometry?: Record<string, never> | null;
+            geometry?: {
+                [key: string]: unknown;
+            } | null;
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["SiteKind"];
@@ -750,7 +752,9 @@ export interface components {
             /** Format: uuid */
             customer_id?: string | null;
             /** @description GeoJSON Point, LineString, Polygon, MultiLineString eller MultiPolygon (WGS84). */
-            geometry?: Record<string, never> | null;
+            geometry?: {
+                [key: string]: unknown;
+            } | null;
             kind: components["schemas"]["SiteKind"];
             /**
              * Format: double
@@ -780,7 +784,9 @@ export interface components {
             /** Format: double */
             distance_m: number;
             /** @description GeoJSON LineString langs veien. */
-            geometry: Record<string, never>;
+            geometry: {
+                [key: string]: unknown;
+            };
         };
         StartTrip: {
             /**
@@ -884,7 +890,9 @@ export interface components {
         };
         Track: {
             /** @description GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet). */
-            geometry?: Record<string, never> | null;
+            geometry?: {
+                [key: string]: unknown;
+            } | null;
         };
         Trip: {
             /** Format: date-time */
@@ -989,11 +997,12 @@ export interface operations {
             };
         };
     };
-    snap: {
+    kart_snap: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1030,16 +1039,17 @@ export interface operations {
             };
         };
     };
-    list: {
+    kunder_list: {
         parameters: {
-            query?: never;
-            header: {
-                "x-org-id": string;
-            };
-            path: {
+            query?: {
                 /** @description Ta med arkiverte. */
-                arkiverte: boolean;
+                arkiverte?: boolean;
             };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1062,11 +1072,12 @@ export interface operations {
             };
         };
     };
-    create: {
+    kunder_create: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1103,11 +1114,12 @@ export interface operations {
             };
         };
     };
-    update: {
+    kunder_update: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1176,8 +1188,9 @@ export interface operations {
     get_org: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1205,8 +1218,9 @@ export interface operations {
     set_module: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 module: components["schemas"]["Module"];
@@ -1237,18 +1251,19 @@ export interface operations {
             };
         };
     };
-    list: {
+    avtaler_list: {
         parameters: {
-            query?: never;
-            header: {
-                "x-org-id": string;
-            };
-            path: {
+            query?: {
                 /** @description Ta med arkiverte. */
-                arkiverte: boolean;
+                arkiverte?: boolean;
                 /** @description Bare avtaler for denne kunden. */
-                kunde: string | null;
+                kunde?: string;
             };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1271,11 +1286,12 @@ export interface operations {
             };
         };
     };
-    create: {
+    avtaler_create: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1312,11 +1328,12 @@ export interface operations {
             };
         };
     };
-    update: {
+    avtaler_update: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1355,11 +1372,12 @@ export interface operations {
             };
         };
     };
-    live: {
+    sesongdrift_live: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1384,16 +1402,17 @@ export interface operations {
             };
         };
     };
-    list: {
+    ruter_list: {
         parameters: {
-            query?: never;
-            header: {
-                "x-org-id": string;
-            };
-            path: {
+            query?: {
                 /** @description Ta med arkiverte. */
-                arkiverte: boolean;
+                arkiverte?: boolean;
             };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1416,11 +1435,12 @@ export interface operations {
             };
         };
     };
-    create: {
+    ruter_create: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1457,11 +1477,12 @@ export interface operations {
             };
         };
     };
-    update: {
+    ruter_update: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1503,8 +1524,9 @@ export interface operations {
     status: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1529,11 +1551,12 @@ export interface operations {
             };
         };
     };
-    start: {
+    tur_start: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1578,11 +1601,12 @@ export interface operations {
             };
         };
     };
-    active: {
+    tur_active: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1599,11 +1623,12 @@ export interface operations {
             };
         };
     };
-    get: {
+    tur_get: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1630,11 +1655,12 @@ export interface operations {
             };
         };
     };
-    end: {
+    tur_end: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1665,11 +1691,12 @@ export interface operations {
             };
         };
     };
-    points: {
+    tur_points: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1708,16 +1735,18 @@ export interface operations {
             };
         };
     };
-    track: {
+    tur_track: {
         parameters: {
-            query?: never;
-            header: {
-                "x-org-id": string;
+            query?: {
+                /** @description Bare de siste så mange minuttene. */
+                minutter?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
-                /** @description Bare de siste så mange minuttene. */
-                minutter: number | null;
             };
             cookie?: never;
         };
@@ -1741,11 +1770,12 @@ export interface operations {
             };
         };
     };
-    set_stop: {
+    tur_set_stop: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1785,11 +1815,12 @@ export interface operations {
             };
         };
     };
-    get: {
+    timeforslag_get: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1816,11 +1847,12 @@ export interface operations {
             };
         };
     };
-    save: {
+    timeforslag_save: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1859,16 +1891,17 @@ export interface operations {
             };
         };
     };
-    list: {
+    steder_list: {
         parameters: {
-            query?: never;
-            header: {
-                "x-org-id": string;
-            };
-            path: {
+            query?: {
                 /** @description Ta med arkiverte. */
-                arkiverte: boolean;
+                arkiverte?: boolean;
             };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1891,11 +1924,12 @@ export interface operations {
             };
         };
     };
-    create: {
+    steder_create: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1932,11 +1966,12 @@ export interface operations {
             };
         };
     };
-    update: {
+    steder_update: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -1975,20 +2010,21 @@ export interface operations {
             };
         };
     };
-    list: {
+    timer_list: {
         parameters: {
-            query?: never;
-            header: {
-                "x-org-id": string;
-            };
-            path: {
+            query?: {
                 /** @description Fra og med dato (norsk tid). */
-                fra: string | null;
+                fra?: string;
                 /** @description Til og med dato (norsk tid). */
-                til: string | null;
+                til?: string;
                 /** @description Bare for driftsleder: én bestemt ansatt. */
-                user_id: string | null;
+                user_id?: string;
             };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -2011,11 +2047,12 @@ export interface operations {
             };
         };
     };
-    update: {
+    timer_update: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;
@@ -2062,11 +2099,12 @@ export interface operations {
             };
         };
     };
-    approve: {
+    timer_approve: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 id: string;

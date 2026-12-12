@@ -169,8 +169,8 @@ async fn suggest(tx: &mut Tx, trip: &TripRow) -> AppResult<Vec<TimeLine>> {
 }
 
 /// Timeforslag for turen. Hent det etter at appen har sendt alle punktene.
-#[utoipa::path(get, path = "/api/sesongdrift/turer/{id}/timeforslag", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(get, operation_id = "timeforslag_get", path = "/api/sesongdrift/turer/{id}/timeforslag", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     responses((status = 200, body = TimeSuggestion), (status = 404, body = ErrorBody)))]
 pub async fn get(
     State(state): State<AppState>,
@@ -209,8 +209,8 @@ pub struct SaveTimes {
 
 /// Lagre timene for turen, slik sjåføren har godtatt eller rettet dem. Erstatter timer som er
 /// lagret for turen fra før, så lenge ingen av dem er godkjent.
-#[utoipa::path(post, path = "/api/sesongdrift/turer/{id}/timer", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(post, operation_id = "timeforslag_save", path = "/api/sesongdrift/turer/{id}/timer", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = SaveTimes,
     responses((status = 200, body = [TimeEntry]), (status = 400, body = ErrorBody), (status = 409, body = ErrorBody)))]
 pub async fn save(

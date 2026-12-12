@@ -163,8 +163,8 @@ pub struct StartTrip {
 
 /// Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
 /// tur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.
-#[utoipa::path(post, path = "/api/sesongdrift/turer", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header)),
+#[utoipa::path(post, operation_id = "tur_start", path = "/api/sesongdrift/turer", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = StartTrip,
     responses((status = 200, body = Trip), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody),
               (status = 409, body = ErrorBody)))]
@@ -260,8 +260,8 @@ pub struct PointsResult {
 }
 
 /// Send GPS-punkter for turen. Trygt å sende samme punkter flere ganger.
-#[utoipa::path(post, path = "/api/sesongdrift/turer/{id}/punkter", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(post, operation_id = "tur_points", path = "/api/sesongdrift/turer/{id}/punkter", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = PointsInput,
     responses((status = 200, body = PointsResult), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
 pub async fn points(
@@ -383,8 +383,8 @@ pub struct EndTrip {
 }
 
 /// Avslutt turen. Idempotent: en avsluttet tur forblir som den er.
-#[utoipa::path(post, path = "/api/sesongdrift/turer/{id}/avslutt", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(post, operation_id = "tur_end", path = "/api/sesongdrift/turer/{id}/avslutt", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = EndTrip,
     responses((status = 200, body = Trip), (status = 404, body = ErrorBody)))]
 pub async fn end(
@@ -411,8 +411,8 @@ pub async fn end(
 }
 
 /// Din pågående tur, eller null.
-#[utoipa::path(get, path = "/api/sesongdrift/turer/aktiv", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header)),
+#[utoipa::path(get, operation_id = "tur_active", path = "/api/sesongdrift/turer/aktiv", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     responses((status = 200, body = Option<Trip>)))]
 pub async fn active(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Option<Trip>>> {
     ctx.require_module(Module::Sesongdrift)?;
@@ -434,8 +434,8 @@ pub async fn active(State(state): State<AppState>, ctx: OrgContext) -> AppResult
     Ok(Json(trip))
 }
 
-#[utoipa::path(get, path = "/api/sesongdrift/turer/{id}", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(get, operation_id = "tur_get", path = "/api/sesongdrift/turer/{id}", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     responses((status = 200, body = Trip), (status = 404, body = ErrorBody)))]
 pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<Uuid>) -> AppResult<Json<Trip>> {
     ctx.require_module(Module::Sesongdrift)?;
@@ -453,8 +453,8 @@ pub struct StopInput {
 }
 
 /// Marker et sted som ferdig eller hoppet over.
-#[utoipa::path(put, path = "/api/sesongdrift/turer/{id}/steder/{site_id}", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path), ("site_id" = Uuid, Path)),
+#[utoipa::path(put, operation_id = "tur_set_stop", path = "/api/sesongdrift/turer/{id}/steder/{site_id}", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), ("site_id" = Uuid, Path)),
     request_body = StopInput,
     responses((status = 200, body = Stop), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
 pub async fn set_stop(
@@ -494,6 +494,7 @@ pub async fn set_stop(
 }
 
 #[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct TrackQuery {
     /// Bare de siste så mange minuttene.
     pub minutter: Option<i32>,
@@ -502,13 +503,13 @@ pub struct TrackQuery {
 #[derive(Serialize, ToSchema)]
 pub struct Track {
     /// GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet).
-    #[schema(value_type = Option<Object>)]
+    #[schema(value_type = Option<std::collections::HashMap<String, serde_json::Value>>)]
     pub geometry: Option<Value>,
 }
 
 /// Sporet for turen. For driftsleder og turens egen sjåfør.
-#[utoipa::path(get, path = "/api/sesongdrift/turer/{id}/spor", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path), TrackQuery),
+#[utoipa::path(get, operation_id = "tur_track", path = "/api/sesongdrift/turer/{id}/spor", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), TrackQuery),
     responses((status = 200, body = Track), (status = 404, body = ErrorBody)))]
 pub async fn track(
     State(state): State<AppState>,

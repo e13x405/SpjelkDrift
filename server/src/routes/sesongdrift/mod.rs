@@ -17,7 +17,7 @@ pub struct ModuleReady {
 }
 
 #[utoipa::path(get, path = "/api/sesongdrift/status", tag = "sesongdrift",
-    params(("x-org-id" = uuid::Uuid, Header)),
+    params(("x-org-id" = Option<uuid::Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     responses((status = 200, body = ModuleReady), (status = 403, body = ErrorBody)))]
 pub async fn status(ctx: OrgContext) -> AppResult<Json<ModuleReady>> {
     ctx.require_module(Module::Sesongdrift)?;

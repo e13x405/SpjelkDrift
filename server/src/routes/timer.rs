@@ -99,6 +99,7 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<TimeEntry> {
 }
 
 #[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ListQuery {
     /// Fra og med dato (norsk tid).
     pub fra: Option<NaiveDate>,
@@ -109,8 +110,8 @@ pub struct ListQuery {
 }
 
 /// Timer i perioden. Feltarbeidere ser sine egne, driftsleder ser alle.
-#[utoipa::path(get, path = "/api/timer", tag = "timer",
-    params(("x-org-id" = Uuid, Header), ListQuery),
+#[utoipa::path(get, operation_id = "timer_list", path = "/api/timer", tag = "timer",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ListQuery),
     responses((status = 200, body = [TimeEntry]), (status = 403, body = ErrorBody)))]
 pub async fn list(
     State(state): State<AppState>,
@@ -139,8 +140,8 @@ pub struct TimeInput {
 }
 
 /// Rett en timeføring. Egne timer kan rettes til de er godkjent; driftsleder kan rette alle.
-#[utoipa::path(put, path = "/api/timer/{id}", tag = "timer",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(put, operation_id = "timer_update", path = "/api/timer/{id}", tag = "timer",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = TimeInput,
     responses((status = 200, body = TimeEntry), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody),
               (status = 409, body = ErrorBody)))]
@@ -186,8 +187,8 @@ pub async fn update(
 }
 
 /// Godkjenn en timeføring. Bare driftsleder og administrator.
-#[utoipa::path(post, path = "/api/timer/{id}/godkjenn", tag = "timer",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(post, operation_id = "timer_approve", path = "/api/timer/{id}/godkjenn", tag = "timer",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     responses((status = 200, body = TimeEntry), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
 pub async fn approve(
     State(state): State<AppState>,

@@ -58,6 +58,7 @@ pub struct AgreementInput {
 }
 
 #[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ListQuery {
     /// Ta med arkiverte.
     #[serde(default)]
@@ -193,8 +194,8 @@ pub fn price_label(lines: &[&AgreementLine]) -> Option<String> {
     (!label.is_empty()).then_some(label)
 }
 
-#[utoipa::path(get, path = "/api/sesongdrift/avtaler", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ListQuery),
+#[utoipa::path(get, operation_id = "avtaler_list", path = "/api/sesongdrift/avtaler", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ListQuery),
     responses((status = 200, body = [Agreement]), (status = 403, body = ErrorBody)))]
 pub async fn list(
     State(state): State<AppState>,
@@ -209,8 +210,8 @@ pub async fn list(
     Ok(Json(list))
 }
 
-#[utoipa::path(post, path = "/api/sesongdrift/avtaler", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header)),
+#[utoipa::path(post, operation_id = "avtaler_create", path = "/api/sesongdrift/avtaler", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = AgreementInput,
     responses((status = 200, body = Agreement), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn create(
@@ -245,8 +246,8 @@ pub async fn create(
     Ok(Json(created))
 }
 
-#[utoipa::path(put, path = "/api/sesongdrift/avtaler/{id}", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(put, operation_id = "avtaler_update", path = "/api/sesongdrift/avtaler/{id}", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = AgreementInput,
     responses((status = 200, body = Agreement), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn update(

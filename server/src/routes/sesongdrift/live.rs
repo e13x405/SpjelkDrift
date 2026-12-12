@@ -33,8 +33,8 @@ pub struct LiveTrip {
 }
 
 /// Turer som pågår nå (startet siste døgn).
-#[utoipa::path(get, path = "/api/sesongdrift/live", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header)),
+#[utoipa::path(get, operation_id = "sesongdrift_live", path = "/api/sesongdrift/live", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     responses((status = 200, body = [LiveTrip]), (status = 403, body = ErrorBody)))]
 pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Vec<LiveTrip>>> {
     ctx.require_module(Module::Sesongdrift)?;

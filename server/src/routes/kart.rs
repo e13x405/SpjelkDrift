@@ -23,14 +23,14 @@ pub struct SnapInput {
 #[derive(Serialize, ToSchema)]
 pub struct SnapResult {
     /// GeoJSON LineString langs veien.
-    #[schema(value_type = Object)]
+    #[schema(value_type = std::collections::HashMap<String, serde_json::Value>)]
     pub geometry: Value,
     pub distance_m: f64,
 }
 
 /// La en linje følge veien.
-#[utoipa::path(post, path = "/api/kart/snap", tag = "kart",
-    params(("x-org-id" = uuid::Uuid, Header)),
+#[utoipa::path(post, operation_id = "kart_snap", path = "/api/kart/snap", tag = "kart",
+    params(("x-org-id" = Option<uuid::Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = SnapInput,
     responses((status = 200, body = SnapResult), (status = 400, body = ErrorBody), (status = 503, body = ErrorBody)))]
 pub async fn snap(

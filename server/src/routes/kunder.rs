@@ -42,6 +42,7 @@ pub struct CustomerInput {
 }
 
 #[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ListQuery {
     /// Ta med arkiverte.
     #[serde(default)]
@@ -81,8 +82,8 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Customer> {
 }
 
 /// Alle kunder. Bare driftsleder og administrator.
-#[utoipa::path(get, path = "/api/kunder", tag = "kunder",
-    params(("x-org-id" = Uuid, Header), ListQuery),
+#[utoipa::path(get, operation_id = "kunder_list", path = "/api/kunder", tag = "kunder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ListQuery),
     responses((status = 200, body = [Customer]), (status = 403, body = ErrorBody)))]
 pub async fn list(
     State(state): State<AppState>,
@@ -96,8 +97,8 @@ pub async fn list(
     Ok(Json(list))
 }
 
-#[utoipa::path(post, path = "/api/kunder", tag = "kunder",
-    params(("x-org-id" = Uuid, Header)),
+#[utoipa::path(post, operation_id = "kunder_create", path = "/api/kunder", tag = "kunder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = CustomerInput,
     responses((status = 200, body = Customer), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn create(
@@ -133,8 +134,8 @@ pub async fn create(
     Ok(Json(created))
 }
 
-#[utoipa::path(put, path = "/api/kunder/{id}", tag = "kunder",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(put, operation_id = "kunder_update", path = "/api/kunder/{id}", tag = "kunder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = CustomerInput,
     responses((status = 200, body = Customer), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn update(

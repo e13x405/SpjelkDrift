@@ -31,7 +31,7 @@ pub struct Site {
     pub lat: f64,
     pub lon: f64,
     /// GeoJSON-geometri (WGS84), hvis stedet er tegnet som linje eller område.
-    #[schema(value_type = Option<Object>)]
+    #[schema(value_type = Option<std::collections::HashMap<String, serde_json::Value>>)]
     pub geometry: Option<Value>,
     /// Lengde i meter når geometrien er en linje.
     pub length_m: Option<f64>,
@@ -53,7 +53,7 @@ pub struct SiteInput {
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     /// GeoJSON Point, LineString, Polygon, MultiLineString eller MultiPolygon (WGS84).
-    #[schema(value_type = Option<Object>)]
+    #[schema(value_type = Option<std::collections::HashMap<String, serde_json::Value>>)]
     pub geometry: Option<Value>,
     /// Hvor nær bilen må være for at stedet regnes som besøkt. Standard 30 m.
     pub radius_m: Option<i32>,
@@ -64,6 +64,7 @@ pub struct SiteInput {
 }
 
 #[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ListQuery {
     /// Ta med arkiverte.
     #[serde(default)]
@@ -180,8 +181,8 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Site> {
 }
 
 /// Alle steder i organisasjonen.
-#[utoipa::path(get, path = "/api/steder", tag = "steder",
-    params(("x-org-id" = Uuid, Header), ListQuery),
+#[utoipa::path(get, operation_id = "steder_list", path = "/api/steder", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ListQuery),
     responses((status = 200, body = [Site]), (status = 403, body = ErrorBody)))]
 pub async fn list(
     State(state): State<AppState>,
@@ -195,8 +196,8 @@ pub async fn list(
     Ok(Json(list))
 }
 
-#[utoipa::path(post, path = "/api/steder", tag = "steder",
-    params(("x-org-id" = Uuid, Header)),
+#[utoipa::path(post, operation_id = "steder_create", path = "/api/steder", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = SiteInput,
     responses((status = 200, body = Site), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn create(
@@ -241,8 +242,8 @@ pub async fn create(
     Ok(Json(created))
 }
 
-#[utoipa::path(put, path = "/api/steder/{id}", tag = "steder",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(put, operation_id = "steder_update", path = "/api/steder/{id}", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = SiteInput,
     responses((status = 200, body = Site), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn update(

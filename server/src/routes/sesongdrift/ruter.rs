@@ -36,6 +36,7 @@ pub struct RouteInput {
 }
 
 #[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ListQuery {
     /// Ta med arkiverte.
     #[serde(default)]
@@ -89,8 +90,8 @@ async fn set_sites(tx: &mut Tx, org_id: Uuid, route_id: Uuid, site_ids: &[Uuid])
     Ok(())
 }
 
-#[utoipa::path(get, path = "/api/sesongdrift/ruter", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ListQuery),
+#[utoipa::path(get, operation_id = "ruter_list", path = "/api/sesongdrift/ruter", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ListQuery),
     responses((status = 200, body = [Route]), (status = 403, body = ErrorBody)))]
 pub async fn list(
     State(state): State<AppState>,
@@ -105,8 +106,8 @@ pub async fn list(
     Ok(Json(list))
 }
 
-#[utoipa::path(post, path = "/api/sesongdrift/ruter", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header)),
+#[utoipa::path(post, operation_id = "ruter_create", path = "/api/sesongdrift/ruter", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = RouteInput,
     responses((status = 200, body = Route), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn create(
@@ -137,8 +138,8 @@ pub async fn create(
     Ok(Json(created))
 }
 
-#[utoipa::path(put, path = "/api/sesongdrift/ruter/{id}", tag = "sesongdrift",
-    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+#[utoipa::path(put, operation_id = "ruter_update", path = "/api/sesongdrift/ruter/{id}", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = RouteInput,
     responses((status = 200, body = Route), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn update(
