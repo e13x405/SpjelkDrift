@@ -1,0 +1,564 @@
+//! Brøyting med GPS: kunder, steder, ruter, avtaler, turer, timeforslag, timer og sletting av GPS.
+
+mod common;
+
+use axum::http::StatusCode;
+use chrono::{DateTime, Duration, DurationRound, Utc};
+use common::{app, call, enable, login, member, org};
+use serde_json::{Value, json};
+use spjelkdrift_server::db::scoped_tx;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+fn ts(base: DateTime<Utc>, min: i64) -> String {
+    (base + Duration::minutes(min)).to_rfc3339()
+}
+
+fn pt(base: DateTime<Utc>, min: i64, lat: f64, lon: f64) -> Value {
+    json!({ "t": ts(base, min), "lat": lat, "lon": lon, "accuracy_m": 5.0 })
+}
+
+#[sqlx::test]
+async fn kundeskille_paa_nye_tabeller(pool: PgPool) {
+    let (org_a, user_a) = org(&pool, "A", "a@test.no").await;
+    let (org_b, _) = org(&pool, "B", "b@test.no").await;
+    enable(&pool, org_a, &["sesongdrift"]).await;
+    enable(&pool, org_b, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let ta = login(&app, "a@test.no").await;
+    let tb = login(&app, "b@test.no").await;
+
+    let (s, kunde) = call(
+        &app,
+        "POST",
+        "/api/kunder",
+        Some(&ta),
+        Some(org_a),
+        Some(json!({ "name": "Coop Lia", "kind": "bedrift" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{kunde}");
+    let (s, sted) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&ta),
+        Some(org_a),
+        Some(
+            json!({ "name": "Coop Lia, parkering", "kind": "parkering", "lat": 59.9, "lon": 10.7,
+                     "customer_id": kunde["id"] }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{sted}");
+    assert_eq!(sted["customer_name"], "Coop Lia");
+
+    // B ser ingenting av As data, og kan ikke koble seg til As kunde.
+    for path in [
+        "/api/kunder",
+        "/api/steder",
+        "/api/sesongdrift/ruter",
+        "/api/sesongdrift/avtaler",
+    ] {
+        let (s, body) = call(&app, "GET", path, Some(&tb), Some(org_b), None).await;
+        assert_eq!(s, StatusCode::OK, "{path}: {body}");
+        assert_eq!(body, json!([]), "{path}");
+    }
+    let (s, body) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&tb),
+        Some(org_b),
+        Some(json!({ "name": "Snik", "kind": "privat", "lat": 59.9, "lon": 10.7, "customer_id": kunde["id"] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["code"], "invalid_reference");
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/steder/{}", sted["id"].as_str().unwrap()),
+        Some(&tb),
+        Some(org_b),
+        Some(json!({ "name": "Kapret", "kind": "privat", "lat": 59.9, "lon": 10.7 })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    // Direkte i databasen: A ser ingen rader fra B i noen av de nye tabellene, selv uten WHERE.
+    sqlx::query("INSERT INTO customers (organization_id, name) VALUES ($1, 'B-kunde')")
+        .bind(org_b)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut tx = scoped_tx(&pool, user_a, Some(org_a)).await.unwrap();
+    for table in [
+        "customers",
+        "sites",
+        "routes",
+        "route_sites",
+        "agreements",
+        "agreement_lines",
+        "trips",
+        "trip_points",
+        "site_visits",
+        "time_entries",
+    ] {
+        let other: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {table} WHERE organization_id <> $1"))
+            .bind(org_a)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(other, 0, "{table}");
+    }
+    let skriv = sqlx::query("INSERT INTO customers (organization_id, name) VALUES ($1, 'Inn hos B')")
+        .bind(org_b)
+        .execute(&mut *tx)
+        .await;
+    assert!(skriv.is_err(), "A skal ikke kunne skrive kunder i B");
+}
+
+#[sqlx::test]
+async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
+    let (org_a, _) = org(&pool, "Brøyting AS", "leder@test.no").await;
+    enable(&pool, org_a, &["sesongdrift", "timer"]).await;
+    let ole = member(&pool, org_a, "ole@test.no", "Ole", "feltarbeider").await;
+    member(&pool, org_a, "lise@test.no", "Lise", "feltarbeider").await;
+    let app = app(pool.clone());
+    let leder = login(&app, "leder@test.no").await;
+    let sjafor = login(&app, "ole@test.no").await;
+    let annen = login(&app, "lise@test.no").await;
+    let o = Some(org_a);
+
+    // Oppsett hos driftsleder: kunde, to steder (et punkt og en vei), rute og prisavtale.
+    let (_, kunde) = call(
+        &app,
+        "POST",
+        "/api/kunder",
+        Some(&leder),
+        o,
+        Some(json!({ "name": "Borettslaget Lia", "kind": "bedrift" })),
+    )
+    .await;
+    let (s, a) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&leder),
+        o,
+        Some(
+            json!({ "name": "Fjellveien 12", "kind": "privat", "lat": 59.9, "lon": 10.7,
+                     "customer_id": kunde["id"] }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+    let (s, b) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&leder),
+        o,
+        Some(json!({ "name": "Skoleveien", "kind": "vei",
+                     "geometry": { "type": "LineString", "coordinates": [[10.71, 59.9], [10.712, 59.9]] } })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert!(b["length_m"].as_f64().unwrap() > 100.0, "{b}");
+    assert!(
+        (b["lon"].as_f64().unwrap() - 10.71).abs() < 0.003,
+        "punkt på linjen: {b}"
+    );
+    let (s, body) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&leder),
+        o,
+        Some(json!({ "name": "Feil", "kind": "vei", "geometry": { "type": "Sirkel" } })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{body}");
+
+    let (s, rute) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&leder),
+        o,
+        Some(json!({ "name": "Rute Nord", "site_ids": [a["id"], b["id"]] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{rute}");
+    assert_eq!(rute["site_ids"], json!([a["id"], b["id"]]));
+    let (s, avtale) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/avtaler",
+        Some(&leder),
+        o,
+        Some(json!({ "customer_id": kunde["id"], "name": "Vinter 26/27", "lines": [
+            { "kind": "fastpris", "amount_ore": 1_500_000 },
+            { "kind": "per_tur", "amount_ore": 45_000, "after_visits": 20 }
+        ] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{avtale}");
+    assert_eq!(avtale["lines"].as_array().unwrap().len(), 2);
+
+    // Feltarbeideren kan ikke sette opp kunder eller se live-kartet.
+    let (s, _) = call(&app, "GET", "/api/kunder", Some(&sjafor), o, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(&app, "GET", "/api/sesongdrift/live", Some(&sjafor), o, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // Start tur (id fra appen). To ganger gir samme tur.
+    let base = (Utc::now() - Duration::hours(2))
+        .duration_trunc(Duration::minutes(1))
+        .unwrap();
+    let tur_id = Uuid::new_v4();
+    let start = json!({ "id": tur_id, "started_at": ts(base, 0), "route_id": rute["id"] });
+    let (s, tur) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/turer",
+        Some(&sjafor),
+        o,
+        Some(start.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{tur}");
+    let (s, igjen) = call(&app, "POST", "/api/sesongdrift/turer", Some(&sjafor), o, Some(start)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(igjen["id"], tur["id"]);
+    let statuser = |t: &Value| -> Vec<String> {
+        t["stops"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["status"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(
+        statuser(&tur),
+        vec!["venter", "venter"],
+        "rutens steder vises fra start"
+    );
+
+    let (_, aktiv) = call(&app, "GET", "/api/sesongdrift/turer/aktiv", Some(&sjafor), o, None).await;
+    assert_eq!(aktiv["id"], json!(tur_id));
+    let (_, ingen) = call(&app, "GET", "/api/sesongdrift/turer/aktiv", Some(&annen), o, None).await;
+    assert_eq!(ingen, Value::Null);
+
+    // GPS: langt unna, ved A, mellom, på veien B.
+    let punkter = json!({ "points": [
+        pt(base, 1, 59.95, 10.6),
+        pt(base, 5, 59.9, 10.7),
+        pt(base, 6, 59.90005, 10.70005),
+        pt(base, 10, 59.9, 10.705),
+        pt(base, 15, 59.90005, 10.711),
+        pt(base, 20, 59.9, 10.7115),
+    ] });
+    let url = format!("/api/sesongdrift/turer/{tur_id}/punkter");
+    let (s, res) = call(&app, "POST", &url, Some(&sjafor), o, Some(punkter.clone())).await;
+    assert_eq!(s, StatusCode::OK, "{res}");
+    assert_eq!(res["received"], 6);
+    assert_eq!(statuser(&json!({ "stops": res["stops"] })), vec!["besokt", "besokt"]);
+    let (_, res) = call(&app, "POST", &url, Some(&sjafor), o, Some(punkter)).await;
+    assert_eq!(res["received"], 0, "samme punkter to ganger lagres én gang");
+
+    // En annen sjåfør kan ikke sende punkter på turen.
+    let (s, _) = call(
+        &app,
+        "POST",
+        &url,
+        Some(&annen),
+        o,
+        Some(json!({ "points": [pt(base, 7, 59.9, 10.7)] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // Live for driftsleder
+    let (s, live) = call(&app, "GET", "/api/sesongdrift/live", Some(&leder), o, None).await;
+    assert_eq!(s, StatusCode::OK, "{live}");
+    assert_eq!(live[0]["user_name"], "Ole");
+    assert_eq!(live[0]["done"], 2);
+    assert_eq!(live[0]["total"], 2);
+    assert!((live[0]["lon"].as_f64().unwrap() - 10.7115).abs() < 1e-6);
+
+    let (s, stopp) = call(
+        &app,
+        "PUT",
+        &format!("/api/sesongdrift/turer/{tur_id}/steder/{}", a["id"].as_str().unwrap()),
+        Some(&sjafor),
+        o,
+        Some(json!({ "status": "ferdig" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{stopp}");
+    assert_eq!(stopp["status"], "ferdig");
+
+    // Avslutt (to ganger), og punkter fra bufferet som kommer etterpå.
+    let avslutt = json!({ "ended_at": ts(base, 30) });
+    let (s, slutt) = call(
+        &app,
+        "POST",
+        &format!("/api/sesongdrift/turer/{tur_id}/avslutt"),
+        Some(&sjafor),
+        o,
+        Some(avslutt.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{slutt}");
+    let (_, slutt2) = call(
+        &app,
+        "POST",
+        &format!("/api/sesongdrift/turer/{tur_id}/avslutt"),
+        Some(&sjafor),
+        o,
+        Some(json!({ "ended_at": ts(base, 45) })),
+    )
+    .await;
+    assert_eq!(slutt2["ended_at"], slutt["ended_at"]);
+    let (_, sent) = call(
+        &app,
+        "POST",
+        &url,
+        Some(&sjafor),
+        o,
+        Some(json!({ "points": [pt(base, 25, 59.9, 10.7116), pt(base, 50, 59.9, 10.7116)] })),
+    )
+    .await;
+    assert_eq!(
+        sent["received"], 1,
+        "punkt innenfor turen godtas, punkt etter turen avvises"
+    );
+
+    let (_, aktiv) = call(&app, "GET", "/api/sesongdrift/turer/aktiv", Some(&sjafor), o, None).await;
+    assert_eq!(aktiv, Value::Null);
+
+    // Spor
+    let (s, spor) = call(
+        &app,
+        "GET",
+        &format!("/api/sesongdrift/turer/{tur_id}/spor"),
+        Some(&leder),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{spor}");
+    assert_eq!(spor["geometry"]["type"], "LineString");
+    let (s, _) = call(
+        &app,
+        "GET",
+        &format!("/api/sesongdrift/turer/{tur_id}/spor"),
+        Some(&annen),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "andre sjåfører ser ikke sporet");
+
+    // Timeforslag: A fra turstart til bilen forlot A, B resten av turen.
+    let (s, forslag) = call(
+        &app,
+        "GET",
+        &format!("/api/sesongdrift/turer/{tur_id}/timeforslag"),
+        Some(&sjafor),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{forslag}");
+    let linjer = forslag["lines"].as_array().unwrap();
+    assert_eq!(linjer.len(), 2, "{forslag}");
+    assert_eq!(linjer[0]["site_name"], "Fjellveien 12");
+    assert_eq!(linjer[0]["minutes"], 6);
+    assert_eq!(linjer[0]["customer_name"], "Borettslaget Lia");
+    assert_eq!(linjer[0]["price_label"], "Fastpris + per tur over 20");
+    assert_eq!(linjer[1]["site_name"], "Skoleveien");
+    assert_eq!(linjer[1]["minutes"], 24);
+    assert_eq!(forslag["total_minutes"], 30);
+
+    // Lagre timene (to ganger erstatter), godkjenn, og sjåføren kan ikke lenger rette.
+    let lagre = json!({ "lines": linjer.iter().map(|l| json!({ "site_id": l["site_id"], "start": l["start"], "end": l["end"] })).collect::<Vec<_>>() });
+    let timer_url = format!("/api/sesongdrift/turer/{tur_id}/timer");
+    let (s, timer) = call(&app, "POST", &timer_url, Some(&sjafor), o, Some(lagre.clone())).await;
+    assert_eq!(s, StatusCode::OK, "{timer}");
+    let (_, timer) = call(&app, "POST", &timer_url, Some(&sjafor), o, Some(lagre.clone())).await;
+    assert_eq!(timer.as_array().unwrap().len(), 2);
+    assert_eq!(timer[0]["user_id"], json!(ole));
+
+    let (_, mine) = call(&app, "GET", "/api/timer", Some(&sjafor), o, None).await;
+    assert_eq!(mine.as_array().unwrap().len(), 2);
+    let (_, lises) = call(&app, "GET", "/api/timer", Some(&annen), o, None).await;
+    assert_eq!(lises, json!([]));
+
+    let id = timer[0]["id"].as_str().unwrap();
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/timer/{id}/godkjenn"),
+        Some(&sjafor),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, godkjent) = call(
+        &app,
+        "POST",
+        &format!("/api/timer/{id}/godkjenn"),
+        Some(&leder),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{godkjent}");
+    assert_eq!(godkjent["status"], "godkjent");
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/timer/{id}"),
+        Some(&sjafor),
+        o,
+        Some(json!({ "start": ts(base, 0), "end": ts(base, 10) })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    let (s, _) = call(&app, "POST", &timer_url, Some(&sjafor), o, Some(lagre)).await;
+    assert_eq!(s, StatusCode::CONFLICT, "kan ikke erstatte godkjente timer");
+
+    // Alt er logget
+    let handlinger: Vec<String> =
+        sqlx::query_scalar("SELECT DISTINCT action FROM audit_log WHERE organization_id = $1 ORDER BY action")
+            .bind(org_a)
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    for h in [
+        "agreement.create",
+        "customer.create",
+        "route.create",
+        "site.create",
+        "time.approve",
+        "time.save_trip",
+        "trip.end",
+        "trip.points",
+        "trip.start",
+        "trip.stop",
+    ] {
+        assert!(handlinger.contains(&h.to_string()), "mangler {h} i {handlinger:?}");
+    }
+}
+
+#[sqlx::test]
+async fn ny_tur_avslutter_glemt_tur(pool: PgPool) {
+    let (org_a, _) = org(&pool, "A", "a@test.no").await;
+    enable(&pool, org_a, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let t = login(&app, "a@test.no").await;
+    let base = (Utc::now() - Duration::hours(5))
+        .duration_trunc(Duration::minutes(1))
+        .unwrap();
+    let gammel = Uuid::new_v4();
+    call(
+        &app,
+        "POST",
+        "/api/sesongdrift/turer",
+        Some(&t),
+        Some(org_a),
+        Some(json!({ "id": gammel, "started_at": ts(base, 0) })),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        &format!("/api/sesongdrift/turer/{gammel}/punkter"),
+        Some(&t),
+        Some(org_a),
+        Some(json!({ "points": [pt(base, 40, 59.9, 10.7)] })),
+    )
+    .await;
+    let (s, ny) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/turer",
+        Some(&t),
+        Some(org_a),
+        Some(json!({ "id": Uuid::new_v4(), "started_at": ts(base, 180) })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{ny}");
+    let (_, g) = call(
+        &app,
+        "GET",
+        &format!("/api/sesongdrift/turer/{gammel}"),
+        Some(&t),
+        Some(org_a),
+        None,
+    )
+    .await;
+    let slutt: DateTime<Utc> = g["ended_at"].as_str().unwrap().parse().unwrap();
+    assert_eq!(
+        slutt,
+        base + Duration::minutes(40),
+        "avsluttes ved siste kjente posisjon"
+    );
+    let (_, aktiv) = call(&app, "GET", "/api/sesongdrift/turer/aktiv", Some(&t), Some(org_a), None).await;
+    assert_eq!(aktiv["id"], ny["id"]);
+}
+
+#[sqlx::test]
+async fn gammel_gps_slettes_etter_90_dager(pool: PgPool) {
+    let (org_a, user) = org(&pool, "A", "a@test.no").await;
+    let tur = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO trips (id, organization_id, user_id, started_at, ended_at, last_position, last_position_at)
+                 VALUES ($1, $2, $3, now() - interval '100 days', now() - interval '100 days' + interval '1 hour',
+                         ST_SetSRID(ST_MakePoint(10.7, 59.9), 4326), now() - interval '100 days')",
+    )
+    .bind(tur)
+    .bind(org_a)
+    .bind(user)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO trip_points (organization_id, trip_id, recorded_at, position) VALUES
+                 ($1, $2, now() - interval '100 days', ST_SetSRID(ST_MakePoint(10.7, 59.9), 4326)),
+                 ($1, $2, now() - interval '10 days', ST_SetSRID(ST_MakePoint(10.7, 59.9), 4326))",
+    )
+    .bind(org_a)
+    .bind(tur)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    // Jobben kjører som spjelkdrift_app (under RLS, uten organisasjon), slik den gjør i drift.
+    let mut tx = scoped_tx(&pool, Uuid::nil(), None).await.unwrap();
+    let slettet: i64 = sqlx::query_scalar("SELECT slett_gammel_gps(90)")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(slettet, 1);
+
+    spjelkdrift_server::jobs::enqueue(&pool, None, spjelkdrift_server::jobs::kind::DELETE_OLD_GPS, Value::Null)
+        .await
+        .unwrap();
+    assert!(spjelkdrift_server::jobs::tick(&pool).await.unwrap());
+    let igjen: i64 = sqlx::query_scalar("SELECT count(*) FROM trip_points")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(igjen, 1);
+    let pos: Option<String> = sqlx::query_scalar("SELECT ST_AsText(last_position) FROM trips")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(pos, None, "siste posisjon tømmes også");
+}

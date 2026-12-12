@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE trips\n              SET ended_at = GREATEST(started_at, LEAST($3, COALESCE(last_position_at, started_at)))\n            WHERE user_id = $1 AND ended_at IS NULL AND id <> $2\n        RETURNING id, ended_at AS \"ended_at!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "ended_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "0d67d47c4afda73f03f9e988dac38bff44bb992f2efcaddc27d5f4caf846320a"
+}

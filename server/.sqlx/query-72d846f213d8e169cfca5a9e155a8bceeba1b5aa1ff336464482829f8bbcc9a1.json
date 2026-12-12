@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO route_sites (organization_id, route_id, site_id, position)\n           SELECT $1, $2, s.id, s.n::int FROM unnest($3::uuid[]) WITH ORDINALITY AS s(id, n)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "72d846f213d8e169cfca5a9e155a8bceeba1b5aa1ff336464482829f8bbcc9a1"
+}

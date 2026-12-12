@@ -1,102 +1,14 @@
 //! Ende-til-ende-tester mot en ekte PostgreSQL. `sqlx::test` lager en ny database per test
 //! og kjører migrasjonene. Krever DATABASE_URL til en bruker som kan lage databaser.
 
-use std::sync::Arc;
+mod common;
 
-use axum::{
-    Router,
-    body::Body,
-    http::{Request, StatusCode, header},
-};
-use clap::Parser;
-use http_body_util::BodyExt;
+use axum::http::StatusCode;
+use common::{app, call, login, org};
 use serde_json::{Value, json};
-use spjelkdrift_server::{
-    AppState,
-    config::Config,
-    db::scoped_tx,
-    orgs::{NewOrg, create_org},
-    router,
-};
+use spjelkdrift_server::db::scoped_tx;
 use sqlx::PgPool;
-use tower::ServiceExt;
 use uuid::Uuid;
-
-#[derive(Parser)]
-struct TestCli {
-    #[command(flatten)]
-    cfg: Config,
-}
-
-fn app(pool: PgPool) -> Router {
-    let cfg = TestCli::parse_from(["test", "--cookie-secure", "false"]).cfg;
-    router(AppState {
-        pool,
-        cfg: Arc::new(cfg),
-    })
-}
-
-async fn call(
-    app: &Router,
-    method: &str,
-    uri: &str,
-    token: Option<&str>,
-    org: Option<Uuid>,
-    body: Option<Value>,
-) -> (StatusCode, Value) {
-    let mut req = Request::builder().method(method).uri(uri);
-    if let Some(t) = token {
-        req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
-    }
-    if let Some(o) = org {
-        req = req.header("x-org-id", o.to_string());
-    }
-    let req = match body {
-        Some(b) => req
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(b.to_string())),
-        None => req.body(Body::empty()),
-    }
-    .unwrap();
-    let res = app.clone().oneshot(req).await.unwrap();
-    let status = res.status();
-    let bytes = res.into_body().collect().await.unwrap().to_bytes();
-    let json = if bytes.is_empty() {
-        Value::Null
-    } else {
-        serde_json::from_slice(&bytes).unwrap()
-    };
-    (status, json)
-}
-
-async fn org(pool: &PgPool, name: &str, email: &str) -> (Uuid, Uuid) {
-    let c = create_org(
-        pool,
-        NewOrg {
-            name,
-            admin_email: email,
-            admin_name: "Test",
-            admin_password: "passord123",
-        },
-    )
-    .await
-    .unwrap();
-    (c.org_id, c.user_id)
-}
-
-async fn login(app: &Router, email: &str) -> String {
-    let (status, body) = call(
-        app,
-        "POST",
-        "/api/auth/login",
-        None,
-        None,
-        Some(json!({ "email": email, "password": "passord123", "client": "mobil" })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    body["token"].as_str().unwrap().to_string()
-}
 
 #[sqlx::test]
 async fn radnivasikkerhet_skiller_organisasjoner(pool: PgPool) {

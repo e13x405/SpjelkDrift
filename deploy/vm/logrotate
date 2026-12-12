@@ -1,0 +1,8 @@
+# Installeres til /etc/logrotate.d/spjelkdrift av oppsett-vm.sh.
+/var/log/spjelkdrift/*.log {
+	weekly
+	rotate 8
+	compress
+	missingok
+	notifempty
+}

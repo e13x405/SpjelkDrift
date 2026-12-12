@@ -8,6 +8,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod jobs;
+pub mod kinds;
 pub mod modules;
 pub mod openapi;
 pub mod orgs;

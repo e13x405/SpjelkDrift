@@ -1,0 +1,102 @@
+//! Faste verdier som lagres som tekst i databasen (med CHECK) og vises som enum i API-et.
+
+use crate::error::AppError;
+
+macro_rules! text_enum {
+    ($(#[$m:meta])* $name:ident { $($(#[$vm:meta])* $var:ident => $s:literal),+ $(,)? }) => {
+        $(#[$m])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+        #[serde(rename_all = "snake_case")]
+        pub enum $name { $($(#[$vm])* $var),+ }
+
+        impl $name {
+            pub fn as_str(self) -> &'static str {
+                match self { $($name::$var => $s),+ }
+            }
+
+            /// Leser verdien fra databasen. En ukjent verdi er en feil hos oss, ikke hos klienten.
+            pub fn from_db(s: &str) -> Result<Self, AppError> {
+                match s {
+                    $($s => Ok($name::$var),)+
+                    other => Err(AppError::Other(anyhow::anyhow!(
+                        "ukjent {} i databasen: {other}", stringify!($name)
+                    ))),
+                }
+            }
+        }
+    };
+}
+
+text_enum!(
+    /// Hva slags kunde.
+    CustomerKind {
+        Privat => "privat",
+        Bedrift => "bedrift",
+        Offentlig => "offentlig",
+    }
+);
+
+text_enum!(
+    /// Hva slags sted. Samme rute kan blande alle typene.
+    SiteKind {
+        Vei => "vei",
+        Parkering => "parkering",
+        Naering => "naering",
+        Privat => "privat",
+        Annet => "annet",
+    }
+);
+
+text_enum!(
+    /// Linjetype i en prisavtale.
+    PriceKind {
+        /// Fast beløp for avtaleperioden.
+        Fastpris => "fastpris",
+        /// Beløp per tur, eventuelt først etter `after_visits` turer.
+        PerTur => "per_tur",
+        /// Beløp per time.
+        PerTime => "per_time",
+    }
+);
+
+text_enum!(
+    /// Status som sjåføren setter på et sted under en tur.
+    VisitMark {
+        Ferdig => "ferdig",
+        HoppetOver => "hoppet_over",
+    }
+);
+
+text_enum!(
+    /// Status for et sted på turen, slik appen viser den.
+    StopStatus {
+        /// Ikke besøkt ennå.
+        Venter => "venter",
+        /// GPS har sett bilen på stedet.
+        Besokt => "besokt",
+        Ferdig => "ferdig",
+        HoppetOver => "hoppet_over",
+    }
+);
+
+text_enum!(
+    TimeStatus {
+        Lagret => "lagret",
+        Godkjent => "godkjent",
+    }
+);
+
+/// Fjerner mellomrom og gjør tom tekst om til None.
+pub fn clean(s: Option<String>) -> Option<String> {
+    s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+/// Navn som må fylles ut.
+pub fn required_name(s: &str, what: &str) -> Result<String, AppError> {
+    let s = s.trim();
+    if s.is_empty() {
+        Err(AppError::BadRequest(format!("{what} må ha et navn")))
+    } else {
+        Ok(s.to_string())
+    }
+}

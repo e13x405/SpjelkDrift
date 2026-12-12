@@ -7,5 +7,9 @@
 		X-Frame-Options "DENY"
 		-Server
 	}
-	reverse_proxy server:8080
+	reverse_proxy server:8080 {
+		# Mens serveren starter på nytt etter en utrulling venter forespørslene i stedet for å feile.
+		lb_try_duration 30s
+		lb_try_interval 500ms
+	}
 }

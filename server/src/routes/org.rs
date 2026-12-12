@@ -44,7 +44,7 @@ fn module_list(ctx: &OrgContext) -> Vec<ModuleStatus> {
 
 /// Organisasjonen i `X-Org-Id`, med din rolle og hvilke moduler som er på.
 #[utoipa::path(get, path = "/api/org", tag = "organisasjon",
-    params(("x-org-id" = Uuid, Header)),
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     responses((status = 200, body = OrgResponse), (status = 403, body = ErrorBody)))]
 pub async fn get_org(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<OrgResponse>> {
     let mut tx = ctx.begin(&state.pool).await?;
@@ -68,7 +68,7 @@ pub struct SetModuleRequest {
 
 /// Slå en modul av eller på. Bare administrator.
 #[utoipa::path(put, path = "/api/org/modules/{module}", tag = "organisasjon",
-    params(("x-org-id" = Uuid, Header), ("module" = Module, Path)),
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("module" = Module, Path)),
     request_body = SetModuleRequest,
     responses((status = 200, body = [ModuleStatus]), (status = 403, body = ErrorBody)))]
 pub async fn set_module(
@@ -99,7 +99,7 @@ pub async fn set_module(
             user_id: ctx.user.id,
             action: "module.set",
             entity: "module",
-            entity_id: module.key(),
+            entity_id: module.key().to_string(),
             before: Some(json!({ "enabled": before })),
             after: Some(json!({ "enabled": req.enabled })),
         },
