@@ -1,0 +1,8 @@
+# Installeres til /etc/cron.d/spjelkdrift av oppsett-vm.sh.
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Kryptert databasekopi hver natt. Proxmox henter den kl. 04.
+30 2 * * * root /srv/spjelkdrift/backup/backup.sh >> /var/log/spjelkdrift/backup.log 2>&1
+# Vakt: sjekker containere, HTTPS, sertifikat, disk og backup, og melder til Healthchecks.io.
+*/5 * * * * root /srv/spjelkdrift/overvaking/vakt.sh >> /var/log/spjelkdrift/vakt.log 2>&1

@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT agreement_id, kind, amount_ore, site_id, after_visits, note\n             FROM agreement_lines WHERE agreement_id = ANY($1) ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agreement_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "amount_ore",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "after_visits",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "note",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "7a1d557a594a12c1436d712aa6b560591153cea4ad51181664af09b7bd963414"
+}

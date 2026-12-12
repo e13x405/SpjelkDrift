@@ -1,0 +1,539 @@
+//! Turer med GPS. Sjåføren starter og stopper turen selv; GPS lagres bare mens den pågår.
+//!
+//! Appen må tåle å være uten dekning, så:
+//! - appen lager tur-id-en selv, og start er idempotent,
+//! - punkter sendes i bunter og lagres én gang per (tur, tidspunkt), så de kan sendes på nytt,
+//! - punkter godtas også etter at turen er avsluttet (bufferet som kommer sent),
+//!   men bare innenfor turens tidsrom.
+
+use axum::{
+    Json,
+    extract::{Path, Query, State},
+};
+use chrono::{DateTime, Duration, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::{
+    app::AppState,
+    audit,
+    auth::OrgContext,
+    db::Tx,
+    error::{AppError, AppResult, ErrorBody},
+    kinds::{SiteKind, StopStatus, VisitMark},
+    modules::Module,
+};
+
+/// Største antall punkter i ett kall.
+pub const MAX_POINTS: usize = 1000;
+/// Punkter med dårligere nøyaktighet enn dette brukes ikke til å finne besøk (men lagres).
+const VISIT_MAX_ACCURACY_M: f32 = 50.0;
+
+#[derive(Serialize, ToSchema)]
+pub struct Stop {
+    pub site_id: Uuid,
+    pub name: String,
+    pub kind: SiteKind,
+    pub address: Option<String>,
+    pub lat: f64,
+    pub lon: f64,
+    pub status: StopStatus,
+    /// Første gang GPS så bilen på stedet.
+    pub arrived_at: Option<DateTime<Utc>>,
+    /// Siste gang GPS så bilen på stedet.
+    pub left_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Trip {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub user_name: String,
+    pub route_id: Option<Uuid>,
+    pub route_name: Option<String>,
+    pub started_at: DateTime<Utc>,
+    pub ended_at: Option<DateTime<Utc>>,
+    /// Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten.
+    pub stops: Vec<Stop>,
+}
+
+pub(crate) struct TripRow {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub user_name: String,
+    pub route_id: Option<Uuid>,
+    pub route_name: Option<String>,
+    pub started_at: DateTime<Utc>,
+    pub ended_at: Option<DateTime<Utc>>,
+}
+
+pub(crate) async fn load(tx: &mut Tx, id: Uuid) -> AppResult<Option<TripRow>> {
+    Ok(sqlx::query_as!(
+        TripRow,
+        r#"SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS "route_name?", t.started_at, t.ended_at
+             FROM trips t
+             JOIN users u ON u.id = t.user_id
+             LEFT JOIN routes r ON r.id = t.route_id
+            WHERE t.id = $1"#,
+        id,
+    )
+    .fetch_optional(&mut **tx)
+    .await?)
+}
+
+/// Turen, hvis den finnes og du er sjåføren eller driftsleder.
+pub(crate) async fn load_visible(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> AppResult<TripRow> {
+    let trip = load(tx, id).await?.ok_or(AppError::NotFound)?;
+    if trip.user_id != ctx.user.id && !ctx.role.can_manage() {
+        return Err(AppError::NotFound);
+    }
+    Ok(trip)
+}
+
+/// Turen, hvis du er sjåføren. Bare sjåføren kan endre sin egen tur.
+async fn load_own(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> AppResult<TripRow> {
+    let trip = load(tx, id).await?.ok_or(AppError::NotFound)?;
+    if trip.user_id != ctx.user.id {
+        return Err(AppError::Forbidden);
+    }
+    Ok(trip)
+}
+
+pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) -> AppResult<Vec<Stop>> {
+    let rows = sqlx::query!(
+        r#"SELECT s.id, s.name, s.kind, s.address,
+                  ST_Y(s.position) AS "lat!", ST_X(s.position) AS "lon!",
+                  v.arrived_at AS "arrived_at?", v.left_at AS "left_at?", v.status AS "status?"
+             FROM sites s
+             LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
+             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
+            WHERE rs.site_id IS NOT NULL OR v.site_id IS NOT NULL
+            ORDER BY rs.position NULLS LAST, v.arrived_at NULLS LAST, s.name"#,
+        trip_id,
+        route_id,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    rows.into_iter()
+        .map(|r| {
+            let status = match r.status.as_deref().map(VisitMark::from_db).transpose()? {
+                Some(VisitMark::Ferdig) => StopStatus::Ferdig,
+                Some(VisitMark::HoppetOver) => StopStatus::HoppetOver,
+                None if r.arrived_at.is_some() => StopStatus::Besokt,
+                None => StopStatus::Venter,
+            };
+            Ok(Stop {
+                site_id: r.id,
+                name: r.name,
+                kind: SiteKind::from_db(&r.kind)?,
+                address: r.address,
+                lat: r.lat,
+                lon: r.lon,
+                status,
+                arrived_at: r.arrived_at,
+                left_at: r.left_at,
+            })
+        })
+        .collect()
+}
+
+async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
+    let stops = stops(tx, t.id, t.route_id).await?;
+    Ok(Trip {
+        id: t.id,
+        user_id: t.user_id,
+        user_name: t.user_name,
+        route_id: t.route_id,
+        route_name: t.route_name,
+        started_at: t.started_at,
+        ended_at: t.ended_at,
+        stops,
+    })
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct StartTrip {
+    /// Laget av appen (UUID v4), så turen kan startes uten dekning.
+    pub id: Uuid,
+    pub started_at: DateTime<Utc>,
+    pub route_id: Option<Uuid>,
+}
+
+/// Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
+/// tur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.
+#[utoipa::path(post, operation_id = "tur_start", path = "/api/sesongdrift/turer", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = StartTrip,
+    responses((status = 200, body = Trip), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody),
+              (status = 409, body = ErrorBody)))]
+pub async fn start(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<StartTrip>,
+) -> AppResult<Json<Trip>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    ctx.require_driver()?;
+    if input.started_at > Utc::now() + Duration::minutes(10) {
+        return Err(AppError::BadRequest(
+            "Starttiden er i fremtiden. Sjekk klokka på telefonen.".into(),
+        ));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    if let Some(existing) = load(&mut tx, input.id).await? {
+        if existing.user_id != ctx.user.id {
+            return Err(AppError::Forbidden);
+        }
+        let trip = detail(&mut tx, existing).await?;
+        tx.commit().await?;
+        return Ok(Json(trip));
+    }
+
+    let ended = sqlx::query!(
+        r#"UPDATE trips
+              SET ended_at = GREATEST(started_at, LEAST($3, COALESCE(last_position_at, started_at)))
+            WHERE user_id = $1 AND ended_at IS NULL AND id <> $2
+        RETURNING id, ended_at AS "ended_at!""#,
+        ctx.user.id,
+        input.id,
+        input.started_at,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    for e in ended {
+        let after = json!({ "ended_at": e.ended_at, "reason": "ny tur startet" });
+        audit::record(&mut tx, ctx.audit("trip.end", "trip", e.id, None::<&()>, Some(&after))).await?;
+    }
+
+    let inserted = sqlx::query!(
+        r#"INSERT INTO trips (id, organization_id, user_id, route_id, started_at)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (id) DO NOTHING"#,
+        input.id,
+        ctx.org_id,
+        ctx.user.id,
+        input.route_id,
+        input.started_at,
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if inserted == 0 {
+        // Id-en finnes, men ikke i denne organisasjonen.
+        return Err(AppError::Conflict("Tur-id-en er allerede i bruk".into()));
+    }
+    let after = json!({ "route_id": input.route_id, "started_at": input.started_at });
+    audit::record(
+        &mut tx,
+        ctx.audit("trip.start", "trip", input.id, None::<&()>, Some(&after)),
+    )
+    .await?;
+    let trip = load(&mut tx, input.id).await?.ok_or(AppError::NotFound)?;
+    let trip = detail(&mut tx, trip).await?;
+    tx.commit().await?;
+    Ok(Json(trip))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct GpsPoint {
+    /// Tidspunktet telefonen målte posisjonen.
+    pub t: DateTime<Utc>,
+    pub lat: f64,
+    pub lon: f64,
+    pub accuracy_m: Option<f32>,
+    pub speed_mps: Option<f32>,
+    pub heading: Option<f32>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct PointsInput {
+    /// Maks 1000 per kall.
+    pub points: Vec<GpsPoint>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct PointsResult {
+    /// Antall nye punkter. Punkter som var mottatt fra før, eller som er utenfor turen, telles ikke.
+    pub received: u64,
+    pub stops: Vec<Stop>,
+}
+
+/// Send GPS-punkter for turen. Trygt å sende samme punkter flere ganger.
+#[utoipa::path(post, operation_id = "tur_points", path = "/api/sesongdrift/turer/{id}/punkter", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    request_body = PointsInput,
+    responses((status = 200, body = PointsResult), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn points(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<PointsInput>,
+) -> AppResult<Json<PointsResult>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    if input.points.len() > MAX_POINTS {
+        return Err(AppError::BadRequest(format!("Maks {MAX_POINTS} punkter per kall")));
+    }
+    let points: Vec<&GpsPoint> = input
+        .points
+        .iter()
+        .filter(|p| (-90.0..=90.0).contains(&p.lat) && (-180.0..=180.0).contains(&p.lon))
+        .collect();
+
+    let mut tx = ctx.begin(&state.pool).await?;
+    let trip = load_own(&mut tx, &ctx, id).await?;
+    let (Some(first), Some(last)) = (points.iter().map(|p| p.t).min(), points.iter().map(|p| p.t).max()) else {
+        let stops = stops(&mut tx, trip.id, trip.route_id).await?;
+        tx.commit().await?;
+        return Ok(Json(PointsResult { received: 0, stops }));
+    };
+
+    let t: Vec<DateTime<Utc>> = points.iter().map(|p| p.t).collect();
+    let lat: Vec<f64> = points.iter().map(|p| p.lat).collect();
+    let lon: Vec<f64> = points.iter().map(|p| p.lon).collect();
+    let acc: Vec<Option<f32>> = points.iter().map(|p| p.accuracy_m).collect();
+    let speed: Vec<Option<f32>> = points.iter().map(|p| p.speed_mps).collect();
+    let heading: Vec<Option<f32>> = points.iter().map(|p| p.heading).collect();
+
+    let received = sqlx::query!(
+        r#"INSERT INTO trip_points (organization_id, trip_id, recorded_at, position, accuracy_m, speed_mps, heading)
+           SELECT $1, tr.id, p.t, ST_SetSRID(ST_MakePoint(p.lon, p.lat), 4326), p.acc, p.speed, p.heading
+             FROM unnest($3::timestamptz[], $4::float8[], $5::float8[], $6::real[], $7::real[], $8::real[])
+                  AS p(t, lat, lon, acc, speed, heading)
+             JOIN trips tr ON tr.id = $2
+            WHERE p.t >= tr.started_at - interval '2 minutes'
+              AND (tr.ended_at IS NULL OR p.t <= tr.ended_at + interval '2 minutes')
+           ON CONFLICT (trip_id, recorded_at) DO NOTHING"#,
+        ctx.org_id,
+        trip.id,
+        &t,
+        &lat,
+        &lon,
+        &acc as &[Option<f32>],
+        &speed as &[Option<f32>],
+        &heading as &[Option<f32>],
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+
+    if received > 0 {
+        sqlx::query!(
+            r#"UPDATE trips t
+                  SET last_position = p.position, last_position_at = p.recorded_at
+                 FROM (SELECT position, recorded_at FROM trip_points
+                        WHERE trip_id = $1 ORDER BY recorded_at DESC LIMIT 1) p
+                WHERE t.id = $1 AND (t.last_position_at IS NULL OR p.recorded_at > t.last_position_at)"#,
+            trip.id,
+        )
+        .execute(&mut *tx)
+        .await?;
+        detect_visits(&mut tx, ctx.org_id, trip.id, trip.route_id, first, last).await?;
+        let after = json!({ "received": received, "from": first, "to": last });
+        audit::record(
+            &mut tx,
+            ctx.audit("trip.points", "trip", trip.id, None::<&()>, Some(&after)),
+        )
+        .await?;
+    }
+    let stops = stops(&mut tx, trip.id, trip.route_id).await?;
+    tx.commit().await?;
+    Ok(Json(PointsResult { received, stops }))
+}
+
+/// Finner steder bilen har vært på i tidsrommet, og oppdaterer første og siste gang den var der.
+/// Med rute: bare rutens steder (så vi ikke registrerer naboen bilen kjørte forbi). Uten rute: alle steder.
+async fn detect_visits(
+    tx: &mut Tx,
+    org_id: Uuid,
+    trip_id: Uuid,
+    route_id: Option<Uuid>,
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> AppResult<()> {
+    sqlx::query!(
+        r#"INSERT INTO site_visits (organization_id, trip_id, site_id, arrived_at, left_at)
+           SELECT $1, $2, s.id, min(p.recorded_at), max(p.recorded_at)
+             FROM trip_points p
+             JOIN sites s ON s.archived_at IS NULL
+                         AND ST_DWithin(COALESCE(s.shape, s.position)::geography, p.position::geography, s.radius_m)
+            WHERE p.trip_id = $2
+              AND p.recorded_at BETWEEN $4 AND $5
+              AND (p.accuracy_m IS NULL OR p.accuracy_m <= $6)
+              AND ($3::uuid IS NULL OR s.id IN (SELECT site_id FROM route_sites WHERE route_id = $3))
+            GROUP BY s.id
+           ON CONFLICT (trip_id, site_id) DO UPDATE
+              SET arrived_at = LEAST(site_visits.arrived_at, EXCLUDED.arrived_at),
+                  left_at = GREATEST(site_visits.left_at, EXCLUDED.left_at)"#,
+        org_id,
+        trip_id,
+        route_id,
+        from,
+        to,
+        VISIT_MAX_ACCURACY_M,
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct EndTrip {
+    pub ended_at: DateTime<Utc>,
+}
+
+/// Avslutt turen. Idempotent: en avsluttet tur forblir som den er.
+#[utoipa::path(post, operation_id = "tur_end", path = "/api/sesongdrift/turer/{id}/avslutt", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    request_body = EndTrip,
+    responses((status = 200, body = Trip), (status = 404, body = ErrorBody)))]
+pub async fn end(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<EndTrip>,
+) -> AppResult<Json<Trip>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let mut trip = load_own(&mut tx, &ctx, id).await?;
+    if trip.ended_at.is_none() {
+        let ended_at = input.ended_at.max(trip.started_at);
+        sqlx::query!("UPDATE trips SET ended_at = $2 WHERE id = $1", id, ended_at)
+            .execute(&mut *tx)
+            .await?;
+        let after = json!({ "ended_at": ended_at });
+        audit::record(&mut tx, ctx.audit("trip.end", "trip", id, None::<&()>, Some(&after))).await?;
+        trip.ended_at = Some(ended_at);
+    }
+    let trip = detail(&mut tx, trip).await?;
+    tx.commit().await?;
+    Ok(Json(trip))
+}
+
+/// Din pågående tur, eller null.
+#[utoipa::path(get, operation_id = "tur_active", path = "/api/sesongdrift/turer/aktiv", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    responses((status = 200, body = Option<Trip>)))]
+pub async fn active(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Option<Trip>>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let id = sqlx::query_scalar!(
+        "SELECT id FROM trips WHERE user_id = $1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1",
+        ctx.user.id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    let trip = match id {
+        Some(id) => match load(&mut tx, id).await? {
+            Some(t) => Some(detail(&mut tx, t).await?),
+            None => None,
+        },
+        None => None,
+    };
+    tx.commit().await?;
+    Ok(Json(trip))
+}
+
+#[utoipa::path(get, operation_id = "tur_get", path = "/api/sesongdrift/turer/{id}", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    responses((status = 200, body = Trip), (status = 404, body = ErrorBody)))]
+pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<Uuid>) -> AppResult<Json<Trip>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let trip = load_visible(&mut tx, &ctx, id).await?;
+    let trip = detail(&mut tx, trip).await?;
+    tx.commit().await?;
+    Ok(Json(trip))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct StopInput {
+    /// Null fjerner sjåførens markering.
+    pub status: Option<VisitMark>,
+}
+
+/// Marker et sted som ferdig eller hoppet over.
+#[utoipa::path(put, operation_id = "tur_set_stop", path = "/api/sesongdrift/turer/{id}/steder/{site_id}", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), ("site_id" = Uuid, Path)),
+    request_body = StopInput,
+    responses((status = 200, body = Stop), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn set_stop(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path((id, site_id)): Path<(Uuid, Uuid)>,
+    Json(input): Json<StopInput>,
+) -> AppResult<Json<Stop>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let trip = load_own(&mut tx, &ctx, id).await?;
+    let status = input.status.map(|s| s.as_str());
+    sqlx::query!(
+        r#"INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at)
+           VALUES ($1, $2, $3, $4, now())
+           ON CONFLICT (trip_id, site_id) DO UPDATE SET status = EXCLUDED.status, status_at = EXCLUDED.status_at"#,
+        ctx.org_id,
+        trip.id,
+        site_id,
+        status,
+    )
+    .execute(&mut *tx)
+    .await?;
+    let after = json!({ "site_id": site_id, "status": status });
+    audit::record(
+        &mut tx,
+        ctx.audit("trip.stop", "trip", trip.id, None::<&()>, Some(&after)),
+    )
+    .await?;
+    let stop = stops(&mut tx, trip.id, trip.route_id)
+        .await?
+        .into_iter()
+        .find(|s| s.site_id == site_id)
+        .ok_or(AppError::NotFound)?;
+    tx.commit().await?;
+    Ok(Json(stop))
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct TrackQuery {
+    /// Bare de siste så mange minuttene.
+    pub minutter: Option<i32>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct Track {
+    /// GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet).
+    #[schema(value_type = Option<std::collections::HashMap<String, serde_json::Value>>)]
+    pub geometry: Option<Value>,
+}
+
+/// Sporet for turen. For driftsleder og turens egen sjåfør.
+#[utoipa::path(get, operation_id = "tur_track", path = "/api/sesongdrift/turer/{id}/spor", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), TrackQuery),
+    responses((status = 200, body = Track), (status = 404, body = ErrorBody)))]
+pub async fn track(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Query(q): Query<TrackQuery>,
+) -> AppResult<Json<Track>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let trip = load_visible(&mut tx, &ctx, id).await?;
+    let since = q
+        .minutter
+        .map(|m| Utc::now() - Duration::minutes(m.clamp(1, 24 * 60) as i64));
+    let geometry = sqlx::query_scalar!(
+        r#"SELECT ST_AsGeoJSON(ST_Simplify(ST_MakeLine(position ORDER BY recorded_at), 0.00002), 6)::jsonb
+             FROM trip_points
+            WHERE trip_id = $1 AND ($2::timestamptz IS NULL OR recorded_at >= $2)
+           HAVING count(*) >= 2"#,
+        trip.id,
+        since,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .flatten();
+    tx.commit().await?;
+    Ok(Json(Track { geometry }))
+}

@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.customer_id, c.name AS customer_name, a.name, a.valid_from, a.valid_to,\n                  a.archived_at IS NOT NULL AS \"archived!\"\n             FROM agreements a JOIN customers c ON c.id = a.customer_id\n            WHERE ($1::uuid IS NULL OR a.id = $1)\n              AND ($2::uuid IS NULL OR a.customer_id = $2)\n              AND ($3 OR a.archived_at IS NULL)\n            ORDER BY c.name, a.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "valid_from",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 5,
+        "name": "valid_to",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 6,
+        "name": "archived!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "429f0ea7a13ef241887bde293f8e41e1a078bfd7b4e00755d43e15191ada7393"
+}

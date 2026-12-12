@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO trip_points (organization_id, trip_id, recorded_at, position, accuracy_m, speed_mps, heading)\n           SELECT $1, tr.id, p.t, ST_SetSRID(ST_MakePoint(p.lon, p.lat), 4326), p.acc, p.speed, p.heading\n             FROM unnest($3::timestamptz[], $4::float8[], $5::float8[], $6::real[], $7::real[], $8::real[])\n                  AS p(t, lat, lon, acc, speed, heading)\n             JOIN trips tr ON tr.id = $2\n            WHERE p.t >= tr.started_at - interval '2 minutes'\n              AND (tr.ended_at IS NULL OR p.t <= tr.ended_at + interval '2 minutes')\n           ON CONFLICT (trip_id, recorded_at) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "TimestamptzArray",
+        "Float8Array",
+        "Float8Array",
+        "Float4Array",
+        "Float4Array",
+        "Float4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5376e666357636e0b5f929247453643b2a8c31d6bb7646e440412b0000bffc92"
+}

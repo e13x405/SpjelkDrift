@@ -2,6 +2,18 @@
 
 Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
+## Ikke utgitt
+
+- Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler
+  (fastpris, per tur, per time eller en blanding).
+- Turer som sjåføren starter og stopper selv. GPS-punkter kan sendes i bunter og på nytt fra telefonens
+  buffer uten å bli dobbelt, og steder på ruten merkes som besøkt når bilen har vært der.
+- Live-oversikt over turer for driftsleder, spor per tur og veier som følger veinettet (OSRM, valgfritt).
+- Timeforslag etter tur fordelt på stedene, lagring av timene og godkjenning av driftsleder.
+- Rå GPS slettes automatisk etter 90 dager. Besøk og timer beholdes som fakturagrunnlag.
+- Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
+- Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
+
 ## 0.1.0 – 2026-12-12
 
 Teknisk skjelett, uten funksjoner for sluttbrukere ennå.
