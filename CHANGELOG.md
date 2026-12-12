@@ -45,6 +45,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Mykere web: moduler slås av og på med en bryter som flytter seg med en gang, lagring tar deg videre
   uten å vente på ny lasting, sidebytter viser data fra før, og knapper og felt har rolige overganger.
 - Søk etter stedsnavn og adresser rett på kartet (Kartverkets åpne søk), med piltaster og Enter.
+- Flyfoto kan slås på med Esri World Imagery (gratis kvote, se `web/.env.example`).
 - `pnpm web:test` bygger web-appen og kjører den som ferdig bygg på port 5173, som er raskere enn utviklingsmodus over Tailscale.
 - Innloggingen sier fra når serveren ikke svarer, eller når nettleseren ikke lagret innloggingen,
   i stedet for å stå stille.
