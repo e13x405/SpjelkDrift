@@ -1498,6 +1498,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/vedlikeholdsplan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vedlikeholdsplanen for et sted som PDF: tiltak per år med anslått kostnad og sum, til styret. */
+        get: operations["vedlikehold_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/timer": {
         parameters: {
             query?: never;
@@ -1543,6 +1560,59 @@ export interface paths {
         put?: never;
         /** Godkjenn en timeføring. Bare driftsleder og administrator. */
         post: operations["timer_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vedlikehold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tiltakene i vedlikeholdsplanen, sortert på år og prioritet. */
+        get: operations["vedlikehold_list"];
+        put?: never;
+        /** Legg til et tiltak. */
+        post: operations["vedlikehold_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vedlikehold/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Endre et tiltak. */
+        put: operations["vedlikehold_update"];
+        post?: never;
+        /** Slett et tiltak. */
+        delete: operations["vedlikehold_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vedlikehold/{id}/oppgave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gjør tiltaket om til en oppgave. Når oppgaven er utført, er tiltaket utført. */
+        post: operations["vedlikehold_make_task"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2020,6 +2090,74 @@ export interface components {
             /** @description Til mobilappen (lagres i sikker lagring). Web-appen bruker cookien og kan se bort fra den. */
             token: string;
             user: components["schemas"]["UserDto"];
+        };
+        MaintenanceInput: {
+            /** Format: int64 */
+            actual_cost_ore?: number | null;
+            description?: string | null;
+            /** Format: date */
+            done_on?: string | null;
+            /** Format: int64 */
+            estimated_cost_ore?: number | null;
+            /** Format: uuid */
+            object_id?: string | null;
+            /** Format: int32 */
+            planned_year: number;
+            /**
+             * Format: int32
+             * @description Standard 2.
+             */
+            priority?: number | null;
+            /** Format: uuid */
+            site_id: string;
+            status?: null | components["schemas"]["MaintenanceStatus"];
+            title: string;
+        };
+        MaintenanceItem: {
+            /** Format: int64 */
+            actual_cost_ore?: number | null;
+            description?: string | null;
+            /** Format: date */
+            done_on?: string | null;
+            /**
+             * Format: int64
+             * @description Øre eks. mva.
+             */
+            estimated_cost_ore?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            object_id?: string | null;
+            object_name?: string | null;
+            /** Format: int32 */
+            planned_year: number;
+            /**
+             * Format: int32
+             * @description 1 = må gjøres (sikkerhet, lovkrav), 2 = bør gjøres, 3 = kan vente.
+             */
+            priority: number;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+            status: components["schemas"]["MaintenanceStatus"];
+            /**
+             * Format: uuid
+             * @description Oppgaven tiltaket ble gjort om til.
+             */
+            task_id?: string | null;
+            task_status?: string | null;
+            title: string;
+        };
+        /**
+         * @description Status for et tiltak i vedlikeholdsplanen.
+         * @enum {string}
+         */
+        MaintenanceStatus: "planlagt" | "utfort" | "utsatt";
+        MaintenanceTaskInput: {
+            /** Format: uuid */
+            assigned_to?: string | null;
+            /** Format: date */
+            due_date?: string | null;
         };
         MeResponse: {
             organizations: components["schemas"]["MembershipDto"][];
@@ -7219,6 +7357,49 @@ export interface operations {
             };
         };
     };
+    vedlikehold_pdf: {
+        parameters: {
+            query?: {
+                /** @description Antall år framover fra i år. Standard 10. */
+                ar?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     timer_list: {
         parameters: {
             query?: {
@@ -7339,6 +7520,202 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    vedlikehold_list: {
+        parameters: {
+            query?: {
+                site_id?: string;
+                /** @description Fra og med år. */
+                fra_ar?: number;
+                /** @description Til og med år. */
+                til_ar?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceItem"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    vedlikehold_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceItem"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    vedlikehold_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceItem"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    vedlikehold_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    vedlikehold_make_task: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceTaskInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceItem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

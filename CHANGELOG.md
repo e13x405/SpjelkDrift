@@ -32,6 +32,9 @@ ilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Oppgaver gir timer: tiden fra «Start» til «Ferdig» blir en timeføring som driftsleder retter og godkjenner
   sammen med de andre timene (når timer-modulen er på). Startes en oppgave uten dekning, brukes tiden da
   «Start» ble trykket, ikke når telefonen fikk kontakt.
+- Vedlikeholdsplan (modul vedlikehold): tiltak per sted og objekt med planlagt år, anslått kostnad og prioritet
+  (må, bør, kan vente). Et tiltak kan bli en oppgave med ett trykk, og når oppgaven er utført er tiltaket utført.
+  Planen skrives ut som PDF per sted med sum per år, klar for styremøtet. Tiltak som ikke ble gjort, flyttes med.
 - Valgfri e-post via hvilken som helst SMTP-konto (SMTP_URL, SMTP_FROM og APP_URL): invitasjoner kan sendes på
   e-post, og kunden får e-post når bedriften svarer på en forespørsel. Uten oppsett virker alt som før.
 - FDV-dokumenter per sted: last opp bruksanvisninger, tegninger og rapporter fra fagkontroller (PDF, bilde,
