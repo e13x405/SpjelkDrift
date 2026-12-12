@@ -85,6 +85,11 @@ export function AppShell() {
               </span>
             ))}
           <div className="mt-auto flex flex-col gap-1 pt-4">
+            {(isAdmin || org.data?.role === "driftsleder") && (
+              <NavLink to="/innstillinger/bedrift" ikon="bygg">
+                Bedriften
+              </NavLink>
+            )}
             {isAdmin && (
               <NavLink to="/innstillinger/moduler" ikon="innstillinger">
                 Moduler

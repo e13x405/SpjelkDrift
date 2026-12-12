@@ -1,11 +1,13 @@
 // Prisavtale: én eller flere linjer (fastpris, per tur, per time), for alle kundens steder eller ett sted.
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
+import { forslagQuery, lagreMal, malerQuery } from "../../lib/avtaler";
 import { lagreAvtale, leggIListe } from "../../lib/drift";
+import { VilkarHjelp } from "../Bedrift";
 import { linjeTyper } from "../../lib/tekst";
 import type { Avtale, Avtalelinje, Sted } from "../../lib/typer";
-import { ErrorText, Field, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
+import { ErrorText, Field, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
 
 interface Linje {
@@ -54,6 +56,8 @@ export function AvtaleEditor({
   const [linjer, setLinjer] = useState<Linje[]>(
     avtale ? avtale.lines.map(tilLinje) : forrige?.lines.length ? forrige.lines.map(tilLinje) : [tomLinje()],
   );
+  // Vilkårene følger med fra forrige avtale, som prisene.
+  const [vilkar, setVilkar] = useState(avtale ? (avtale.terms ?? "") : (forrige?.terms ?? ""));
   const stedvalg = useMemo(() => steder.map((s) => ({ id: s.id, navn: s.name, detalj: s.address ?? undefined })), [steder]);
 
   const endre = (i: number, del: Partial<Linje>) => setLinjer((ls) => ls.map((l, j) => (i === j ? { ...l, ...del } : l)));
@@ -68,6 +72,7 @@ export function AvtaleEditor({
         valid_from: fra || null,
         valid_to: til || null,
         archived,
+        terms: vilkar.trim() || null,
         lines: linjer.map((l) => ({
           kind: l.kind,
           amount_ore: ore(l.kroner)!,
@@ -164,6 +169,8 @@ export function AvtaleEditor({
         </TextButton>
       </div>
 
+      <Vilkar verdi={vilkar} onEndre={setVilkar} />
+
       <ErrorText>{lagre.error?.message}</ErrorText>
       <div className="flex flex-wrap gap-3">
         <PrimaryButton type="submit" disabled={!gyldig || lagre.isPending} className="sm:w-auto">
@@ -179,5 +186,86 @@ export function AvtaleEditor({
         )}
       </div>
     </form>
+  );
+}
+
+/** Egne vilkår på avtalen (tidspunkt, snøhøyde, betaling), med maler å starte fra. */
+function Vilkar({ verdi, onEndre }: { verdi: string; onEndre: (v: string) => void }) {
+  const queryClient = useQueryClient();
+  const maler = useQuery(malerQuery);
+  const forslag = useQuery(forslagQuery);
+  const [malnavn, setMalnavn] = useState<string | null>(null);
+
+  const valg = useMemo(
+    () => [
+      ...(maler.data ?? []).map((m) => ({ id: `mal:${m.id}`, navn: m.name, detalj: "Mal", tekst: m.body })),
+      ...(forslag.data ?? []).map((f) => ({ id: `forslag:${f.name}`, navn: f.name, detalj: "Forslag fra SpjelkDrift", tekst: f.body })),
+    ],
+    [maler.data, forslag.data],
+  );
+
+  const lagreSomMal = useMutation({
+    mutationFn: (navn: string) => lagreMal(null, { name: navn.trim(), body: verdi }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: malerQuery.queryKey });
+      setMalnavn(null);
+    },
+  });
+
+  function bruk(id: string) {
+    const v = valg.find((x) => x.id === id);
+    if (!v) return;
+    if (verdi.trim() && verdi.trim() !== v.tekst.trim() && !window.confirm(`Bytte ut vilkårene med «${v.navn}»?`)) return;
+    onEndre(v.tekst);
+  }
+
+  return (
+    <div className="space-y-3 rounded-control border border-line p-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-[1_1_240px]">
+          <Velger etikett="Bruk mal" plassholder="Velg mal eller forslag" valg={valg} verdi="" onVelg={bruk} husk="vilkarsmal" />
+        </div>
+        {verdi.trim() && malnavn === null && (
+          <TextButton onClick={() => setMalnavn("")}>
+            <Ikon navn="lagre" />
+            Lagre som mal
+          </TextButton>
+        )}
+      </div>
+      {malnavn !== null && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-48 flex-[1_1_220px]">
+            <Field
+              label="Navn på malen"
+              value={malnavn}
+              onChange={(e) => setMalnavn(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter lagrer malen, ikke hele avtalen.
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (malnavn.trim()) lagreSomMal.mutate(malnavn);
+                }
+              }}
+              autoFocus
+            />
+          </div>
+          <SecondaryButton onClick={() => lagreSomMal.mutate(malnavn)} disabled={!malnavn.trim() || lagreSomMal.isPending}>
+            Lagre mal
+          </SecondaryButton>
+          <TextButton onClick={() => setMalnavn(null)}>Avbryt</TextButton>
+        </div>
+      )}
+      <ErrorText>{lagreSomMal.error?.message}</ErrorText>
+      {lagreSomMal.isSuccess && malnavn === null && <p className="text-sm text-ok">Malen er lagret.</p>}
+      <TextArea
+        label="Vilkår (valgfritt)"
+        value={verdi}
+        onChange={(e) => onEndre(e.target.value)}
+        rows={verdi ? 10 : 3}
+        maxLength={20000}
+        placeholder="For eksempel når det brøytes, fra hvilken snøhøyde, og betalingsvilkår."
+      />
+      <VilkarHjelp />
+    </div>
   );
 }

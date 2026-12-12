@@ -62,6 +62,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Forhåndsutfylling: adresse blir navn på nytt sted, privatkundens adresse foreslås, nytt sted fra kundesiden har kunden valgt, og ny avtale starter med prisene fra kundens forrige avtale.
 - Ruter: «Legg til sted» viser de nærmeste stedene først og blir stående åpent, så man legger til i kjørerekkefølge med Enter.
 - Søk i steder og kunder finner ord i hvilken som helst rekkefølge.
+- Bedriften (Innstillinger): navn, org.nr., kontaktinfo og logo som står øverst på avtalene, og vilkårsmaler.
+- Egne vilkår på avtaler: bruk en mal eller forslaget «Standard vinter», eller lagre vilkårene som ny mal. Ny avtale tar med vilkårene fra forrige.
+- Signering: bedriften signerer i appen, og kunden får en lenke (kopier og send på SMS eller e-post). Status viser hvem som har signert og når, og den ferdig signerte avtalen kommer i dokumentlista.
+- Egen side for kunden på `/signer/…`, uten innlogging og laget for mobil: les avtalen, skriv navnet, kryss av og signer.
 
 ### Sjåførappen (mobil)
 

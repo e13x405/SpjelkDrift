@@ -49,6 +49,11 @@ const stier = {
     </>
   ),
   slett: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  dokument: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
+  signer: <path d="M3 21h18M5 17l10-10 3 3-10 10H5zM13 9l3 3" />,
+  lenke: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,
+  kopier: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
+  bygg: <path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2" />,
 };
 
 export type IkonNavn = keyof typeof stier;
