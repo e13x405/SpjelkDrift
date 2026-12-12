@@ -20,6 +20,9 @@ pub mod kind {
 /// Hvor lenge rå GPS fra turer beholdes. Sammendrag (besøk og timer) beholdes lenger.
 pub const GPS_RETENTION_DAYS: i32 = 90;
 
+/// Hvor varsler sendes. Settes når arbeideren starter.
+static VARSEL: std::sync::OnceLock<crate::varsel::VarselConfig> = std::sync::OnceLock::new();
+
 pub async fn enqueue(pool: &PgPool, org_id: Option<Uuid>, kind: &str, payload: Value) -> sqlx::Result<i64> {
     sqlx::query_scalar!(
         "INSERT INTO jobs (organization_id, kind, payload) VALUES ($1, $2, $3) RETURNING id",
@@ -34,7 +37,6 @@ pub async fn enqueue(pool: &PgPool, org_id: Option<Uuid>, kind: &str, payload: V
 struct Claimed {
     id: i64,
     kind: String,
-    #[allow(dead_code)]
     payload: Value,
     attempts: i32,
 }
@@ -76,6 +78,7 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             tracing::info!(deleted, "slettet gammel GPS");
             Ok(())
         }
+        crate::varsel::JOB_KIND => crate::varsel::send(VARSEL.get().unwrap_or(&Default::default()), &job.payload).await,
         other => anyhow::bail!("ukjent jobbtype: {other}"),
     }
 }
@@ -111,7 +114,8 @@ pub async fn tick(pool: &PgPool) -> sqlx::Result<bool> {
 }
 
 /// Arbeideren: henter jobber, og legger inn opprydding (økter og gammel GPS) én gang i timen.
-pub async fn run_worker(pool: PgPool) {
+pub async fn run_worker(pool: PgPool, varsel: crate::varsel::VarselConfig) {
+    let _ = VARSEL.set(varsel);
     let mut last_cleanup = tokio::time::Instant::now() - Duration::from_secs(3600);
     loop {
         if last_cleanup.elapsed() >= Duration::from_secs(3600) {

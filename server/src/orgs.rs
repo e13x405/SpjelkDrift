@@ -61,3 +61,45 @@ pub async fn create_org(owner_pool: &PgPool, new: NewOrg<'_>) -> anyhow::Result<
         user_was_new,
     })
 }
+
+pub struct CreatedPlatformAdmin {
+    pub user_id: Uuid,
+    pub totp_secret: String,
+    pub otpauth_uri: String,
+}
+
+/// Oppretter plattform-administratoren, eller gjør en eksisterende bruker til det med nytt passord
+/// og ny tofaktor. Alle gamle økter slettes, så ingen økt finnes uten tofaktor.
+pub async fn create_platform_admin(
+    owner_pool: &PgPool,
+    email: &str,
+    name: &str,
+    password: &str,
+) -> anyhow::Result<CreatedPlatformAdmin> {
+    let secret = crate::auth::totp::new_secret();
+    let hash = hash_password(password)?;
+    let mut tx = owner_pool.begin().await?;
+    let user_id = sqlx::query_scalar!(
+        r#"INSERT INTO users (email, name, password_hash, platform_admin, totp_secret)
+           VALUES ($1::text::citext, $2, $3, true, $4)
+           ON CONFLICT (email) DO UPDATE
+              SET password_hash = EXCLUDED.password_hash, platform_admin = true,
+                  totp_secret = EXCLUDED.totp_secret, totp_last_step = NULL, disabled_at = NULL
+           RETURNING id"#,
+        email,
+        name,
+        hash,
+        secret,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query!("DELETE FROM sessions WHERE user_id = $1", user_id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(CreatedPlatformAdmin {
+        user_id,
+        otpauth_uri: crate::auth::totp::otpauth_uri(&secret, email),
+        totp_secret: secret,
+    })
+}

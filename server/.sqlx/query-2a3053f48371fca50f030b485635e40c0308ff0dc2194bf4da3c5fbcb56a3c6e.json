@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.at AS tidspunkt, u.name AS \"hvem?\", a.action AS handling, a.entity_id AS hva\n             FROM audit_log a LEFT JOIN users u ON u.id = a.user_id\n            WHERE a.organization_id = $1\n              AND (a.action LIKE 'support.%' OR u.platform_admin)\n            ORDER BY a.at DESC LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tidspunkt",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 1,
+        "name": "hvem?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "handling",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "hva",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2a3053f48371fca50f030b485635e40c0308ff0dc2194bf4da3c5fbcb56a3c6e"
+}

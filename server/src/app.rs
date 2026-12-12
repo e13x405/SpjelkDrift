@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::{Json, Router, http::HeaderValue, routing::get};
 use sqlx::PgPool;
 use tower_http::{
+    cors::{AllowOrigin, CorsLayer},
     services::{ServeDir, ServeFile},
     set_header::SetResponseHeaderLayer,
     trace::TraceLayer,
@@ -58,6 +59,16 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::timer::list))
         .routes(routes!(routes::timer::update))
         .routes(routes!(routes::timer::approve))
+        .routes(routes!(
+            routes::support::get_support,
+            routes::support::grant_support,
+            routes::support::revoke_support
+        ))
+        .routes(routes!(routes::leads::create_lead))
+        .routes(routes!(routes::plattform::list_leads))
+        .routes(routes!(routes::plattform::update_lead))
+        .routes(routes!(routes::plattform::list_orgs))
+        .routes(routes!(routes::plattform::update_org))
 }
 
 pub fn router(state: AppState) -> Router {
@@ -72,6 +83,23 @@ pub fn router(state: AppState) -> Router {
         // Web-appen: statiske filer, og index.html for alle andre stier (klientruting).
         let index = dist.join("index.html");
         app = app.fallback_service(ServeDir::new(dist).fallback(ServeFile::new(index)));
+    }
+
+    // Nettsiden (eget domene) får sende «Book demo»-skjemaet. Uten cookies, så innloggede kall
+    // fra andre domener er like stengt som før.
+    let origins: Vec<HeaderValue> = state
+        .cfg
+        .leads_origins
+        .iter()
+        .filter_map(|o| HeaderValue::from_str(o.trim()).ok())
+        .collect();
+    if !origins.is_empty() {
+        app = app.layer(
+            CorsLayer::new()
+                .allow_origin(AllowOrigin::list(origins))
+                .allow_methods([axum::http::Method::POST])
+                .allow_headers([axum::http::header::CONTENT_TYPE]),
+        );
     }
 
     app.layer(SetResponseHeaderLayer::overriding(

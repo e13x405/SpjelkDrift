@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (email, name, password_hash, platform_admin, totp_secret)\n           VALUES ($1::text::citext, $2, $3, true, $4)\n           ON CONFLICT (email) DO UPDATE\n              SET password_hash = EXCLUDED.password_hash, platform_admin = true,\n                  totp_secret = EXCLUDED.totp_secret, totp_last_step = NULL, disabled_at = NULL\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8782aef24bd0103d8c73853d001aff4e5531f699c1c3f290a6d5b3971e838bd2"
+}

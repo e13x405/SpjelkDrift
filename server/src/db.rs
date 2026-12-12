@@ -31,3 +31,11 @@ pub async fn scoped_tx(pool: &PgPool, user_id: Uuid, org_id: Option<Uuid>) -> sq
         .await?;
     Ok(tx)
 }
+
+/// Transaksjon for offentlige kall uten innlogging (skjemaet på nettsiden).
+/// Verken bruker eller organisasjon er satt, så RLS slipper ikke gjennom noen kundedata.
+pub async fn anon_tx(pool: &PgPool) -> sqlx::Result<Tx> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SET LOCAL ROLE spjelkdrift_app").execute(&mut *tx).await?;
+    Ok(tx)
+}

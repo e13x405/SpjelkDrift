@@ -27,12 +27,38 @@ pub struct Config {
     #[arg(long, env = "OSRM_URL")]
     pub osrm_url: Option<String>,
 
+    /// Varsler til plattform-administratoren (ny demoforespørsel) som push via ntfy, for eksempel
+    /// https://ntfy.sh/spjelkdrift-<langt-tilfeldig-navn>. Uten den logges varslene bare.
+    #[arg(long, env = "VARSEL_NTFY_URL")]
+    pub varsel_ntfy_url: Option<String>,
+
+    /// Send varslene også som e-post til denne adressen (ntfy.sh videresender). Valgfri.
+    #[arg(long, env = "VARSEL_EPOST")]
+    pub varsel_epost: Option<String>,
+
+    /// Adressen til web-appen, for lenker i varsler. For eksempel https://app.spjelkdrift.no.
+    #[arg(long, env = "APP_URL")]
+    pub app_url: Option<String>,
+
+    /// Nettsidene som får sende «Book demo»-skjemaet hit, kommaseparert.
+    /// For eksempel https://spjelkdrift.no,https://www.spjelkdrift.no.
+    #[arg(long, env = "LEADS_ORIGINS", value_delimiter = ',')]
+    pub leads_origins: Vec<String>,
+
     /// Kjør bakgrunnsjobber i denne prosessen.
     #[arg(long, env = "RUN_WORKER", default_value_t = true, action = clap::ArgAction::Set)]
     pub run_worker: bool,
 }
 
 impl Config {
+    pub fn varsel(&self) -> crate::varsel::VarselConfig {
+        crate::varsel::VarselConfig {
+            ntfy_url: self.varsel_ntfy_url.clone(),
+            epost: self.varsel_epost.clone(),
+            app_url: self.app_url.clone(),
+        }
+    }
+
     pub fn owner_url(&self) -> anyhow::Result<&str> {
         self.database_url
             .as_deref()

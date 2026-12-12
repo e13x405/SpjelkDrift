@@ -9,16 +9,28 @@ export function Login() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Vises når kontoen har tofaktor og serveren ber om koden.
+  const [needsCode, setNeedsCode] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
+    const totp = form.get("totp");
     const { error } = await api.POST("/api/auth/login", {
-      body: { email: String(form.get("email")), password: String(form.get("password")), client: "web" },
+      body: {
+        email: String(form.get("email")),
+        password: String(form.get("password")),
+        client: "web",
+        totp: totp ? String(totp) : null,
+      },
     });
     setBusy(false);
+    if (error?.code === "totp_required") {
+      setNeedsCode(true);
+      return;
+    }
     if (error) return setError(error.message);
     await queryClient.invalidateQueries({ queryKey: ["me"] });
     navigate({ to: "/" });
@@ -33,6 +45,17 @@ export function Login() {
         </h1>
         <Field label="E-post" name="email" type="email" autoComplete="username" required />
         <Field label="Passord" name="password" type="password" autoComplete="current-password" required />
+        {needsCode && (
+          <Field
+            label="Kode fra autentiseringsappen"
+            name="totp"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]{6,7}"
+            autoFocus
+            required
+          />
+        )}
         <ErrorText>{error}</ErrorText>
         <PrimaryButton type="submit" disabled={busy}>
           Logg inn
