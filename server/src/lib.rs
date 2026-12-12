@@ -12,6 +12,7 @@ pub mod kinds;
 pub mod modules;
 pub mod openapi;
 pub mod orgs;
+pub mod pdf;
 pub mod roles;
 pub mod routes;
 pub mod varsel;
