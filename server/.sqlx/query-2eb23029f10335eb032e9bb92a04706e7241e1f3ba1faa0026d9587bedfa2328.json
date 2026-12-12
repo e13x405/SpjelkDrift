@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.site_id, s.name AS site_name, COALESCE(v.status_at, v.left_at) AS \"done_at!\"\n             FROM site_visits v JOIN sites s ON s.id = v.site_id\n            WHERE s.customer_id = $1 AND v.status IS DISTINCT FROM 'hoppet_over'\n              AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)\n              AND COALESCE(v.status_at, v.left_at) IS NOT NULL\n            ORDER BY 3 DESC\n            LIMIT 30",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "done_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "2eb23029f10335eb032e9bb92a04706e7241e1f3ba1faa0026d9587bedfa2328"
+}

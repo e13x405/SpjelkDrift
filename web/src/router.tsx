@@ -18,6 +18,8 @@ import { Objekter } from "./routes/kjerne/Objekter";
 import { Oppgaver } from "./routes/kjerne/Oppgaver";
 import { Sjekklister } from "./routes/kjerne/Sjekklister";
 import { Kvittering, Meld } from "./routes/Meld";
+import { Invitasjon } from "./routes/Invitasjon";
+import { Kundeside } from "./routes/Kundeside";
 import { Home } from "./routes/Home";
 import { Login } from "./routes/Login";
 import { ModuleSettings } from "./routes/ModuleSettings";
@@ -61,6 +63,29 @@ const kvitteringRoute = createRoute({
   component: Kvittering,
 });
 
+// Offentlig: invitasjon til organisasjonen. Den inviterte lager konto eller logger inn.
+const invitasjonRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/invitasjon/$token",
+  component: Invitasjon,
+});
+
+// Kundesiden: for innloggede med rollen kunde. Egen enkel side uten menyen til de ansatte.
+const kundesideRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kundeside",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData(meQuery);
+    if (!me) throw redirect({ to: "/logg-inn" });
+    const kunder = me.organizations.filter((o) => o.role === "kunde");
+    if (kunder.length === 0) throw redirect({ to: "/" });
+    const saved = orgStore.get();
+    const orgId = kunder.some((o) => o.organization_id === saved) ? saved! : kunder[0].organization_id;
+    orgStore.set(orgId);
+  },
+  component: Kundeside,
+});
+
 // Alt under her krever innlogging og en valgt organisasjon.
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -74,7 +99,11 @@ const appRoute = createRoute({
     const orgs = me.organizations;
     if (orgs.length === 0) return { me, orgId: null };
     const saved = orgStore.get();
-    const orgId = orgs.some((o) => o.organization_id === saved) ? saved! : orgs[0].organization_id;
+    // Uten lagret valg: første organisasjon der brukeren er ansatt, ikke kunde.
+    const forste = orgs.find((o) => o.role !== "kunde") ?? orgs[0];
+    const orgId = orgs.some((o) => o.organization_id === saved) ? saved! : forste.organization_id;
+    // Kunder har sin egen side.
+    if (orgs.find((o) => o.organization_id === orgId)?.role === "kunde") throw redirect({ to: "/kundeside" });
     orgStore.set(orgId);
     return { me, orgId };
   },
@@ -140,6 +169,8 @@ const routeTree = rootRoute.addChildren([
   signerRoute,
   meldRoute,
   kvitteringRoute,
+  invitasjonRoute,
+  kundesideRoute,
   appRoute.addChildren([
     homeRoute,
     moduleSettingsRoute,
@@ -172,4 +203,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, kundeRoute, kvitteringRoute, meldRoute, ruteRoute, signerRoute, stedEditorRoute };
+export { appRoute, invitasjonRoute, kundeRoute, kvitteringRoute, meldRoute, ruteRoute, signerRoute, stedEditorRoute };

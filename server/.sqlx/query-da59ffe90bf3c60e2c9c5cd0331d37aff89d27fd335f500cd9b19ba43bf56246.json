@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tasks (organization_id, title, description, site_id, source, module, customer_id,\n                              reporter_name, created_by)\n           VALUES ($1, $2, $3, $4, 'kunde', $5, $6, $7, $8)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "da59ffe90bf3c60e2c9c5cd0331d37aff89d27fd335f500cd9b19ba43bf56246"
+}

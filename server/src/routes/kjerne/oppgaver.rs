@@ -64,6 +64,11 @@ pub struct Task {
     /// Navn og kontaktinfo fra den som meldte feilen (bare for oppgaver fra feilmelding).
     pub reporter_name: Option<String>,
     pub reporter_contact: Option<String>,
+    /// Kunden som sendte forespørselen (kilde «kunde»).
+    pub customer_id: Option<Uuid>,
+    pub customer_name: Option<String>,
+    /// Svar til kunden, vist på kundesiden. Settes med `PUT /api/oppgaver/{id}/svar`.
+    pub reply: Option<String>,
     pub started_at: Option<DateTime<Utc>>,
     pub completed_at: Option<DateTime<Utc>>,
     pub completed_by_name: Option<String>,
@@ -127,6 +132,7 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Task>> {
                   ST_Y(s.position) AS site_lat, ST_X(s.position) AS site_lon,
                   t.object_id, o.name AS "object_name?", t.template_id, t.plan_id, t.checklist, t.answers,
                   t.assigned_to, a.name AS "assigned_name?", t.due_date, t.status, t.source, t.module, t.note, t.reporter_name, t.reporter_contact,
+                  t.customer_id, cu.name AS "customer_name?", t.reply,
                   t.started_at, t.completed_at, cb.name AS "completed_by_name?", t.created_at,
                   (SELECT count(*) FROM deviations d WHERE d.task_id = t.id AND d.status = 'apen') AS "open_deviations!",
                   ARRAY(SELECT f.id FROM files f WHERE f.entity = 'task' AND f.entity_id = t.id
@@ -136,6 +142,7 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Task>> {
              LEFT JOIN objects o ON o.id = t.object_id
              LEFT JOIN users a ON a.id = t.assigned_to
              LEFT JOIN users cb ON cb.id = t.completed_by
+             LEFT JOIN customers cu ON cu.id = t.customer_id
             WHERE ($1::uuid IS NULL OR t.id = $1)
               AND (cardinality($2::text[]) = 0 OR t.status = ANY($2))
               AND ($3::uuid IS NULL OR t.site_id = $3)
@@ -180,6 +187,9 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Task>> {
                 note: r.note,
                 reporter_name: r.reporter_name,
                 reporter_contact: r.reporter_contact,
+                customer_id: r.customer_id,
+                customer_name: r.customer_name,
+                reply: r.reply,
                 started_at: r.started_at,
                 completed_at: r.completed_at,
                 completed_by_name: r.completed_by_name,
