@@ -137,3 +137,40 @@ export function Progress({ verdi }: { verdi: number }) {
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="px-1 py-6 text-center text-muted">{children}</p>;
 }
+
+/** Av/på-bryter. Trykkflaten er 48 px høy selv om selve bryteren er mindre. */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (verdi: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="grid h-12 w-16 shrink-0 place-items-center disabled:opacity-50"
+    >
+      <span
+        className={
+          "relative block h-7 w-12 rounded-full border " + (checked ? "border-link bg-link" : "border-muted bg-line")
+        }
+      >
+        <span
+          className={
+            "absolute top-0.5 left-0.5 block size-[22px] rounded-full bg-surface " + (checked ? "translate-x-5" : "")
+          }
+        />
+      </span>
+    </button>
+  );
+}

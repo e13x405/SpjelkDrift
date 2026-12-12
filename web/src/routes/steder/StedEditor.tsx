@@ -8,7 +8,7 @@ import { Adressesok } from "../../kart/Adressesok";
 import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
 import { stedLag, tegneLag } from "../../kart/lag";
 import { useTegning, type Verktoy } from "../../kart/tegning";
-import { kunderQuery, lagreSted, stederQuery } from "../../lib/drift";
+import { kunderQuery, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
 import { stedTyper } from "../../lib/tekst";
 import type { Sted, StedType } from "../../lib/typer";
@@ -90,8 +90,8 @@ function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
         lon: punkt ? punkt[0] : null,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["steder"] });
+    onSuccess: (lagret) => {
+      leggIListe(queryClient, "steder", lagret);
       navigate({ to: "/steder" });
     },
   });
@@ -110,8 +110,8 @@ function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
         lon: sted!.lon,
         archived: true,
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["steder"] });
+    onSuccess: (lagret) => {
+      leggIListe(queryClient, "steder", lagret);
       navigate({ to: "/steder" });
     },
   });

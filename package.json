@@ -6,6 +6,7 @@
     "dev:web": "pnpm --filter @spjelkdrift/web dev",
     "dev:mobil": "pnpm --filter @spjelkdrift/mobil start",
     "build:web": "pnpm --filter @spjelkdrift/web build",
+    "web:test": "pnpm build:web && pnpm --filter @spjelkdrift/web preview --host 0.0.0.0 --port 5173",
     "api:gen": "cargo run --quiet --manifest-path server/Cargo.toml -- openapi > packages/api/openapi.json && pnpm --filter @spjelkdrift/api gen",
     "theme:gen": "pnpm --filter @spjelkdrift/theme gen",
     "typecheck": "pnpm -r typecheck"

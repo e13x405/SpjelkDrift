@@ -1,5 +1,5 @@
 // Spørringer og lagring for steder, kunder, ruter, avtaler og live-kartet.
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Geometry, LineString, Position } from "geojson";
 import { api } from "./api";
 import type { AvtaleInn, KundeInn, RuteInn, StedInn } from "./typer";
@@ -14,6 +14,17 @@ export async function krev<T>(kall: Promise<Resultat<T>>): Promise<T> {
     throw new Error(melding ?? `Noe gikk galt (${response.status})`);
   }
   return data as T;
+}
+
+/**
+ * Legger det lagrede inn i lista med en gang (så neste side viser det uten å vente),
+ * og henter lista på nytt i bakgrunnen.
+ */
+export function leggIListe<T extends { id: string }>(qc: QueryClient, nokkel: string, lagret: T) {
+  qc.setQueryData<T[]>([nokkel], (liste) =>
+    liste ? (liste.some((x) => x.id === lagret.id) ? liste.map((x) => (x.id === lagret.id ? lagret : x)) : [...liste, lagret]) : liste,
+  );
+  void qc.invalidateQueries({ queryKey: [nokkel] });
 }
 
 export const stederQuery = queryOptions({

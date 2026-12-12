@@ -39,3 +39,17 @@ body {
 .tall {
   font-variant-numeric: tabular-nums;
 }
+
+/* Rolige overganger på alt som kan trykkes. Ingen bevegelse for dem som har slått det av. */
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role="switch"] span {
+    transition-property: background-color, border-color, color, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+}
