@@ -19,6 +19,7 @@ use crate::{
     audit,
     auth::OrgContext,
     db::Tx,
+    epost,
     error::{AppError, AppResult, ErrorBody},
     kinds::TaskStatus,
     push,
@@ -321,7 +322,7 @@ pub async fn reply(
         return Err(AppError::BadRequest("Svaret er for langt".into()));
     }
     let mut tx = ctx.begin(&state.pool).await?;
-    let before = sqlx::query!("SELECT reply, customer_id FROM tasks WHERE id = $1", id)
+    let before = sqlx::query!("SELECT reply, customer_id, title, source FROM tasks WHERE id = $1", id)
         .fetch_optional(&mut *tx)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -346,6 +347,40 @@ pub async fn reply(
         ),
     )
     .await?;
+    // Kunden får svaret på e-post også, når e-post er satt opp.
+    if let (Some(text), Some(customer_id), Some(link)) =
+        (reply.as_deref(), before.customer_id, epost::link("/kundeside"))
+        && before.source == "kunde"
+        && before.reply.as_deref() != Some(text)
+    {
+        let org_name = sqlx::query_scalar!("SELECT name FROM organizations WHERE id = $1", ctx.org_id)
+            .fetch_one(&mut *tx)
+            .await?;
+        let mottakere = sqlx::query_scalar!(
+            r#"SELECT u.email::text AS "email!" FROM memberships m JOIN users u ON u.id = m.user_id
+                WHERE m.organization_id = $1 AND m.role = 'kunde' AND m.customer_id = $2 AND u.disabled_at IS NULL"#,
+            ctx.org_id,
+            customer_id,
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        for to in mottakere {
+            epost::enqueue(
+                &mut tx,
+                Some(ctx.org_id),
+                &epost::Epost {
+                    to,
+                    subject: format!("Svar: {}", before.title),
+                    body: format!(
+                        "{org_name} har svart på «{}»:\n\n{text}\n\nSe alle forespørslene dine: {link}\n",
+                        before.title
+                    ),
+                    from_name: Some(org_name.clone()),
+                },
+            )
+            .await?;
+        }
+    }
     tx.commit().await?;
     Ok(axum::http::StatusCode::NO_CONTENT)
 }

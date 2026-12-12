@@ -27,7 +27,7 @@ use crate::{
     app::AppState,
     audit,
     auth::{self, Client, OrgContext, hash_password, hash_token, new_token, verify_password},
-    db,
+    db, epost,
     error::{AppError, AppResult, ErrorBody},
     roles::Role,
 };
@@ -75,6 +75,9 @@ pub struct InvitationInput {
     pub role: Role,
     /// Påkrevd for rollen kunde.
     pub customer_id: Option<Uuid>,
+    /// Send lenken på e-post også (når serveren har e-post satt opp, se `email_enabled` i `/api/org`).
+    #[serde(default)]
+    pub send_email: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -82,6 +85,8 @@ pub struct CreatedInvitation {
     pub invitation: Invitation,
     /// Tokenet i lenken `/invitasjon/{token}`. Vises bare nå.
     pub token: String,
+    /// Lenken ble lagt i køen for e-post.
+    pub email_sent: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -350,8 +355,41 @@ pub async fn invite(
         ctx.audit("invitation.create", "invitation", id, None::<&()>, Some(&invitation)),
     )
     .await?;
+    let mut email_sent = false;
+    if input.send_email
+        && let Some(link) = epost::link(&format!("/invitasjon/{token}"))
+    {
+        let org_name = sqlx::query_scalar!("SELECT name FROM organizations WHERE id = $1", ctx.org_id)
+            .fetch_one(&mut *tx)
+            .await?;
+        let hei = invitation
+            .name
+            .as_deref()
+            .map_or("Hei!".to_string(), |n| format!("Hei, {n}!"));
+        let body = format!(
+            "{hei}\n\n{inviter} har invitert deg til {org_name} i SpjelkDrift.\n\n\
+             Åpne lenken for å lage konto eller logge inn:\n{link}\n\n\
+             Lenken virker i {GYLDIG_DAGER} dager og bare én gang. Har du ikke ventet denne e-posten, kan du se bort fra den.\n",
+            inviter = ctx.user.name,
+        );
+        email_sent = epost::enqueue(
+            &mut tx,
+            Some(ctx.org_id),
+            &epost::Epost {
+                to: invitation.email.clone(),
+                subject: format!("Invitasjon til {org_name}"),
+                body,
+                from_name: Some(org_name.clone()),
+            },
+        )
+        .await?;
+    }
     tx.commit().await?;
-    Ok(Json(CreatedInvitation { invitation, token }))
+    Ok(Json(CreatedInvitation {
+        invitation,
+        token,
+        email_sent,
+    }))
 }
 
 /// Trekk tilbake en invitasjon. Lenken slutter å virke.

@@ -29,6 +29,8 @@ pub struct OrgResponse {
     pub name: String,
     pub role: Role,
     pub modules: Vec<ModuleStatus>,
+    /// Serveren kan sende e-post (invitasjoner, svar til kunder).
+    pub email_enabled: bool,
 }
 
 fn module_list(ctx: &OrgContext) -> Vec<ModuleStatus> {
@@ -58,6 +60,7 @@ pub async fn get_org(State(state): State<AppState>, ctx: OrgContext) -> AppResul
         name,
         role: ctx.role,
         modules: module_list(&ctx),
+        email_enabled: crate::epost::enabled(),
     }))
 }
 
