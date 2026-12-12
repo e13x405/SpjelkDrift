@@ -2,6 +2,7 @@ pub mod auth;
 pub mod filer;
 pub mod health;
 pub mod kart;
+pub mod kjerne;
 pub mod kunder;
 pub mod leads;
 pub mod org;

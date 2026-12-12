@@ -1,0 +1,413 @@
+//! Kjernen: objekter, sjekklister, oppgaver, avvik og bilder.
+
+mod common;
+
+use axum::http::StatusCode;
+use common::{app, call, get_bytes, login, member, org, post_bytes};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+const JPEG: &[u8] = &[0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, b'J', b'F', b'I', b'F', 0, 1];
+
+async fn sted(app: &axum::Router, token: &str, org: Uuid) -> Value {
+    let (s, sted) = call(
+        app,
+        "POST",
+        "/api/steder",
+        Some(token),
+        Some(org),
+        Some(json!({ "name": "Lia borettslag", "kind": "naering", "lat": 59.9, "lon": 10.7 })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{sted}");
+    sted
+}
+
+#[sqlx::test]
+async fn oppgave_med_sjekkliste_avvik_og_bilde(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    let arbeider = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    member(&pool, o, "ola@test.no", "Ola", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+    let ola = login(&app, "ola@test.no").await;
+
+    let sted = sted(&app, &admin, o).await;
+    let (s, objekt) = call(
+        &app,
+        "POST",
+        "/api/objekter",
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "site_id": sted["id"], "name": "Pulverapparat 6 kg", "category": "Brannslukker",
+                     "location": "Oppgang A, 1. etg" }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{objekt}");
+    assert_eq!(objekt["site_name"], "Lia borettslag");
+
+    let (s, mal) = call(
+        &app,
+        "POST",
+        "/api/sjekklister",
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "name": "Månedlig kontroll slukker", "module": "brannvern", "items": [
+            { "id": "p1", "text": "Plombe hel", "kind": "sjekk" },
+            { "id": "p2", "text": "Manometer i grønt felt", "kind": "sjekk" },
+            { "id": "p3", "text": "Trykk (bar)", "kind": "tall" }
+        ] }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{mal}");
+    // Like id-er på punktene avvises.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/sjekklister",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "name": "Feil", "items": [
+            { "id": "p1", "text": "A", "kind": "sjekk" }, { "id": "p1", "text": "B", "kind": "sjekk" }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+
+    let (s, oppgave) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "title": "Kontroll slukker", "object_id": objekt["id"], "template_id": mal["id"],
+                     "assigned_to": arbeider, "due_date": "2026-12-20" }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{oppgave}");
+    assert_eq!(oppgave["site_id"], sted["id"], "stedet hentes fra objektet");
+    assert_eq!(oppgave["checklist"].as_array().unwrap().len(), 3);
+    let id = oppgave["id"].as_str().unwrap();
+
+    // Kari ser oppgaven, Ola ser den ikke (tildelt Kari).
+    let (_, kari_liste) = call(&app, "GET", "/api/oppgaver", Some(&kari), Some(o), None).await;
+    assert_eq!(kari_liste.as_array().unwrap().len(), 1);
+    let (_, ola_liste) = call(&app, "GET", "/api/oppgaver", Some(&ola), Some(o), None).await;
+    assert_eq!(ola_liste.as_array().unwrap().len(), 0);
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{id}/start"),
+        Some(&ola),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    let (s, startet) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{id}/start"),
+        Some(&kari),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{startet}");
+    assert_eq!(startet["status"], "pagar");
+
+    // Bilde, sendt to ganger med samme id, lagres én gang.
+    let bilde_id = Uuid::new_v4();
+    for _ in 0..2 {
+        let (s, b) = post_bytes(
+            &app,
+            &format!("/api/oppgaver/{id}/bilder?id={bilde_id}"),
+            &kari,
+            o,
+            "image/jpeg",
+            JPEG.to_vec(),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{b}");
+    }
+    let (s, _) = post_bytes(
+        &app,
+        &format!("/api/oppgaver/{id}/bilder?id={}", Uuid::new_v4()),
+        &kari,
+        o,
+        "image/jpeg",
+        b"%PDF-1.7".to_vec(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "PDF er ikke et bilde");
+
+    // Mangler svar på et sjekkpunkt.
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{id}/ferdig"),
+        Some(&kari),
+        Some(o),
+        Some(json!({ "answers": [{ "item_id": "p1", "ok": true }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+
+    let ferdig_body = json!({ "answers": [
+        { "item_id": "p1", "ok": true },
+        { "item_id": "p2", "ok": false, "note": "Viser rødt" },
+        { "item_id": "p3", "value": "0,8" }
+    ] });
+    for _ in 0..2 {
+        let (s, ferdig) = call(
+            &app,
+            "POST",
+            &format!("/api/oppgaver/{id}/ferdig"),
+            Some(&kari),
+            Some(o),
+            Some(ferdig_body.clone()),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{ferdig}");
+        assert_eq!(ferdig["status"], "utfort");
+        assert_eq!(ferdig["open_deviations"], 1);
+        assert_eq!(ferdig["image_ids"].as_array().unwrap().len(), 1);
+    }
+
+    // Avviket fra sjekkpunktet ligger i lista, med notatet.
+    let (_, avvik) = call(&app, "GET", "/api/avvik", Some(&admin), Some(o), None).await;
+    let avvik = avvik.as_array().unwrap();
+    assert_eq!(avvik.len(), 1);
+    assert_eq!(avvik[0]["title"], "Manometer i grønt felt");
+    assert_eq!(avvik[0]["description"], "Viser rødt");
+    assert_eq!(avvik[0]["object_name"], "Pulverapparat 6 kg");
+
+    // Kari melder et eget avvik med bilde, to ganger (offline-kø).
+    let avvik_id = Uuid::new_v4();
+    for _ in 0..2 {
+        let (s, a) = call(
+            &app,
+            "POST",
+            "/api/avvik",
+            Some(&kari),
+            Some(o),
+            Some(
+                json!({ "id": avvik_id, "title": "Knust lampe i oppgang", "site_id": sted["id"],
+                         "severity": "lav", "lat": 59.9, "lon": 10.7 }),
+            ),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{a}");
+    }
+    let (s, _) = post_bytes(
+        &app,
+        &format!("/api/avvik/{avvik_id}/bilder?id={}", Uuid::new_v4()),
+        &kari,
+        o,
+        "image/png",
+        JPEG.to_vec(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+
+    // Feltarbeider kan ikke lukke uten å være ansvarlig; driftsleder setter Kari som ansvarlig.
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/avvik/{avvik_id}/lukk"),
+        Some(&kari),
+        Some(o),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/avvik/{avvik_id}"),
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "title": "Knust lampe i oppgang", "severity": "middels", "responsible_id": arbeider,
+                     "due_date": "2026-12-15" }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, lukket) = call(
+        &app,
+        "POST",
+        &format!("/api/avvik/{avvik_id}/lukk"),
+        Some(&kari),
+        Some(o),
+        Some(json!({ "note": "Byttet lampe" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{lukket}");
+    assert_eq!(lukket["status"], "lukket");
+    assert_eq!(lukket["closed_by_name"], "Kari");
+
+    // Bildet kan hentes.
+    let bilde = lukket["image_ids"][0].as_str().unwrap();
+    let (s, ct, _, data) = get_bytes(&app, &format!("/api/bilder/{bilde}"), &kari, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(ct, "image/jpeg", "typen leses fra innholdet, ikke fra headeren");
+    assert_eq!(data, JPEG);
+}
+
+#[sqlx::test]
+async fn ufordelt_oppgave_tas_av_den_som_starter(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    let kari = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    member(&pool, o, "lev@test.no", "Lev", "leverandor").await;
+    member(&pool, o, "kunde@test.no", "Kunde", "kunde").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let tk = login(&app, "kari@test.no").await;
+    let tl = login(&app, "lev@test.no").await;
+    let tc = login(&app, "kunde@test.no").await;
+
+    let (_, oppgave) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "title": "Rens takrenner" })),
+    )
+    .await;
+    let id = oppgave["id"].as_str().unwrap();
+
+    // Leverandøren ser bare egne oppdrag, kunden ingenting.
+    let (_, liste) = call(&app, "GET", "/api/oppgaver", Some(&tl), Some(o), None).await;
+    assert_eq!(liste.as_array().unwrap().len(), 0);
+    let (s, _) = call(&app, "GET", "/api/oppgaver", Some(&tc), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&tk),
+        Some(o),
+        Some(json!({ "title": "x" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "feltarbeider lager ikke oppgaver");
+
+    let (s, ferdig) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{id}/ferdig"),
+        Some(&tk),
+        Some(o),
+        Some(json!({ "note": "Ferdig, mye løv" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{ferdig}");
+    assert_eq!(ferdig["assigned_to"], json!(kari));
+    assert_eq!(ferdig["completed_by_name"], "Kari");
+
+    // Ferdige vises bare når man ber om dem.
+    let (_, aapne) = call(&app, "GET", "/api/oppgaver", Some(&admin), Some(o), None).await;
+    assert_eq!(aapne.as_array().unwrap().len(), 0);
+    let (_, utforte) = call(&app, "GET", "/api/oppgaver?status=utfort", Some(&admin), Some(o), None).await;
+    assert_eq!(utforte.as_array().unwrap().len(), 1);
+}
+
+#[sqlx::test]
+async fn kundeskille_paa_kjernen(pool: PgPool) {
+    let (a, _) = org(&pool, "A", "a@test.no").await;
+    let (b, _) = org(&pool, "B", "b@test.no").await;
+    let app = app(pool.clone());
+    let ta = login(&app, "a@test.no").await;
+    let tb = login(&app, "b@test.no").await;
+
+    let sted_a = sted(&app, &ta, a).await;
+    let (_, objekt) = call(
+        &app,
+        "POST",
+        "/api/objekter",
+        Some(&ta),
+        Some(a),
+        Some(json!({ "site_id": sted_a["id"], "name": "Sluk" })),
+    )
+    .await;
+    let (_, mal) = call(
+        &app,
+        "POST",
+        "/api/sjekklister",
+        Some(&ta),
+        Some(a),
+        Some(json!({ "name": "Mal", "items": [] })),
+    )
+    .await;
+    let (_, oppgave) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&ta),
+        Some(a),
+        Some(json!({ "title": "Rens sluk", "object_id": objekt["id"] })),
+    )
+    .await;
+    let avvik_id = Uuid::new_v4();
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/avvik",
+        Some(&ta),
+        Some(a),
+        Some(json!({ "id": avvik_id, "title": "Tett sluk", "object_id": objekt["id"] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+
+    for path in ["/api/objekter", "/api/sjekklister", "/api/oppgaver", "/api/avvik"] {
+        let (s, list) = call(&app, "GET", path, Some(&tb), Some(b), None).await;
+        assert_eq!(s, StatusCode::OK, "{path}");
+        assert_eq!(list.as_array().unwrap().len(), 0, "{path}");
+    }
+    let oid = oppgave["id"].as_str().unwrap();
+    let (s, _) = call(&app, "GET", &format!("/api/oppgaver/{oid}"), Some(&tb), Some(b), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    // B kan ikke koble egne oppgaver eller avvik til As sted, objekt eller mal.
+    for body in [
+        json!({ "title": "x", "site_id": sted_a["id"] }),
+        json!({ "title": "x", "object_id": objekt["id"] }),
+        json!({ "title": "x", "template_id": mal["id"] }),
+    ] {
+        let (s, _) = call(&app, "POST", "/api/oppgaver", Some(&tb), Some(b), Some(body)).await;
+        assert_eq!(s, StatusCode::BAD_REQUEST);
+    }
+    // Samme avvik-id i B gir konflikt, ikke innsyn.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/avvik",
+        Some(&tb),
+        Some(b),
+        Some(json!({ "id": avvik_id, "title": "Kapring" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+
+    // Direkte i databasen som app-rollen: B ser ingen rader.
+    let mut tx = spjelkdrift_server::db::scoped_tx(&pool, Uuid::new_v4(), Some(b))
+        .await
+        .unwrap();
+    for table in ["objects", "checklist_templates", "tasks", "deviations"] {
+        let n: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {table}"))
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(n, 0, "{table}");
+    }
+}

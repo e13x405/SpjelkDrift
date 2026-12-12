@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO objects (organization_id, site_id, name, category, location, note, archived_at)\n           VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN now() END)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c902d247253ff12e5a05b64598182b8ece12fdfe797fc55d5f168a5b1e214bba"
+}

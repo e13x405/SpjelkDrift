@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO checklist_templates (organization_id, name, module, items, archived_at)\n           VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3b567a8529cc3bf792cdf75d69b41883399f55050ab3a1c8a009e2b897e16df1"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE deviations SET status = 'lukket', closed_at = now(), closed_by = $2, closing_note = $3 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f4366c39ffd559a6856e1953da79d7f9ef58245ea0a3ff9f913aa04719c87bff"
+}

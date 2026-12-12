@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE deviations SET title = $2, description = $3, severity = $4, responsible_id = $5, due_date = $6\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "517c2902691fb36ba13a0ea3516514bfb6f211287730f4a4c2eac4d7be0e8818"
+}

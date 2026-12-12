@@ -1,0 +1,159 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.title, d.description, d.severity, d.status, d.task_id, t.title AS \"task_title?\",\n                  d.checklist_item_id, d.site_id, s.name AS \"site_name?\", d.object_id, o.name AS \"object_name?\",\n                  d.responsible_id, r.name AS \"responsible_name?\", d.due_date, d.lat, d.lon,\n                  rb.name AS \"reported_by_name?\", d.reported_at, d.closed_at, cb.name AS \"closed_by_name?\",\n                  d.closing_note,\n                  ARRAY(SELECT f.id FROM files f WHERE f.entity = 'deviation' AND f.entity_id = d.id\n                         ORDER BY f.created_at) AS \"image_ids!\"\n             FROM deviations d\n             LEFT JOIN tasks t ON t.id = d.task_id\n             LEFT JOIN sites s ON s.id = d.site_id\n             LEFT JOIN objects o ON o.id = d.object_id\n             LEFT JOIN users r ON r.id = d.responsible_id\n             LEFT JOIN users rb ON rb.id = d.reported_by\n             LEFT JOIN users cb ON cb.id = d.closed_by\n            WHERE ($1::uuid IS NULL OR d.id = $1)\n              AND ($2::text IS NULL OR d.status = $2)\n              AND ($3::uuid IS NULL OR d.site_id = $3)\n              AND ($4::uuid IS NULL OR d.task_id = $4)\n              AND ($5 OR d.reported_by = $6 OR d.responsible_id = $6 OR t.assigned_to = $6)\n            ORDER BY d.status, d.due_date NULLS LAST, d.reported_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "severity",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "task_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "task_title?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "checklist_item_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 9,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 11,
+        "name": "object_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "responsible_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 13,
+        "name": "responsible_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 14,
+        "name": "due_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 15,
+        "name": "lat",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 16,
+        "name": "lon",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 17,
+        "name": "reported_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 18,
+        "name": "reported_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 19,
+        "name": "closed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 20,
+        "name": "closed_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 21,
+        "name": "closing_note",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 22,
+        "name": "image_ids!",
+        "type_info": "UuidArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "88c28497acc92206c285ce93b4ac3be9b24ffbd3408a9133911fc8a8d4e1250f"
+}

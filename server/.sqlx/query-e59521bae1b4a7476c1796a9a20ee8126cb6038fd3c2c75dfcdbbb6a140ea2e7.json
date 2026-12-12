@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE objects\n              SET site_id = $2, name = $3, category = $4, location = $5, note = $6,\n                  archived_at = CASE WHEN $7 THEN COALESCE(archived_at, now()) END\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e59521bae1b4a7476c1796a9a20ee8126cb6038fd3c2c75dfcdbbb6a140ea2e7"
+}
