@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { Ikon } from "../../ikoner";
 import { dokumenterQuery, hentFil, lagAvtaleDokument, lastOppDokument, slettFil } from "../../lib/drift";
-import { ErrorText, TextButton } from "../../ui";
+import { Badge, ErrorText, TextButton } from "../../ui";
+import { Signering } from "./Signering";
 
 const MAKS = 10 * 1024 * 1024;
 const storrelse = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.ceil(b / 1024)} kB`);
@@ -60,7 +61,8 @@ export function AvtaleDokumenter({ avtaleId }: { avtaleId: string }) {
       {dokumenter.data && dokumenter.data.length > 0 ? (
         <ul className="divide-y divide-line border-t border-line">
           {dokumenter.data.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-2 py-1 pr-1 pl-3">
+            <li key={d.id} className="py-1 pr-1 pl-3">
+              <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
                 <button
                   type="button"
@@ -70,7 +72,12 @@ export function AvtaleDokumenter({ avtaleId }: { avtaleId: string }) {
                   {d.filename}
                 </button>
                 <div className="text-xs text-muted">
-                  {d.kind === "generert" ? "Laget fra avtalen" : "Lastet opp"} · {storrelse(d.size_bytes)} · {dato(d.created_at)}
+                  {d.kind === "signert" && (
+                    <span className="mr-1 align-middle">
+                      <Badge tone="ok">Ferdig signert avtale</Badge>
+                    </span>
+                  )}
+                  {d.kind === "generert" ? "Laget fra avtalen" : d.kind === "signert" ? "Signert av begge" : "Lastet opp"} · {storrelse(d.size_bytes)} · {dato(d.created_at)}
                   {d.created_by_name && ` · ${d.created_by_name}`}
                 </div>
               </div>
@@ -87,6 +94,8 @@ export function AvtaleDokumenter({ avtaleId }: { avtaleId: string }) {
               >
                 <Ikon navn="slett" />
               </button>
+              </div>
+              {(d.kind === "generert" || d.kind === "opplastet") && <Signering filId={d.id} avtaleId={avtaleId} />}
             </li>
           ))}
         </ul>

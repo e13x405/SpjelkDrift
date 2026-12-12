@@ -9,6 +9,8 @@ import {
 import { orgStore, supportStore } from "./lib/api";
 import { meQuery } from "./lib/queries";
 import { AppShell } from "./routes/AppShell";
+import { Bedrift } from "./routes/Bedrift";
+import { Signer } from "./routes/Signer";
 import { Home } from "./routes/Home";
 import { Login } from "./routes/Login";
 import { ModuleSettings } from "./routes/ModuleSettings";
@@ -30,6 +32,13 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/logg-inn",
   component: Login,
+});
+
+// Offentlig: kunden signerer en avtale fra en lenke, uten innlogging.
+const signerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/signer/$token",
+  component: Signer,
 });
 
 // Alt under her krever innlogging og en valgt organisasjon.
@@ -76,6 +85,12 @@ const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/
 
 const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: Fakturagrunnlag });
 
+const bedriftRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/innstillinger/bedrift",
+  component: Bedrift,
+});
+
 const supportSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/innstillinger/support",
@@ -94,9 +109,11 @@ const plattformRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  signerRoute,
   appRoute.addChildren([
     homeRoute,
     moduleSettingsRoute,
+    bedriftRoute,
     supportSettingsRoute,
     plattformRoute,
     stederRoute,
@@ -119,4 +136,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, kundeRoute, ruteRoute, stedEditorRoute };
+export { appRoute, kundeRoute, ruteRoute, signerRoute, stedEditorRoute };
