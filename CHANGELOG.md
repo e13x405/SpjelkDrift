@@ -2,6 +2,11 @@
 
 Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
+## Ikke utgitt
+
+- Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
+- Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
+
 ## 0.1.0 – 2026-12-12
 
 Teknisk skjelett, uten funksjoner for sluttbrukere ennå.
