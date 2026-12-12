@@ -1,7 +1,7 @@
 // Sender køen til serveren i riktig rekkefølge: start → punkter → stedstatus/avslutt.
 // Alle kall er idempotente på serveren, så det er trygt å sende på nytt etter brudd.
 import * as lager from "./lager";
-import { ApiFeil, IkkeKontakt, sesongdrift, type Stopp } from "./sesongdrift";
+import { ApiFeil, IkkeKontakt, sesongdrift, type Markering, type Stopp } from "./sesongdrift";
 
 const BUNT = 500;
 
@@ -55,10 +55,9 @@ async function sendOp(op: lager.KoRad) {
   const body = JSON.parse(op.body);
   try {
     if (op.kind === "start") {
-      await sesongdrift.startTur(body);
-      // Serveren kjenner rutens steder. Hent dem, i tilfelle mellomlageret var gammelt.
-      const detalj = await sesongdrift.hentTur(op.trip_id);
-      await oppdaterStopp(op.trip_id, detalj.stops);
+      // Serveren svarer med rutens steder, i tilfelle mellomlageret på telefonen var gammelt.
+      const tur = await sesongdrift.startTur(body);
+      await oppdaterStopp(op.trip_id, tur.stops);
     } else if (op.kind === "avslutt") {
       await sesongdrift.avsluttTur(op.trip_id, body.ended_at);
     } else if (op.kind === "status") {
@@ -82,7 +81,7 @@ async function oppdaterStopp(tripId: string, fraServer: Stopp[]) {
   const ventende = new Map<string, Stopp["status"]>();
   for (const op of await lager.koFor(tripId)) {
     if (op.kind !== "status") continue;
-    const b = JSON.parse(op.body) as { site_id: string; status: "ferdig" | "hoppet_over" | null };
+    const b = JSON.parse(op.body) as { site_id: string; status: Markering | null };
     ventende.set(b.site_id, b.status ?? "venter");
   }
   const stops = fraServer.map((s) => (ventende.has(s.site_id) ? { ...s, status: ventende.get(s.site_id)! } : s));
