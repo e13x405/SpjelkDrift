@@ -1,0 +1,11 @@
+# Caddy henter og fornyer HTTPS-sertifikat automatisk.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+	reverse_proxy server:8080
+}

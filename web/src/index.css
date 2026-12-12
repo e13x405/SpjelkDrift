@@ -1,0 +1,41 @@
+@import "tailwindcss";
+@import "@spjelkdrift/theme/tokens.css";
+
+/* Tailwind-klassene peker på designtokenene, så et nytt tema er bare nye verdier i tokens.json. */
+@theme inline {
+  --font-sans: var(--sd-font);
+  --color-bg: var(--sd-bg);
+  --color-surface: var(--sd-surface);
+  --color-raised: var(--sd-raised);
+  --color-text: var(--sd-text);
+  --color-muted: var(--sd-muted);
+  --color-line: var(--sd-line);
+  --color-action: var(--sd-action);
+  --color-on-action: var(--sd-on-action);
+  --color-link: var(--sd-link);
+  --color-ok: var(--sd-ok);
+  --color-ok-bg: var(--sd-ok-bg);
+  --color-warn: var(--sd-warn);
+  --color-warn-bg: var(--sd-warn-bg);
+  --color-crit: var(--sd-crit);
+  --color-crit-bg: var(--sd-crit-bg);
+  --color-accent-bg: var(--sd-accent-bg);
+  --radius-control: var(--sd-radius-control);
+  --radius-card: var(--sd-radius-card);
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background: var(--sd-bg);
+  color: var(--sd-text);
+  font-family: var(--sd-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tid og timer står i kolonner */
+.tall {
+  font-variant-numeric: tabular-nums;
+}

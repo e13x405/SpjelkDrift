@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE sessions s\n                  SET last_seen_at = now()\n                 FROM users u\n                WHERE s.token_hash = $1\n                  AND s.expires_at > now()\n                  AND u.id = s.user_id\n                  AND u.disabled_at IS NULL\n            RETURNING u.id, u.email::text AS \"email!\", u.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "email!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "9aa54637b0b5c0e94c89d40d13b07425a120ee1a18fe78dbbe6451cef5d0de02"
+}

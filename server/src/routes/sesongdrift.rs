@@ -1,0 +1,28 @@
+//! Plassholder for sesongdrift-modulen. Viser hvordan en modul sperres når den er av.
+
+use axum::Json;
+use serde::Serialize;
+use utoipa::ToSchema;
+
+use crate::{
+    auth::OrgContext,
+    error::{AppResult, ErrorBody},
+    modules::Module,
+};
+
+#[derive(Serialize, ToSchema)]
+pub struct ModuleReady {
+    pub module: Module,
+    pub ready: bool,
+}
+
+#[utoipa::path(get, path = "/api/sesongdrift/status", tag = "sesongdrift",
+    params(("x-org-id" = uuid::Uuid, Header)),
+    responses((status = 200, body = ModuleReady), (status = 403, body = ErrorBody)))]
+pub async fn status(ctx: OrgContext) -> AppResult<Json<ModuleReady>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    Ok(Json(ModuleReady {
+        module: Module::Sesongdrift,
+        ready: true,
+    }))
+}

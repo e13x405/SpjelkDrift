@@ -1,0 +1,43 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { api } from "../lib/api";
+import { ErrorText, Field, PrimaryButton } from "../ui";
+
+export function Login() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setBusy(true);
+    setError(null);
+    const { error } = await api.POST("/api/auth/login", {
+      body: { email: String(form.get("email")), password: String(form.get("password")), client: "web" },
+    });
+    setBusy(false);
+    if (error) return setError(error.message);
+    await queryClient.invalidateQueries({ queryKey: ["me"] });
+    navigate({ to: "/" });
+  }
+
+  return (
+    <main className="grid min-h-full place-items-center p-6">
+      <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
+        <h1 className="mb-2">
+          <img src="/logo-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />
+          <img src="/logo-mork.svg" alt="SpjelkDrift" className="hidden h-10 dark:block" />
+        </h1>
+        <Field label="E-post" name="email" type="email" autoComplete="username" required />
+        <Field label="Passord" name="password" type="password" autoComplete="current-password" required />
+        <ErrorText>{error}</ErrorText>
+        <PrimaryButton type="submit" disabled={busy}>
+          Logg inn
+        </PrimaryButton>
+      </form>
+    </main>
+  );
+}

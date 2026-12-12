@@ -1,0 +1,17 @@
+//! SpjelkDrift-serveren. `main.rs` er bare kommandolinjen; alt annet ligger her
+//! slik at integrasjonstestene i `tests/` kan bruke det.
+
+pub mod app;
+pub mod audit;
+pub mod auth;
+pub mod config;
+pub mod db;
+pub mod error;
+pub mod jobs;
+pub mod modules;
+pub mod openapi;
+pub mod orgs;
+pub mod roles;
+pub mod routes;
+
+pub use app::{AppState, router};

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+server/target/
+mobile/.expo/
+mobile/ios/
+mobile/android/
+*.tsbuildinfo
+.DS_Store

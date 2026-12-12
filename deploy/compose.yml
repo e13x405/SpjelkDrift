@@ -1,0 +1,57 @@
+# Produksjon på én VM. Se deploy/README.md.
+#   cd /srv/spjelkdrift && docker compose up -d
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SD_OWNER_PASSWORD: ${SD_OWNER_PASSWORD:?}
+      SD_APP_PASSWORD: ${SD_APP_PASSWORD:?}
+    volumes:
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/20-spjelkdrift.sh:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "spjelkdrift"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    shm_size: 256mb
+
+  server:
+    image: ghcr.io/e13x405/spjelkdrift:${SPJELKDRIFT_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://spjelkdrift:${SD_OWNER_PASSWORD}@db:5432/spjelkdrift
+      APP_DATABASE_URL: postgres://spjelkdrift_app:${SD_APP_PASSWORD}@db:5432/spjelkdrift
+      COOKIE_SECURE: "true"
+      RUST_LOG: info
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - server
+
+  # Kommer senere: OSRM med OSM-utdrag for Norge, slik at veier som tegnes snapper til veinettet.
+  # osrm:
+  #   image: ghcr.io/project-osrm/osrm-backend
+  #   profiles: ["kart"]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

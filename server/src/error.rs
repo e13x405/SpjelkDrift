@@ -1,0 +1,65 @@
+use axum::{
+    Json,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use serde::Serialize;
+use utoipa::ToSchema;
+
+use crate::modules::Module;
+
+#[derive(Debug, thiserror::Error)]
+pub enum AppError {
+    #[error("Du er ikke logget inn")]
+    Unauthorized,
+    #[error("Feil e-post eller passord")]
+    BadCredentials,
+    #[error("Du har ikke tilgang til dette")]
+    Forbidden,
+    #[error("Modulen «{}» er ikke slått på for organisasjonen", .0.name())]
+    ModuleDisabled(Module),
+    #[error("Fant ikke det du lette etter")]
+    NotFound,
+    #[error("{0}")]
+    BadRequest(String),
+    #[error(transparent)]
+    Db(#[from] sqlx::Error),
+    #[error(transparent)]
+    Other(#[from] anyhow::Error),
+}
+
+/// Feilsvar fra API-et. `code` er stabil og kan brukes i koden, `message` er til brukeren.
+#[derive(Serialize, ToSchema)]
+pub struct ErrorBody {
+    pub code: &'static str,
+    pub message: String,
+}
+
+impl AppError {
+    fn status_and_code(&self) -> (StatusCode, &'static str) {
+        match self {
+            AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
+            AppError::BadCredentials => (StatusCode::UNAUTHORIZED, "bad_credentials"),
+            AppError::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
+            AppError::ModuleDisabled(_) => (StatusCode::FORBIDDEN, "module_disabled"),
+            AppError::NotFound => (StatusCode::NOT_FOUND, "not_found"),
+            AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "bad_request"),
+            AppError::Db(_) | AppError::Other(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
+        }
+    }
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        let (status, code) = self.status_and_code();
+        let message = if status.is_server_error() {
+            tracing::error!(error = ?self, "intern feil");
+            "Noe gikk galt hos oss. Prøv igjen om litt.".to_string()
+        } else {
+            self.to_string()
+        };
+        (status, Json(ErrorBody { code, message })).into_response()
+    }
+}
+
+pub type AppResult<T> = Result<T, AppError>;

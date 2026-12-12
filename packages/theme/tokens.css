@@ -1,0 +1,67 @@
+/* Generert fra tokens.json av scripts/gen-css.mjs. Ikke rediger for hånd. */
+:root {
+  --sd-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sd-radius-control: 14px;
+  --sd-radius-card: 14px;
+  --sd-size-primary-button: 56px;
+  --sd-size-touch-target: 48px;
+  color-scheme: light;
+  --sd-bg: #F1F4F6;
+  --sd-surface: #FFFFFF;
+  --sd-raised: #F7F9FA;
+  --sd-text: #0D1B22;
+  --sd-muted: #4B5B64;
+  --sd-line: #D6DEE3;
+  --sd-action: #0AA2D0;
+  --sd-on-action: #04212C;
+  --sd-link: #006E8F;
+  --sd-ok: #1E7B4A;
+  --sd-ok-bg: #DFF3E7;
+  --sd-warn: #8A5A00;
+  --sd-warn-bg: #FFF1CC;
+  --sd-crit: #B42318;
+  --sd-crit-bg: #FDE4E1;
+  --sd-accent-bg: #DDF1F8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --sd-bg: #0B1419;
+    --sd-surface: #14212A;
+    --sd-raised: #1A2933;
+    --sd-text: #EAF2F5;
+    --sd-muted: #9DB0BA;
+    --sd-line: #23343E;
+    --sd-action: #0AA2D0;
+    --sd-on-action: #04212C;
+    --sd-link: #3CC3EC;
+    --sd-ok: #5BD08C;
+    --sd-ok-bg: #12301F;
+    --sd-warn: #F2C14E;
+    --sd-warn-bg: #33290F;
+    --sd-crit: #FF8A7A;
+    --sd-crit-bg: #3A1614;
+    --sd-accent-bg: #11313D;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sd-bg: #0B1419;
+  --sd-surface: #14212A;
+  --sd-raised: #1A2933;
+  --sd-text: #EAF2F5;
+  --sd-muted: #9DB0BA;
+  --sd-line: #23343E;
+  --sd-action: #0AA2D0;
+  --sd-on-action: #04212C;
+  --sd-link: #3CC3EC;
+  --sd-ok: #5BD08C;
+  --sd-ok-bg: #12301F;
+  --sd-warn: #F2C14E;
+  --sd-warn-bg: #33290F;
+  --sd-crit: #FF8A7A;
+  --sd-crit-bg: #3A1614;
+  --sd-accent-bg: #11313D;
+}

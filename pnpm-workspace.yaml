@@ -1,0 +1,6 @@
+packages:
+  - web
+  - mobile
+  - packages/*
+onlyBuiltDependencies:
+  - esbuild

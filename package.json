@@ -1,0 +1,13 @@
+{
+  "name": "spjelkdrift",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @spjelkdrift/web dev",
+    "dev:mobil": "pnpm --filter @spjelkdrift/mobil start",
+    "build:web": "pnpm --filter @spjelkdrift/web build",
+    "api:gen": "cargo run --quiet --manifest-path server/Cargo.toml -- openapi > packages/api/openapi.json && pnpm --filter @spjelkdrift/api gen",
+    "theme:gen": "pnpm --filter @spjelkdrift/theme gen",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
