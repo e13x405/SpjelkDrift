@@ -103,6 +103,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send inn «Book demo»-skjemaet. Offentlig. */
+        post: operations["create_lead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -147,6 +164,93 @@ export interface paths {
         get?: never;
         /** Slå en modul av eller på. Bare administrator. */
         put: operations["set_module"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support-tilgangen nå, og hva supporten har gjort. Bare administrator. */
+        get: operations["get_support"];
+        put?: never;
+        /** Gi SpjelkDrift support-tilgang i et begrenset tidsrom. Erstatter en tilgang som gjelder nå. */
+        post: operations["grant_support"];
+        /** Trekk support-tilgangen tilbake med en gang. */
+        delete: operations["revoke_support"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plattform/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle leads. Nye og de med oppfølging som har forfalt kommer først. */
+        get: operations["list_leads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plattform/leads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Oppdater status, notat og neste oppfølging. Alle feltene settes, så send hele leaden. */
+        put: operations["update_lead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plattform/organisasjoner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle kundeorganisasjoner med status, prøveperiode, aktivitet og support-tilgang. */
+        get: operations["list_orgs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plattform/organisasjoner/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sett kundestatus og når prøveperioden slutter. Logges i kundens endringslogg. */
+        put: operations["update_org"];
         post?: never;
         delete?: never;
         options?: never;
@@ -594,10 +698,45 @@ export interface components {
              */
             t: string;
         };
+        GrantSupportRequest: {
+            /** @description La supporten endre, ikke bare lese. Supporten må i tillegg velge endringsmodus selv. */
+            tillat_endring?: boolean;
+            /**
+             * Format: int64
+             * @description Hvor lenge tilgangen varer, 1–168 timer. 24 er vanlig.
+             */
+            timer: number;
+        };
         Health: {
             status: string;
             version: string;
         };
+        LeadCreated: {
+            /** Format: uuid */
+            id: string;
+        };
+        LeadDto: {
+            epost?: string | null;
+            firma: string;
+            /** @description «1-5», «6-25», «over-25» eller «kommune». */
+            forere?: string | null;
+            /** Format: uuid */
+            id: string;
+            kilde: string;
+            melding?: string | null;
+            navn: string;
+            /** Format: date */
+            neste_oppfolging?: string | null;
+            notat?: string | null;
+            /** Format: date-time */
+            opprettet: string;
+            /** Format: uuid */
+            organisasjon_id?: string | null;
+            status: components["schemas"]["LeadStatus"];
+            tlf: string;
+        };
+        /** @enum {string} */
+        LeadStatus: "ny" | "kontaktet" | "demo_avtalt" | "demo_holdt" | "prove" | "kunde" | "tapt";
         LiveTrip: {
             /**
              * Format: int64
@@ -633,6 +772,8 @@ export interface components {
             client?: components["schemas"]["Client"];
             email: string;
             password: string;
+            /** @description Koden fra autentiseringsappen, for kontoer med tofaktor. Svaret er 401 `totp_required` når den mangler. */
+            totp?: string | null;
         };
         LoginResponse: {
             /** @description Til mobilappen (lagres i sikker lagring). Web-appen bruker cookien og kan se bort fra den. */
@@ -641,6 +782,8 @@ export interface components {
         };
         MeResponse: {
             organizations: components["schemas"]["MembershipDto"][];
+            /** @description Driver SpjelkDrift (driftsdashbordet). Ikke medlem av kundene. */
+            platform_admin: boolean;
             user: components["schemas"]["UserDto"];
         };
         MembershipDto: {
@@ -660,6 +803,41 @@ export interface components {
             module: components["schemas"]["Module"];
             name: string;
         };
+        NewLead: {
+            epost?: string | null;
+            firma: string;
+            /** @description «1–5», «6–25», «Over 25» eller «Vi er en kommune», slik det står i skjemaet. */
+            forere?: string | null;
+            kilde?: string | null;
+            msg?: string | null;
+            navn: string;
+            /** @description Honningkrukke. Skjult i skjemaet, så bare roboter fyller det ut. */
+            nettsted?: string | null;
+            tlf: string;
+        };
+        OrgOverview: {
+            /** Format: int64 */
+            brukere: number;
+            /** Format: uuid */
+            id: string;
+            navn: string;
+            /** Format: date-time */
+            opprettet: string;
+            /** Format: date-time */
+            prove_slutter?: string | null;
+            /**
+             * Format: date-time
+             * @description Sist noen i organisasjonen brukte appen.
+             */
+            sist_aktiv?: string | null;
+            status: components["schemas"]["OrgStatus"];
+            support_kan_endre: boolean;
+            /**
+             * Format: date-time
+             * @description Support-tilgang som gjelder nå.
+             */
+            support_til?: string | null;
+        };
         OrgResponse: {
             /** Format: uuid */
             id: string;
@@ -667,6 +845,8 @@ export interface components {
             name: string;
             role: components["schemas"]["Role"];
         };
+        /** @enum {string} */
+        OrgStatus: "prove" | "kunde" | "avsluttet";
         PointsInput: {
             /** @description Maks 1000 per kall. */
             points: components["schemas"]["GpsPoint"][];
@@ -829,6 +1009,28 @@ export interface components {
          * @enum {string}
          */
         StopStatus: "venter" | "besokt" | "ferdig" | "hoppet_over";
+        SupportGrantDto: {
+            gitt_av?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            opprettet: string;
+            tillat_endring: boolean;
+            /** Format: date-time */
+            utloper: string;
+        };
+        SupportHendelse: {
+            handling: string;
+            hva: string;
+            hvem?: string | null;
+            /** Format: date-time */
+            tidspunkt: string;
+        };
+        SupportStatus: {
+            aktiv?: null | components["schemas"]["SupportGrantDto"];
+            /** @description Det supporten har gjort, og når tilgang ble gitt og trukket. Nyeste først. */
+            hendelser: components["schemas"]["SupportHendelse"][];
+        };
         TimeEntry: {
             /** Format: date-time */
             approved_at?: string | null;
@@ -909,6 +1111,22 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             user_name: string;
+        };
+        UpdateLead: {
+            /** Format: date */
+            neste_oppfolging?: string | null;
+            notat?: string | null;
+            /**
+             * Format: uuid
+             * @description Kundeorganisasjonen leaden ble til, når den er opprettet.
+             */
+            organisasjon_id?: string | null;
+            status: components["schemas"]["LeadStatus"];
+        };
+        UpdateOrgStatus: {
+            /** Format: date-time */
+            prove_slutter?: string | null;
+            status: components["schemas"]["OrgStatus"];
         };
         UserDto: {
             email: string;
@@ -1158,6 +1376,45 @@ export interface operations {
             };
         };
     };
+    create_lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLead"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadCreated"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -1242,6 +1499,240 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_support: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    grant_support: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantSupportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    revoke_support: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_leads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadDto"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLead"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_orgs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgOverview"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_org: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrgStatus"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

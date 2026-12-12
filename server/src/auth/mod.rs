@@ -6,9 +6,12 @@
 
 mod extract;
 mod password;
+mod platform;
+pub mod totp;
 
-pub use extract::{CurrentUser, OrgContext};
+pub use extract::{CurrentUser, OrgContext, SUPPORT_MODE_HEADER, Support};
 pub use password::{hash_password, verify_password};
+pub use platform::{PlatformAdmin, is_platform_admin};
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Duration, Utc};
@@ -57,10 +60,13 @@ fn new_token() -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
+/// Plattform-administratoren logger inn på nytt hver dag, med tofaktor.
+pub const PLATFORM_SESSION: Duration = Duration::hours(12);
+
 /// Lager en ny økt og returnerer tokenet. Tokenet vises bare denne ene gangen.
-pub async fn create_session(pool: &PgPool, user_id: Uuid, client: Client) -> sqlx::Result<String> {
+pub async fn create_session(pool: &PgPool, user_id: Uuid, client: Client, lifetime: Duration) -> sqlx::Result<String> {
     let token = new_token();
-    let expires = Utc::now() + client.lifetime();
+    let expires = Utc::now() + lifetime;
     sqlx::query!(
         "INSERT INTO sessions (user_id, token_hash, client, expires_at) VALUES ($1, $2, $3, $4)",
         user_id,

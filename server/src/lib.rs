@@ -14,5 +14,6 @@ pub mod openapi;
 pub mod orgs;
 pub mod roles;
 pub mod routes;
+pub mod varsel;
 
 pub use app::{AppState, router};

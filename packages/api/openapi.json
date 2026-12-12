@@ -344,6 +344,60 @@
         }
       }
     },
+    "/api/leads": {
+      "post": {
+        "tags": [
+          "nettside"
+        ],
+        "summary": "Send inn «Book demo»-skjemaet. Offentlig.",
+        "operationId": "create_lead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "tags": [
@@ -476,6 +530,338 @@
             }
           },
           "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/org/support": {
+      "get": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Support-tilgangen nå, og hva supporten har gjort. Bare administrator.",
+        "operationId": "get_support",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Gi SpjelkDrift support-tilgang i et begrenset tidsrom. Erstatter en tilgang som gjelder nå.",
+        "operationId": "grant_support",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantSupportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Trekk support-tilgangen tilbake med en gang.",
+        "operationId": "revoke_support",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plattform/leads": {
+      "get": {
+        "tags": [
+          "plattform"
+        ],
+        "summary": "Alle leads. Nye og de med oppfølging som har forfalt kommer først.",
+        "operationId": "list_leads",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeadDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plattform/leads/{id}": {
+      "put": {
+        "tags": [
+          "plattform"
+        ],
+        "summary": "Oppdater status, notat og neste oppfølging. Alle feltene settes, så send hele leaden.",
+        "operationId": "update_lead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plattform/organisasjoner": {
+      "get": {
+        "tags": [
+          "plattform"
+        ],
+        "summary": "Alle kundeorganisasjoner med status, prøveperiode, aktivitet og support-tilgang.",
+        "operationId": "list_orgs",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgOverview"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plattform/organisasjoner/{id}": {
+      "put": {
+        "tags": [
+          "plattform"
+        ],
+        "summary": "Sett kundestatus og når prøveperioden slutter. Logges i kundens endringslogg.",
+        "operationId": "update_org",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "",
             "content": {
               "application/json": {
@@ -2309,6 +2695,23 @@
           }
         }
       },
+      "GrantSupportRequest": {
+        "type": "object",
+        "required": [
+          "timer"
+        ],
+        "properties": {
+          "tillat_endring": {
+            "type": "boolean",
+            "description": "La supporten endre, ikke bare lese. Supporten må i tillegg velge endringsmodus selv."
+          },
+          "timer": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hvor lenge tilgangen varer, 1–168 timer. 24 er vanlig."
+          }
+        }
+      },
       "Health": {
         "type": "object",
         "required": [
@@ -2323,6 +2726,106 @@
             "type": "string"
           }
         }
+      },
+      "LeadCreated": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "LeadDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "opprettet",
+          "navn",
+          "firma",
+          "tlf",
+          "kilde",
+          "status"
+        ],
+        "properties": {
+          "epost": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firma": {
+            "type": "string"
+          },
+          "forere": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "«1-5», «6-25», «over-25» eller «kommune»."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kilde": {
+            "type": "string"
+          },
+          "melding": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "navn": {
+            "type": "string"
+          },
+          "neste_oppfolging": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "notat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "opprettet": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organisasjon_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LeadStatus"
+          },
+          "tlf": {
+            "type": "string"
+          }
+        }
+      },
+      "LeadStatus": {
+        "type": "string",
+        "enum": [
+          "ny",
+          "kontaktet",
+          "demo_avtalt",
+          "demo_holdt",
+          "prove",
+          "kunde",
+          "tapt"
+        ]
       },
       "LiveTrip": {
         "type": "object",
@@ -2412,6 +2915,13 @@
           },
           "password": {
             "type": "string"
+          },
+          "totp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Koden fra autentiseringsappen, for kontoer med tofaktor. Svaret er 401 `totp_required` når den mangler."
           }
         }
       },
@@ -2435,6 +2945,7 @@
         "type": "object",
         "required": [
           "user",
+          "platform_admin",
           "organizations"
         ],
         "properties": {
@@ -2443,6 +2954,10 @@
             "items": {
               "$ref": "#/components/schemas/MembershipDto"
             }
+          },
+          "platform_admin": {
+            "type": "boolean",
+            "description": "Driver SpjelkDrift (driftsdashbordet). Ikke medlem av kundene."
           },
           "user": {
             "$ref": "#/components/schemas/UserDto"
@@ -2517,6 +3032,114 @@
           }
         }
       },
+      "NewLead": {
+        "type": "object",
+        "required": [
+          "navn",
+          "firma",
+          "tlf"
+        ],
+        "properties": {
+          "epost": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firma": {
+            "type": "string"
+          },
+          "forere": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "«1–5», «6–25», «Over 25» eller «Vi er en kommune», slik det står i skjemaet."
+          },
+          "kilde": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "msg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "navn": {
+            "type": "string"
+          },
+          "nettsted": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Honningkrukke. Skjult i skjemaet, så bare roboter fyller det ut."
+          },
+          "tlf": {
+            "type": "string"
+          }
+        }
+      },
+      "OrgOverview": {
+        "type": "object",
+        "required": [
+          "id",
+          "navn",
+          "opprettet",
+          "status",
+          "brukere",
+          "support_kan_endre"
+        ],
+        "properties": {
+          "brukere": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "navn": {
+            "type": "string"
+          },
+          "opprettet": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prove_slutter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "sist_aktiv": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Sist noen i organisasjonen brukte appen."
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrgStatus"
+          },
+          "support_kan_endre": {
+            "type": "boolean"
+          },
+          "support_til": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Support-tilgang som gjelder nå."
+          }
+        }
+      },
       "OrgResponse": {
         "type": "object",
         "required": [
@@ -2543,6 +3166,14 @@
             "$ref": "#/components/schemas/Role"
           }
         }
+      },
+      "OrgStatus": {
+        "type": "string",
+        "enum": [
+          "prove",
+          "kunde",
+          "avsluttet"
+        ]
       },
       "PointsInput": {
         "type": "object",
@@ -3028,6 +3659,90 @@
           "hoppet_over"
         ]
       },
+      "SupportGrantDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "tillat_endring",
+          "opprettet",
+          "utloper"
+        ],
+        "properties": {
+          "gitt_av": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "opprettet": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tillat_endring": {
+            "type": "boolean"
+          },
+          "utloper": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SupportHendelse": {
+        "type": "object",
+        "required": [
+          "tidspunkt",
+          "handling",
+          "hva"
+        ],
+        "properties": {
+          "handling": {
+            "type": "string"
+          },
+          "hva": {
+            "type": "string"
+          },
+          "hvem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tidspunkt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SupportStatus": {
+        "type": "object",
+        "required": [
+          "hendelser"
+        ],
+        "properties": {
+          "aktiv": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SupportGrantDto",
+                "description": "Tilgangen som gjelder nå, hvis noen."
+              }
+            ]
+          },
+          "hendelser": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportHendelse"
+            },
+            "description": "Det supporten har gjort, og når tilgang ble gitt og trukket. Nyeste først."
+          }
+        }
+      },
       "TimeEntry": {
         "type": "object",
         "required": [
@@ -3293,6 +4008,56 @@
           },
           "user_name": {
             "type": "string"
+          }
+        }
+      },
+      "UpdateLead": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "neste_oppfolging": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "notat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organisasjon_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Kundeorganisasjonen leaden ble til, når den er opprettet."
+          },
+          "status": {
+            "$ref": "#/components/schemas/LeadStatus"
+          }
+        }
+      },
+      "UpdateOrgStatus": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "prove_slutter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrgStatus"
           }
         }
       },

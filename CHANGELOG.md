@@ -13,6 +13,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Rå GPS slettes automatisk etter 90 dager. Besøk og timer beholdes som fakturagrunnlag.
 - Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
 - Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
+- Driftsdashbord for SpjelkDrift selv (`/plattform`): demoforespørsler med status, notat og neste
+  oppfølging, og oversikt over kundeorganisasjoner med prøveperiode, aktivitet og support-tilgang.
+- «Book demo» på nettsiden sender til `POST /api/leads`, med vern mot spam, og gir push-varsel via ntfy.
+- Plattform-administrator med tofaktor (autentiseringsapp): `spjelkdrift create-platform-admin`.
+  Tofaktor gjelder alle kontoer som har den, og økten varer 12 timer for plattform-administratoren.
+- Support-tilgang: kundens administrator gir tilgang i 4 timer til 7 dager, som lesing eller med
+  lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
+  kall står i kundens endringslogg.
 
 ## 0.1.0 – 2026-12-12
 

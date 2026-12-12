@@ -37,6 +37,14 @@ enum Cmd {
         #[arg(long)]
         admin_name: String,
     },
+    /// Opprett (eller nullstill) plattform-administratoren med tofaktor. Skriver ut et engangspassord
+    /// og koden til autentiseringsappen. Gamle økter for brukeren slettes.
+    CreatePlatformAdmin {
+        #[arg(long)]
+        email: String,
+        #[arg(long, default_value = "SpjelkDrift support")]
+        name: String,
+    },
 }
 
 #[tokio::main]
@@ -90,12 +98,27 @@ async fn main() -> anyhow::Result<()> {
                 println!("Administrator: {admin_email} (fantes fra før, passordet er uendret)");
             }
         }
+        Cmd::CreatePlatformAdmin { email, name } => {
+            db::migrate(&owner).await?;
+            let password: String = rand::thread_rng()
+                .sample_iter(&Alphanumeric)
+                .take(20)
+                .map(char::from)
+                .collect();
+            let created = orgs::create_platform_admin(&owner, &email, &name, &password).await?;
+            println!("Plattform-administrator: {email}");
+            println!("Engangspassord: {password}");
+            println!("\nLegg inn tofaktor i autentiseringsappen (Microsoft/Google Authenticator, 1Password):");
+            println!("Hemmelighet: {}", created.totp_secret);
+            println!("Eller lag QR-kode av: {}", created.otpauth_uri);
+            println!("\nTips: bruk en egen e-postadresse, ikke den du bruker som kunde.");
+        }
         Cmd::Serve => {
             db::migrate(&owner).await?;
             owner.close().await;
             let pool = db::connect(cfg.app_url()?).await?;
             if cfg.run_worker {
-                tokio::spawn(jobs::run_worker(pool.clone()));
+                tokio::spawn(jobs::run_worker(pool.clone(), cfg.varsel()));
             }
             let bind = cfg.bind;
             let app = router(AppState {

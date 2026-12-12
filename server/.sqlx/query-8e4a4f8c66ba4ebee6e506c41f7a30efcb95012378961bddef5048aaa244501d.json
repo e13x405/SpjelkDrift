@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.id, g.allow_write AS tillat_endring, u.name AS \"gitt_av?\",\n                  g.created_at AS opprettet, g.expires_at AS utloper\n             FROM support_grants g LEFT JOIN users u ON u.id = g.granted_by\n            WHERE g.organization_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()\n            ORDER BY g.expires_at DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "tillat_endring",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 2,
+        "name": "gitt_av?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "opprettet",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 4,
+        "name": "utloper",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8e4a4f8c66ba4ebee6e506c41f7a30efcb95012378961bddef5048aaa244501d"
+}

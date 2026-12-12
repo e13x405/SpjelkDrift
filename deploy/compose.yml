@@ -29,6 +29,11 @@ services:
       APP_DATABASE_URL: postgres://spjelkdrift_app:${SD_APP_PASSWORD}@db:5432/spjelkdrift
       COOKIE_SECURE: "true"
       RUST_LOG: info
+      # Driftsdashbordet: push-varsel ved ny demoforespørsel, og nettsiden som får sende skjemaet.
+      VARSEL_NTFY_URL: ${VARSEL_NTFY_URL:-}
+      VARSEL_EPOST: ${VARSEL_EPOST:-}
+      APP_URL: ${APP_URL:-}
+      LEADS_ORIGINS: ${LEADS_ORIGINS:-}
 
   caddy:
     image: caddy:2
