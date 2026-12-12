@@ -76,7 +76,7 @@ export function Timer() {
           Bare ikke godkjente
         </label>
         {leder && (
-          <div className="ml-auto w-64">
+          <div className="w-full sm:ml-auto sm:w-64">
             <Velger etikett="Person" tomValg="Alle" plassholder="Søk person" valg={brukerValg(brukere.data)} verdi={person} onVelg={setPerson} />
           </div>
         )}
@@ -123,11 +123,11 @@ export function Timer() {
                     <span className="tall w-28">
                       {klokke(t.start)}–{klokke(t.end)}
                     </span>
-                    <span className="min-w-0 flex-1">
+                    <span className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">
                       <span className="block truncate">{t.site_name ?? "Uten sted"}</span>
                       {(t.customer_name || t.note) && <span className="block truncate text-sm text-muted">{[t.customer_name, t.note].filter(Boolean).join(" · ")}</span>}
                     </span>
-                    <span className="tall font-semibold">{varighet(t.minutes)}</span>
+                    <span className="tall ml-auto font-semibold sm:ml-0">{varighet(t.minutes)}</span>
                   </button>
                   {t.status === "godkjent" ? (
                     <span title={t.approved_by_name ? `Godkjent av ${t.approved_by_name}` : undefined}>

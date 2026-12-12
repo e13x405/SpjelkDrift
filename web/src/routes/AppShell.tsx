@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, type LinkProps } from "@tanstack/react-router";
+import { useState } from "react";
 import { Ikon, type IkonNavn } from "../ikoner";
 import { api, orgStore, supportStore } from "../lib/api";
 import { orgQuery } from "../lib/queries";
@@ -11,6 +12,8 @@ export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const support = me.platform_admin ? supportStore.get() : null;
+  // Menyen er en skuff på telefon og fast til venstre på større skjermer.
+  const [meny, setMeny] = useState(false);
 
   async function logout() {
     await api.POST("/api/auth/logout");
@@ -43,8 +46,22 @@ export function AppShell() {
           </button>
         </div>
       )}
-      <div className="flex min-h-0 flex-1">
-        <nav className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-4">
+      <div className="flex items-center gap-2 border-b border-line bg-surface px-2 md:hidden">
+        <button onClick={() => setMeny(true)} aria-label="Meny" className="grid h-12 w-12 place-items-center rounded-control hover:bg-raised">
+          <Ikon navn="meny" />
+        </button>
+        <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-6 dark:hidden" />
+        <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-6 dark:block" />
+      </div>
+      <div className="relative flex min-h-0 flex-1">
+        {meny && <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setMeny(false)} aria-hidden />}
+        <nav
+          onClick={(e) => (e.target as HTMLElement).closest("a") && setMeny(false)}
+          className={
+            "fixed inset-y-0 left-0 z-40 w-72 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-4 md:static md:flex md:w-60 " +
+            (meny ? "flex" : "hidden")
+          }
+        >
           <div className="mb-4 px-2">
             <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-8 dark:hidden" />
             <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-8 dark:block" />
@@ -105,14 +122,6 @@ export function AppShell() {
               </NavLink>
             </>
           )}
-          {/* Andre moduler får lenker når de bygges. */}
-          {enabled
-            .filter((m) => !["sesongdrift", "timer", "feilmelding"].includes(m.module))
-            .map((m) => (
-              <span key={m.module} className="rounded-control px-3 py-2.5 text-muted">
-                {m.name}
-              </span>
-            ))}
           <div className="mt-auto flex flex-col gap-1 pt-4">
             {(isAdmin || org.data?.role === "driftsleder") && (
               <NavLink to="/innstillinger/bedrift" ikon="bygg">
@@ -134,7 +143,7 @@ export function AppShell() {
             </button>
           </div>
         </nav>
-        <main className="min-w-0 flex-1 overflow-y-auto p-6 lg:p-8">
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
