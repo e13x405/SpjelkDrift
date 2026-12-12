@@ -4,6 +4,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Server og drift
+
 - Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler
   (fastpris, per tur, per time eller en blanding).
 - Turer som sjåføren starter og stopper selv. GPS-punkter kan sendes i bunter og på nytt fra telefonens
@@ -11,6 +13,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Live-oversikt over turer for driftsleder, spor per tur og veier som følger veinettet (OSRM, valgfritt).
 - Timeforslag etter tur fordelt på stedene, lagring av timene og godkjenning av driftsleder.
 - Rå GPS slettes automatisk etter 90 dager. Besøk og timer beholdes som fakturagrunnlag.
+- Fakturagrunnlag per periode fra prisavtaler, turer og godkjente timer, som CSV til regnskapsføreren
+  (semikolon og desimalkomma, åpnes i Excel). Advarer om turer på steder uten avtale og timer som ikke er godkjent.
+- Kundenummer i regnskapet kan lagres på kunden og følger med i fakturagrunnlaget.
 - Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
 - Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
 - Driftsdashbord for SpjelkDrift selv (`/plattform`): demoforespørsler med status, notat og neste
@@ -21,6 +26,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Support-tilgang: kundens administrator gir tilgang i 4 timer til 7 dager, som lesing eller med
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
+
+### Sjåførappen (mobil)
+
+- Start tur med ett trykk, med eller uten rute. Turen kan startes og kjøres helt uten dekning.
+- «Tur pågår» med kart i fullskjerm fra Kartverket (kart eller gråtone), sporet du har kjørt og stedene på ruten.
+- «Ferdig med stedet» som hovedknapp, og en liste over alle steder med status og «Hopp over».
+- GPS bare mens turen pågår. Punktene lagres på telefonen og sendes i bunter når det er dekning.
+- I egen app (dev build) fortsetter GPS med skjermen av. I Expo Go må appen holdes åpen.
 
 ## 0.1.0 – 2026-12-12
 

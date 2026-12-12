@@ -1078,6 +1078,158 @@
         }
       }
     },
+    "/api/sesongdrift/fakturagrunnlag": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Fakturagrunnlag for perioden. Bare driftsleder og administrator.",
+        "operationId": "fakturagrunnlag_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceBasis"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/fakturagrunnlag.csv": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Fakturagrunnlaget som CSV-fil til regnskapsføreren (åpnes også i Excel).",
+        "operationId": "fakturagrunnlag_csv",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/live": {
       "get": {
         "tags": [
@@ -2542,6 +2694,13 @@
           "archived": {
             "type": "boolean"
           },
+          "customer_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kundenummeret i regnskapssystemet. Tas med i fakturagrunnlaget."
+          },
           "email": {
             "type": [
               "string",
@@ -2587,6 +2746,13 @@
           },
           "archived": {
             "type": "boolean"
+          },
+          "customer_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kundenummeret i regnskapssystemet. Tas med i fakturagrunnlaget."
           },
           "email": {
             "type": [
@@ -2724,6 +2890,112 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "InvoiceBasis": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "lines",
+          "total_ore",
+          "warnings"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            }
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total_ore": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ting regnskapsføreren eller driftslederen bør se på, f.eks. turer på steder uten avtale."
+          }
+        }
+      },
+      "InvoiceLine": {
+        "type": "object",
+        "required": [
+          "customer_id",
+          "customer_name",
+          "agreement_id",
+          "agreement_name",
+          "kind",
+          "description",
+          "quantity",
+          "unit",
+          "unit_price_ore",
+          "amount_ore"
+        ],
+        "properties": {
+          "agreement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agreement_name": {
+            "type": "string"
+          },
+          "amount_ore": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Øre eks. mva."
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "customer_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kundenummeret i regnskapssystemet, hvis det er fylt ut."
+          },
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PriceKind"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double",
+            "description": "Antall turer, antall timer (to desimaler) eller 1 for fastpris."
+          },
+          "site_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "description": "«stk» eller «timer»."
+          },
+          "unit_price_ore": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Øre eks. mva."
           }
         }
       },

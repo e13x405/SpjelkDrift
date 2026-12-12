@@ -40,6 +40,11 @@ pnpm dev:web                                      # http://localhost:5173, /api 
 pnpm dev:mobil                                    # Expo. Sett EXPO_PUBLIC_API_URL=http://<din-ip>:8080
 ```
 
+**Teste sjåførappen på iPhone med Expo Go.** Installer Expo Go fra App Store. Kjør
+`EXPO_PUBLIC_API_URL=http://<maskin>:<port> pnpm dev:mobil -- --tunnel` (eller uten `--tunnel` på samme nett)
+og skann QR-koden med kameraet. Expo Go har ikke bakgrunns-GPS, så appen holder skjermen på og må være
+åpen under turen. For GPS med skjermen av trengs en dev build: `npx eas-cli@latest build --profile development --platform ios`.
+
 ## Vanlige oppgaver
 
 | Hva | Kommando |

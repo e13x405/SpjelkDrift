@@ -1,0 +1,191 @@
+// Lokal lagring på telefonen (SQLite), slik at en tur virker helt uten dekning.
+//
+// - tur:   turer startet på denne telefonen. Aktiv tur = ended_at er NULL.
+// - punkt: GPS-punkter. `sendt` = 1 når serveren har bekreftet dem.
+// - ko:    start, avslutt og stedstatus som venter på å bli sendt, i rekkefølge.
+// - mellomlager: siste kjente steder og ruter, så en rute kan velges uten dekning.
+import * as SQLite from "expo-sqlite";
+import type { Punkt, Rute, Sted, Stopp } from "./sesongdrift";
+
+export type LokalTur = {
+  id: string;
+  started_at: string;
+  ended_at: string | null;
+  route_id: string | null;
+  route_name: string | null;
+  stops: Stopp[];
+};
+
+export type KoRad = { seq: number; trip_id: string; kind: "start" | "avslutt" | "status"; body: string };
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+function db() {
+  dbPromise ??= (async () => {
+    const d = await SQLite.openDatabaseAsync("spjelkdrift.db");
+    await d.execAsync(`
+      PRAGMA journal_mode = WAL;
+      CREATE TABLE IF NOT EXISTS tur (
+        id TEXT PRIMARY KEY, started_at TEXT NOT NULL, ended_at TEXT,
+        route_id TEXT, route_name TEXT, stops TEXT NOT NULL DEFAULT '[]'
+      );
+      CREATE TABLE IF NOT EXISTS punkt (
+        trip_id TEXT NOT NULL, t TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
+        accuracy_m REAL, speed_mps REAL, heading REAL, sendt INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (trip_id, t)
+      );
+      CREATE INDEX IF NOT EXISTS punkt_usendt ON punkt (sendt, trip_id);
+      CREATE TABLE IF NOT EXISTS ko (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT, trip_id TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS mellomlager (nokkel TEXT PRIMARY KEY, verdi TEXT NOT NULL);
+    `);
+    return d;
+  })();
+  return dbPromise;
+}
+
+// Enkel varsling, så skjermen oppdateres når GPS-oppgaven eller køen endrer noe.
+const lyttere = new Set<() => void>();
+export function vedEndring(fn: () => void) {
+  lyttere.add(fn);
+  return () => void lyttere.delete(fn);
+}
+export function varsle() {
+  lyttere.forEach((fn) => fn());
+}
+
+type TurRad = Omit<LokalTur, "stops"> & { stops: string };
+const tilTur = (r: TurRad): LokalTur => ({ ...r, stops: JSON.parse(r.stops) as Stopp[] });
+
+export async function aktivTur(): Promise<LokalTur | null> {
+  const r = await (await db()).getFirstAsync<TurRad>(
+    "SELECT * FROM tur WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 1",
+  );
+  return r ? tilTur(r) : null;
+}
+
+export async function hentTur(id: string): Promise<LokalTur | null> {
+  const r = await (await db()).getFirstAsync<TurRad>("SELECT * FROM tur WHERE id = ?", id);
+  return r ? tilTur(r) : null;
+}
+
+export async function lagreTur(t: LokalTur) {
+  await (await db()).runAsync(
+    `INSERT INTO tur (id, started_at, ended_at, route_id, route_name, stops) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET ended_at = excluded.ended_at, route_id = excluded.route_id,
+       route_name = excluded.route_name, stops = excluded.stops`,
+    t.id, t.started_at, t.ended_at, t.route_id, t.route_name, JSON.stringify(t.stops),
+  );
+  varsle();
+}
+
+export async function settStopp(id: string, stops: Stopp[]) {
+  await (await db()).runAsync("UPDATE tur SET stops = ? WHERE id = ?", JSON.stringify(stops), id);
+  varsle();
+}
+
+export async function leggIKo(trip_id: string, kind: KoRad["kind"], body: unknown) {
+  await (await db()).runAsync("INSERT INTO ko (trip_id, kind, body) VALUES (?, ?, ?)", trip_id, kind, JSON.stringify(body));
+  varsle();
+}
+
+export async function forsteIKo(): Promise<KoRad | null> {
+  return (await db()).getFirstAsync<KoRad>("SELECT * FROM ko ORDER BY seq LIMIT 1");
+}
+
+export async function koFor(tripId: string): Promise<KoRad[]> {
+  return (await db()).getAllAsync<KoRad>("SELECT * FROM ko WHERE trip_id = ? ORDER BY seq", tripId);
+}
+
+export async function fjernFraKo(seq: number) {
+  await (await db()).runAsync("DELETE FROM ko WHERE seq = ?", seq);
+  varsle();
+}
+
+/** Turer som har usendte punkter og som serveren allerede kjenner (start er sendt). */
+export async function turerMedUsendtePunkter(): Promise<string[]> {
+  const rader = await (await db()).getAllAsync<{ trip_id: string }>(
+    `SELECT DISTINCT trip_id FROM punkt WHERE sendt = 0
+       AND trip_id NOT IN (SELECT trip_id FROM ko WHERE kind = 'start')`,
+  );
+  return rader.map((r) => r.trip_id);
+}
+
+export async function usendtePunkter(tripId: string, maks: number): Promise<Punkt[]> {
+  return (await db()).getAllAsync<Punkt>(
+    "SELECT t, lat, lon, accuracy_m, speed_mps, heading FROM punkt WHERE trip_id = ? AND sendt = 0 ORDER BY t LIMIT ?",
+    tripId, maks,
+  );
+}
+
+export async function merkSendt(tripId: string, punkter: Punkt[]) {
+  const d = await db();
+  await d.withTransactionAsync(async () => {
+    for (const p of punkter) await d.runAsync("UPDATE punkt SET sendt = 1 WHERE trip_id = ? AND t = ?", tripId, p.t);
+  });
+  varsle();
+}
+
+export async function lagrePunkter(tripId: string, punkter: Punkt[]) {
+  if (punkter.length === 0) return;
+  const d = await db();
+  await d.withTransactionAsync(async () => {
+    for (const p of punkter) {
+      await d.runAsync(
+        "INSERT OR IGNORE INTO punkt (trip_id, t, lat, lon, accuracy_m, speed_mps, heading) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        tripId, p.t, p.lat, p.lon, p.accuracy_m ?? null, p.speed_mps ?? null, p.heading ?? null,
+      );
+    }
+  });
+  varsle();
+}
+
+/** Sporet for kartet. Tynnes ut så lange turer ikke gjør kartet tregt. */
+export async function spor(tripId: string, maks = 1500): Promise<{ latitude: number; longitude: number }[]> {
+  const d = await db();
+  const antall = (await d.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM punkt WHERE trip_id = ?", tripId))?.n ?? 0;
+  const steg = Math.max(1, Math.ceil(antall / maks));
+  return d.getAllAsync<{ latitude: number; longitude: number }>(
+    `SELECT lat AS latitude, lon AS longitude FROM (
+       SELECT lat, lon, t, row_number() OVER (ORDER BY t) AS nr FROM punkt WHERE trip_id = ?
+     ) WHERE (nr - 1) % ? = 0 OR nr = ? ORDER BY t`,
+    tripId, steg, antall,
+  );
+}
+
+export async function antallVentende(): Promise<number> {
+  const d = await db();
+  const p = (await d.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM punkt WHERE sendt = 0"))?.n ?? 0;
+  const k = (await d.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM ko"))?.n ?? 0;
+  return p + k;
+}
+
+/** Rydder opp i avsluttede turer som er ferdig sendt. Rå GPS blir ikke liggende på telefonen. */
+export async function ryddOpp() {
+  const d = await db();
+  await d.execAsync(`
+    DELETE FROM punkt WHERE sendt = 1 AND trip_id IN (SELECT id FROM tur WHERE ended_at IS NOT NULL);
+    DELETE FROM tur WHERE ended_at IS NOT NULL
+      AND id NOT IN (SELECT trip_id FROM punkt) AND id NOT IN (SELECT trip_id FROM ko);
+  `);
+}
+
+export async function lesMellomlager(): Promise<{ steder: Sted[]; ruter: Rute[] }> {
+  const rader = await (await db()).getAllAsync<{ nokkel: string; verdi: string }>("SELECT * FROM mellomlager");
+  const m = Object.fromEntries(rader.map((r) => [r.nokkel, JSON.parse(r.verdi)]));
+  return { steder: m.steder ?? [], ruter: m.ruter ?? [] };
+}
+
+export async function skrivMellomlager(nokkel: "steder" | "ruter", verdi: unknown) {
+  await (await db()).runAsync(
+    "INSERT INTO mellomlager (nokkel, verdi) VALUES (?, ?) ON CONFLICT (nokkel) DO UPDATE SET verdi = excluded.verdi",
+    nokkel, JSON.stringify(verdi),
+  );
+}
+
+/** Ved utlogging: ingen tur eller GPS-data skal ligge igjen for neste bruker. */
+export async function tomAlt() {
+  await (await db()).execAsync("DELETE FROM punkt; DELETE FROM ko; DELETE FROM tur; DELETE FROM mellomlager;");
+  varsle();
+}
