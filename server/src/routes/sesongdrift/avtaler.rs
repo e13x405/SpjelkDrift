@@ -120,7 +120,7 @@ pub(crate) async fn fetch(
         .collect())
 }
 
-async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Agreement> {
+pub(crate) async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Agreement> {
     fetch(tx, Some(id), None, true).await?.pop().ok_or(AppError::NotFound)
 }
 

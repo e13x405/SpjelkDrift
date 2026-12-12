@@ -17,7 +17,7 @@ FILE="$OUT/spjelkdrift-$(date +%Y-%m-%d).dump.age"
 
 docker compose exec -T db pg_dump -U postgres -Fc spjelkdrift | age -r "$AGE_RECIPIENT" > "$FILE.tmp"
 mv "$FILE.tmp" "$FILE"
-# Filer (bilder og dokumenter) legges til her når fillagringen er på plass.
+# Filer (avtaledokumenter, senere bilder) ligger i databasen og er med i dumpen over.
 
 find "$OUT" -name 'spjelkdrift-*.dump.age' -mtime +7 -delete
 hc ""

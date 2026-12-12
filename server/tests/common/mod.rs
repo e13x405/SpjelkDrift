@@ -148,3 +148,48 @@ pub async fn get_text(app: &Router, uri: &str, token: &str, org: Uuid) -> (Statu
     let bytes = res.into_body().collect().await.unwrap().to_bytes();
     (status, content_type, String::from_utf8(bytes.to_vec()).unwrap())
 }
+
+/// Sender rå bytes (f.eks. en PDF) og gir svaret som JSON.
+pub async fn post_bytes(
+    app: &Router,
+    uri: &str,
+    token: &str,
+    org: Uuid,
+    content_type: &str,
+    body: Vec<u8>,
+) -> (StatusCode, Value) {
+    let req = Request::builder()
+        .method("POST")
+        .uri(uri)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header("x-org-id", org.to_string())
+        .header(header::CONTENT_TYPE, content_type)
+        .body(Body::from(body))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+}
+
+/// Henter rå bytes, med content-type og content-disposition.
+pub async fn get_bytes(app: &Router, uri: &str, token: &str, org: Uuid) -> (StatusCode, String, String, Vec<u8>) {
+    let req = Request::builder()
+        .uri(uri)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header("x-org-id", org.to_string())
+        .body(Body::empty())
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let h = |n| {
+        res.headers()
+            .get(n)
+            .and_then(|v: &header::HeaderValue| v.to_str().ok())
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (ct, cd) = (h(header::CONTENT_TYPE), h(header::CONTENT_DISPOSITION));
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (status, ct, cd, bytes.to_vec())
+}
