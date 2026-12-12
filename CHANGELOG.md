@@ -1,6 +1,12 @@
 # Endringslogg
 
-Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
+Eneste k- Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søk etter sider, steder, kunder og ruter.
+- På telefon er menyen en skuff bak en menyknapp, så skjermene får hele bredden. Moduler uten egne sider vises ikke lenger som grå tekst i menyen.
+- Timer: uka på én skjerm per person, rett tid, sted og notat, og godkjenn én, alle for en person eller hele uka.
+- Ferdige sjekklister for brannvern og vedlikehold kan tas i bruk med ett trykk.
+- Import av objekter fra Excel (CSV): filen sjekkes først og viser feil per linje før noe lagres.
+- Rapport per sted som PDF for valgt periode.
+ilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 

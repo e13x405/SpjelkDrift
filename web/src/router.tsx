@@ -11,6 +11,7 @@ import { meQuery } from "./lib/queries";
 import { AppShell } from "./routes/AppShell";
 import { Bedrift } from "./routes/Bedrift";
 import { Signer } from "./routes/Signer";
+import { Timer } from "./routes/timer/Timer";
 import { Arshjul } from "./routes/kjerne/Arshjul";
 import { Avvik } from "./routes/kjerne/Avvik";
 import { Objekter } from "./routes/kjerne/Objekter";
@@ -137,6 +138,7 @@ const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/faktu
 const oppgaverRoute = createRoute({ getParentRoute: () => appRoute, path: "/oppgaver", component: Oppgaver });
 const avvikRoute = createRoute({ getParentRoute: () => appRoute, path: "/avvik", component: Avvik });
 const objekterRoute = createRoute({ getParentRoute: () => appRoute, path: "/objekter", component: Objekter });
+const timerRoute = createRoute({ getParentRoute: () => appRoute, path: "/timer", component: Timer });
 const arshjulRoute = createRoute({ getParentRoute: () => appRoute, path: "/arshjul", component: Arshjul });
 const sjekklisterRoute = createRoute({ getParentRoute: () => appRoute, path: "/sjekklister", component: Sjekklister });
 
@@ -178,6 +180,7 @@ const routeTree = rootRoute.addChildren([
     objekterRoute,
     sjekklisterRoute,
     arshjulRoute,
+    timerRoute,
     supportSettingsRoute,
     plattformRoute,
     stederRoute,
