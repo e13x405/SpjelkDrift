@@ -345,6 +345,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/objekter/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importer objekter fra CSV (Excel: «Lagre som» → CSV). Alt eller ingenting: er det feil, lagres ingenting. */
+        post: operations["objekter_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/objekter/{id}": {
         parameters: {
             query?: never;
@@ -1529,6 +1546,18 @@ export interface components {
             id: string;
             /** Format: int32 */
             size_bytes: number;
+        };
+        ImportError: {
+            /** @description Linjenummer i filen (overskriften er linje 1). */
+            line: number;
+            message: string;
+        };
+        ImportResult: {
+            /** @description Objekter som er (eller blir) laget. */
+            created: number;
+            /** @description Sant når ingenting ble lagret (prøvekjøring, eller feil i filen). */
+            dry_run: boolean;
+            errors: components["schemas"]["ImportError"][];
         };
         /**
          * @description Enhet for hvor ofte en plan gjentas.
@@ -3305,6 +3334,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Objekt"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    objekter_import: {
+        parameters: {
+            query?: {
+                /** @description Bare sjekk filen, lagre ingenting. */
+                prov?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
                 };
             };
             400: {

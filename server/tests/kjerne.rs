@@ -618,3 +618,40 @@ async fn ferdige_maler_og_rapport_per_sted(pool: PgPool) {
     let (s, _, _, _) = get_bytes(&app, &format!("/api/steder/{sid}/rapport"), &kari, o).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn import_av_objekter_fra_csv(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    sted(&app, &admin, o).await;
+
+    let feil = "Sted;Objekt;Kategori\nLia borettslag;Slukker A;Brannslukker\nUkjent gård;Sluk;\n"
+        .as_bytes()
+        .to_vec();
+    let (s, svar) = post_bytes(&app, "/api/objekter/import", &admin, o, "text/csv", feil).await;
+    assert_eq!(s, StatusCode::OK, "{svar}");
+    assert_eq!(svar["dry_run"], true, "feil i filen: ingenting lagres");
+    assert_eq!(svar["errors"][0]["line"], 3);
+
+    let ok = "Sted;Objekt;Kategori\nlia borettslag;Slukker A;Brannslukker\nLia borettslag;Sluk kjeller;Sluk\n"
+        .as_bytes()
+        .to_vec();
+    let (_, prov) = post_bytes(
+        &app,
+        "/api/objekter/import?prov=true",
+        &admin,
+        o,
+        "text/csv",
+        ok.clone(),
+    )
+    .await;
+    assert_eq!(prov["created"], 2);
+    let (_, liste) = call(&app, "GET", "/api/objekter", Some(&admin), Some(o), None).await;
+    assert_eq!(liste.as_array().unwrap().len(), 0, "prøvekjøring lagrer ikke");
+
+    let (_, svar) = post_bytes(&app, "/api/objekter/import", &admin, o, "text/csv", ok).await;
+    assert_eq!(svar["dry_run"], false);
+    let (_, liste) = call(&app, "GET", "/api/objekter", Some(&admin), Some(o), None).await;
+    assert_eq!(liste.as_array().unwrap().len(), 2);
+}
