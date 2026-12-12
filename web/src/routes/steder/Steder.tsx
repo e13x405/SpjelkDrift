@@ -10,8 +10,11 @@ import { stedMal, stedTypeNavn, stedTyper } from "../../lib/tekst";
 import type { StedType } from "../../lib/typer";
 import { Empty, ErrorText, PageHeader } from "../../ui";
 import { stedGeometri, stederSomGeoJson } from "./felles";
+import { useSnarvei } from "../../lib/snarvei";
 
 export function Steder() {
+  const tilNy = useNavigate();
+  useSnarvei("n", () => tilNy({ to: "/steder/$id", params: { id: "ny" } }));
   const steder = useQuery(stederQuery);
   const navigate = useNavigate();
   const [sok, setSok] = useState("");

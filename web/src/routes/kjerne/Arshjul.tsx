@@ -20,6 +20,7 @@ import {
 } from "../../lib/kjerne";
 import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
+import { useSnarvei } from "../../lib/snarvei";
 
 const MANEDER = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"];
 
@@ -34,6 +35,7 @@ function forfallAret(p: Plan): string[] {
 export function Arshjul() {
   const planer = useQuery(planerQuery);
   const [redigerer, setRedigerer] = useState<Plan | "ny" | null>(null);
+  useSnarvei("n", () => setRedigerer("ny"));
   const [maned, setManed] = useState<number | null>(null);
 
   // Tolv måneder fra denne, med alle forfall i hver.

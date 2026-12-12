@@ -65,7 +65,7 @@ export function lastNedTimerCsv(timer: Time[], fra: string, til: string) {
     return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const linjer = [
-    ["Person", "Dato", "Fra", "Til", "Timer", "Sted", "Kunde", "Status", "Notat"].join(";"),
+    ["Person", "Dato", "Fra", "Til", "Timer", "Sted", "Kunde", "Oppgave", "Status", "Notat"].join(";"),
     ...[...timer]
       .sort((a, b) => a.user_name.localeCompare(b.user_name, "nb") || a.start.localeCompare(b.start))
       .map((t) =>
@@ -77,6 +77,7 @@ export function lastNedTimerCsv(timer: Time[], fra: string, til: string) {
           (t.minutes / 60).toFixed(2).replace(".", ","),
           felt(t.site_name),
           felt(t.customer_name),
+          felt(t.task_title),
           t.status === "godkjent" ? "Godkjent" : "Ikke godkjent",
           felt(t.note),
         ].join(";"),

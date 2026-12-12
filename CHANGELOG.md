@@ -1,6 +1,8 @@
 # Endringslogg
 
-Eneste k- Kundekortet viser hvem hos kunden som har tilgang til kundesiden, og «Gi tilgang» lager invitasjonen med kunden ferdig valgt.
+Eneste k- Hurtigtast N lager noe nytt på listesidene (oppgave, avvik, objekt, sjekkliste, plan, sted, kunde, rute).
+- Timer fra oppgaver viser oppgaven i timelisten og i CSV-en.
+- Kundekortet viser hvem hos kunden som har tilgang til kundesiden, og «Gi tilgang» lager invitasjonen med kunden ferdig valgt.
 - Hurtigsøket finner også oppgaver og avvik, og åpner dem direkte. Avvik lenker til oppgaven de kom fra.
 - Timer kan lastes ned som CSV for hele måneden, klar for lønn eller regneark.
 - Oversikten viser det som venter: oppgaver (med forfalte), åpne avvik og timer å godkjenne. Trykk for å gå rett dit.

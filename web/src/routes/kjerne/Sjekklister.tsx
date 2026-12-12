@@ -4,12 +4,14 @@ import { useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { bibliotekQuery, lagreSjekkliste, sjekklisterQuery, taIBruk, sjekkpunktTyper, type Sjekkliste, type Sjekkpunkt } from "../../lib/kjerne";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
+import { useSnarvei } from "../../lib/snarvei";
 
 const nyttPunkt = (): Sjekkpunkt => ({ id: crypto.randomUUID(), kind: "sjekk", text: "" });
 
 export function Sjekklister() {
   const maler = useQuery(sjekklisterQuery);
   const [redigerer, setRedigerer] = useState<Sjekkliste | "ny" | null>(null);
+  useSnarvei("n", () => setRedigerer("ny"));
 
   return (
     <div className="space-y-5">
