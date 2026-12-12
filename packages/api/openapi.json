@@ -2492,6 +2492,23 @@
             }
           }
         ],
+        "requestBody": {
+          "description": "Valgfri. Uten: nå.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StartInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3938,6 +3955,84 @@
             }
           },
           "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/push": {
+      "put": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Registrer telefonen for push-varsler. Et token som var registrert på en annen bruker\n(noen andre logget inn på samme telefon før) flyttes til deg.",
+        "operationId": "push_register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/push/{token}": {
+      "delete": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Slutt å sende push til denne telefonen (ved utlogging).",
+        "operationId": "push_unregister",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
             "description": "",
             "content": {
               "application/json": {
@@ -9184,6 +9279,13 @@
           }
         }
       },
+      "Platform": {
+        "type": "string",
+        "enum": [
+          "ios",
+          "android"
+        ]
+      },
       "PointsInput": {
         "type": "object",
         "required": [
@@ -9410,6 +9512,22 @@
           },
           "status": {
             "$ref": "#/components/schemas/TaskStatus"
+          }
+        }
+      },
+      "PushTokenInput": {
+        "type": "object",
+        "required": [
+          "token",
+          "platform"
+        ],
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "token": {
+            "type": "string",
+            "description": "Expo-token, `ExponentPushToken[...]`."
           }
         }
       },
@@ -9963,6 +10081,19 @@
             "propertyNames": {
               "type": "string"
             }
+          }
+        }
+      },
+      "StartInput": {
+        "type": "object",
+        "properties": {
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når oppgaven ble startet, hvis det skjedde uten dekning. Standard nå."
           }
         }
       },
@@ -10572,6 +10703,20 @@
           },
           "status": {
             "$ref": "#/components/schemas/TimeStatus"
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Oppgaven timen kom fra (tiden fra «Start» til «Ferdig»)."
+          },
+          "task_title": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "trip_id": {
             "type": [

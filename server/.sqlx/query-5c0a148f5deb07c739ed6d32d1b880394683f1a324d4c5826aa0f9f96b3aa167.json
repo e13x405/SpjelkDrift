@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO time_entries (organization_id, user_id, task_id, site_id, started_at, ended_at, note)\n           VALUES ($1, $2, $3, $4, $5, $6, $7)\n           ON CONFLICT (task_id) WHERE task_id IS NOT NULL DO NOTHING\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5c0a148f5deb07c739ed6d32d1b880394683f1a324d4c5826aa0f9f96b3aa167"
+}

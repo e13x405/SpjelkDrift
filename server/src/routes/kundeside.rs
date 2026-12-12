@@ -21,6 +21,7 @@ use crate::{
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
     kinds::TaskStatus,
+    push,
     roles::Role,
 };
 
@@ -282,6 +283,21 @@ pub async fn request(
             None::<&()>,
             Some(&json!({ "site_id": input.site_id, "title": title })),
         ),
+    )
+    .await?;
+    let managers = push::managers(&mut tx, ctx.org_id, None).await?;
+    push::enqueue(
+        &mut tx,
+        ctx.org_id,
+        &push::Push {
+            user_ids: managers,
+            title: match input.kind {
+                RequestKind::EkstraTur => "Kunden ber om ekstra tur".into(),
+                RequestKind::Melding => "Melding fra kunde".into(),
+            },
+            body: format!("{customer} – {site_name}", customer = ctx.user.name),
+            path: Some(format!("/oppgave/{id}")),
+        },
     )
     .await?;
     tx.commit().await?;
