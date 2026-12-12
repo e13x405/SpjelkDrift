@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
+import { meQuery } from "../lib/queries";
 import { ErrorText, Field, PrimaryButton } from "../ui";
 
 export function Login() {
@@ -18,14 +19,20 @@ export function Login() {
     setBusy(true);
     setError(null);
     const totp = form.get("totp");
-    const { error } = await api.POST("/api/auth/login", {
-      body: {
-        email: String(form.get("email")),
-        password: String(form.get("password")),
-        client: "web",
-        totp: totp ? String(totp) : null,
-      },
-    });
+    let error;
+    try {
+      ({ error } = await api.POST("/api/auth/login", {
+        body: {
+          email: String(form.get("email")),
+          password: String(form.get("password")),
+          client: "web",
+          totp: totp ? String(totp) : null,
+        },
+      }));
+    } catch {
+      setBusy(false);
+      return setError("Får ikke kontakt med serveren. Sjekk at den kjører, og prøv igjen.");
+    }
     setBusy(false);
     if (error?.code === "totp_required") {
       setNeedsCode(true);
@@ -33,6 +40,13 @@ export function Login() {
     }
     if (error) return setError(error.message);
     await queryClient.invalidateQueries({ queryKey: ["me"] });
+    // Hvis nettleseren ikke lagret innloggingen (f.eks. Secure-cookie over http), si fra i stedet for å stå stille.
+    const me = await queryClient.fetchQuery(meQuery);
+    if (!me) {
+      return setError(
+        "Innloggingen ble ikke lagret i nettleseren. Over vanlig http må serveren ha COOKIE_SECURE=false.",
+      );
+    }
     navigate({ to: "/" });
   }
 
