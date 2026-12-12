@@ -1,0 +1,272 @@
+// Innstillinger > Brukere: hvem som er med i bedriften, invitasjoner med lenke, rolle og fjerning.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState, type FormEvent } from "react";
+import type { Schemas } from "@spjelkdrift/api";
+import { Ikon } from "../ikoner";
+import { api } from "../lib/api";
+import { krev, kunderQuery } from "../lib/drift";
+import { rolleTekst } from "../lib/kjerne";
+import { orgQuery } from "../lib/queries";
+import { appRoute } from "../router";
+import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
+import { Velger } from "../Velger";
+
+type Rolle = Schemas["Role"];
+type Medlem = Schemas["Member"];
+
+const medlemmerQuery = { queryKey: ["medlemmer"], queryFn: () => krev(api.GET("/api/org/medlemmer")) };
+const invitasjonerQuery = { queryKey: ["invitasjoner"], queryFn: () => krev(api.GET("/api/org/invitasjoner")) };
+
+/** Rollene i den rekkefølgen de oftest brukes, med en kort forklaring. */
+const roller: { verdi: Rolle; navn: string; hjelp: string }[] = [
+  { verdi: "feltarbeider", navn: "Feltarbeider", hjelp: "Kjører turer, utfører oppgaver og melder avvik i appen." },
+  { verdi: "driftsleder", navn: "Driftsleder", hjelp: "Planlegger, fordeler arbeid, godkjenner timer og ser alt." },
+  { verdi: "kunde", navn: "Kunde", hjelp: "Ser egne steder og kan be om ekstra tur og sende melding." },
+  { verdi: "leser", navn: "Leser", hjelp: "Kan se, men ikke endre." },
+  { verdi: "administrator", navn: "Administrator", hjelp: "Som driftsleder, og styrer moduler, brukere og bedriften." },
+];
+
+const rolleNavn = (r: Rolle) => rolleTekst[r] ?? r;
+
+export function Brukere() {
+  const { me, orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const erAdmin = org.data?.role === "administrator";
+  const medlemmer = useQuery(medlemmerQuery);
+  const invitasjoner = useQuery(invitasjonerQuery);
+  const [inviterer, setInviterer] = useState(false);
+  const [sok, setSok] = useState("");
+  const qc = useQueryClient();
+
+  const trekk = useMutation({
+    mutationFn: (id: string) => krev(api.DELETE("/api/org/invitasjoner/{id}", { params: { path: { id } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["invitasjoner"] }),
+  });
+
+  const synlige = useMemo(() => {
+    const ord = sok.trim().toLocaleLowerCase("nb");
+    return (medlemmer.data ?? [])
+      .filter((m) => !ord || `${m.name} ${m.email} ${m.customer_name ?? ""} ${rolleNavn(m.role)}`.toLocaleLowerCase("nb").includes(ord))
+      .sort((a, b) => a.name.localeCompare(b.name, "nb"));
+  }, [medlemmer.data, sok]);
+
+  return (
+    <div className="max-w-4xl space-y-5">
+      <PageHeader title="Brukere">
+        {!inviterer && (
+          <PrimaryButton className="sm:w-auto" onClick={() => setInviterer(true)}>
+            <span className="inline-flex items-center gap-2">
+              <Ikon navn="pluss" />
+              Inviter
+            </span>
+          </PrimaryButton>
+        )}
+      </PageHeader>
+
+      {inviterer && <Inviter erAdmin={erAdmin} lukk={() => setInviterer(false)} />}
+
+      {!!invitasjoner.data?.length && (
+        <section className="space-y-2">
+          <h2 className="font-bold">Venter på svar</h2>
+          <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+            {invitasjoner.data.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold">{i.name || i.email}</div>
+                  <div className="truncate text-sm text-muted">
+                    {[i.name ? i.email : null, rolleNavn(i.role), i.customer_name, `gjelder til ${new Date(i.expires_at).toLocaleDateString("nb-NO", { day: "numeric", month: "short" })}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                </div>
+                <TextButton disabled={trekk.isPending} onClick={() => trekk.mutate(i.id)}>
+                  Trekk tilbake
+                </TextButton>
+              </li>
+            ))}
+          </ul>
+          <ErrorText>{trekk.error?.message}</ErrorText>
+        </section>
+      )}
+
+      <section className="space-y-2">
+        <h2 className="font-bold">Med i bedriften</h2>
+        {(medlemmer.data?.length ?? 0) > 8 && <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Navn, e-post, rolle eller kunde" />}
+        <ErrorText>{medlemmer.error?.message}</ErrorText>
+        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+          {synlige.map((m) => (
+            <MedlemRad key={m.id} medlem={m} megSelv={m.id === me.user.id} erAdmin={erAdmin} />
+          ))}
+        </ul>
+        {medlemmer.isSuccess && synlige.length === 0 && <Empty>Ingen treff.</Empty>}
+      </section>
+    </div>
+  );
+}
+
+function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: boolean; erAdmin: boolean }) {
+  const qc = useQueryClient();
+  const [apen, setApen] = useState(false);
+  const [rolle, setRolle] = useState<Rolle>(medlem.role);
+  const [kunde, setKunde] = useState(medlem.customer_id ?? "");
+  const lagre = useMutation({
+    mutationFn: () => krev(api.PUT("/api/org/medlemmer/{id}", { params: { path: { id: medlem.id } }, body: { role: rolle, customer_id: rolle === "kunde" ? kunde || null : null } })),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["medlemmer"] });
+      setApen(false);
+    },
+  });
+  const fjern = useMutation({
+    mutationFn: () => krev(api.DELETE("/api/org/medlemmer/{id}", { params: { path: { id: medlem.id } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["medlemmer"] }),
+  });
+  const kanEndre = !megSelv && (erAdmin || medlem.role !== "administrator");
+
+  return (
+    <li>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2">
+        <div className="min-h-12 min-w-0 flex-1 py-1">
+          <div className="truncate font-semibold">
+            {medlem.name}
+            {megSelv && <span className="font-normal text-muted"> (deg)</span>}
+          </div>
+          <div className="truncate text-sm text-muted">{medlem.email}</div>
+        </div>
+        {medlem.disabled && <Badge tone="crit">Sperret</Badge>}
+        <Badge tone={medlem.role === "kunde" ? "info" : "neutral"}>
+          {rolleNavn(medlem.role)}
+          {medlem.customer_name && ` · ${medlem.customer_name}`}
+        </Badge>
+        {kanEndre && !apen && <TextButton onClick={() => setApen(true)}>Endre</TextButton>}
+      </div>
+      {apen && (
+        <div className="space-y-3 border-t border-line bg-raised/40 px-4 py-4">
+          <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />
+          {rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
+          <ErrorText>{lagre.error?.message ?? fjern.error?.message}</ErrorText>
+          <div className="flex flex-wrap gap-3">
+            <PrimaryButton className="px-6 sm:w-auto" disabled={lagre.isPending || (rolle === "kunde" && !kunde)} onClick={() => lagre.mutate()}>
+              {lagre.isPending ? "Lagrer …" : "Lagre"}
+            </PrimaryButton>
+            <SecondaryButton onClick={() => setApen(false)}>Avbryt</SecondaryButton>
+            <TextButton
+              className="ml-auto !text-crit"
+              disabled={fjern.isPending}
+              onClick={() => window.confirm(`Fjerne ${medlem.name} fra bedriften? Personen mister tilgangen med en gang.`) && fjern.mutate()}
+            >
+              Fjern fra bedriften
+            </TextButton>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function RolleValg({ verdi, onVelg, erAdmin }: { verdi: Rolle; onVelg: (r: Rolle) => void; erAdmin: boolean }) {
+  const valg = roller.filter((r) => erAdmin || r.verdi !== "administrator");
+  return (
+    <fieldset>
+      <legend className="mb-1 block text-sm text-muted">Rolle</legend>
+      <div role="radiogroup" aria-label="Rolle" className="grid gap-2 sm:grid-cols-2">
+        {valg.map((r) => {
+          const pa = r.verdi === verdi;
+          return (
+            <button
+              key={r.verdi}
+              type="button"
+              role="radio"
+              aria-checked={pa}
+              onClick={() => onVelg(r.verdi)}
+              className={"min-h-12 rounded-control border px-3 py-2 text-left " + (pa ? "border-link bg-accent-bg" : "border-line bg-surface hover:bg-raised")}
+            >
+              <div className="font-semibold">{r.navn}</div>
+              <div className="text-sm text-muted">{r.hjelp}</div>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function KundeVelger({ verdi, onVelg }: { verdi: string; onVelg: (id: string) => void }) {
+  const kunder = useQuery(kunderQuery);
+  const valg = useMemo(() => (kunder.data ?? []).filter((k) => !k.archived).map((k) => ({ id: k.id, navn: k.name, detalj: k.address ?? undefined })), [kunder.data]);
+  return <Velger etikett="Kunde" husk="kunde" plassholder="Søk kunde" valg={valg} verdi={verdi} onVelg={onVelg} />;
+}
+
+function Inviter({ erAdmin, lukk }: { erAdmin: boolean; lukk: () => void }) {
+  const qc = useQueryClient();
+  const [epost, setEpost] = useState("");
+  const [navn, setNavn] = useState("");
+  const [rolle, setRolle] = useState<Rolle>("feltarbeider");
+  const [kunde, setKunde] = useState("");
+  const [kopiert, setKopiert] = useState(false);
+  const send = useMutation({
+    mutationFn: () =>
+      krev(api.POST("/api/org/invitasjoner", { body: { email: epost.trim(), name: navn.trim() || null, role: rolle, customer_id: rolle === "kunde" ? kunde || null : null } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["invitasjoner"] }),
+  });
+  const lenke = send.data ? `${window.location.origin}/invitasjon/${send.data.token}` : null;
+
+  const sendInn = (e: FormEvent) => {
+    e.preventDefault();
+    send.mutate();
+  };
+
+  const nyInvitasjon = () => {
+    send.reset();
+    setEpost("");
+    setNavn("");
+    setKopiert(false);
+  };
+
+  return (
+    <div className="space-y-4 rounded-card border border-line bg-surface p-5">
+      <h2 className="text-lg font-bold">Inviter en person</h2>
+      {lenke ? (
+        <>
+          <p>
+            Send denne lenken til <b>{send.data!.invitation.name || send.data!.invitation.email}</b>, for eksempel på SMS eller e-post. Der lager personen passord og
+            kommer rett inn. Lenken vises bare nå.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Invitasjonslenke" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-surface px-3 text-sm" />
+            <SecondaryButton
+              onClick={async () => {
+                await navigator.clipboard.writeText(lenke).catch(() => {});
+                setKopiert(true);
+              }}
+            >
+              <Ikon navn="kopier" />
+              {kopiert ? "Kopiert" : "Kopier"}
+            </SecondaryButton>
+          </div>
+          <div className="flex gap-3">
+            <SecondaryButton onClick={nyInvitasjon}>Inviter en til</SecondaryButton>
+            <TextButton onClick={lukk}>Ferdig</TextButton>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={sendInn} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="E-post" type="email" autoFocus required value={epost} onChange={(e) => setEpost(e.target.value)} />
+            <Field label="Navn (valgfritt)" value={navn} onChange={(e) => setNavn(e.target.value)} />
+          </div>
+          <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />
+          {rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
+          <ErrorText>{send.error?.message}</ErrorText>
+          <div className="flex gap-3">
+            <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={send.isPending || !epost.trim() || (rolle === "kunde" && !kunde)}>
+              {send.isPending ? "Lager lenke …" : "Lag invitasjonslenke"}
+            </PrimaryButton>
+            <TextButton type="button" onClick={lukk}>
+              Avbryt
+            </TextButton>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

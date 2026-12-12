@@ -1,6 +1,8 @@
 # Endringslogg
 
-Eneste k- Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søk etter sider, steder, kunder og ruter.
+Eneste k- Innstillinger > Brukere: inviter ansatte og kunder med en lenke, se hvem som venter på svar, endre rolle og fjern folk.
+- Oppgaver fra kunder viser kunden, og driftsleder kan svare kunden rett fra oppgaven.
+- Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søk etter sider, steder, kunder og ruter.
 - På telefon er menyen en skuff bak en menyknapp, så skjermene får hele bredden. Moduler uten egne sider vises ikke lenger som grå tekst i menyen.
 - Timer: uka på én skjerm per person, rett tid, sted og notat, og godkjenn én, alle for en person eller hele uka.
 - Ferdige sjekklister for brannvern og vedlikehold kan tas i bruk med ett trykk.

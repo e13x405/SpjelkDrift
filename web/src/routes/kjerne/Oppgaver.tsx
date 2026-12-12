@@ -16,6 +16,7 @@ import {
   oppgaverQuery,
   oppgaveStatusTekst,
   sjekklisterQuery,
+  svarKunde,
   type Oppgave,
   type OppgaveStatus,
 } from "../../lib/kjerne";
@@ -162,7 +163,7 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
         {o.source !== "manuell" && (
           <>
             <dt className="text-muted">Kilde</dt>
-            <dd>{o.source === "plan" ? "Fra årshjulet" : "Fra feilmelding"}</dd>
+            <dd>{o.source === "plan" ? "Fra årshjulet" : o.source === "kunde" ? "Fra kunden" : "Fra feilmelding"}</dd>
           </>
         )}
         {(o.reporter_name || o.reporter_contact) && (
@@ -171,8 +172,15 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
             <dd>{[o.reporter_name, o.reporter_contact].filter(Boolean).join(", ")}</dd>
           </>
         )}
+        {o.customer_name && (
+          <>
+            <dt className="text-muted">Kunde</dt>
+            <dd>{o.customer_name}</dd>
+          </>
+        )}
       </dl>
       {o.description && <p className="whitespace-pre-wrap">{o.description}</p>}
+      {o.customer_id && <SvarKunde key={o.id} oppgave={o} />}
 
       {o.checklist.length > 0 && (
         <div>
@@ -325,5 +333,32 @@ function OppgaveSkjema({ oppgave, ferdig, avbryt }: { oppgave: Oppgave | null; f
         </SecondaryButton>
       </div>
     </form>
+  );
+}
+
+/** Svar til kunden. Kunden ser svaret på kundesiden sin. */
+function SvarKunde({ oppgave }: { oppgave: Oppgave }) {
+  const qc = useQueryClient();
+  const [svar, setSvar] = useState(oppgave.reply ?? "");
+  const lagre = useMutation({
+    mutationFn: () => svarKunde(oppgave.id, svar.trim()),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["oppgave", oppgave.id] });
+      qc.invalidateQueries({ queryKey: ["oppgaver"] });
+    },
+  });
+  const endret = svar.trim() !== (oppgave.reply ?? "");
+  return (
+    <div className="space-y-2 rounded-control border border-line p-3">
+      <TextArea label="Svar til kunden" rows={3} value={svar} onChange={(e) => setSvar(e.target.value)} placeholder="Kunden ser svaret på kundesiden." />
+      <ErrorText>{lagre.error?.message}</ErrorText>
+      {endret ? (
+        <SecondaryButton onClick={() => lagre.mutate()} disabled={lagre.isPending || !svar.trim()}>
+          {lagre.isPending ? "Sender …" : oppgave.reply ? "Oppdater svar" : "Send svar"}
+        </SecondaryButton>
+      ) : (
+        oppgave.reply && <p className="text-sm text-ok">Kunden har fått svaret.</p>
+      )}
+    </div>
   );
 }

@@ -59,6 +59,7 @@ export function AppShell() {
         ] as const)
       : []),
     ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/bedrift", navn: "Bedriften", ikon: "bygg" } as const] : []),
+    ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/brukere", navn: "Brukere", ikon: "kunder" } as const] : []),
     ...(isAdmin ? [{ til: "/innstillinger/moduler", navn: "Moduler", ikon: "innstillinger" } as const] : []),
   ];
 
@@ -170,6 +171,11 @@ export function AppShell() {
             {(isAdmin || org.data?.role === "driftsleder") && (
               <NavLink to="/innstillinger/bedrift" ikon="bygg">
                 Bedriften
+              </NavLink>
+            )}
+            {(isAdmin || org.data?.role === "driftsleder") && (
+              <NavLink to="/innstillinger/brukere" ikon="kunder">
+                Brukere
               </NavLink>
             )}
             {isAdmin && (
