@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jobs SET done_at = now(), locked_at = NULL,\n                        payload = CASE WHEN kind = 'epost' THEN '{}'::jsonb ELSE payload END\n                  WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e2f37637ded6e4a91fdfad42c4e5da2da2e235cf09ed79e3ef7e5fb392d7ecf1"
+}

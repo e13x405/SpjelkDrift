@@ -6,6 +6,7 @@ pub mod audit;
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod epost;
 pub mod error;
 pub mod jobs;
 pub mod kinds;

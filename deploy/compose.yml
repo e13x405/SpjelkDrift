@@ -33,6 +33,9 @@ services:
       VARSEL_NTFY_URL: ${VARSEL_NTFY_URL:-}
       VARSEL_EPOST: ${VARSEL_EPOST:-}
       APP_URL: ${APP_URL:-}
+      # Valgfri e-post (invitasjoner, svar til kunder).
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       LEADS_ORIGINS: ${LEADS_ORIGINS:-}
 
   caddy:

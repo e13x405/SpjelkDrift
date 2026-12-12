@@ -45,12 +45,29 @@ pub struct Config {
     #[arg(long, env = "LEADS_ORIGINS", value_delimiter = ',')]
     pub leads_origins: Vec<String>,
 
+    /// SMTP-server for e-post (invitasjoner, svar til kunder), for eksempel
+    /// smtps://bruker:passord@smtp.domene.no. Uten den sendes ingen e-post. Krever også SMTP_FROM og APP_URL.
+    #[arg(long, env = "SMTP_URL")]
+    pub smtp_url: Option<String>,
+
+    /// Avsender for e-post, for eksempel «SpjelkDrift <ikke-svar@spjelkdrift.no>».
+    #[arg(long, env = "SMTP_FROM")]
+    pub smtp_from: Option<String>,
+
     /// Kjør bakgrunnsjobber i denne prosessen.
     #[arg(long, env = "RUN_WORKER", default_value_t = true, action = clap::ArgAction::Set)]
     pub run_worker: bool,
 }
 
 impl Config {
+    pub fn epost(&self) -> crate::epost::EpostConfig {
+        crate::epost::EpostConfig {
+            smtp_url: self.smtp_url.clone(),
+            from: self.smtp_from.clone(),
+            app_url: self.app_url.clone(),
+        }
+    }
+
     pub fn varsel(&self) -> crate::varsel::VarselConfig {
         crate::varsel::VarselConfig {
             ntfy_url: self.varsel_ntfy_url.clone(),
