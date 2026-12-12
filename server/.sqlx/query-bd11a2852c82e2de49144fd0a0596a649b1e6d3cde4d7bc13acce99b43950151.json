@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.id, f.entity_id AS site_id, s.name AS site_name, f.object_id, o.name AS \"object_name?\",\n                  COALESCE(f.title, f.filename) AS \"title!\", f.filename, f.category, f.valid_until, f.content_type,\n                  f.size_bytes, f.created_at, u.name AS \"created_by_name?\"\n             FROM files f\n             JOIN sites s ON s.id = f.entity_id\n             LEFT JOIN objects o ON o.id = f.object_id\n             LEFT JOIN users u ON u.id = f.created_by\n            WHERE f.entity = 'site' AND f.kind = 'dokument'\n              AND ($1::uuid IS NULL OR f.id = $1)\n              AND ($2::uuid IS NULL OR f.entity_id = $2)\n              AND ($3::int IS NULL OR f.valid_until <= current_date + $3)\n            ORDER BY CASE WHEN $3::int IS NULL THEN NULL ELSE f.valid_until END NULLS LAST,\n                     f.category NULLS LAST, COALESCE(f.title, f.filename)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "object_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "title!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "filename",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "category",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "valid_until",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 9,
+        "name": "content_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "size_bytes",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 12,
+        "name": "created_by_name?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "bd11a2852c82e2de49144fd0a0596a649b1e6d3cde4d7bc13acce99b43950151"
+}

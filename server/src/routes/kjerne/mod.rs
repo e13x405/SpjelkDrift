@@ -6,6 +6,7 @@
 pub mod avvik;
 pub mod bibliotek;
 pub mod bilder;
+pub mod dokumenter;
 pub mod import;
 pub mod objekter;
 pub mod oppgaver;

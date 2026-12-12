@@ -93,6 +93,16 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kjerne::bilder::add_to_deviation))
         .routes(routes!(routes::kjerne::bilder::get))
         .routes(routes!(
+            routes::kjerne::dokumenter::list,
+            routes::kjerne::dokumenter::upload
+        ))
+        .routes(routes!(routes::kjerne::dokumenter::expiring))
+        .routes(routes!(
+            routes::kjerne::dokumenter::download,
+            routes::kjerne::dokumenter::update,
+            routes::kjerne::dokumenter::delete
+        ))
+        .routes(routes!(
             routes::sesongdrift::ruter::list,
             routes::sesongdrift::ruter::create
         ))
