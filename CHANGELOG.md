@@ -1,6 +1,8 @@
 # Endringslogg
 
-Eneste k- Innstillinger > Brukere: inviter ansatte og kunder med en lenke, se hvem som venter på svar, endre rolle og fjern folk.
+Eneste k- Oversikten viser det som venter: oppgaver (med forfalte), åpne avvik og timer å godkjenne. Trykk for å gå rett dit.
+- Kartlagvelgeren ligger nede til venstre, så den ikke havner under søkefeltet på smale skjermer.
+- Innstillinger > Brukere: inviter ansatte og kunder med en lenke, se hvem som venter på svar, endre rolle og fjern folk.
 - Oppgaver fra kunder viser kunden, og driftsleder kan svare kunden rett fra oppgaven.
 - Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søk etter sider, steder, kunder og ruter.
 - På telefon er menyen en skuff bak en menyknapp, så skjermene får hele bredden. Moduler uten egne sider vises ikke lenger som grå tekst i menyen.
