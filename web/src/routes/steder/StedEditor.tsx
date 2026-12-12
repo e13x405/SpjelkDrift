@@ -16,6 +16,9 @@ import { stedEditorRoute } from "../../router";
 import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "./felles";
+import { Feilmelding } from "./Feilmelding";
+import { orgQuery } from "../../lib/queries";
+import { appRoute } from "../../router";
 
 export function StedEditor() {
   const { id } = stedEditorRoute.useParams();
@@ -49,6 +52,9 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const feilmeldingPa = !!org.data?.modules.some((m) => m.module === "feilmelding" && m.enabled);
   const start = sted ? stedGeometri(sted) : null;
   const tegning = useTegning(start);
 
@@ -254,6 +260,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
             onChange={(e) => setRadius(e.target.value)}
           />
           <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
+          {sted && feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
           {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
           <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending}>
