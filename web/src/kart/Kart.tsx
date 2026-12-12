@@ -1,6 +1,8 @@
 // Kartflate med lagvelger (Kart / Gråtone / Flyfoto). Barn legger til egne lag via KartContext.
 import "maplibre-gl/dist/maplibre-gl.css";
 import * as maplibregl from "maplibre-gl";
+// Vite bunter arbeidstråden til MapLibre som én fil, både i utvikling og i bygget app.
+import arbeidstrad from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import {
   type GeoJSONSourceSpecification,
   type LayerSpecification,
@@ -12,6 +14,8 @@ import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Lag } from "./lag";
 import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, NORGE, type Grunnkart } from "./grunnkart";
+
+maplibregl.setWorkerUrl(arbeidstrad);
 
 const KartContext = createContext<MlMap | null>(null);
 
@@ -81,7 +85,8 @@ export function Kart({
 
   return (
     <div className={"relative overflow-hidden rounded-card border border-line " + (className ?? "")}>
-      <div ref={boks} className="absolute inset-0" />
+      {/* Inline stil fordi MapLibre setter position: relative på kartboksen. */}
+      <div ref={boks} style={{ position: "absolute", inset: 0 }} />
       {kartkilder.length > 1 && (
         <div
           role="radiogroup"

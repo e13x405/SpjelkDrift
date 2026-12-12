@@ -164,7 +164,7 @@ function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
               Veisnapping er ikke satt opp på serveren ennå, så streken går rett mellom klikkene.
             </p>
           )}
-          {(tegning.mal.lengde || tegning.mal.areal) && (
+          {!!(tegning.mal.lengde || tegning.mal.areal) && (
             <p className="tall mx-1.5 mt-2 text-sm font-semibold">
               {tegning.mal.lengde ? visMeter(tegning.mal.lengde) : visAreal(tegning.mal.areal!)}
             </p>

@@ -3,12 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import type { Geometry } from "geojson";
 import { useMemo, useState } from "react";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
-import { sporLag } from "../../kart/lag";
+import { sporLag, stedLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
-import { liveQuery, sporQuery } from "../../lib/drift";
+import { liveQuery, sporQuery, stederQuery } from "../../lib/drift";
 import { klokke } from "../../lib/tekst";
 import type { LiveTur } from "../../lib/typer";
 import { Badge, Empty, ErrorText, PageHeader, Progress } from "../../ui";
+import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 const iDag = () =>
   new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
@@ -22,9 +23,16 @@ export function Oversikt() {
   const turer = live.data ?? [];
   const ferdig = turer.reduce((s, t) => s + t.done, 0);
   const totalt = turer.reduce((s, t) => s + t.total, 0);
+  const steder = useQuery(stederQuery);
+  const stederGeo = useMemo(() => stederSomGeoJson(steder.data ?? []), [steder.data]);
+  // Kartet viser alle stedene, så det er nyttig også før noen har startet.
   const omfang = useMemo(
-    () => avgrensning(turer.filter((t) => t.lat != null && t.lon != null).map((t) => ({ type: "Point", coordinates: [t.lon!, t.lat!] }) as Geometry)),
-    [turer],
+    () =>
+      avgrensning([
+        ...(steder.data ?? []).map(stedGeometri),
+        ...turer.filter((t) => t.lat != null && t.lon != null).map((t) => ({ type: "Point", coordinates: [t.lon!, t.lat!] }) as Geometry),
+      ]),
+    [steder.data, turer],
   );
 
   return (
@@ -43,10 +51,10 @@ export function Oversikt() {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
-        <section className="min-w-0 flex-[2_1_480px] self-start overflow-x-auto rounded-card border border-line bg-surface">
+        <section className="min-w-0 flex-[2_1_560px] self-start overflow-x-auto rounded-card border border-line bg-surface">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="text-left text-[13px] text-muted">
+              <tr className="text-left text-[13px] whitespace-nowrap text-muted">
                 <th className="px-3 py-3.5 font-semibold">Sjåfør</th>
                 <th className="px-3 py-3.5 font-semibold">Rute</th>
                 <th className="px-3 py-3.5 font-semibold">Status</th>
@@ -59,7 +67,7 @@ export function Oversikt() {
                 <tr
                   key={t.trip_id}
                   onClick={() => setValgt(t.trip_id === valgt ? null : t.trip_id)}
-                  className={"cursor-pointer border-t border-line " + (t.trip_id === valgt ? "bg-accent-bg" : "hover:bg-raised")}
+                  className={"cursor-pointer border-t border-line whitespace-nowrap " + (t.trip_id === valgt ? "bg-accent-bg" : "hover:bg-raised")}
                 >
                   <td className="px-3 py-3.5 font-semibold">{t.user_name}</td>
                   <td className="px-3 py-3.5">{t.route_name ?? <span className="text-muted">Uten rute</span>}</td>
@@ -87,6 +95,7 @@ export function Oversikt() {
         </section>
 
         <Kart className="min-h-[420px] flex-[3_1_420px]" avgrens={omfang}>
+          <GeoJsonLag id="steder" data={stederGeo} lag={stedLag("steder")} />
           {turer.map((t) => (
             <Spor key={t.trip_id} turId={t.trip_id} />
           ))}
