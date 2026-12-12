@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM files WHERE id = $1 RETURNING entity, entity_id, filename, kind, size_bytes",
+  "query": "SELECT id, entity_id AS agreement_id, filename, sha256 FROM files\n            WHERE id = $1 AND entity = 'agreement' AND kind IN ('generert', 'opplastet')",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "entity",
-        "type_info": "Text"
+        "name": "id",
+        "type_info": "Uuid"
       },
       {
         "ordinal": 1,
-        "name": "entity_id",
+        "name": "agreement_id",
         "type_info": "Uuid"
       },
       {
@@ -20,13 +20,8 @@
       },
       {
         "ordinal": 3,
-        "name": "kind",
-        "type_info": "Text"
-      },
-      {
-        "ordinal": 4,
-        "name": "size_bytes",
-        "type_info": "Int4"
+        "name": "sha256",
+        "type_info": "Bytea"
       }
     ],
     "parameters": {
@@ -38,9 +33,8 @@
       false,
       false,
       false,
-      false,
       false
     ]
   },
-  "hash": "9c74e9586468a4f4f2b9ed9589ff019839e1008f457f7a37a168c1cc5f9760ec"
+  "hash": "3a762666e919c3026187e3b57d216004bfe2fd27e16c316d57fae0ce4819e575"
 }

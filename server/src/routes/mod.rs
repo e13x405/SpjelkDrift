@@ -6,6 +6,7 @@ pub mod kunder;
 pub mod leads;
 pub mod org;
 pub mod plattform;
+pub mod profil;
 pub mod sesongdrift;
 pub mod steder;
 pub mod support;

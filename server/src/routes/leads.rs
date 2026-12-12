@@ -53,7 +53,7 @@ const TOTALT: (usize, Duration) = (60, Duration::from_secs(60 * 60));
 static TREFF: LazyLock<Mutex<HashMap<Option<IpAddr>, Vec<Instant>>>> = LazyLock::new(Default::default);
 
 /// Klientens adresse. Caddy legger den sist i X-Forwarded-For; det som står foran kan klienten ha diktet opp.
-fn client_ip(headers: &HeaderMap) -> Option<IpAddr> {
+pub(crate) fn client_ip(headers: &HeaderMap) -> Option<IpAddr> {
     headers
         .get("x-forwarded-for")
         .and_then(|v| v.to_str().ok())

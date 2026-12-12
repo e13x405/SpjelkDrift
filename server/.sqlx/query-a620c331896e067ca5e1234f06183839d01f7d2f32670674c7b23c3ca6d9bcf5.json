@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE signing_links SET revoked_at = now() WHERE file_id = $1 AND revoked_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a620c331896e067ca5e1234f06183839d01f7d2f32670674c7b23c3ca6d9bcf5"
+}

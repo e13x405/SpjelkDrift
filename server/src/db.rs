@@ -39,3 +39,16 @@ pub async fn anon_tx(pool: &PgPool) -> sqlx::Result<Tx> {
     sqlx::query("SET LOCAL ROLE spjelkdrift_app").execute(&mut *tx).await?;
     Ok(tx)
 }
+
+/// Transaksjon for et offentlig kall som allerede vet hvilken organisasjon det gjelder (f.eks. en
+/// signeringslenke som er slått opp med `signeringslenke_org`). Ingen bruker er satt, og RLS
+/// slipper bare gjennom radene til denne organisasjonen.
+pub async fn public_org_tx(pool: &PgPool, org_id: Uuid) -> sqlx::Result<Tx> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SET LOCAL ROLE spjelkdrift_app").execute(&mut *tx).await?;
+    sqlx::query("SELECT set_config('app.org_id', $1, true)")
+        .bind(org_id.to_string())
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx)
+}

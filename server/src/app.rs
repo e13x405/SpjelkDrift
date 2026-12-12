@@ -28,6 +28,12 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::auth::me))
         .routes(routes!(routes::org::get_org))
         .routes(routes!(routes::org::set_module))
+        .routes(routes!(routes::profil::get, routes::profil::update))
+        .routes(routes!(
+            routes::profil::logo_get,
+            routes::profil::logo_put,
+            routes::profil::logo_delete
+        ))
         .routes(routes!(routes::sesongdrift::status))
         .routes(routes!(routes::kunder::list, routes::kunder::create))
         .routes(routes!(routes::kunder::update))
@@ -61,6 +67,26 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(routes::sesongdrift::dokumenter::generate))
         .routes(routes!(routes::filer::get, routes::filer::delete))
+        .routes(routes!(routes::sesongdrift::signering::get_status))
+        .routes(routes!(routes::sesongdrift::signering::sign_supplier))
+        .routes(routes!(
+            routes::sesongdrift::signering::create_link,
+            routes::sesongdrift::signering::revoke_link
+        ))
+        .routes(routes!(
+            routes::sesongdrift::signering::public_get,
+            routes::sesongdrift::signering::public_sign
+        ))
+        .routes(routes!(routes::sesongdrift::signering::public_pdf))
+        .routes(routes!(
+            routes::sesongdrift::vilkar::list,
+            routes::sesongdrift::vilkar::create
+        ))
+        .routes(routes!(routes::sesongdrift::vilkar::suggestions))
+        .routes(routes!(
+            routes::sesongdrift::vilkar::update,
+            routes::sesongdrift::vilkar::delete
+        ))
         .routes(routes!(routes::sesongdrift::fakturagrunnlag::csv))
         .routes(routes!(routes::timer::list))
         .routes(routes!(routes::timer::update))

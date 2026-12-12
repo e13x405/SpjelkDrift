@@ -467,6 +467,7 @@ mod tests {
             name: "Vinter".into(),
             valid_from: Some(d(11, 1)),
             valid_to: Some(d(4, 30)),
+            terms: None,
             lines: vec![
                 line(PriceKind::Fastpris, 1_500_000, None),
                 line(PriceKind::PerTur, 45_000, Some(3)),

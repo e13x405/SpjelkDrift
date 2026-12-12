@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// Content-Disposition med både ASCII-navn og UTF-8-navn (RFC 6266), så æøå kommer riktig fram.
-fn disposition(filename: &str) -> String {
+pub(crate) fn disposition(filename: &str) -> String {
     let ascii: String = filename
         .chars()
         .map(|c| {
@@ -50,10 +50,13 @@ fn disposition(filename: &str) -> String {
 pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<Uuid>) -> AppResult<impl IntoResponse> {
     ctx.require_manager()?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let f = sqlx::query!("SELECT filename, content_type, data FROM files WHERE id = $1", id)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    let f = sqlx::query!(
+        "SELECT filename, content_type, data FROM files WHERE id = $1 AND entity = 'agreement'",
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
     tx.commit().await?;
     Ok((
         [
@@ -74,7 +77,7 @@ pub async fn delete(State(state): State<AppState>, ctx: OrgContext, Path(id): Pa
     ctx.require_manager()?;
     let mut tx = ctx.begin(&state.pool).await?;
     let before = sqlx::query!(
-        "DELETE FROM files WHERE id = $1 RETURNING entity, entity_id, filename, kind, size_bytes",
+        "DELETE FROM files WHERE id = $1 AND entity = 'agreement' RETURNING entity, entity_id, filename, kind, size_bytes",
         id
     )
     .fetch_optional(&mut *tx)

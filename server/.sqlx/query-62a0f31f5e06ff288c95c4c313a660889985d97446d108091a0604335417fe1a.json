@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.customer_id, c.name AS customer_name, a.name, a.valid_from, a.valid_to,\n                  a.archived_at IS NOT NULL AS \"archived!\"\n             FROM agreements a JOIN customers c ON c.id = a.customer_id\n            WHERE ($1::uuid IS NULL OR a.id = $1)\n              AND ($2::uuid IS NULL OR a.customer_id = $2)\n              AND ($3 OR a.archived_at IS NULL)\n            ORDER BY c.name, a.name",
+  "query": "SELECT a.id, a.customer_id, c.name AS customer_name, a.name, a.valid_from, a.valid_to, a.terms,\n                  a.archived_at IS NOT NULL AS \"archived!\"\n             FROM agreements a JOIN customers c ON c.id = a.customer_id\n            WHERE ($1::uuid IS NULL OR a.id = $1)\n              AND ($2::uuid IS NULL OR a.customer_id = $2)\n              AND ($3 OR a.archived_at IS NULL)\n            ORDER BY c.name, a.name",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,11 @@
       },
       {
         "ordinal": 6,
+        "name": "terms",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
         "name": "archived!",
         "type_info": "Bool"
       }
@@ -53,8 +58,9 @@
       false,
       true,
       true,
+      true,
       null
     ]
   },
-  "hash": "429f0ea7a13ef241887bde293f8e41e1a078bfd7b4e00755d43e15191ada7393"
+  "hash": "62a0f31f5e06ff288c95c4c313a660889985d97446d108091a0604335417fe1a"
 }

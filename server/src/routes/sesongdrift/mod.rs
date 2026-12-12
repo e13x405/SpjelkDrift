@@ -32,5 +32,7 @@ pub mod dokumenter;
 pub mod fakturagrunnlag;
 pub mod live;
 pub mod ruter;
+pub mod signering;
 pub mod timeforslag;
 pub mod turer;
+pub mod vilkar;

@@ -43,6 +43,8 @@ pub struct Agreement {
     pub valid_from: Option<NaiveDate>,
     pub valid_to: Option<NaiveDate>,
     pub lines: Vec<AgreementLine>,
+    /// Egne vilkår, f.eks. tidspunkter, snødybde, ansvar og oppsigelse. Står i avtale-PDF-en.
+    pub terms: Option<String>,
     pub archived: bool,
 }
 
@@ -53,6 +55,9 @@ pub struct AgreementInput {
     pub valid_from: Option<NaiveDate>,
     pub valid_to: Option<NaiveDate>,
     pub lines: Vec<AgreementLine>,
+    /// Egne vilkår. Fritekst; avsnitt skilles med tom linje, og linjer som starter med «- » blir punkter.
+    #[serde(default)]
+    pub terms: Option<String>,
     #[serde(default)]
     pub archived: bool,
 }
@@ -74,7 +79,7 @@ pub(crate) async fn fetch(
     include_archived: bool,
 ) -> AppResult<Vec<Agreement>> {
     let rows = sqlx::query!(
-        r#"SELECT a.id, a.customer_id, c.name AS customer_name, a.name, a.valid_from, a.valid_to,
+        r#"SELECT a.id, a.customer_id, c.name AS customer_name, a.name, a.valid_from, a.valid_to, a.terms,
                   a.archived_at IS NOT NULL AS "archived!"
              FROM agreements a JOIN customers c ON c.id = a.customer_id
             WHERE ($1::uuid IS NULL OR a.id = $1)
@@ -115,6 +120,7 @@ pub(crate) async fn fetch(
             name: r.name,
             valid_from: r.valid_from,
             valid_to: r.valid_to,
+            terms: r.terms,
             archived: r.archived,
         })
         .collect())
@@ -124,11 +130,17 @@ pub(crate) async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Agreement> {
     fetch(tx, Some(id), None, true).await?.pop().ok_or(AppError::NotFound)
 }
 
+/// Lengste vilkårstekst, i tegn (ca. 8 sider).
+pub const MAX_TERMS: usize = 20_000;
+
 fn check(input: &AgreementInput) -> AppResult<String> {
     if let (Some(from), Some(to)) = (input.valid_from, input.valid_to)
         && to < from
     {
         return Err(AppError::BadRequest("Sluttdato er før startdato".into()));
+    }
+    if input.terms.as_deref().is_some_and(|t| t.chars().count() > MAX_TERMS) {
+        return Err(AppError::BadRequest("Vilkårene er for lange".into()));
     }
     if input.lines.is_empty() {
         return Err(AppError::BadRequest("Avtalen må ha minst én prislinje".into()));
@@ -224,14 +236,15 @@ pub async fn create(
     let name = check(&input)?;
     let mut tx = ctx.begin(&state.pool).await?;
     let id = sqlx::query_scalar!(
-        r#"INSERT INTO agreements (organization_id, customer_id, name, valid_from, valid_to, archived_at)
-           VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END) RETURNING id"#,
+        r#"INSERT INTO agreements (organization_id, customer_id, name, valid_from, valid_to, archived_at, terms)
+           VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END, $7) RETURNING id"#,
         ctx.org_id,
         input.customer_id,
         name,
         input.valid_from,
         input.valid_to,
         input.archived,
+        clean(input.terms.clone()),
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -264,7 +277,7 @@ pub async fn update(
     sqlx::query!(
         r#"UPDATE agreements
               SET customer_id = $2, name = $3, valid_from = $4, valid_to = $5,
-                  archived_at = CASE WHEN $6 THEN COALESCE(archived_at, now()) END
+                  archived_at = CASE WHEN $6 THEN COALESCE(archived_at, now()) END, terms = $7
             WHERE id = $1"#,
         id,
         input.customer_id,
@@ -272,6 +285,7 @@ pub async fn update(
         input.valid_from,
         input.valid_to,
         input.archived,
+        clean(input.terms.clone()),
     )
     .execute(&mut *tx)
     .await?;

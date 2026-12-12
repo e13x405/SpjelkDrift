@@ -19,6 +19,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Avtaledokumenter på prisavtaler: last opp signert avtale som PDF, eller trykk «Lag avtale» for å få
   en ferdig avtale-PDF i SpjelkDrift-design med parter, steder, priser og plass til underskrift.
 - Filer lagres i databasen (maks 10 MB) og er dermed med i den krypterte nattlige backupen.
+- Avtalen kommer fra bedriften: egen logo øverst til venstre og firmaopplysninger (org.nr., adresse,
+  telefon, e-post) i brevhodet. SpjelkDrift står bare diskré i bunnteksten.
+- Egne vilkår på prisavtalen (tidspunkter, snødybde, ansvar, oppsigelse osv.), med gjenbrukbare maler og
+  et ferdig forslag for brøyting som kan tilpasses.
+- Digital signering: bedriften signerer i web, og kunden signerer via en personlig lenke uten konto
+  (gyldig i 30 dager). Når begge har signert lages en signert PDF med signeringsbevis: navn, tidspunkt,
+  IP-adresse og kontrollsum av avtalen. Signert avtale kan fortsatt lastes opp som PDF i stedet.
 - Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
 - Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
 - Driftsdashbord for SpjelkDrift selv (`/plattform`): demoforespørsler med status, notat og neste
