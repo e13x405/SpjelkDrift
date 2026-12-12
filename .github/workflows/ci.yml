@@ -77,7 +77,7 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/e13x405/spjelkdrift:latest
+            ghcr.io/e13x405/spjelkdrift:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
