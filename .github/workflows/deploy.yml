@@ -1,0 +1,61 @@
+name: Utrulling
+
+# Ruller ut et ferdig bygget image til VM-en. Kalles av CI etter hver endring på main, og kan
+# startes for hånd (Actions > Utrulling > Run workflow) med en eldre git-sha for å rulle tilbake.
+# Hoppes over til variabelen DEPLOY_HOST er satt. Oppsett: deploy/README.md.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Git-sha (40 tegn) som skal ut. Tom = siste commit på grenen du velger."
+        required: false
+        type: string
+
+# Aldri to utrullinger samtidig, og aldri avbryt en som er i gang.
+concurrency:
+  group: utrulling
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.version || github.sha }}
+
+      - name: Rull ut
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          PORT: ${{ vars.DEPLOY_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+          VERSION=$(git rev-parse HEAD)
+          echo "Ruller ut $VERSION"
+          # Driftsfilene fra deploy/ følger med, så compose.yml og Caddyfile på VM-en alltid
+          # stemmer med versjonen som rulles ut. .env og data ligger bare på VM-en.
+          tar -C deploy -czf - compose.yml Caddyfile deploy.sh postgres backup overvaking \
+            | ssh -p "$PORT" -o BatchMode=yes -o ServerAliveInterval=15 "deploy@$HOST" "$VERSION"
+          echo "Rullet ut \`$VERSION\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sjekk utenfra
+        if: vars.DEPLOY_DOMAIN != ''
+        env:
+          DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "https://$DOMAIN/api/health"
+
+      - name: Rydd opp nøkkelen
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519
