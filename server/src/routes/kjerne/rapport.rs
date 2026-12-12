@@ -129,6 +129,15 @@ pub async fn site_report(
     )
     .fetch_all(&mut *tx)
     .await?;
+    let documents = sqlx::query!(
+        r#"SELECT COALESCE(f.title, f.filename) AS "title!", f.category, o.name AS "object_name?", f.valid_until
+             FROM files f LEFT JOIN objects o ON o.id = f.object_id
+            WHERE f.entity = 'site' AND f.kind = 'dokument' AND f.entity_id = $1
+            ORDER BY f.category NULLS LAST, 1"#,
+        id,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
 
     let title = format!("Rapport – {}", site.name);
@@ -290,6 +299,43 @@ pub async fn site_report(
                 col("Kategori", 0.20),
                 col("Plassering", 0.30),
                 col("Sist utført", 0.20),
+            ],
+            &rows,
+        );
+    }
+
+    pdf.heading("Dokumenter");
+    if documents.is_empty() {
+        pdf.text(
+            "Ingen dokumenter er lastet opp for stedet.",
+            Weight::Regular,
+            10.0,
+            color::MUTED,
+        );
+    } else {
+        let today = Utc::now().date_naive();
+        let rows: Vec<Vec<String>> = documents
+            .iter()
+            .map(|d| {
+                let gyldig = match d.valid_until {
+                    Some(v) if v < today => format!("{} (utløpt)", dato(v)),
+                    Some(v) => dato(v),
+                    None => "–".into(),
+                };
+                vec![
+                    d.title.clone(),
+                    d.category.clone().unwrap_or_default(),
+                    d.object_name.clone().unwrap_or_default(),
+                    gyldig,
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Dokument", 0.35),
+                col("Kategori", 0.20),
+                col("Objekt", 0.25),
+                col("Gyldig til", 0.20),
             ],
             &rows,
         );

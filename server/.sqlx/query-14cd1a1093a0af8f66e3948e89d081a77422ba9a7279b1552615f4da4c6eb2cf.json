@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO files (organization_id, entity, entity_id, kind, filename, content_type, size_bytes, sha256,\n                              data, created_by, title, category, valid_until, object_id)\n           VALUES ($1, 'site', $2, 'dokument', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Bytea",
+        "Bytea",
+        "Uuid",
+        "Text",
+        "Text",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "14cd1a1093a0af8f66e3948e89d081a77422ba9a7279b1552615f4da4c6eb2cf"
+}

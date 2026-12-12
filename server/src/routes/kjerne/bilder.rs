@@ -42,7 +42,7 @@ pub struct UploadQuery {
 }
 
 /// Finner bildetypen ut fra de første bytene, så vi ikke stoler blindt på Content-Type.
-fn sniff(data: &[u8]) -> Option<&'static str> {
+pub(super) fn sniff(data: &[u8]) -> Option<&'static str> {
     if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
         Some("image/jpeg")
     } else if data.starts_with(b"\x89PNG\r\n\x1a\n") {
