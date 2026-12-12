@@ -28,6 +28,9 @@ ilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Oppgaver gir timer: tiden fra «Start» til «Ferdig» blir en timeføring som driftsleder retter og godkjenner
   sammen med de andre timene (når timer-modulen er på). Startes en oppgave uten dekning, brukes tiden da
   «Start» ble trykket, ikke når telefonen fikk kontakt.
+- Sommerdrift: prisavtaler kan ha «per jobb», for eksempel gressklipp eller feiing. Fakturagrunnlaget teller utførte
+  oppgaver i sesongdrift på kundens steder i perioden. Lag en ukentlig plan i årshjulet (modul sesongdrift), så kommer
+  jobbene i appen hver uke og blir fakturagrunnlag når de er utført. Utførte jobber uten avtale gir en advarsel.
 - Push-varsler i mobilappen: «Ny oppgave» til den som får en oppgave, og varsel til driftsleder ved ny
   feilmelding eller forespørsel fra en kunde. Trykk på varselet åpner oppgaven. Sendes via Expo, gratis og
   uten egen tjeneste. Krever et EAS-prosjekt (`npx eas-cli init` én gang) og virker ikke i Expo Go på Android.

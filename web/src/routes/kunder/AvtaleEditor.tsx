@@ -116,7 +116,7 @@ export function AvtaleEditor({
               </div>
               <div className="flex-[1_1_140px]">
                 <Field
-                  label={l.kind === "fastpris" ? "Beløp (kr eks. mva)" : l.kind === "per_tur" ? "Kr per tur eks. mva" : "Kr per time eks. mva"}
+                  label={l.kind === "fastpris" ? "Beløp (kr eks. mva)" : l.kind === "per_tur" ? "Kr per tur eks. mva" : l.kind === "per_jobb" ? "Kr per utført jobb eks. mva" : "Kr per time eks. mva"}
                   inputMode="decimal"
                   value={l.kroner}
                   onChange={(e) => endre(i, { kroner: e.target.value })}

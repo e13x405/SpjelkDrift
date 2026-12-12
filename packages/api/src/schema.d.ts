@@ -2197,7 +2197,7 @@ export interface components {
          * @description Linjetype i en prisavtale.
          * @enum {string}
          */
-        PriceKind: "fastpris" | "per_tur" | "per_time";
+        PriceKind: "fastpris" | "per_tur" | "per_time" | "per_jobb";
         PublicInvitation: {
             customer_name?: string | null;
             email: string;

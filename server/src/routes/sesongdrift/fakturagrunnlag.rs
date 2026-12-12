@@ -7,6 +7,8 @@
 //!   Med «etter N turer» telles turer fra avtalens startdato, så terskelen gjelder hele sesongen
 //!   selv om det faktureres månedlig.
 //! - **Per time:** godkjente timer på stedene i perioden.
+//! - **Per jobb:** utførte oppgaver i modulen sesongdrift på stedene i perioden (sommerdrift:
+//!   gressklipp, feiing og lignende, typisk fra en ukentlig plan i årshjulet).
 //! - **Fastpris:** tas med én gang, i perioden som inneholder avtalens startdato.
 //!   Fastpris uten startdato tas ikke med, og gir en advarsel.
 
@@ -100,6 +102,8 @@ pub struct Input<'a> {
     pub visits: &'a [VisitDay],
     /// Godkjente timer i perioden.
     pub work: &'a [WorkDay],
+    /// Utførte jobber (oppgaver i sesongdrift) i perioden, med sted og dato.
+    pub jobs: &'a [VisitDay],
 }
 
 fn hours(minutes: i64) -> f64 {
@@ -183,6 +187,22 @@ pub fn compute(input: &Input) -> (Vec<InvoiceLine>, Vec<String>) {
                         lines.push(base(PriceKind::PerTur, description, n as f64, "stk", n * l.amount_ore));
                     }
                 }
+                PriceKind::PerJobb => {
+                    let n = input
+                        .jobs
+                        .iter()
+                        .filter(|j| sites.contains(&j.site_id) && j.date >= start && j.date <= end)
+                        .count() as i64;
+                    if n > 0 {
+                        lines.push(base(
+                            PriceKind::PerJobb,
+                            format!("{what}, per jobb"),
+                            n as f64,
+                            "stk",
+                            n * l.amount_ore,
+                        ));
+                    }
+                }
                 PriceKind::PerTime => {
                     let minutes: i64 = input
                         .work
@@ -224,6 +244,23 @@ pub fn compute(input: &Input) -> (Vec<InvoiceLine>, Vec<String>) {
     for (name, n) in unbilled {
         let turer = if n == 1 { "tur" } else { "turer" };
         warnings.push(format!("{name}: {n} {turer} uten prisavtale"));
+    }
+    let mut unbilled_jobs: BTreeMap<String, i64> = BTreeMap::new();
+    for j in input
+        .jobs
+        .iter()
+        .filter(|j| j.date >= input.from && j.date <= input.to && !billed_sites.contains(&j.site_id))
+    {
+        let name = input
+            .site_names
+            .get(&j.site_id)
+            .cloned()
+            .unwrap_or_else(|| "Ukjent sted".into());
+        *unbilled_jobs.entry(name).or_default() += 1;
+    }
+    for (name, n) in unbilled_jobs {
+        let jobber = if n == 1 { "utført jobb" } else { "utførte jobber" };
+        warnings.push(format!("{name}: {n} {jobber} uten prisavtale"));
     }
     (lines, warnings)
 }
@@ -311,6 +348,23 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &PeriodQuery) -> AppResult
     })
     .collect();
 
+    let jobs: Vec<VisitDay> = sqlx::query!(
+        r#"SELECT site_id AS "site_id!", (completed_at AT TIME ZONE 'Europe/Oslo')::date AS "date!"
+             FROM tasks
+            WHERE status = 'utfort' AND module = 'sesongdrift' AND site_id IS NOT NULL
+              AND (completed_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2"#,
+        q.fra,
+        q.til,
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|r| VisitDay {
+        site_id: r.site_id,
+        date: r.date,
+    })
+    .collect();
+
     let unapproved = sqlx::query_scalar!(
         r#"SELECT count(*) AS "n!" FROM time_entries
             WHERE status <> 'godkjent' AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2"#,
@@ -330,6 +384,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &PeriodQuery) -> AppResult
         site_names: &site_names,
         visits: &visits,
         work: &work,
+        jobs: &jobs,
     });
     if unapproved > 0 {
         warnings.push(format!(
@@ -502,6 +557,7 @@ mod tests {
             site_names: &names,
             visits: &visits,
             work: &work,
+            jobs: &[],
         };
 
         // November: fastpris (startdato i perioden), 2 turer er under terskelen på 3.
@@ -520,6 +576,52 @@ mod tests {
         assert_eq!(des[1].quantity, 0.83);
         assert_eq!(des[1].amount_ore, 75_000);
         assert_eq!(advarsler, vec!["Naboen: 1 tur uten prisavtale".to_string()]);
+    }
+
+    #[test]
+    fn per_jobb_teller_utforte_jobber_i_perioden() {
+        let kunde = Uuid::new_v4();
+        let sted = Uuid::new_v4();
+        let annet = Uuid::new_v4();
+        let agreements = vec![Agreement {
+            id: Uuid::new_v4(),
+            customer_id: kunde,
+            customer_name: "Sameiet Bryggen".into(),
+            name: "Sommer".into(),
+            valid_from: Some(d(5, 1)),
+            valid_to: Some(d(9, 30)),
+            terms: None,
+            lines: vec![line(PriceKind::PerJobb, 65_000, None)],
+            archived: false,
+        }];
+        // Klipping hver uke i juni på stedet, og én jobb et sted uten avtale.
+        let mut jobs: Vec<VisitDay> = [d(6, 2), d(6, 9), d(6, 16), d(6, 23), d(7, 1)]
+            .into_iter()
+            .map(|date| VisitDay { site_id: sted, date })
+            .collect();
+        jobs.push(VisitDay {
+            site_id: annet,
+            date: d(6, 5),
+        });
+        let numbers = HashMap::new();
+        let sites = HashMap::from([(kunde, vec![sted])]);
+        let names = HashMap::from([(sted, "Bryggen".to_string()), (annet, "Torget".to_string())]);
+        let (juni, advarsler) = compute(&Input {
+            from: d(6, 1),
+            to: d(6, 30),
+            agreements: &agreements,
+            customer_numbers: &numbers,
+            customer_sites: &sites,
+            site_names: &names,
+            visits: &[],
+            work: &[],
+            jobs: &jobs,
+        });
+        assert_eq!(juni.len(), 1);
+        assert_eq!(juni[0].kind, PriceKind::PerJobb);
+        assert_eq!(juni[0].quantity, 4.0);
+        assert_eq!(juni[0].amount_ore, 260_000);
+        assert_eq!(advarsler, vec!["Torget: 1 utført jobb uten prisavtale".to_string()]);
     }
 
     #[test]
