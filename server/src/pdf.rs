@@ -4,16 +4,19 @@
 //! Oppsettet er bevisst enkelt: tekst flyter nedover siden med linjebryting, og en ny side
 //! startes når det ikke er plass. Sidetall og bunntekst legges på til slutt.
 
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use krilla::{
-    Document,
+    Document, SerializeSettings,
     color::rgb,
+    configure::{ConfigurationBuilder, PdfVersion},
     geom::{PathBuilder, Point, Rect, Size},
+    image::Image,
     metadata::Metadata,
     num::NormalizedF32,
     page::PageSettings,
     paint::{Fill, FillRule},
+    pdf::PdfDocument,
     surface::Surface,
     text::{Font, TextDirection},
 };
@@ -77,6 +80,10 @@ pub fn text_width(text: &str, weight: Weight, size: f32) -> f32 {
     units as f32 * size / face.units_per_em() as f32
 }
 
+fn is_bullet(line: &str) -> bool {
+    line.starts_with("- ") || line.starts_with("• ") || line.starts_with("* ")
+}
+
 /// Bryter teksten i linjer som får plass i `width`. Linjeskift i teksten beholdes.
 pub fn wrap(text: &str, weight: Weight, size: f32, width: f32) -> Vec<String> {
     let mut lines = Vec::new();
@@ -122,6 +129,63 @@ enum Op {
         y: f32,
         h: f32,
     },
+    /// Kundens egen logo, med plass `w` x `h`.
+    OrgLogo {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+    },
+}
+
+/// Oppsett for SVG med Inter som skrift, så tekst i en logo blir tegnet (vi har ingen systemskrifter).
+fn svg_options() -> usvg::Options<'static> {
+    let mut db = usvg::fontdb::Database::new();
+    for data in [REGULAR, SEMIBOLD, BOLD] {
+        db.load_font_data(data.to_vec());
+    }
+    db.set_sans_serif_family("Inter");
+    db.set_serif_family("Inter");
+    db.set_monospace_family("Inter");
+    usvg::Options {
+        font_family: "Inter".into(),
+        fontdb: Arc::new(db),
+        ..usvg::Options::default()
+    }
+}
+
+/// En bedrifts egen logo, som PNG, JPEG eller SVG.
+pub enum OrgLogo {
+    Raster(Image),
+    Svg(Box<usvg::Tree>),
+}
+
+impl OrgLogo {
+    /// Leser logoen. Gir feil hvis filen ikke er et bilde vi kan bruke.
+    pub fn parse(content_type: &str, data: &[u8]) -> anyhow::Result<OrgLogo> {
+        let raster = |img: Result<Image, String>| img.map(OrgLogo::Raster).map_err(|e| anyhow::anyhow!(e));
+        match content_type {
+            "image/png" => raster(Image::from_png(data.to_vec().into(), true)),
+            "image/jpeg" => raster(Image::from_jpeg(data.to_vec().into(), true)),
+            "image/svg+xml" => {
+                let tree = usvg::Tree::from_data(data, &svg_options())?;
+                Ok(OrgLogo::Svg(Box::new(tree)))
+            }
+            _ => anyhow::bail!("ukjent bildetype"),
+        }
+    }
+
+    /// Bredde delt på høyde.
+    pub fn aspect(&self) -> f32 {
+        let (w, h) = match self {
+            OrgLogo::Raster(img) => {
+                let (w, h) = img.size();
+                (w as f32, h as f32)
+            }
+            OrgLogo::Svg(tree) => (tree.size().width(), tree.size().height()),
+        };
+        if h > 0.0 { w / h } else { 1.0 }
+    }
 }
 
 /// En kolonne i en tabell.
@@ -137,6 +201,7 @@ pub struct Pdf {
     footer: String,
     pages: Vec<Vec<Op>>,
     y: f32,
+    org_logo: Option<OrgLogo>,
 }
 
 fn rgb(hex: &str) -> rgb::Color {
@@ -160,6 +225,7 @@ impl Pdf {
             footer: footer.into(),
             pages: vec![Vec::new()],
             y: TOP,
+            org_logo: None,
         }
     }
 
@@ -188,6 +254,122 @@ impl Pdf {
             h: height,
         });
         self.y += height + 18.0;
+    }
+
+    /// Brevhode for bedriften: logoen (eller navnet) øverst til venstre og kontaktinfo til høyre,
+    /// med en tynn Miami-blå strek under. SpjelkDrift nevnes bare diskré i bunnteksten.
+    pub fn letterhead(&mut self, logo: Option<OrgLogo>, name: &str, info: &[String]) {
+        let y0 = self.y;
+        let info_w = 190.0;
+        let mut left_h = 0.0;
+        match logo {
+            Some(logo) => {
+                let (max_w, max_h) = (CONTENT_W - info_w - 24.0, 48.0);
+                let (mut w, mut h) = (max_h * logo.aspect(), max_h);
+                if w > max_w {
+                    w = max_w;
+                    h = max_w / logo.aspect();
+                }
+                self.ops().push(Op::OrgLogo { x: MARGIN, y: y0, w, h });
+                self.org_logo = Some(logo);
+                left_h = h;
+            }
+            None => {
+                self.text_at(MARGIN, CONTENT_W - info_w - 24.0, name, Weight::Bold, 18.0, color::TEXT);
+                left_h = left_h.max(self.y - y0);
+            }
+        }
+        // Kontaktinfo høyrestilt.
+        let mut y = y0;
+        for (i, line) in info.iter().enumerate() {
+            let (weight, size, col) = if i == 0 {
+                (Weight::SemiBold, 9.5, color::TEXT)
+            } else {
+                (Weight::Regular, 8.5, color::MUTED)
+            };
+            for l in wrap(line, weight, size, info_w) {
+                self.ops().push(Op::Text {
+                    x: MARGIN + CONTENT_W - text_width(&l, weight, size),
+                    y: y + size,
+                    weight,
+                    size,
+                    color: col,
+                    text: l,
+                });
+                y += size * 1.45;
+            }
+        }
+        self.y = y0 + left_h.max(y - y0) + 14.0;
+        let y = self.y;
+        self.ops().push(Op::Rect {
+            x: MARGIN,
+            y,
+            w: CONTENT_W,
+            h: 1.5,
+            color: color::ACTION,
+        });
+        self.y += 22.0;
+    }
+
+    /// Fritekst skrevet av brukeren, f.eks. vilkår. Avsnitt skilles med tom linje. Et avsnitt der
+    /// første linje er kort og uten punktum blir en underoverskrift, og linjer som starter med
+    /// «- » eller «• » blir punkter.
+    pub fn rich_text(&mut self, text: &str) {
+        let text = text.replace("\r\n", "\n");
+        for block in text.split("\n\n").map(str::trim).filter(|b| !b.is_empty()) {
+            let lines: Vec<&str> = block.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+            let mut rest = &lines[..];
+            if let [first, tail @ ..] = rest
+                && !tail.is_empty()
+                && first.chars().count() <= 60
+                && !first.ends_with(['.', ':', ','])
+                && !is_bullet(first)
+            {
+                self.ensure(40.0);
+                self.text(first, Weight::SemiBold, 10.5, color::TEXT);
+                self.space(1.0);
+                rest = tail;
+            }
+            let mut para = String::new();
+            let flush = |pdf: &mut Pdf, para: &mut String| {
+                if !para.is_empty() {
+                    pdf.text(para, Weight::Regular, 10.0, color::TEXT);
+                    para.clear();
+                }
+            };
+            for line in rest {
+                if is_bullet(line) {
+                    flush(self, &mut para);
+                    let item = line[line.find(' ').unwrap_or(0)..].trim();
+                    // Punktet på samme side og linje som første linje i punktet.
+                    self.ensure(14.5);
+                    let y = self.y;
+                    self.ops().push(Op::Text {
+                        x: MARGIN + 1.0,
+                        y: y + 10.0,
+                        weight: Weight::Regular,
+                        size: 10.0,
+                        color: color::MUTED,
+                        text: "•".into(),
+                    });
+                    self.text_at(
+                        MARGIN + 12.0,
+                        CONTENT_W - 12.0,
+                        item,
+                        Weight::Regular,
+                        10.0,
+                        color::TEXT,
+                    );
+                } else {
+                    if !para.is_empty() {
+                        para.push(' ');
+                    }
+                    para.push_str(line);
+                }
+            }
+            flush(self, &mut para);
+            self.space(7.0);
+        }
     }
 
     /// Tekst med linjebryting på full bredde.
@@ -371,10 +553,33 @@ impl Pdf {
 
     /// Lager PDF-filen.
     pub fn render(self) -> anyhow::Result<Vec<u8>> {
+        self.render_after(None)
+    }
+
+    /// Lager PDF-filen med sidene i `before` først, f.eks. en avtale som er signert, med
+    /// signeringsbeviset fra dette dokumentet til slutt.
+    pub fn render_after(self, before: Option<&[u8]>) -> anyhow::Result<Vec<u8>> {
         let fonts = [Weight::Regular, Weight::SemiBold, Weight::Bold]
             .map(|w| Font::new(w.data().into(), 0).expect("Inter kan leses"));
         let logo = usvg::Tree::from_str(LOGO, &usvg::Options::default())?;
-        let mut doc = Document::new();
+        let mut doc = match before {
+            None => Document::new(),
+            Some(_) => Document::new_with(SerializeSettings {
+                // PDF 2.0, så vi kan ta inn PDF-er av alle versjoner.
+                configuration: ConfigurationBuilder::new()
+                    .with_version(PdfVersion::Pdf20)
+                    .finish()
+                    .map_err(|e| anyhow::anyhow!("PDF-oppsett: {e:?}"))?,
+                ..SerializeSettings::default()
+            }),
+        };
+        if let Some(before) = before {
+            let parsed =
+                krilla::pdf::Pdf::new(before.to_vec()).map_err(|e| anyhow::anyhow!("kunne ikke lese PDF-en: {e:?}"))?;
+            let count = parsed.pages().len();
+            let embedded = PdfDocument::new(Arc::new(parsed));
+            doc.embed_pdf_pages(&embedded, &(0..count).collect::<Vec<_>>());
+        }
         doc.set_metadata(
             Metadata::new()
                 .title(self.title.clone())
@@ -387,7 +592,7 @@ impl Pdf {
             let mut page = doc.start_page_with(settings);
             let mut s = page.surface();
             for op in &ops {
-                draw(&mut s, &fonts, &logo, op);
+                draw(&mut s, &fonts, &logo, self.org_logo.as_ref(), op);
             }
             let page_no = format!("Side {} av {}", i + 1, total);
             for op in [
@@ -408,7 +613,7 @@ impl Pdf {
                     text: page_no,
                 },
             ] {
-                draw(&mut s, &fonts, &logo, &op);
+                draw(&mut s, &fonts, &logo, None, &op);
             }
             s.finish();
             page.finish();
@@ -417,7 +622,7 @@ impl Pdf {
     }
 }
 
-fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, op: &Op) {
+fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, org_logo: Option<&OrgLogo>, op: &Op) {
     match op {
         Op::Text {
             x,
@@ -455,6 +660,18 @@ fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, op: &Op) {
                 s.draw_svg(logo, sz, SvgSettings::default());
                 s.pop();
             }
+        }
+        Op::OrgLogo { x, y, w, h } => {
+            let Some(sz) = Size::from_wh(*w, *h) else { return };
+            s.push_transform(&krilla::geom::Transform::from_translate(*x, *y));
+            match org_logo {
+                Some(OrgLogo::Raster(img)) => s.draw_image(img.clone(), sz),
+                Some(OrgLogo::Svg(tree)) => {
+                    s.draw_svg(tree, sz, SvgSettings::default());
+                }
+                None => {}
+            }
+            s.pop();
         }
     }
 }

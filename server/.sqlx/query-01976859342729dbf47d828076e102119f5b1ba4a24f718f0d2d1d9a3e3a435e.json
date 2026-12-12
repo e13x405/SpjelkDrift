@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT party, signer_name, signed_at, ip FROM agreement_signatures WHERE file_id = $1\n            ORDER BY CASE party WHEN 'leverandor' THEN 0 ELSE 1 END",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "party",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "signer_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "signed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 3,
+        "name": "ip",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "01976859342729dbf47d828076e102119f5b1ba4a24f718f0d2d1d9a3e3a435e"
+}

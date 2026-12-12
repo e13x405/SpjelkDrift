@@ -57,3 +57,27 @@ pub async fn record_platform(
     .await?;
     Ok(())
 }
+
+/// Endringslogg for noe som skjer i en organisasjon uten innlogget bruker, f.eks. at kunden
+/// signerer via lenke. Kalles i en transaksjon fra `db::public_org_tx`.
+pub async fn record_public(
+    tx: &mut Tx,
+    org_id: Uuid,
+    action: &str,
+    entity: &str,
+    entity_id: &str,
+    after: Option<Value>,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"INSERT INTO audit_log (organization_id, user_id, action, entity, entity_id, before, after)
+           VALUES ($1, NULL, $2, $3, $4, NULL, $5)"#,
+        org_id,
+        action,
+        entity,
+        entity_id,
+        after,
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}

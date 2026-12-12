@@ -24,8 +24,8 @@ use crate::{
     error::{AppError, AppResult, ErrorBody},
     kinds::PriceKind,
     modules::Module,
-    pdf::{CONTENT_W, Column, Pdf, Weight, color},
-    routes::{kunder, steder},
+    pdf::{CONTENT_W, Column, OrgLogo, Pdf, Weight, color},
+    routes::{kunder, profil, steder},
 };
 
 /// Største fil som kan lastes opp.
@@ -196,17 +196,17 @@ pub async fn generate(
     let mut tx = ctx.begin(&state.pool).await?;
     let agreement = avtaler::fetch_one(&mut tx, id).await?;
     let customer = kunder::fetch_one(&mut tx, agreement.customer_id).await?;
-    let org_name = sqlx::query_scalar!("SELECT name FROM organizations WHERE id = $1", ctx.org_id)
-        .fetch_one(&mut *tx)
-        .await?;
+    let org = profil::fetch(&mut tx, ctx.org_id).await?;
+    let logo = profil::logo(&mut tx, ctx.org_id).await?;
     let sites: Vec<steder::Site> = steder::fetch(&mut tx, None, false)
         .await?
         .into_iter()
         .filter(|s| s.customer_id == Some(customer.id))
         .collect();
     let today = Utc::now().with_timezone(&chrono_tz()).date_naive();
-    let data = agreement_pdf(&AgreementDoc {
-        org_name: &org_name,
+    let data = agreement_pdf(AgreementDoc {
+        org: &org,
+        logo,
         agreement: &agreement,
         customer: &customer,
         sites: &sites,
@@ -266,7 +266,8 @@ fn line_text(l: &AgreementLine) -> String {
 }
 
 pub struct AgreementDoc<'a> {
-    pub org_name: &'a str,
+    pub org: &'a profil::OrgProfile,
+    pub logo: Option<OrgLogo>,
     pub agreement: &'a Agreement,
     pub customer: &'a kunder::Customer,
     pub sites: &'a [steder::Site],
@@ -274,20 +275,30 @@ pub struct AgreementDoc<'a> {
 }
 
 /// Selve avtale-PDF-en. Ren funksjon av dataene, så den kan testes uten database.
-pub fn agreement_pdf(d: &AgreementDoc) -> AppResult<Vec<u8>> {
+pub fn agreement_pdf(d: AgreementDoc) -> AppResult<Vec<u8>> {
     let a = d.agreement;
     let c = d.customer;
+    let org = d.org;
     let mut pdf = Pdf::new(
         format!("Avtale: {} – {}", c.name, a.name),
-        format!("Laget i SpjelkDrift {}", date(d.today)),
+        format!("{} · {} · laget med SpjelkDrift", org.name, date(d.today)),
     );
-    pdf.logo(26.0);
+    let mut info = vec![org.name.clone()];
+    if let Some(n) = &org.org_number {
+        info.push(format!("Org.nr. {n}"));
+    }
+    info.extend(org.address.clone());
+    let contact: Vec<String> = [org.phone.clone(), org.email.clone()].into_iter().flatten().collect();
+    if !contact.is_empty() {
+        info.push(contact.join(" · "));
+    }
+    pdf.letterhead(d.logo, &org.name, &info);
     pdf.text("AVTALE OM BRØYTING OG VINTERDRIFT", Weight::SemiBold, 8.5, color::LINK);
     pdf.space(4.0);
     pdf.text(&a.name, Weight::Bold, 24.0, color::TEXT);
     pdf.space(2.0);
     pdf.text(
-        &format!("Mellom {} og {}", d.org_name, c.name),
+        &format!("Mellom {} og {}", org.name, c.name),
         Weight::Regular,
         11.5,
         color::MUTED,
@@ -300,10 +311,12 @@ pub fn agreement_pdf(d: &AgreementDoc) -> AppResult<Vec<u8>> {
     if !contact.is_empty() {
         customer_info.push(contact.join(" · "));
     }
-    let mut facts = vec![
-        ("Leverandør", d.org_name.to_string()),
-        ("Kunde", customer_info.join("\n")),
-    ];
+    let mut supplier = vec![org.name.clone()];
+    if let Some(n) = &org.org_number {
+        supplier.push(format!("Org.nr. {n}"));
+    }
+    supplier.extend(org.address.clone());
+    let mut facts = vec![("Leverandør", supplier.join("\n")), ("Kunde", customer_info.join("\n"))];
     if let Some(n) = &c.customer_number {
         facts.push(("Kundenummer", n.clone()));
     }
@@ -414,6 +427,11 @@ pub fn agreement_pdf(d: &AgreementDoc) -> AppResult<Vec<u8>> {
         color::MUTED,
     );
 
+    if let Some(terms) = a.terms.as_deref().filter(|t| !t.trim().is_empty()) {
+        pdf.heading("Vilkår");
+        pdf.rich_text(terms);
+    }
+
     pdf.heading("Slik registreres arbeidet");
     pdf.text(
         "Utført arbeid registreres i SpjelkDrift. Sjåføren starter og stopper hver tur selv, og bilens \
@@ -427,13 +445,13 @@ pub fn agreement_pdf(d: &AgreementDoc) -> AppResult<Vec<u8>> {
     pdf.ensure(190.0);
     pdf.heading("Underskrift");
     pdf.text(
-        "Avtalen er laget i to eksemplarer, ett til hver part.",
+        "Avtalen signeres digitalt i SpjelkDrift, eller for hånd i to eksemplarer, ett til hver part.",
         Weight::Regular,
         10.0,
         color::MUTED,
     );
     pdf.space(14.0);
-    pdf.signatures(&format!("For {}", d.org_name), &format!("For {}", c.name));
+    pdf.signatures(&format!("For {}", org.name), &format!("For {}", c.name));
 
     pdf.render().map_err(AppError::Other)
 }
