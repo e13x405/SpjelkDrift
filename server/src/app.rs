@@ -42,6 +42,17 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::steder::update))
         .routes(routes!(routes::kart::snap))
         .routes(routes!(
+            routes::feilmelding::link_get,
+            routes::feilmelding::link_create,
+            routes::feilmelding::link_delete
+        ))
+        .routes(routes!(routes::feilmelding::poster))
+        .routes(routes!(
+            routes::feilmelding::public_get,
+            routes::feilmelding::public_create
+        ))
+        .routes(routes!(routes::feilmelding::public_status))
+        .routes(routes!(
             routes::kjerne::objekter::list,
             routes::kjerne::objekter::create
         ))

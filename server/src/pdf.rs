@@ -256,6 +256,47 @@ impl Pdf {
         self.y += height + 18.0;
     }
 
+    /// Tekst midt på siden.
+    pub fn centered(&mut self, text: &str, weight: Weight, size: f32, color: &'static str) {
+        for line in wrap(text, weight, size, CONTENT_W) {
+            self.ensure(size * 1.4);
+            let x = MARGIN + (CONTENT_W - text_width(&line, weight, size)) / 2.0;
+            let y = self.y + size;
+            self.ops().push(Op::Text {
+                x,
+                y,
+                weight,
+                size,
+                color,
+                text: line,
+            });
+            self.y += size * 1.4;
+        }
+    }
+
+    /// QR-kode midt på siden, `side` punkter bred. `dark` er modulene rad for rad, `width` per rad.
+    pub fn qr(&mut self, dark: &[bool], width: usize, side: f32) {
+        self.ensure(side);
+        // Fire moduler hvit kant rundt er en del av standarden; siden er hvit fra før.
+        let cell = side / (width as f32 + 8.0);
+        let x0 = MARGIN + (CONTENT_W - side) / 2.0 + 4.0 * cell;
+        let y0 = self.y + 4.0 * cell;
+        for (i, on) in dark.iter().enumerate() {
+            if *on {
+                let (cx, cy) = ((i % width) as f32, (i / width) as f32);
+                // Litt overlapp, så det ikke blir hårfine hvite streker mellom modulene i noen visere.
+                self.ops().push(Op::Rect {
+                    x: x0 + cx * cell,
+                    y: y0 + cy * cell,
+                    w: cell + 0.3,
+                    h: cell + 0.3,
+                    color: color::TEXT,
+                });
+            }
+        }
+        self.y += side;
+    }
+
     /// Brevhode for bedriften: logoen (eller navnet) øverst til venstre og kontaktinfo til høyre,
     /// med en tynn Miami-blå strek under. SpjelkDrift nevnes bare diskré i bunnteksten.
     pub fn letterhead(&mut self, logo: Option<OrgLogo>, name: &str, info: &[String]) {

@@ -122,6 +122,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feilmelding/kvittering/{receipt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status for en melding. Offentlig, kvitteringen er nøkkelen. */
+        get: operations["feilmelding_public_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feilmelding/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stedet en QR-kode gjelder. Offentlig. */
+        get: operations["feilmelding_public_get"];
+        put?: never;
+        /** Meld en feil. Offentlig. Blir en oppgave på stedet. */
+        post: operations["feilmelding_public_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/filer/{id}": {
         parameters: {
             query?: never;
@@ -1117,6 +1152,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/feilmelding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feilmeldingslenken for et sted. */
+        get: operations["feilmelding_link_get"];
+        put?: never;
+        /** Lag en ny feilmeldingslenke for stedet. En gammel lenke (og plakat) slutter å virke. */
+        post: operations["feilmelding_link_create"];
+        /** Slå av feilmelding for stedet. Plakaten slutter å virke. */
+        delete: operations["feilmelding_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}/feilmelding/plakat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plakat (A4-PDF) med QR-kode til å henge opp på stedet. */
+        get: operations["feilmelding_poster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/timer": {
         parameters: {
             query?: never;
@@ -1748,6 +1819,19 @@ export interface components {
          * @enum {string}
          */
         PriceKind: "fastpris" | "per_tur" | "per_time";
+        PublicPlace: {
+            org_name: string;
+            site_name: string;
+        };
+        PublicReport: {
+            /** @description E-post eller telefon, hvis driftsleder skal kunne ta kontakt. */
+            contact?: string | null;
+            /** @description Hva er feil? */
+            description: string;
+            name?: string | null;
+            /** @description Honningkrukke: skjult felt som bare roboter fyller ut. */
+            nettsted?: string | null;
+        };
         PublicSignInput: {
             /** @description Kunden har krysset av for at de har lest og godtar avtalen. */
             godtar: boolean;
@@ -1762,6 +1846,26 @@ export interface components {
             filename: string;
             org_name: string;
             signatures: components["schemas"]["Signature"][];
+        };
+        PublicStatus: {
+            /** Format: date-time */
+            completed_at?: string | null;
+            description?: string | null;
+            org_name: string;
+            /** Format: date-time */
+            reported_at: string;
+            site_name?: string | null;
+            /** Format: date-time */
+            started_at?: string | null;
+            status: components["schemas"]["TaskStatus"];
+        };
+        ReportLink: {
+            /** @description Tokenet i lenken `/meld/{token}`. Tom når feilmelding er slått av for stedet. */
+            token?: string | null;
+        };
+        ReportReceipt: {
+            /** @description Nøkkelen til kvitteringssiden `/meld/kvittering/{receipt}`. Vises bare nå. */
+            receipt: string;
         };
         /** @enum {string} */
         Role: "administrator" | "driftsleder" | "feltarbeider" | "forvalter" | "brannvernleder" | "leverandor" | "leser" | "kunde";
@@ -2005,6 +2109,9 @@ export interface components {
              * @description Planen (årshjulet) oppgaven ble laget fra.
              */
             plan_id?: string | null;
+            reporter_contact?: string | null;
+            /** @description Navn og kontaktinfo fra den som meldte feilen (bare for oppgaver fra feilmelding). */
+            reporter_name?: string | null;
             /** Format: uuid */
             site_id?: string | null;
             /** Format: double */
@@ -2464,6 +2571,113 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feilmelding_public_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                receipt: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStatus"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feilmelding_public_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPlace"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feilmelding_public_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicReport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportReceipt"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5416,6 +5630,167 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feilmelding_link_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportLink"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feilmelding_link_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportLink"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feilmelding_link_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feilmelding_poster: {
+        parameters: {
+            query: {
+                /** @description Adressen til web-appen, f.eks. `https://app.spjelkdrift.no`. Lenken i QR-koden blir `{base}/meld/{token}`. */
+                base: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

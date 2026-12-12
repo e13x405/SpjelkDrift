@@ -61,6 +61,9 @@ pub struct Task {
     pub source: TaskSource,
     pub module: Option<Module>,
     pub note: Option<String>,
+    /// Navn og kontaktinfo fra den som meldte feilen (bare for oppgaver fra feilmelding).
+    pub reporter_name: Option<String>,
+    pub reporter_contact: Option<String>,
     pub started_at: Option<DateTime<Utc>>,
     pub completed_at: Option<DateTime<Utc>>,
     pub completed_by_name: Option<String>,
@@ -123,7 +126,7 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Task>> {
         r#"SELECT t.id, t.title, t.description, t.site_id, s.name AS "site_name?",
                   ST_Y(s.position) AS site_lat, ST_X(s.position) AS site_lon,
                   t.object_id, o.name AS "object_name?", t.template_id, t.plan_id, t.checklist, t.answers,
-                  t.assigned_to, a.name AS "assigned_name?", t.due_date, t.status, t.source, t.module, t.note,
+                  t.assigned_to, a.name AS "assigned_name?", t.due_date, t.status, t.source, t.module, t.note, t.reporter_name, t.reporter_contact,
                   t.started_at, t.completed_at, cb.name AS "completed_by_name?", t.created_at,
                   (SELECT count(*) FROM deviations d WHERE d.task_id = t.id AND d.status = 'apen') AS "open_deviations!",
                   ARRAY(SELECT f.id FROM files f WHERE f.entity = 'task' AND f.entity_id = t.id
@@ -175,6 +178,8 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Task>> {
                 source: TaskSource::from_db(&r.source)?,
                 module: module_from_db(r.module),
                 note: r.note,
+                reporter_name: r.reporter_name,
+                reporter_contact: r.reporter_contact,
                 started_at: r.started_at,
                 completed_at: r.completed_at,
                 completed_by_name: r.completed_by_name,

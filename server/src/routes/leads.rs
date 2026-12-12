@@ -50,7 +50,10 @@ pub struct LeadCreated {
 const PER_IP: (usize, Duration) = (5, Duration::from_secs(10 * 60));
 const TOTALT: (usize, Duration) = (60, Duration::from_secs(60 * 60));
 
-static TREFF: LazyLock<Mutex<HashMap<Option<IpAddr>, Vec<Instant>>>> = LazyLock::new(Default::default);
+static TREFF: Treff = LazyLock::new(Default::default);
+
+/// Tidspunkter for kall per klientadresse, til enkel begrensning av offentlige skjemaer.
+pub(crate) type Treff = LazyLock<Mutex<HashMap<Option<IpAddr>, Vec<Instant>>>>;
 
 /// Klientens adresse. Caddy legger den sist i X-Forwarded-For; det som står foran kan klienten ha diktet opp.
 pub(crate) fn client_ip(headers: &HeaderMap) -> Option<IpAddr> {
@@ -62,18 +65,27 @@ pub(crate) fn client_ip(headers: &HeaderMap) -> Option<IpAddr> {
 }
 
 fn rate_limited(ip: Option<IpAddr>) -> bool {
+    limit(&TREFF, ip, PER_IP, TOTALT)
+}
+
+/// Gir true hvis `ip` har brukt opp kvoten sin (antall per tidsrom), eller alle til sammen har det.
+pub(crate) fn limit(treff: &Treff, ip: Option<IpAddr>, per_ip: (usize, Duration), totalt: (usize, Duration)) -> bool {
     let now = Instant::now();
-    let mut map = TREFF.lock().unwrap_or_else(|e| e.into_inner());
+    let mut map = treff.lock().unwrap_or_else(|e| e.into_inner());
     map.retain(|_, v| {
-        v.retain(|t| now.duration_since(*t) < TOTALT.1);
+        v.retain(|t| now.duration_since(*t) < totalt.1.max(per_ip.1));
         !v.is_empty()
     });
-    let totalt = map.values().map(Vec::len).sum::<usize>();
+    let alle = map
+        .values()
+        .flatten()
+        .filter(|t| now.duration_since(**t) < totalt.1)
+        .count();
     let fra_ip = map
         .get(&ip)
-        .map(|v| v.iter().filter(|t| now.duration_since(**t) < PER_IP.1).count())
+        .map(|v| v.iter().filter(|t| now.duration_since(**t) < per_ip.1).count())
         .unwrap_or(0);
-    if totalt >= TOTALT.0 || fra_ip >= PER_IP.0 {
+    if alle >= totalt.0 || fra_ip >= per_ip.0 {
         return true;
     }
     map.entry(ip).or_default().push(now);

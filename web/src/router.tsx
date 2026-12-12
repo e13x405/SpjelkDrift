@@ -16,6 +16,7 @@ import { Avvik } from "./routes/kjerne/Avvik";
 import { Objekter } from "./routes/kjerne/Objekter";
 import { Oppgaver } from "./routes/kjerne/Oppgaver";
 import { Sjekklister } from "./routes/kjerne/Sjekklister";
+import { Kvittering, Meld } from "./routes/Meld";
 import { Home } from "./routes/Home";
 import { Login } from "./routes/Login";
 import { ModuleSettings } from "./routes/ModuleSettings";
@@ -44,6 +45,19 @@ const signerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/signer/$token",
   component: Signer,
+});
+
+// Offentlig: feilmelding fra en QR-kode på stedet, og kvitteringen der man følger saken.
+const meldRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meld/$token",
+  component: Meld,
+});
+
+const kvitteringRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meld/kvittering/$receipt",
+  component: Kvittering,
 });
 
 // Alt under her krever innlogging og en valgt organisasjon.
@@ -122,6 +136,8 @@ const plattformRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   signerRoute,
+  meldRoute,
+  kvitteringRoute,
   appRoute.addChildren([
     homeRoute,
     moduleSettingsRoute,
@@ -153,4 +169,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, kundeRoute, ruteRoute, signerRoute, stedEditorRoute };
+export { appRoute, kundeRoute, kvitteringRoute, meldRoute, ruteRoute, signerRoute, stedEditorRoute };

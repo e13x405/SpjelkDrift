@@ -14,6 +14,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   slukkeutstyr hver måned eller rens av takrenner hver høst. Oppgaven dukker opp i appen et valgfritt antall
   dager før forfall. En plan som har stått stille lager bare siste forfall, ikke en haug gamle oppgaver.
 - Liste over ansatte i organisasjonen for driftsleder, til å velge hvem som har ansvar for oppgaver og avvik.
+- Feilmelding med QR-kode: driftsleder lager en lenke per sted og skriver ut en plakat (PDF) med QR-kode og
+  bedriftens logo. Beboere og leietakere skanner koden og melder fra uten konto, og meldingen blir en oppgave på
+  stedet. De får en kvitteringslenke der de ser om saken er mottatt, under arbeid eller utført.
 - Bilder på oppgaver og avvik (JPEG, PNG, WebP, HEIC). Avvik, bilder og «Ferdig» kan sendes på nytt fra
   telefonen uten å bli doble, så alt virker uten dekning.
 - Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler
@@ -49,6 +52,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Offentlige sider for feilmelding (/meld/…) og kvittering, laget for mobil.
 - Oversikt «Brøyting i dag»: pågående turer med fremdrift og siste posisjon, og et kart med bilene,
   sporet de har kjørt og alle steder. Oppdateres av seg selv hvert 10. sekund.
 - Steder: tegn vei (streken følger veien når OSRM er satt opp), område (f.eks. parkering) eller punkt
@@ -85,6 +89,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Oppgaver i appen: «Oppgaver» på startskjermen viser egne og ufordelte oppgaver med frist. Åpne en oppgave,
+  svar OK eller avvik på sjekklisten, ta bilde og trykk «Ferdig». Svarene lagres underveis på telefonen.
+- «Meld avvik» med kort tekst, alvorlighet, bilder og posisjon. Oppgaver, avvik og bilder virker uten dekning og
+  sendes automatisk når telefonen er på nett igjen.
 - Ruten man kjørte sist er valgt på forhånd og står øverst, og det er søk når det er mange ruter.
 - Start tur med ett trykk, med eller uten rute. Turen kan startes og kjøres helt uten dekning.
 - «Tur pågår» med kart i fullskjerm fra Kartverket (kart eller gråtone), sporet du har kjørt og stedene på ruten.

@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod feilmelding;
 pub mod filer;
 pub mod health;
 pub mod kart;

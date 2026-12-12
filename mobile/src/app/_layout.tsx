@@ -15,6 +15,9 @@ function RootStack() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" />
         <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
+        <Stack.Screen name="oppgaver" />
+        <Stack.Screen name="oppgave/[id]" />
+        <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="logg-inn" />
