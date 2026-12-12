@@ -1,5 +1,11 @@
 // Små byggeklosser. Holdt bevisst nakne til designet er ferdig: alt styres av tokens.
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -31,4 +37,103 @@ export function Card({ children }: { children: ReactNode }) {
 
 export function ErrorText({ children }: { children: ReactNode }) {
   return children ? <p className="rounded-control bg-crit-bg px-4 py-3 text-sm text-crit">{children}</p> : null;
+}
+
+export function SecondaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={
+        "inline-flex h-12 items-center justify-center gap-2 rounded-control border border-line bg-surface px-5 font-semibold text-text hover:bg-raised disabled:opacity-50 " +
+        (props.className ?? "")
+      }
+    />
+  );
+}
+
+/** Lenkeaktig knapp i lenkeblått, for mindre handlinger. */
+export function TextButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={
+        "inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised disabled:opacity-50 " +
+        (props.className ?? "")
+      }
+    />
+  );
+}
+
+export function SelectField({
+  label,
+  children,
+  ...select
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <select
+        {...select}
+        className="h-12 w-full rounded-control border border-line bg-surface px-3 text-text outline-none focus:border-link"
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+export function TextArea({ label, ...area }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <textarea
+        rows={3}
+        {...area}
+        className="w-full rounded-control border border-line bg-surface px-4 py-3 text-text outline-none focus:border-link"
+      />
+    </label>
+  );
+}
+
+export function PageHeader({ over, title, children }: { over?: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        {over && <div className="text-sm text-muted">{over}</div>}
+        <h1 className="text-3xl font-extrabold">{title}</h1>
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2.5">{children}</div>}
+    </div>
+  );
+}
+
+type Tone = "info" | "ok" | "warn" | "crit" | "neutral";
+const toner: Record<Tone, string> = {
+  info: "bg-accent-bg text-link",
+  ok: "bg-ok-bg text-ok",
+  warn: "bg-warn-bg text-warn",
+  crit: "bg-crit-bg text-crit",
+  neutral: "bg-raised text-muted",
+};
+
+export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span className={"inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold " + toner[tone]}>
+      {children}
+    </span>
+  );
+}
+
+export function Progress({ verdi }: { verdi: number }) {
+  return (
+    <div className="h-2 w-30 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={Math.round(verdi * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-2 bg-ok" style={{ width: `${Math.round(verdi * 100)}%` }} />
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="px-1 py-6 text-center text-muted">{children}</p>;
 }

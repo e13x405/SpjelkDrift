@@ -12,6 +12,13 @@ import { AppShell } from "./routes/AppShell";
 import { Home } from "./routes/Home";
 import { Login } from "./routes/Login";
 import { ModuleSettings } from "./routes/ModuleSettings";
+import { Fakturagrunnlag } from "./routes/faktura/Fakturagrunnlag";
+import { Kunde } from "./routes/kunder/Kunde";
+import { Kunder } from "./routes/kunder/Kunder";
+import { RuteEditor } from "./routes/ruter/RuteEditor";
+import { Ruter } from "./routes/ruter/Ruter";
+import { StedEditor } from "./routes/steder/StedEditor";
+import { Steder } from "./routes/steder/Steder";
 import { Plattform } from "./routes/plattform/Plattform";
 import { SupportSettings } from "./routes/SupportSettings";
 
@@ -53,6 +60,16 @@ const moduleSettingsRoute = createRoute({
   component: ModuleSettings,
 });
 
+// Sesongdrift: steder, ruter, kunder og avtaler. «ny» som id betyr nytt.
+const stederRoute = createRoute({ getParentRoute: () => appRoute, path: "/steder", component: Steder });
+const stedEditorRoute = createRoute({ getParentRoute: () => appRoute, path: "/steder/$id", component: StedEditor });
+const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", component: Ruter });
+const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", component: RuteEditor });
+const kunderRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder", component: Kunder });
+const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/$id", component: Kunde });
+
+const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: Fakturagrunnlag });
+
 const supportSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/innstillinger/support",
@@ -71,7 +88,19 @@ const plattformRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([homeRoute, moduleSettingsRoute, supportSettingsRoute, plattformRoute]),
+  appRoute.addChildren([
+    homeRoute,
+    moduleSettingsRoute,
+    supportSettingsRoute,
+    plattformRoute,
+    stederRoute,
+    stedEditorRoute,
+    ruterRoute,
+    ruteRoute,
+    kunderRoute,
+    kundeRoute,
+    fakturaRoute,
+  ]),
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {
@@ -84,4 +113,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute };
+export { appRoute, kundeRoute, ruteRoute, stedEditorRoute };

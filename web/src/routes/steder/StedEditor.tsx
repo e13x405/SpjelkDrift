@@ -1,0 +1,257 @@
+// Nytt eller endret sted: tegn vei (følger veien), område eller punkt, og fyll inn detaljene.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import type { Geometry } from "geojson";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Ikon, type IkonNavn } from "../../ikoner";
+import { Adressesok } from "../../kart/Adressesok";
+import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
+import { stedLag, tegneLag } from "../../kart/lag";
+import { useTegning, type Verktoy } from "../../kart/tegning";
+import { kunderQuery, lagreSted, stederQuery } from "../../lib/drift";
+import { visAreal, visMeter } from "../../lib/geo";
+import { stedTyper } from "../../lib/tekst";
+import type { Sted, StedType } from "../../lib/typer";
+import { stedEditorRoute } from "../../router";
+import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, SelectField, TextArea } from "../../ui";
+import { stedGeometri, stederSomGeoJson } from "./felles";
+
+export function StedEditor() {
+  const { id } = stedEditorRoute.useParams();
+  const steder = useQuery(stederQuery);
+  const ny = id === "ny";
+  const sted = ny ? null : steder.data?.find((s) => s.id === id);
+
+  if (!ny && !sted) {
+    return steder.isPending ? null : <ErrorText>{steder.error?.message ?? "Fant ikke stedet."}</ErrorText>;
+  }
+  // key gjør at skjemaet starter på nytt når man bytter sted.
+  return <Skjema key={id} sted={sted ?? null} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
+}
+
+const verktoyFraType = (k: StedType): Verktoy =>
+  k === "vei" ? "vei" : k === "parkering" || k === "naering" ? "omrade" : "punkt";
+
+const verktoyListe: { id: Verktoy; navn: string; ikon: IkonNavn; hjelp: string }[] = [
+  { id: "vei", navn: "Vei", ikon: "vei", hjelp: "Klikk langs veien. Streken følger veien mellom klikkene av seg selv." },
+  {
+    id: "omrade",
+    navn: "Område",
+    ikon: "omrade",
+    hjelp: "Klikk rundt hjørnene på området, for eksempel en parkeringsplass. Flaten lukkes av seg selv.",
+  },
+  { id: "punkt", navn: "Punkt", ikon: "punkt", hjelp: "Klikk der stedet er, for eksempel en innkjørsel." },
+];
+
+function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const kunder = useQuery(kunderQuery);
+  const start = sted ? stedGeometri(sted) : null;
+  const tegning = useTegning(start);
+
+  const [navn, setNavn] = useState(sted?.name ?? "");
+  const [type, setType] = useState<StedType>(sted?.kind ?? "privat");
+  const [adresse, setAdresse] = useState(sted?.address ?? "");
+  const [kunde, setKunde] = useState(sted?.customer_id ?? "");
+  const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
+  const [notat, setNotat] = useState(sted?.note ?? "");
+  const [flyTil, setFlyTil] = useState<[number, number] | null>(null);
+
+  // Ctrl/Cmd+Z angrer siste klikk når man ikke skriver i et felt.
+  useEffect(() => {
+    const fn = (e: KeyboardEvent) => {
+      const iFelt = (e.target as HTMLElement).closest("input, textarea, select");
+      if (!iFelt && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        tegning.angre();
+      }
+    };
+    window.addEventListener("keydown", fn);
+    return () => window.removeEventListener("keydown", fn);
+  });
+
+  const andreGeo = useMemo(() => stederSomGeoJson(andre), [andre]);
+  const omfang = useMemo(() => avgrensning(start ? [start] : andre.map(stedGeometri)), [start, andre]);
+
+  const lagre = useMutation({
+    mutationFn: () => {
+      const g = tegning.geometri as Geometry;
+      const punkt = g.type === "Point" ? g.coordinates : null;
+      return lagreSted(sted?.id ?? null, {
+        name: navn.trim(),
+        kind: type,
+        address: adresse.trim() || null,
+        customer_id: kunde || null,
+        radius_m: Number(radius) || null,
+        note: notat.trim() || null,
+        geometry: { ...g },
+        lat: punkt ? punkt[1] : null,
+        lon: punkt ? punkt[0] : null,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["steder"] });
+      navigate({ to: "/steder" });
+    },
+  });
+
+  const arkiver = useMutation({
+    mutationFn: () =>
+      lagreSted(sted!.id, {
+        name: sted!.name,
+        kind: sted!.kind,
+        address: sted!.address,
+        customer_id: sted!.customer_id,
+        radius_m: sted!.radius_m,
+        note: sted!.note,
+        geometry: sted!.geometry,
+        lat: sted!.lat,
+        lon: sted!.lon,
+        archived: true,
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["steder"] });
+      navigate({ to: "/steder" });
+    },
+  });
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (kanLagre) lagre.mutate();
+  }
+
+  const kanLagre = navn.trim().length > 0 && !!tegning.geometri && !tegning.venter;
+  const aktivt = verktoyListe.find((v) => v.id === tegning.verktoy)!;
+
+  return (
+    <form onSubmit={onSubmit} className="flex h-full flex-col gap-5">
+      <PageHeader over="Steder" title={sted ? sted.name : "Nytt sted"}>
+        <SecondaryButton onClick={() => navigate({ to: "/steder" })}>Avbryt</SecondaryButton>
+      </PageHeader>
+      <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
+        <div className="flex flex-[0_0_220px] flex-col gap-1 self-start rounded-card border border-line bg-surface p-3">
+          <div className="px-1.5 pt-1 pb-2 text-xs font-bold tracking-wider text-muted uppercase">Tegn</div>
+          {verktoyListe.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={tegning.verktoy === v.id}
+              onClick={() => tegning.setVerktoy(v.id)}
+              className={
+                "flex h-12 items-center gap-2.5 rounded-control border px-3.5 text-left " +
+                (tegning.verktoy === v.id
+                  ? "border-action bg-accent-bg font-bold"
+                  : "border-transparent font-medium hover:bg-raised")
+              }
+            >
+              <Ikon navn={v.ikon} className={tegning.verktoy === v.id ? "text-link" : "text-muted"} />
+              {v.navn}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={tegning.angre}
+            disabled={tegning.tom}
+            className="flex h-12 items-center gap-2.5 rounded-control border border-transparent px-3.5 font-medium hover:bg-raised disabled:opacity-40"
+          >
+            <Ikon navn="angre" className="text-muted" />
+            Angre
+          </button>
+          <p className="mx-1.5 mt-2 text-[13px] leading-5 text-muted">{aktivt.hjelp}</p>
+          {tegning.verktoy === "vei" && tegning.snapperIkke && (
+            <p className="mt-2 rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
+              Veisnapping er ikke satt opp på serveren ennå, så streken går rett mellom klikkene.
+            </p>
+          )}
+          {!!(tegning.mal.lengde || tegning.mal.areal) && (
+            <p className="tall mx-1.5 mt-2 text-sm font-semibold">
+              {tegning.mal.lengde ? visMeter(tegning.mal.lengde) : visAreal(tegning.mal.areal!)}
+            </p>
+          )}
+        </div>
+
+        <Kart className="min-h-[520px] flex-[999_1_520px]" avgrens={omfang} markor="crosshair">
+          <GeoJsonLag id="andre" data={andreGeo} lag={stedLag("andre")} />
+          <GeoJsonLag id="tegning" data={tegning.visning} lag={tegneLag()} />
+          <Klikk onKlikk={(p) => tegning.klikk(p)} />
+          <FlyTil mal={flyTil} />
+        </Kart>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card border border-line bg-surface p-4 lg:max-w-sm">
+          <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!sted} />
+          <SelectField
+            label="Type"
+            value={type}
+            onChange={(e) => {
+              const ny = e.target.value as StedType;
+              setType(ny);
+              // Verktøyet følger typen til man har begynt å tegne.
+              if (tegning.tom) tegning.setVerktoy(verktoyFraType(ny));
+            }}
+          >
+            {stedTyper.map((t) => (
+              <option key={t.verdi} value={t.verdi}>
+                {t.navn}
+              </option>
+            ))}
+          </SelectField>
+          <Adressesok
+            verdi={adresse}
+            onEndre={setAdresse}
+            onVelg={(t) => {
+              setFlyTil([t.lon, t.lat]);
+              if (tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
+            }}
+          />
+          <SelectField label="Kunde" value={kunde} onChange={(e) => setKunde(e.target.value)}>
+            <option value="">Ingen kunde</option>
+            {kunder.data
+              ?.filter((k) => !k.archived || k.id === kunde)
+              .map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+          </SelectField>
+          <Field
+            label="Regnes som besøkt innenfor (meter)"
+            type="number"
+            min={5}
+            max={500}
+            inputMode="numeric"
+            value={radius}
+            onChange={(e) => setRadius(e.target.value)}
+          />
+          <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
+          <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
+          {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
+          <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending}>
+            <span className="inline-flex items-center gap-2">
+              <Ikon navn="lagre" />
+              Lagre sted
+            </span>
+          </PrimaryButton>
+          {sted && (
+            <SecondaryButton onClick={() => arkiver.mutate()} disabled={arkiver.isPending}>
+              Arkiver stedet
+            </SecondaryButton>
+          )}
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function Klikk({ onKlikk }: { onKlikk: (p: [number, number]) => void }) {
+  useKartKlikk((e) => onKlikk([e.lngLat.lng, e.lngLat.lat]));
+  return null;
+}
+
+function FlyTil({ mal }: { mal: [number, number] | null }) {
+  const kart = useKart();
+  useEffect(() => {
+    if (kart && mal) kart.flyTo({ center: mal, zoom: Math.max(kart.getZoom(), 17) });
+  }, [kart, mal]);
+  return null;
+}
