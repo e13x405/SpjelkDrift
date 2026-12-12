@@ -2,6 +2,16 @@
 
 Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
+## Ikke sluppet
+
+### Sjåførappen (mobil)
+
+- Start tur med ett trykk, med eller uten rute. Turen kan startes og kjøres helt uten dekning.
+- «Tur pågår» med kart i fullskjerm fra Kartverket (kart eller gråtone), sporet du har kjørt og stedene på ruten.
+- «Ferdig med stedet» som hovedknapp, og en liste over alle steder med status og «Hopp over».
+- GPS bare mens turen pågår. Punktene lagres på telefonen og sendes i bunter når det er dekning.
+- I egen app (dev build) fortsetter GPS med skjermen av. I Expo Go må appen holdes åpen.
+
 ## 0.1.0 – 2026-12-12
 
 Teknisk skjelett, uten funksjoner for sluttbrukere ennå.

@@ -6,12 +6,22 @@ const TOKEN_KEY = "sd.token";
 const ORG_KEY = "sd.org";
 
 // Lokalt: kjør serveren og sett EXPO_PUBLIC_API_URL til maskinens adresse, f.eks. http://192.168.1.10:8080
-const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
+export const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
 
 let token: string | null = null;
 let orgId: string | null = null;
 
 export const api = createApi({ baseUrl, getToken: () => token, getOrgId: () => orgId });
+
+/**
+ * Token og organisasjon for kall som går utenom React, f.eks. GPS-køen når appen er i bakgrunnen.
+ * Leser fra sikker lagring hvis appen ble startet uten skjerm (iOS vekker appen for posisjon).
+ */
+export async function hentLegitimasjon(): Promise<{ token: string; orgId: string } | null> {
+  if (!token) token = await SecureStore.getItemAsync(TOKEN_KEY);
+  if (!orgId) orgId = await SecureStore.getItemAsync(ORG_KEY);
+  return token && orgId ? { token, orgId } : null;
+}
 
 type Session = {
   ready: boolean;
