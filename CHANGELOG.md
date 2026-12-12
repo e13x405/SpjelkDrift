@@ -55,6 +55,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   kall står i kundens endringslogg.
 
 ### Web for driftsleder
+- Feilmelding på stedsiden: slå på, kopier lenken, last ned plakat med QR-kode og se hvem som meldte en oppgave.
 
 - Offentlige sider for feilmelding (/meld/…) og kvittering, laget for mobil.
 - Oversikt «Brøyting i dag»: pågående turer med fremdrift og siste posisjon, og et kart med bilene,

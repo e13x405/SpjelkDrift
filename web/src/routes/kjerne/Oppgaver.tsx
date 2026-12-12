@@ -165,6 +165,12 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
             <dd>{o.source === "plan" ? "Fra årshjulet" : "Fra feilmelding"}</dd>
           </>
         )}
+        {(o.reporter_name || o.reporter_contact) && (
+          <>
+            <dt className="text-muted">Meldt av</dt>
+            <dd>{[o.reporter_name, o.reporter_contact].filter(Boolean).join(", ")}</dd>
+          </>
+        )}
       </dl>
       {o.description && <p className="whitespace-pre-wrap">{o.description}</p>}
 
