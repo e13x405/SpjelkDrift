@@ -17,7 +17,10 @@ export function Rapport({ stedId, stedNavn }: { stedId: string; stedNavn: string
   const gyldig = !!fra && !!til && fra <= til;
   const lag = useMutation({ mutationFn: () => stedRapport(stedId, stedNavn, fra, til) });
   return (
-    <div className="space-y-2 rounded-control border border-line p-3">
+    <div
+      className="space-y-2 rounded-control border border-line p-3"
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT" && e.preventDefault()}
+    >
       <div className="font-semibold">Rapport</div>
       <p className="text-sm text-muted">Utført arbeid, sjekklister og avvik for stedet som PDF, klar til å sende til eier eller tilsyn.</p>
       <div className="grid grid-cols-2 gap-2">

@@ -32,7 +32,7 @@ use crate::{
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 
 #[derive(Serialize, ToSchema)]
-pub struct Document {
+pub struct FdvDocument {
     pub id: Uuid,
     pub site_id: Uuid,
     pub site_name: String,
@@ -111,7 +111,7 @@ async fn fetch(
     id: Option<Uuid>,
     site_id: Option<Uuid>,
     expiring_days: Option<i32>,
-) -> AppResult<Vec<Document>> {
+) -> AppResult<Vec<FdvDocument>> {
     let rows = sqlx::query!(
         r#"SELECT f.id, f.entity_id AS site_id, s.name AS site_name, f.object_id, o.name AS "object_name?",
                   COALESCE(f.title, f.filename) AS "title!", f.filename, f.category, f.valid_until, f.content_type,
@@ -134,7 +134,7 @@ async fn fetch(
     .await?;
     Ok(rows
         .into_iter()
-        .map(|r| Document {
+        .map(|r| FdvDocument {
             id: r.id,
             site_id: r.site_id,
             site_name: r.site_name,
@@ -152,19 +152,19 @@ async fn fetch(
         .collect())
 }
 
-async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Document> {
+async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<FdvDocument> {
     fetch(tx, Some(id), None, None).await?.pop().ok_or(AppError::NotFound)
 }
 
 /// Dokumentene på et sted, også de som hører til objekter der.
 #[utoipa::path(get, operation_id = "fdv_list", path = "/api/steder/{id}/dokumenter", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
-    responses((status = 200, body = [Document]), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = [FdvDocument]), (status = 403, body = ErrorBody)))]
 pub async fn list(
     State(state): State<AppState>,
     ctx: OrgContext,
     Path(site_id): Path<Uuid>,
-) -> AppResult<Json<Vec<Document>>> {
+) -> AppResult<Json<Vec<FdvDocument>>> {
     if !can_read(ctx.role) {
         return Err(AppError::Forbidden);
     }
@@ -177,12 +177,12 @@ pub async fn list(
 /// Dokumenter som har gått ut eller går ut snart, på alle steder. Til oversikten.
 #[utoipa::path(get, operation_id = "fdv_expiring", path = "/api/dokumenter/utloper", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ExpiringQuery),
-    responses((status = 200, body = [Document]), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = [FdvDocument]), (status = 403, body = ErrorBody)))]
 pub async fn expiring(
     State(state): State<AppState>,
     ctx: OrgContext,
     Query(q): Query<ExpiringQuery>,
-) -> AppResult<Json<Vec<Document>>> {
+) -> AppResult<Json<Vec<FdvDocument>>> {
     if !can_read(ctx.role) {
         return Err(AppError::Forbidden);
     }
@@ -199,14 +199,14 @@ pub async fn expiring(
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
            ("id" = Uuid, Path), UploadQuery),
     request_body(content = Vec<u8>, content_type = "application/octet-stream"),
-    responses((status = 200, body = Document), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = FdvDocument), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn upload(
     State(state): State<AppState>,
     ctx: OrgContext,
     Path(site_id): Path<Uuid>,
     Query(q): Query<UploadQuery>,
     body: Body,
-) -> AppResult<Json<Document>> {
+) -> AppResult<Json<FdvDocument>> {
     ctx.require_manager()?;
     let filename = q.filnavn.trim().replace(['/', '\\'], "_");
     if filename.is_empty() || filename.chars().count() > 200 {
@@ -262,13 +262,13 @@ pub async fn upload(
 #[utoipa::path(put, operation_id = "fdv_update", path = "/api/dokumenter/{id}", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = DocumentUpdate,
-    responses((status = 200, body = Document), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
+    responses((status = 200, body = FdvDocument), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
 pub async fn update(
     State(state): State<AppState>,
     ctx: OrgContext,
     Path(id): Path<Uuid>,
     Json(input): Json<DocumentUpdate>,
-) -> AppResult<Json<Document>> {
+) -> AppResult<Json<FdvDocument>> {
     ctx.require_manager()?;
     let title = clean(Some(input.title), 200).ok_or_else(|| AppError::BadRequest("Skriv et navn".into()))?;
     let mut tx = ctx.begin(&state.pool).await?;

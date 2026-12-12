@@ -1,6 +1,7 @@
 # Endringslogg
 
-Eneste k- Hurtigtast N lager noe nytt på listesidene (oppgave, avvik, objekt, sjekkliste, plan, sted, kunde, rute).
+Eneste k- Dokumenter på stedsiden: last opp bruksanvisninger, el-kontroll, tegninger og annet, med kategori, objekt og utløpsdato. Oversikten sier fra om dokumenter som har gått ut eller går ut innen 60 dager.
+- Hurtigtast N lager noe nytt på listesidene (oppgave, avvik, objekt, sjekkliste, plan, sted, kunde, rute).
 - Timer fra oppgaver viser oppgaven i timelisten og i CSV-en.
 - Kundekortet viser hvem hos kunden som har tilgang til kundesiden, og «Gi tilgang» lager invitasjonen med kunden ferdig valgt.
 - Hurtigsøket finner også oppgaver og avvik, og åpner dem direkte. Avvik lenker til oppgaven de kom fra.
