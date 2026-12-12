@@ -18,6 +18,7 @@ function RootStack() {
         <Stack.Screen name="index" />
         <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
         <Stack.Screen name="oppgaver" />
+        <Stack.Screen name="timer" />
         <Stack.Screen name="oppgave/[id]" />
         <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
       </Stack.Protected>

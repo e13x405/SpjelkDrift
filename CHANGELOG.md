@@ -133,6 +133,9 @@ ilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Dokumentene for stedet (bruksanvisninger, tegninger, kontrollrapporter) vises i oppgaven og åpnes på telefonen.
+  Et dokument som er åpnet én gang, kan åpnes igjen uten dekning.
+- «Mine timer»: denne og forrige uke dag for dag, med sum og hva som er godkjent (når timer-modulen er på).
 - Oppgaver i appen: «Oppgaver» på startskjermen viser egne og ufordelte oppgaver med frist. Åpne en oppgave,
   svar OK eller avvik på sjekklisten, ta bilde og trykk «Ferdig». Svarene lagres underveis på telefonen.
 - «Meld avvik» med kort tekst, alvorlighet, bilder og posisjon. Oppgaver, avvik og bilder virker uten dekning og
