@@ -57,9 +57,15 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Innloggingen sier fra når serveren ikke svarer, eller når nettleseren ikke lagret innloggingen,
   i stedet for å stå stille.
 - Kartlag: Kart og Gråtone fra Kartverket. Flyfoto kan slås på med egen kilde (`VITE_FLYFOTO_URL`).
+- Søkbare valgfelt overalt (kunde, sted, «gjelder» i avtaler): skriv deler av ord i hvilken som helst rekkefølge, sist brukte står øverst, og Enter velger det øverste treffet. Ny kunde kan lages rett fra feltet.
+- Få faste valg (type sted, type kunde, prismodell) er knapper i stedet for nedtrekkslister.
+- Forhåndsutfylling: adresse blir navn på nytt sted, privatkundens adresse foreslås, nytt sted fra kundesiden har kunden valgt, og ny avtale starter med prisene fra kundens forrige avtale.
+- Ruter: «Legg til sted» viser de nærmeste stedene først og blir stående åpent, så man legger til i kjørerekkefølge med Enter.
+- Søk i steder og kunder finner ord i hvilken som helst rekkefølge.
 
 ### Sjåførappen (mobil)
 
+- Ruten man kjørte sist er valgt på forhånd og står øverst, og det er søk når det er mange ruter.
 - Start tur med ett trykk, med eller uten rute. Turen kan startes og kjøres helt uten dekning.
 - «Tur pågår» med kart i fullskjerm fra Kartverket (kart eller gråtone), sporet du har kjørt og stedene på ruten.
 - «Ferdig med stedet» som hovedknapp, og en liste over alle steder med status og «Hopp over».

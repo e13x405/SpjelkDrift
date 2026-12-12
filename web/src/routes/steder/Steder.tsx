@@ -5,6 +5,7 @@ import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag } from "../../kart/lag";
 import { stederQuery } from "../../lib/drift";
+import { passer } from "../../Velger";
 import { stedMal, stedTypeNavn, stedTyper } from "../../lib/tekst";
 import type { StedType } from "../../lib/typer";
 import { Empty, ErrorText, PageHeader } from "../../ui";
@@ -18,17 +19,11 @@ export function Steder() {
   const [pekt, setPekt] = useState<string | null>(null);
 
   const synlige = useMemo(() => {
-    const s = sok.trim().toLowerCase();
+    const s = sok.trim();
     return (steder.data ?? [])
       .filter((x) => !x.archived)
       .filter((x) => !type || x.kind === type)
-      .filter(
-        (x) =>
-          !s ||
-          x.name.toLowerCase().includes(s) ||
-          (x.address ?? "").toLowerCase().includes(s) ||
-          (x.customer_name ?? "").toLowerCase().includes(s),
-      );
+      .filter((x) => passer({ id: x.id, navn: x.name, detalj: `${x.address ?? ""} ${x.customer_name ?? ""}` }, s));
   }, [steder.data, sok, type]);
 
   const geojson = useMemo(() => stederSomGeoJson(synlige, pekt), [synlige, pekt]);

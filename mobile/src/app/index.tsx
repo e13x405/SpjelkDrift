@@ -2,7 +2,8 @@
 import type { Schemas } from "@spjelkdrift/api";
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
 import { tomAlt } from "../lib/lager";
@@ -19,6 +20,16 @@ export default function Hjem() {
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [starter, setStarter] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
+  const [sok, setSok] = useState("");
+  const [sistRute, setSistRute] = useState<string | null>(null);
+
+  // Ruten man kjørte sist er valgt på forhånd og står øverst, så det vanlige er ett trykk på «Start tur».
+  useEffect(() => {
+    SecureStore.getItemAsync(SIST_RUTE).then((id) => {
+      setSistRute(id);
+      if (id) setValgtRute((v) => v ?? id);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     api.GET("/api/me").then(({ data, response }) => {
@@ -50,11 +61,19 @@ export default function Hjem() {
   async function startTur() {
     setStarter(true);
     setFeil(null);
-    const melding = await start(ruter.find((r) => r.id === valgtRute) ?? null);
+    const melding = await start((valgtFinnes && ruter.find((r) => r.id === valgtRute)) || null);
+    if (!melding) void SecureStore.setItemAsync(SIST_RUTE, valgtRute ?? "").catch(() => {});
     setStarter(false);
     if (melding) setFeil(melding);
     else router.replace("/tur");
   }
+
+  const ord = sok.toLocaleLowerCase("nb").split(/\s+/).filter(Boolean);
+  const sorterteRuter = ruter
+    .filter((r) => ord.every((o) => r.name.toLocaleLowerCase("nb").includes(o)))
+    .sort((a, b) => Number(b.id === sistRute) - Number(a.id === sistRute));
+  // En rute som er borte (slettet) skal ikke bli stående valgt.
+  const valgtFinnes = valgtRute === null || ruter.some((r) => r.id === valgtRute);
 
   const rad = (valgt: boolean) => [
     styles.rad,
@@ -80,13 +99,26 @@ export default function Hjem() {
         ) : (
           <View style={{ gap: 8, marginTop: 16 }}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Rute</Text>
-            <Pressable accessibilityRole="radio" accessibilityState={{ selected: valgtRute === null }} onPress={() => setValgtRute(null)} style={rad(valgtRute === null)}>
+            <Pressable accessibilityRole="radio" accessibilityState={{ selected: valgtRute === null || !valgtFinnes }} onPress={() => setValgtRute(null)} style={rad(valgtRute === null || !valgtFinnes)}>
               <Text style={[styles.radTekst, { color: c.text }]}>Uten rute</Text>
             </Pressable>
-            {ruter.map((r) => (
+            {ruter.length > 5 && (
+              <TextInput
+                value={sok}
+                onChangeText={setSok}
+                placeholder="Søk rute"
+                placeholderTextColor={c.muted}
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                style={[styles.sok, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }]}
+              />
+            )}
+            {sorterteRuter.map((r) => (
               <Pressable key={r.id} accessibilityRole="radio" accessibilityState={{ selected: valgtRute === r.id }} onPress={() => setValgtRute(r.id)} style={rad(valgtRute === r.id)}>
                 <Text style={[styles.radTekst, { color: c.text }]}>{r.name}</Text>
-                <Text style={{ color: c.muted, fontSize: 15 }}>{r.site_ids.length} steder</Text>
+                <Text style={{ color: c.muted, fontSize: 15 }}>
+                  {r.site_ids.length} steder{r.id === sistRute ? " · sist kjørt" : ""}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -118,7 +150,10 @@ export default function Hjem() {
   );
 }
 
+const SIST_RUTE = "sd.sist.rute";
+
 const styles = StyleSheet.create({
+  sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   innhold: { padding: 24, gap: 4 },
   tittel: { fontSize: 28, fontWeight: "700" },
   overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },

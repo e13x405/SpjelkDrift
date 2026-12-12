@@ -6,11 +6,13 @@ import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
-import { lagreRute, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
+import { kunderQuery, lagreRute, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
+import { avstandM, midtpunkt, visMeter } from "../../lib/geo";
 import { stedTypeNavn } from "../../lib/tekst";
 import type { Rute, Sted } from "../../lib/typer";
 import { ruteRoute } from "../../router";
-import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, SelectField } from "../../ui";
+import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton } from "../../ui";
+import { Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 export function RuteEditor() {
@@ -32,9 +34,29 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const queryClient = useQueryClient();
   const [navn, setNavn] = useState(rute?.name ?? "");
   const [valgte, setValgte] = useState<string[]>(rute?.site_ids ?? []);
-  const [leggTil, setLeggTil] = useState("");
 
   const iRuta = useMemo(() => valgte.map((id) => steder.find((s) => s.id === id)).filter((s): s is Sted => !!s), [valgte, steder]);
+  const kunder = useQuery(kunderQuery);
+
+  // Stedene som ikke er med ennå. Når ruten har steder, står de nærmeste det siste først,
+  // så man legger til i kjørerekkefølge uten å lete.
+  const kandidater = useMemo(() => {
+    const kundenavn = new Map((kunder.data ?? []).map((k) => [k.id, k.name]));
+    const siste = iRuta.at(-1);
+    const fra = siste ? midtpunkt(stedGeometri(siste)) : null;
+    return steder
+      .filter((s) => !valgte.includes(s.id))
+      .map((s) => {
+        const p = midtpunkt(stedGeometri(s));
+        const m = fra && p ? avstandM(fra, p) : null;
+        const detalj = [s.customer_id ? kundenavn.get(s.customer_id) : null, s.address, m !== null ? `${visMeter(Math.round(m))} unna` : null]
+          .filter(Boolean)
+          .join(" · ");
+        return { id: s.id, navn: s.name, detalj: detalj || stedTypeNavn(s.kind), m };
+      })
+      .sort((a, b) => (a.m ?? 0) - (b.m ?? 0));
+  }, [steder, valgte, iRuta, kunder.data]);
+
   const geojson = useMemo(() => stederSomGeoJson(steder), [steder]);
   const omfang = useMemo(
     () => avgrensning((iRuta.length ? iRuta : steder).map(stedGeometri)),
@@ -91,23 +113,14 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               </ol>
             )}
           </div>
-          <SelectField
-            label="Legg til sted"
-            value={leggTil}
-            onChange={(e) => {
-              if (e.target.value) veksle(e.target.value);
-              setLeggTil("");
-            }}
-          >
-            <option value="">Velg sted …</option>
-            {steder
-              .filter((s) => !valgte.includes(s.id))
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-          </SelectField>
+          <Velger
+            etikett="Legg til sted"
+            plassholder={iRuta.length ? "Søk sted, nærmeste først" : "Søk sted eller kunde"}
+            valg={kandidater}
+            verdi=""
+            onVelg={(id) => id && veksle(id)}
+            tomEtterValg
+          />
           <ErrorText>{lagre.error?.message}</ErrorText>
           <PrimaryButton type="submit" disabled={!navn.trim() || lagre.isPending}>
             <span className="inline-flex items-center gap-2">
