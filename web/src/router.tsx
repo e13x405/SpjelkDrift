@@ -136,8 +136,8 @@ const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/
 const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: Fakturagrunnlag });
 
 // Kjernen: oppgaver, avvik, objekter og sjekklister.
-const oppgaverRoute = createRoute({ getParentRoute: () => appRoute, path: "/oppgaver", component: Oppgaver });
-const avvikRoute = createRoute({ getParentRoute: () => appRoute, path: "/avvik", component: Avvik });
+const oppgaverRoute = createRoute({ getParentRoute: () => appRoute, path: "/oppgaver", component: Oppgaver, validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
+const avvikRoute = createRoute({ getParentRoute: () => appRoute, path: "/avvik", component: Avvik, validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
 const objekterRoute = createRoute({ getParentRoute: () => appRoute, path: "/objekter", component: Objekter });
 const brukereRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/brukere", component: Brukere });
 const timerRoute = createRoute({ getParentRoute: () => appRoute, path: "/timer", component: Timer });

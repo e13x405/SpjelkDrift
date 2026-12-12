@@ -1,6 +1,7 @@
 // Oppgaver for driftsleder: lag, fordel på sted og objekt med sjekkliste, og følg med på status og bilder.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import {
@@ -36,7 +37,17 @@ const statusTone = (s: OppgaveStatus) => (s === "pagar" ? "info" : s === "utfort
 export function Oppgaver() {
   const [fane, setFane] = useState<Fane>("aktive");
   const [sok, setSok] = useState("");
-  const [valgt, setValgt] = useState<string | "ny" | null>(null);
+  // Valgt element står i adressen (?id=…), så lenker fra oversikten og søket åpner det direkte.
+  const { id: valgtId } = useSearch({ strict: false }) as { id?: string };
+  const navigate = useNavigate();
+  const [valgt, settValgt] = useState<string | "ny" | null>(valgtId ?? null);
+  useEffect(() => {
+    if (valgtId) settValgt(valgtId);
+  }, [valgtId]);
+  const setValgt = (v: string | "ny" | null) => {
+    settValgt(v);
+    if (valgtId && v !== valgtId) navigate({ to: ".", search: {}, replace: true });
+  };
   const oppgaver = useQuery(oppgaverQuery(fane === "aktive" ? undefined : fane));
 
   const synlige = useMemo(
@@ -213,7 +224,7 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
           <p className="whitespace-pre-wrap">{o.note}</p>
         </div>
       )}
-      {o.open_deviations > 0 && <p className="text-sm font-semibold text-crit">{o.open_deviations} åpne avvik fra denne oppgaven. Se Avvik.</p>}
+      {o.open_deviations > 0 && <p className="text-sm font-semibold text-crit">{o.open_deviations} åpne avvik fra denne oppgaven.{" "}<Link to="/avvik" className="text-link underline-offset-2 hover:underline">Se avvik</Link></p>}
 
       <Bilder ider={o.image_ids} lastOpp={async (f) => { await leggBildePaOppgave(o.id, f); oppdater(); }} />
 
