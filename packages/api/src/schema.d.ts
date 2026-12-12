@@ -844,6 +844,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Registrer telefonen for push-varsler. Et token som var registrert på en annen bruker
+         *     (noen andre logget inn på samme telefon før) flyttes til deg.
+         */
+        put: operations["push_register"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/push/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Slutt å sende push til denne telefonen (ved utlogging). */
+        delete: operations["push_unregister"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/avtaler": {
         parameters: {
             query?: never;
@@ -2142,6 +2179,8 @@ export interface components {
             template_id?: string | null;
             title: string;
         };
+        /** @enum {string} */
+        Platform: "ios" | "android";
         PointsInput: {
             /** @description Maks 1000 per kall. */
             points: components["schemas"]["GpsPoint"][];
@@ -2207,6 +2246,11 @@ export interface components {
             /** Format: date-time */
             started_at?: string | null;
             status: components["schemas"]["TaskStatus"];
+        };
+        PushTokenInput: {
+            platform: components["schemas"]["Platform"];
+            /** @description Expo-token, `ExponentPushToken[...]`. */
+            token: string;
         };
         ReadyTemplate: {
             /** @description Foreslått intervall, for eksempel «Hver måned». */
@@ -2381,6 +2425,13 @@ export interface components {
             geometry: {
                 [key: string]: unknown;
             };
+        };
+        StartInput: {
+            /**
+             * Format: date-time
+             * @description Når oppgaven ble startet, hvis det skjedde uten dekning. Standard nå.
+             */
+            started_at?: string | null;
         };
         StartTrip: {
             /**
@@ -2566,6 +2617,12 @@ export interface components {
             /** Format: date-time */
             start: string;
             status: components["schemas"]["TimeStatus"];
+            /**
+             * Format: uuid
+             * @description Oppgaven timen kom fra (tiden fra «Start» til «Ferdig»).
+             */
+            task_id?: string | null;
+            task_title?: string | null;
             /** Format: uuid */
             trip_id?: string | null;
             /** Format: uuid */
@@ -4188,7 +4245,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Valgfri. Uten: nå. */
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["StartInput"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -5124,6 +5186,70 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    push_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    push_unregister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

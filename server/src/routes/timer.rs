@@ -26,6 +26,9 @@ pub struct TimeEntry {
     pub user_id: Uuid,
     pub user_name: String,
     pub trip_id: Option<Uuid>,
+    /// Oppgaven timen kom fra (tiden fra «Start» til «Ferdig»).
+    pub task_id: Option<Uuid>,
+    pub task_title: Option<String>,
     pub site_id: Option<Uuid>,
     pub site_name: Option<String>,
     pub customer_name: Option<String>,
@@ -47,7 +50,7 @@ pub(crate) async fn fetch_entries(
     to: Option<NaiveDate>,
 ) -> AppResult<Vec<TimeEntry>> {
     let rows = sqlx::query!(
-        r#"SELECT e.id, e.user_id, u.name AS user_name, e.trip_id, e.site_id, s.name AS "site_name?",
+        r#"SELECT e.id, e.user_id, u.name AS user_name, e.trip_id, e.task_id, t.title AS "task_title?", e.site_id, s.name AS "site_name?",
                   c.name AS "customer_name?", e.started_at, e.ended_at, e.note, e.status,
                   a.name AS "approved_by_name?", e.approved_at
              FROM time_entries e
@@ -55,6 +58,7 @@ pub(crate) async fn fetch_entries(
              LEFT JOIN sites s ON s.id = e.site_id
              LEFT JOIN customers c ON c.id = s.customer_id
              LEFT JOIN users a ON a.id = e.approved_by
+             LEFT JOIN tasks t ON t.id = e.task_id
             WHERE ($1::uuid IS NULL OR e.id = $1)
               AND ($2::uuid IS NULL OR e.trip_id = $2)
               AND ($3::uuid IS NULL OR e.user_id = $3)
@@ -76,6 +80,8 @@ pub(crate) async fn fetch_entries(
                 user_id: r.user_id,
                 user_name: r.user_name,
                 trip_id: r.trip_id,
+                task_id: r.task_id,
+                task_title: r.task_title,
                 site_id: r.site_id,
                 site_name: r.site_name,
                 customer_name: r.customer_name,

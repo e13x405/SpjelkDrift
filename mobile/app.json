@@ -43,6 +43,12 @@
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0AA2D0"
+        }
       ]
     ],
     "splash": {

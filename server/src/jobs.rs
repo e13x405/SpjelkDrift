@@ -89,6 +89,7 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             Ok(())
         }
         crate::varsel::JOB_KIND => crate::varsel::send(VARSEL.get().unwrap_or(&Default::default()), &job.payload).await,
+        crate::push::JOB_KIND => crate::push::send(pool, &job.payload).await,
         other => anyhow::bail!("ukjent jobbtype: {other}"),
     }
 }
