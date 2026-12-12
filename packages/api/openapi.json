@@ -9328,7 +9328,8 @@
         "enum": [
           "fastpris",
           "per_tur",
-          "per_time"
+          "per_time",
+          "per_jobb"
         ]
       },
       "PublicInvitation": {

@@ -25,6 +25,7 @@ export const linjeTyper: { verdi: Avtalelinje["kind"]; navn: string }[] = [
   { verdi: "fastpris", navn: "Fastpris" },
   { verdi: "per_tur", navn: "Per tur" },
   { verdi: "per_time", navn: "Per time" },
+  { verdi: "per_jobb", navn: "Per jobb" },
 ];
 
 export function linjeTekst(l: Avtalelinje): string {
@@ -36,6 +37,8 @@ export function linjeTekst(l: Avtalelinje): string {
       return l.after_visits ? `${belop} per tur over ${l.after_visits}` : `${belop} per tur`;
     case "per_time":
       return `${belop} per time`;
+    case "per_jobb":
+      return `${belop} per jobb`;
   }
 }
 

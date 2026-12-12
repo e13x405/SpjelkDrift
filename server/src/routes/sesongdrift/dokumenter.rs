@@ -258,6 +258,7 @@ fn line_text(l: &AgreementLine) -> String {
         (PriceKind::PerTur, Some(n)) => format!("Per tur, etter de første {n} turene i perioden"),
         (PriceKind::PerTur, None) => "Per tur".to_string(),
         (PriceKind::PerTime, _) => "Per time".to_string(),
+        (PriceKind::PerJobb, _) => "Per utført jobb".to_string(),
     };
     match &l.note {
         Some(note) => format!("{base}. {note}"),

@@ -56,6 +56,8 @@ text_enum!(
         PerTur => "per_tur",
         /// Beløp per time.
         PerTime => "per_time",
+        /// Beløp per utført jobb (oppgave i sesongdrift på stedet), f.eks. gressklipp.
+        PerJobb => "per_jobb",
     }
 );
 

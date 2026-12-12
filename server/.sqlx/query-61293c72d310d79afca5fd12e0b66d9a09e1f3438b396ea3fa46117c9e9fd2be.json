@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT site_id AS \"site_id!\", (completed_at AT TIME ZONE 'Europe/Oslo')::date AS \"date!\"\n             FROM tasks\n            WHERE status = 'utfort' AND module = 'sesongdrift' AND site_id IS NOT NULL\n              AND (completed_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "date!",
+        "type_info": "Date"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      true,
+      null
+    ]
+  },
+  "hash": "61293c72d310d79afca5fd12e0b66d9a09e1f3438b396ea3fa46117c9e9fd2be"
+}

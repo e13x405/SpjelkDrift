@@ -194,6 +194,7 @@ pub fn price_label(lines: &[&AgreementLine]) -> Option<String> {
             (PriceKind::PerTur, Some(n)) if n > 0 => format!("per tur over {n}"),
             (PriceKind::PerTur, _) => "per tur".to_string(),
             (PriceKind::PerTime, _) => "per time".to_string(),
+            (PriceKind::PerJobb, _) => "per jobb".to_string(),
         };
         if !parts.contains(&part) {
             parts.push(part);
