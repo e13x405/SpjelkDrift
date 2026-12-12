@@ -244,6 +244,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invitasjon/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hva invitasjonen gjelder. Offentlig, tokenet er nøkkelen. */
+        get: operations["invitasjon_public_get"];
+        put?: never;
+        /**
+         * Ta imot invitasjonen. Lager kontoen (eller sjekker passordet til kontoen som finnes),
+         *     gjør personen til medlem og logger inn.
+         */
+        post: operations["invitasjon_public_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kart/snap": {
         parameters: {
             query?: never;
@@ -288,6 +309,40 @@ export interface paths {
         get?: never;
         put: operations["kunder_update"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kundeside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kundesiden for den innloggede kunden. */
+        get: operations["kundeside_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kundeside/foresporsler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Be om en ekstra tur eller send en melding om et av stedene dine. Blir en oppgave hos bedriften. */
+        post: operations["kundeside_request"];
         delete?: never;
         options?: never;
         head?: never;
@@ -485,6 +540,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/oppgaver/{id}/svar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Svar kunden på en oppgave. Svaret vises på kundesiden. */
+        put: operations["kundeside_reply"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org": {
         parameters: {
             query?: never;
@@ -519,6 +591,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/invitasjoner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitasjoner som ikke er tatt i bruk ennå. */
+        get: operations["brukere_invitations"];
+        put?: never;
+        /**
+         * Inviter noen. Svaret har lenken, som driftslederen sender selv. Lenken virker i 14 dager.
+         *     En eldre invitasjon til samme e-post trekkes tilbake.
+         */
+        post: operations["brukere_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/invitasjoner/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Trekk tilbake en invitasjon. Lenken slutter å virke. */
+        delete: operations["brukere_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org/logo": {
         parameters: {
             query?: never;
@@ -536,6 +646,44 @@ export interface paths {
         post?: never;
         /** Fjern logoen. Avtaler får da bedriftsnavnet øverst i stedet. */
         delete: operations["profil_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/medlemmer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle medlemmer, også kunder, med e-post. Til «Innstillinger > Brukere». */
+        get: operations["brukere_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/medlemmer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Endre rollen til et medlem. Bare administrator kan gi eller ta fra administratorrollen.
+         *     Du kan ikke endre din egen rolle.
+         */
+        put: operations["brukere_update_member"];
+        post?: never;
+        /** Fjern et medlem fra organisasjonen. Kontoen finnes videre, men kommer ikke inn her lenger. */
+        delete: operations["brukere_remove_member"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1311,6 +1459,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptInput: {
+            client?: components["schemas"]["Client"];
+            /** @description Påkrevd når kontoen er ny. */
+            name?: string | null;
+            /** @description Nytt passord (minst 10 tegn), eller passordet til kontoen som finnes. */
+            password: string;
+        };
         Agreement: {
             archived: boolean;
             /** Format: uuid */
@@ -1407,6 +1562,11 @@ export interface components {
             completed_at?: string | null;
             note?: string | null;
         };
+        CreatedInvitation: {
+            invitation: components["schemas"]["Invitation"];
+            /** @description Tokenet i lenken `/invitasjon/{token}`. Vises bare nå. */
+            token: string;
+        };
         Customer: {
             address?: string | null;
             archived: boolean;
@@ -1418,6 +1578,11 @@ export interface components {
             kind: components["schemas"]["CustomerKind"];
             name: string;
             note?: string | null;
+            phone?: string | null;
+        };
+        CustomerCompany: {
+            email?: string | null;
+            name: string;
             phone?: string | null;
         };
         CustomerInput: {
@@ -1436,6 +1601,50 @@ export interface components {
          * @enum {string}
          */
         CustomerKind: "privat" | "bedrift" | "offentlig";
+        CustomerPage: {
+            /** @description Bedriften som gjør jobben. */
+            company: components["schemas"]["CustomerCompany"];
+            customer_name: string;
+            /** @description Forespørsler og meldinger, nyeste først (høyst 30). */
+            requests: components["schemas"]["CustomerRequest"][];
+            sites: components["schemas"]["CustomerSite"][];
+            /** @description Siste besøk, nyeste først (høyst 30). */
+            visits: components["schemas"]["CustomerVisit"][];
+        };
+        CustomerRequest: {
+            /** Format: date-time */
+            completed_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            message?: string | null;
+            /** @description Svar fra bedriften. */
+            reply?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            site_name?: string | null;
+            status: components["schemas"]["TaskStatus"];
+            title: string;
+        };
+        CustomerSite: {
+            address?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Sist stedet ble ferdig brøytet.
+             */
+            last_done_at?: string | null;
+            name: string;
+        };
+        CustomerVisit: {
+            /** Format: date-time */
+            done_at: string;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+        };
         Deviation: {
             checklist_item_id?: string | null;
             /** Format: date-time */
@@ -1564,6 +1773,32 @@ export interface components {
          * @enum {string}
          */
         IntervalUnit: "dag" | "uke" | "maaned" | "aar";
+        Invitation: {
+            /** Format: date-time */
+            created_at: string;
+            created_by_name?: string | null;
+            /** Format: uuid */
+            customer_id?: string | null;
+            customer_name?: string | null;
+            email: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: uuid */
+            id: string;
+            name?: string | null;
+            role: components["schemas"]["Role"];
+        };
+        InvitationInput: {
+            /**
+             * Format: uuid
+             * @description Påkrevd for rollen kunde.
+             */
+            customer_id?: string | null;
+            email: string;
+            /** @description Forslag til navn. Personen kan endre det selv. */
+            name?: string | null;
+            role: components["schemas"]["Role"];
+        };
         InvoiceBasis: {
             /** Format: date */
             from: string;
@@ -1685,6 +1920,31 @@ export interface components {
             /** @description Driver SpjelkDrift (driftsdashbordet). Ikke medlem av kundene. */
             platform_admin: boolean;
             user: components["schemas"]["UserDto"];
+        };
+        Member: {
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description For rollen kunde: kunden personen hører til.
+             */
+            customer_id?: string | null;
+            customer_name?: string | null;
+            /** @description Kontoen er sperret av SpjelkDrift. */
+            disabled: boolean;
+            email: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: components["schemas"]["Role"];
+        };
+        MemberInput: {
+            /**
+             * Format: uuid
+             * @description Påkrevd for rollen kunde.
+             */
+            customer_id?: string | null;
+            role: components["schemas"]["Role"];
         };
         MembershipDto: {
             /** Format: uuid */
@@ -1899,6 +2159,15 @@ export interface components {
          * @enum {string}
          */
         PriceKind: "fastpris" | "per_tur" | "per_time";
+        PublicInvitation: {
+            customer_name?: string | null;
+            email: string;
+            name?: string | null;
+            organization_name: string;
+            role: components["schemas"]["Role"];
+            /** @description Det finnes en konto med denne e-posten. Da logger personen inn med passordet sitt i stedet for å lage et nytt. */
+            user_exists: boolean;
+        };
         PublicPlace: {
             org_name: string;
             site_name: string;
@@ -1947,6 +2216,10 @@ export interface components {
             module: components["schemas"]["Module"];
             name: string;
         };
+        ReplyInput: {
+            /** @description Tom fjerner svaret. */
+            reply?: string | null;
+        };
         ReportLink: {
             /** @description Tokenet i lenken `/meld/{token}`. Tom når feilmelding er slått av for stedet. */
             token?: string | null;
@@ -1955,6 +2228,14 @@ export interface components {
             /** @description Nøkkelen til kvitteringssiden `/meld/kvittering/{receipt}`. Vises bare nå. */
             receipt: string;
         };
+        RequestInput: {
+            kind: components["schemas"]["RequestKind"];
+            message?: string | null;
+            /** Format: uuid */
+            site_id: string;
+        };
+        /** @enum {string} */
+        RequestKind: "ekstra_tur" | "melding";
         /** @enum {string} */
         Role: "administrator" | "driftsleder" | "feltarbeider" | "forvalter" | "brannvernleder" | "leverandor" | "leser" | "kunde";
         Route: {
@@ -2175,6 +2456,12 @@ export interface components {
             completed_by_name?: string | null;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: uuid
+             * @description Kunden som sendte forespørselen (kilde «kunde»).
+             */
+            customer_id?: string | null;
+            customer_name?: string | null;
             description?: string | null;
             /** Format: date */
             due_date?: string | null;
@@ -2197,6 +2484,8 @@ export interface components {
              * @description Planen (årshjulet) oppgaven ble laget fra.
              */
             plan_id?: string | null;
+            /** @description Svar til kunden, vist på kundesiden. Settes med `PUT /api/oppgaver/{id}/svar`. */
+            reply?: string | null;
             reporter_contact?: string | null;
             /** @description Navn og kontaktinfo fra den som meldte feilen (bare for oppgaver fra feilmelding). */
             reporter_name?: string | null;
@@ -2237,7 +2526,7 @@ export interface components {
          * @description Hvor en oppgave kom fra.
          * @enum {string}
          */
-        TaskSource: "manuell" | "feilmelding" | "plan";
+        TaskSource: "manuell" | "feilmelding" | "plan" | "kunde";
         /**
          * @description Hvor langt en oppgave har kommet.
          * @enum {string}
@@ -3050,6 +3339,84 @@ export interface operations {
             };
         };
     };
+    invitasjon_public_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitation"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    invitasjon_public_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     kart_snap: {
         parameters: {
             query?: never;
@@ -3202,6 +3569,78 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundeside_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPage"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundeside_request: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRequest"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3777,6 +4216,56 @@ export interface operations {
             };
         };
     };
+    kundeside_reply: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     get_org: {
         parameters: {
             query?: never;
@@ -3828,6 +4317,124 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_invitations: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_invite: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedInvitation"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_revoke: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3928,6 +4535,134 @@ export interface operations {
                 content?: never;
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_members: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_update_member: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_remove_member: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

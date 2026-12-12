@@ -1,0 +1,401 @@
+//! Invitasjoner, roller og kundesiden.
+
+mod common;
+
+use axum::http::StatusCode;
+use common::{app, call, login, member, org};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+async fn kunde_med_sted(app: &axum::Router, token: &str, o: Uuid) -> (Value, Value) {
+    let (s, kunde) = call(
+        app,
+        "POST",
+        "/api/kunder",
+        Some(token),
+        Some(o),
+        Some(json!({ "name": "Lia borettslag", "kind": "privat" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{kunde}");
+    let (s, sted) = call(
+        app,
+        "POST",
+        "/api/steder",
+        Some(token),
+        Some(o),
+        Some(json!({ "name": "Liaveien 4", "kind": "privat", "lat": 59.9, "lon": 10.7, "customer_id": kunde["id"] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{sted}");
+    (kunde, sted)
+}
+
+#[sqlx::test]
+async fn invitasjon_lager_konto_og_medlemskap(pool: PgPool) {
+    let (o, admin_id) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "leder@test.no", "Leder", "driftsleder").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let leder = login(&app, "leder@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+
+    // Feltarbeider kan ikke invitere, driftsleder kan ikke lage administratorer.
+    let ny = json!({ "email": "Per@Test.no", "name": "Per", "role": "feltarbeider" });
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/org/invitasjoner",
+        Some(&kari),
+        Some(o),
+        Some(ny.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/org/invitasjoner",
+        Some(&leder),
+        Some(o),
+        Some(json!({ "email": "sjef@test.no", "role": "administrator" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    // Allerede medlem.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/org/invitasjoner",
+        Some(&leder),
+        Some(o),
+        Some(json!({ "email": "kari@test.no", "role": "leser" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+
+    let (s, inv) = call(&app, "POST", "/api/org/invitasjoner", Some(&leder), Some(o), Some(ny)).await;
+    assert_eq!(s, StatusCode::OK, "{inv}");
+    let token = inv["token"].as_str().unwrap().to_string();
+    assert_eq!(inv["invitation"]["email"], "per@test.no");
+    let (_, list) = call(&app, "GET", "/api/org/invitasjoner", Some(&leder), Some(o), None).await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+
+    // Offentlig oppslag.
+    let (s, info) = call(&app, "GET", &format!("/api/invitasjon/{token}"), None, None, None).await;
+    assert_eq!(s, StatusCode::OK, "{info}");
+    assert_eq!(info["organization_name"], "Troas");
+    assert_eq!(info["user_exists"], false);
+    let (s, _) = call(&app, "GET", "/api/invitasjon/feil", None, None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    // For kort passord.
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/invitasjon/{token}"),
+        None,
+        None,
+        Some(json!({ "password": "kort" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (s, svar) = call(
+        &app,
+        "POST",
+        &format!("/api/invitasjon/{token}"),
+        None,
+        None,
+        Some(json!({ "password": "et-langt-passord", "client": "mobil" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{svar}");
+    assert_eq!(svar["user"]["name"], "Per");
+    let per = svar["token"].as_str().unwrap().to_string();
+    let (s, org_svar) = call(&app, "GET", "/api/org", Some(&per), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(org_svar["role"], "feltarbeider");
+
+    // Lenken virker bare én gang.
+    let (s, _) = call(&app, "GET", &format!("/api/invitasjon/{token}"), None, None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    // Medlemsliste, rolleendring og fjerning.
+    let (_, medlemmer) = call(&app, "GET", "/api/org/medlemmer", Some(&leder), Some(o), None).await;
+    let per_id = medlemmer
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["email"] == "per@test.no")
+        .unwrap()["id"]
+        .clone();
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/org/medlemmer/{admin_id}"),
+        Some(&leder),
+        Some(o),
+        Some(json!({ "role": "leser" })),
+    )
+    .await;
+    assert_eq!(
+        s,
+        StatusCode::FORBIDDEN,
+        "driftsleder kan ikke ta fra administratoren rollen"
+    );
+    let (s, m) = call(
+        &app,
+        "PUT",
+        &format!("/api/org/medlemmer/{}", per_id.as_str().unwrap()),
+        Some(&leder),
+        Some(o),
+        Some(json!({ "role": "driftsleder" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{m}");
+    assert_eq!(m["role"], "driftsleder");
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/org/medlemmer/{admin_id}"),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "role": "leser" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "kan ikke endre egen rolle");
+    let (s, _) = call(
+        &app,
+        "DELETE",
+        &format!("/api/org/medlemmer/{}", per_id.as_str().unwrap()),
+        Some(&admin),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, _) = call(&app, "GET", "/api/org", Some(&per), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // En konto som finnes fra før: logger inn med passordet sitt.
+    let (o2, _) = org(&pool, "Annen", "annen@test.no").await;
+    let annen = login(&app, "annen@test.no").await;
+    let (_, inv2) = call(
+        &app,
+        "POST",
+        "/api/org/invitasjoner",
+        Some(&annen),
+        Some(o2),
+        Some(json!({ "email": "kari@test.no", "role": "leverandor" })),
+    )
+    .await;
+    let t2 = inv2["token"].as_str().unwrap();
+    let (_, info) = call(&app, "GET", &format!("/api/invitasjon/{t2}"), None, None, None).await;
+    assert_eq!(info["user_exists"], true);
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/invitasjon/{t2}"),
+        None,
+        None,
+        Some(json!({ "password": "feil-passord-her" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/invitasjon/{t2}"),
+        None,
+        None,
+        Some(json!({ "password": "passord123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = call(&app, "GET", "/api/org", Some(&kari), Some(o2), None).await;
+    assert_eq!(s, StatusCode::OK);
+
+    // Den andre organisasjonen ser ikke invitasjonene våre.
+    let (_, list) = call(&app, "GET", "/api/org/invitasjoner", Some(&annen), Some(o2), None).await;
+    assert!(list.as_array().unwrap().is_empty());
+    let (_, medlemmer) = call(&app, "GET", "/api/org/medlemmer", Some(&annen), Some(o2), None).await;
+    assert!(!medlemmer.to_string().contains("leder@test.no"));
+}
+
+#[sqlx::test]
+async fn kundesiden(pool: PgPool) {
+    let (o, admin_id) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+    let (kunde, sted) = kunde_med_sted(&app, &admin, o).await;
+    // Et sted som hører til en annen kunde.
+    let (_, annet) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "name": "Naboen", "kind": "privat", "lat": 59.9, "lon": 10.7 })),
+    )
+    .await;
+
+    // Kunde-invitasjon krever kunde.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/org/invitasjoner",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "email": "styret@lia.no", "role": "kunde" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (_, inv) = call(
+        &app,
+        "POST",
+        "/api/org/invitasjoner",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "email": "styret@lia.no", "role": "kunde", "customer_id": kunde["id"] })),
+    )
+    .await;
+    let (s, svar) = call(
+        &app,
+        "POST",
+        &format!("/api/invitasjon/{}", inv["token"].as_str().unwrap()),
+        None,
+        None,
+        Some(json!({ "name": "Styret", "password": "et-langt-passord" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{svar}");
+    let styret = svar["token"].as_str().unwrap().to_string();
+
+    // Et brøytebesøk i går.
+    let tur = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO trips (id, organization_id, user_id, started_at, ended_at) VALUES ($1, $2, $3, now() - interval '1 day', now() - interval '23 hours')",
+    )
+    .bind(tur)
+    .bind(o)
+    .bind(admin_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO site_visits (organization_id, trip_id, site_id, arrived_at, left_at) VALUES ($1, $2, $3, now() - interval '1 day', now() - interval '23 hours 50 minutes')",
+    )
+    .bind(o)
+    .bind(tur)
+    .bind(Uuid::parse_str(sted["id"].as_str().unwrap()).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let (s, side) = call(&app, "GET", "/api/kundeside", Some(&styret), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK, "{side}");
+    assert_eq!(side["customer_name"], "Lia borettslag");
+    assert_eq!(side["company"]["name"], "Troas");
+    assert_eq!(side["sites"].as_array().unwrap().len(), 1, "bare egne steder");
+    assert!(side["sites"][0]["last_done_at"].is_string());
+    assert_eq!(side["visits"].as_array().unwrap().len(), 1);
+    assert!(!side.to_string().contains("Test"), "kunden ser ikke hvem som kjørte");
+
+    // Kunden kommer ikke inn i resten av appen.
+    let (s, _) = call(&app, "GET", "/api/steder", Some(&styret), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(&app, "GET", "/api/oppgaver", Some(&styret), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    // Og ansatte har ingen kundeside.
+    let (s, _) = call(&app, "GET", "/api/kundeside", Some(&kari), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // Forespørsler.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/kundeside/foresporsler",
+        Some(&styret),
+        Some(o),
+        Some(json!({ "site_id": annet["id"], "kind": "ekstra_tur" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "ikke andres steder");
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/kundeside/foresporsler",
+        Some(&styret),
+        Some(o),
+        Some(json!({ "site_id": sted["id"], "kind": "melding" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "melding uten tekst");
+    let (s, req) = call(
+        &app,
+        "POST",
+        "/api/kundeside/foresporsler",
+        Some(&styret),
+        Some(o),
+        Some(json!({ "site_id": sted["id"], "kind": "ekstra_tur", "message": "Brøytekanten sperrer porten" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{req}");
+    assert_eq!(req["title"], "Ekstra tur: Liaveien 4");
+
+    // Driftsleder ser oppgaven og svarer.
+    let (_, oppgaver) = call(&app, "GET", "/api/oppgaver", Some(&admin), Some(o), None).await;
+    let oppgave = oppgaver
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == req["id"])
+        .unwrap()
+        .clone();
+    assert_eq!(oppgave["source"], "kunde");
+    assert_eq!(oppgave["customer_name"], "Lia borettslag");
+    assert_eq!(oppgave["reporter_name"], "Styret");
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/oppgaver/{}/svar", req["id"].as_str().unwrap()),
+        Some(&kari),
+        Some(o),
+        Some(json!({ "reply": "ok" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/oppgaver/{}/svar", req["id"].as_str().unwrap()),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "reply": "Vi kommer innom i kveld." })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (_, side) = call(&app, "GET", "/api/kundeside", Some(&styret), Some(o), None).await;
+    assert_eq!(side["requests"][0]["reply"], "Vi kommer innom i kveld.");
+    assert_eq!(side["requests"][0]["status"], "apen");
+
+    // En annen organisasjon ser verken kunden eller forespørselen.
+    let (o2, _) = org(&pool, "Annen", "annen@test.no").await;
+    let annen = login(&app, "annen@test.no").await;
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/oppgaver/{}/svar", req["id"].as_str().unwrap()),
+        Some(&annen),
+        Some(o2),
+        Some(json!({ "reply": "hei" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = call(&app, "GET", "/api/kundeside", Some(&styret), Some(o2), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}

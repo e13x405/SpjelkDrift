@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO memberships (organization_id, user_id, role, customer_id) VALUES ($1, $2, $3, $4)\n           ON CONFLICT (organization_id, user_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "99e17011eb4ebd43e1bc6aa5f0a6d4b4421ca630a9223ffdff50789534128cf2"
+}

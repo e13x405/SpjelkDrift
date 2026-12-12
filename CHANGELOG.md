@@ -14,6 +14,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   slukkeutstyr hver måned eller rens av takrenner hver høst. Oppgaven dukker opp i appen et valgfritt antall
   dager før forfall. En plan som har stått stille lager bare siste forfall, ikke en haug gamle oppgaver.
 - Liste over ansatte i organisasjonen for driftsleder, til å velge hvem som har ansvar for oppgaver og avvik.
+- Invitasjoner: driftsleder inviterer ansatte, innleide og kunder med en lenke som sendes på SMS, e-post eller chat.
+  Den inviterte velger navn og passord, eller logger inn med kontoen sin, og er inne. Lenken virker i 14 dager og
+  bare én gang. Roller kan endres og medlemmer fjernes; bare administrator kan gi administratorrollen.
+- Kundesiden (server): kunden ser stedene sine og når de sist ble brøytet, og kan be om en ekstra tur eller sende
+  en melding. Det blir en oppgave hos bedriften, og svaret fra driftsleder vises for kunden. Kunden ser aldri hvem
+  som kjørte.
 - Feilmelding med QR-kode: driftsleder lager en lenke per sted og skriver ut en plakat (PDF) med QR-kode og
   bedriftens logo. Beboere og leietakere skanner koden og melder fra uten konto, og meldingen blir en oppgave på
   stedet. De får en kvitteringslenke der de ser om saken er mottatt, under arbeid eller utført.

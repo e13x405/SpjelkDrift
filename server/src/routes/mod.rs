@@ -1,10 +1,12 @@
 pub mod auth;
+pub mod brukere;
 pub mod feilmelding;
 pub mod filer;
 pub mod health;
 pub mod kart;
 pub mod kjerne;
 pub mod kunder;
+pub mod kundeside;
 pub mod leads;
 pub mod org;
 pub mod plattform;

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM tasks\n            WHERE customer_id = $1 AND source = 'kunde' AND status IN ('apen', 'pagar')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ec6bed70eb932999fe5c5d5e356b0340000d965725d963e2bc64169f3a89a435"
+}

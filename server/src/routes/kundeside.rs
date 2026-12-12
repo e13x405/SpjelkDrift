@@ -1,0 +1,335 @@
+//! Kundesiden: en privatkunde eller et borettslag logger inn og ser stedene sine, når det sist ble
+//! brøytet, og kan be om en ekstra tur eller sende en melding. Forespørslene blir oppgaver med kilde
+//! «kunde», og driftsleder kan svare. Svaret vises på kundesiden.
+//!
+//! Kunden ser aldri hvem som kjørte eller GPS-sporet, bare tidspunktene.
+
+use axum::{
+    Json,
+    extract::{Path, State},
+};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::{
+    app::AppState,
+    audit,
+    auth::OrgContext,
+    db::Tx,
+    error::{AppError, AppResult, ErrorBody},
+    kinds::TaskStatus,
+    roles::Role,
+};
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerCompany {
+    pub name: String,
+    pub phone: Option<String>,
+    pub email: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerSite {
+    pub id: Uuid,
+    pub name: String,
+    pub address: Option<String>,
+    /// Sist stedet ble ferdig brøytet.
+    pub last_done_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerVisit {
+    pub site_id: Uuid,
+    pub site_name: String,
+    pub done_at: DateTime<Utc>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerRequest {
+    pub id: Uuid,
+    pub site_id: Option<Uuid>,
+    pub site_name: Option<String>,
+    pub title: String,
+    pub message: Option<String>,
+    pub status: TaskStatus,
+    /// Svar fra bedriften.
+    pub reply: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub completed_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerPage {
+    /// Bedriften som gjør jobben.
+    pub company: CustomerCompany,
+    pub customer_name: String,
+    pub sites: Vec<CustomerSite>,
+    /// Siste besøk, nyeste først (høyst 30).
+    pub visits: Vec<CustomerVisit>,
+    /// Forespørsler og meldinger, nyeste først (høyst 30).
+    pub requests: Vec<CustomerRequest>,
+}
+
+#[derive(Deserialize, ToSchema, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum RequestKind {
+    /// Be om en ekstra tur.
+    EkstraTur,
+    /// Bare en melding.
+    Melding,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct RequestInput {
+    pub site_id: Uuid,
+    pub kind: RequestKind,
+    pub message: Option<String>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct ReplyInput {
+    /// Tom fjerner svaret.
+    pub reply: Option<String>,
+}
+
+/// Kunden innloggingen hører til. Bare for rollen kunde.
+async fn my_customer(tx: &mut Tx, ctx: &OrgContext) -> AppResult<Uuid> {
+    if ctx.role != Role::Kunde {
+        return Err(AppError::Forbidden);
+    }
+    sqlx::query_scalar!(
+        "SELECT customer_id FROM memberships WHERE organization_id = $1 AND user_id = $2",
+        ctx.org_id,
+        ctx.user.id,
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    .flatten()
+    .ok_or(AppError::Forbidden)
+}
+
+async fn requests(tx: &mut Tx, customer_id: Uuid, only: Option<Uuid>) -> AppResult<Vec<CustomerRequest>> {
+    let rows = sqlx::query!(
+        r#"SELECT t.id, t.site_id, s.name AS "site_name?", t.title, t.description, t.status, t.reply,
+                  t.created_at, t.completed_at
+             FROM tasks t LEFT JOIN sites s ON s.id = t.site_id
+            WHERE t.customer_id = $1 AND t.source = 'kunde' AND ($2::uuid IS NULL OR t.id = $2)
+            ORDER BY t.created_at DESC
+            LIMIT 30"#,
+        customer_id,
+        only,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(CustomerRequest {
+                id: r.id,
+                site_id: r.site_id,
+                site_name: r.site_name,
+                title: r.title,
+                message: r.description,
+                status: TaskStatus::from_db(&r.status)?,
+                reply: r.reply,
+                created_at: r.created_at,
+                completed_at: r.completed_at,
+            })
+        })
+        .collect()
+}
+
+/// Kundesiden for den innloggede kunden.
+#[utoipa::path(get, operation_id = "kundeside_get", path = "/api/kundeside", tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    responses((status = 200, body = CustomerPage), (status = 403, body = ErrorBody)))]
+pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<CustomerPage>> {
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    let company = sqlx::query!("SELECT name, phone, email FROM organizations WHERE id = $1", ctx.org_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let customer_name = sqlx::query_scalar!("SELECT name FROM customers WHERE id = $1", customer_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(AppError::Forbidden)?;
+    // Et besøk teller som ferdig når føreren har markert det, eller når bilen har vært innom og kjørt
+    // videre uten at stedet ble hoppet over.
+    let sites = sqlx::query!(
+        r#"SELECT s.id, s.name, s.address,
+                  (SELECT max(COALESCE(v.status_at, v.left_at)) FROM site_visits v
+                    WHERE v.site_id = s.id AND v.status IS DISTINCT FROM 'hoppet_over'
+                      AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)) AS last_done_at
+             FROM sites s
+            WHERE s.customer_id = $1 AND s.archived_at IS NULL
+            ORDER BY s.name"#,
+        customer_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let visits = sqlx::query!(
+        r#"SELECT v.site_id, s.name AS site_name, COALESCE(v.status_at, v.left_at) AS "done_at!"
+             FROM site_visits v JOIN sites s ON s.id = v.site_id
+            WHERE s.customer_id = $1 AND v.status IS DISTINCT FROM 'hoppet_over'
+              AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)
+              AND COALESCE(v.status_at, v.left_at) IS NOT NULL
+            ORDER BY 3 DESC
+            LIMIT 30"#,
+        customer_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let reqs = requests(&mut tx, customer_id, None).await?;
+    tx.commit().await?;
+    Ok(Json(CustomerPage {
+        company: CustomerCompany {
+            name: company.name,
+            phone: company.phone,
+            email: company.email,
+        },
+        customer_name,
+        sites: sites
+            .into_iter()
+            .map(|s| CustomerSite {
+                id: s.id,
+                name: s.name,
+                address: s.address,
+                last_done_at: s.last_done_at,
+            })
+            .collect(),
+        visits: visits
+            .into_iter()
+            .map(|v| CustomerVisit {
+                site_id: v.site_id,
+                site_name: v.site_name,
+                done_at: v.done_at,
+            })
+            .collect(),
+        requests: reqs,
+    }))
+}
+
+/// Be om en ekstra tur eller send en melding om et av stedene dine. Blir en oppgave hos bedriften.
+#[utoipa::path(post, operation_id = "kundeside_request", path = "/api/kundeside/foresporsler", tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = RequestInput,
+    responses((status = 200, body = CustomerRequest), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn request(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<RequestInput>,
+) -> AppResult<Json<CustomerRequest>> {
+    let message = input.message.map(|m| m.trim().to_string()).filter(|m| !m.is_empty());
+    if message.as_ref().is_some_and(|m| m.chars().count() > 2000) {
+        return Err(AppError::BadRequest("Meldingen er for lang".into()));
+    }
+    if input.kind == RequestKind::Melding && message.is_none() {
+        return Err(AppError::BadRequest("Skriv en melding".into()));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    let site_name = sqlx::query_scalar!(
+        "SELECT name FROM sites WHERE id = $1 AND customer_id = $2 AND archived_at IS NULL",
+        input.site_id,
+        customer_id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::BadRequest("Fant ikke stedet".into()))?;
+    // Mange åpne forespørsler på en gang er nesten alltid en feil (dobbelttrykk), ikke behov.
+    let open = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "n!" FROM tasks
+            WHERE customer_id = $1 AND source = 'kunde' AND status IN ('apen', 'pagar')"#,
+        customer_id,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if open >= 10 {
+        return Err(AppError::TooManyRequests);
+    }
+    let (title, module) = match input.kind {
+        RequestKind::EkstraTur => (format!("Ekstra tur: {site_name}"), Some("sesongdrift")),
+        RequestKind::Melding => (format!("Melding fra kunde: {site_name}"), None),
+    };
+    let id = sqlx::query_scalar!(
+        r#"INSERT INTO tasks (organization_id, title, description, site_id, source, module, customer_id,
+                              reporter_name, created_by)
+           VALUES ($1, $2, $3, $4, 'kunde', $5, $6, $7, $8)
+           RETURNING id"#,
+        ctx.org_id,
+        title,
+        message,
+        input.site_id,
+        module,
+        customer_id,
+        ctx.user.name,
+        ctx.user.id,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let created = requests(&mut tx, customer_id, Some(id))
+        .await?
+        .pop()
+        .ok_or(AppError::NotFound)?;
+    audit::record(
+        &mut tx,
+        ctx.audit(
+            "task.create_from_customer",
+            "task",
+            id,
+            None::<&()>,
+            Some(&json!({ "site_id": input.site_id, "title": title })),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(created))
+}
+
+/// Svar kunden på en oppgave. Svaret vises på kundesiden.
+#[utoipa::path(put, operation_id = "kundeside_reply", path = "/api/oppgaver/{id}/svar", tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    request_body = ReplyInput,
+    responses((status = 204), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn reply(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<ReplyInput>,
+) -> AppResult<axum::http::StatusCode> {
+    ctx.require_manager()?;
+    let reply = input.reply.map(|r| r.trim().to_string()).filter(|r| !r.is_empty());
+    if reply.as_ref().is_some_and(|r| r.chars().count() > 2000) {
+        return Err(AppError::BadRequest("Svaret er for langt".into()));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = sqlx::query!("SELECT reply, customer_id FROM tasks WHERE id = $1", id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if before.customer_id.is_none() {
+        return Err(AppError::BadRequest("Oppgaven er ikke fra en kunde".into()));
+    }
+    sqlx::query!(
+        "UPDATE tasks SET reply = $2, updated_at = now() WHERE id = $1",
+        id,
+        reply
+    )
+    .execute(&mut *tx)
+    .await?;
+    audit::record(
+        &mut tx,
+        ctx.audit(
+            "task.reply",
+            "task",
+            id,
+            Some(&json!({ "reply": before.reply })),
+            Some(&json!({ "reply": reply })),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(axum::http::StatusCode::NO_CONTENT)
+}

@@ -93,13 +93,7 @@ pub async fn login(
     };
 
     let token = auth::create_session(&state.pool, user.id, req.client, lifetime).await?;
-    let cookie = Cookie::build((SESSION_COOKIE, token.clone()))
-        .http_only(true)
-        .secure(state.cfg.cookie_secure)
-        .same_site(SameSite::Lax)
-        .path("/")
-        .max_age(time_from_chrono(lifetime))
-        .build();
+    let cookie = session_cookie(&state, &token, lifetime);
 
     Ok((
         jar.add(cookie),
@@ -161,6 +155,17 @@ async fn check_totp(
         return Err(AppError::BadTotp);
     }
     Ok(())
+}
+
+/// Øktcookien til web-appen.
+pub(crate) fn session_cookie(state: &AppState, token: &str, lifetime: chrono::Duration) -> Cookie<'static> {
+    Cookie::build((SESSION_COOKIE, token.to_string()))
+        .http_only(true)
+        .secure(state.cfg.cookie_secure)
+        .same_site(SameSite::Lax)
+        .path("/")
+        .max_age(time_from_chrono(lifetime))
+        .build()
 }
 
 fn time_from_chrono(d: chrono::Duration) -> time::Duration {
