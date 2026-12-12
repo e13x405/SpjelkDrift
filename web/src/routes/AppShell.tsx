@@ -27,6 +27,7 @@ export function AppShell() {
 
   const enabled = org.data?.modules.filter((m) => m.enabled) ?? [];
   const sesongdrift = enabled.some((m) => m.module === "sesongdrift");
+  const timer = enabled.some((m) => m.module === "timer");
   const isAdmin = org.data?.role === "administrator" && !support;
 
   return (
@@ -73,6 +74,11 @@ export function AppShell() {
               </NavLink>
             </>
           )}
+          {timer && (
+            <NavLink to="/timer" ikon="klokke">
+              Timer
+            </NavLink>
+          )}
           {sesongdrift && (
             <>
               <NavLink to="/steder" ikon="punkt">
@@ -101,7 +107,7 @@ export function AppShell() {
           )}
           {/* Andre moduler får lenker når de bygges. */}
           {enabled
-            .filter((m) => m.module !== "sesongdrift")
+            .filter((m) => !["sesongdrift", "timer", "feilmelding"].includes(m.module))
             .map((m) => (
               <span key={m.module} className="rounded-control px-3 py-2.5 text-muted">
                 {m.name}

@@ -188,3 +188,34 @@ const rolleTekst: Record<string, string> = {
   leverandor: "Leverandør",
   leser: "Leser",
 };
+
+export type FerdigSjekkliste = Schemas["ReadyTemplate"];
+
+export const bibliotekQuery = queryOptions({
+  queryKey: ["sjekklister", "bibliotek"],
+  queryFn: () => krev(api.GET("/api/sjekklister/bibliotek")),
+});
+
+export const taIBruk = (key: string) => krev(api.POST("/api/sjekklister/bibliotek/{key}", { params: { path: { key } } }));
+
+/** Sender CSV-filen som den er; serveren tåler også eldre Excel-filer (Windows-1252). */
+export const importerObjekter = (fil: File, prov: boolean) =>
+  krev(
+    api.POST("/api/objekter/import", {
+      params: { query: { prov } },
+      body: fil as unknown as string,
+      bodySerializer: (b) => b as BodyInit,
+      headers: { "Content-Type": "text/csv" },
+    }),
+  );
+
+/** Lager PDF-rapport for et sted og åpner den. */
+export async function stedRapport(id: string, navn: string, fra: string, til: string) {
+  const { data, response } = await api.GET("/api/steder/{id}/rapport", { params: { path: { id }, query: { fra, til } }, parseAs: "blob" });
+  if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(data as Blob);
+  a.download = `rapport-${navn.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${fra}-${til}.pdf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

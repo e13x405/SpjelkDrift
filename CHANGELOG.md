@@ -1,6 +1,10 @@
 # Endringslogg
 
-Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
+Eneste k- Timer: uka på én skjerm per person, rett tid, sted og notat, og godkjenn én, alle for en person eller hele uka.
+- Ferdige sjekklister for brannvern og vedlikehold kan tas i bruk med ett trykk.
+- Import av objekter fra Excel (CSV): filen sjekkes først og viser feil per linje før noe lagres.
+- Rapport per sted som PDF for valgt periode.
+ilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
