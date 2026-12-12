@@ -45,8 +45,8 @@ export function AppShell() {
       <div className="flex min-h-0 flex-1">
         <nav className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-4">
           <div className="mb-4 px-2">
-            <img src="/logo-lys.svg" alt="SpjelkDrift" className="h-8 dark:hidden" />
-            <img src="/logo-mork.svg" alt="SpjelkDrift" className="hidden h-8 dark:block" />
+            <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-8 dark:hidden" />
+            <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-8 dark:block" />
             <div className="mt-3 truncate text-sm font-semibold">{org.data?.name}</div>
             <div className="truncate text-sm text-muted">{me.user.name}</div>
           </div>

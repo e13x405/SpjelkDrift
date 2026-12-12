@@ -66,6 +66,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Egne vilkår på avtaler: bruk en mal eller forslaget «Standard vinter», eller lagre vilkårene som ny mal. Ny avtale tar med vilkårene fra forrige.
 - Signering: bedriften signerer i appen, og kunden får en lenke (kopier og send på SMS eller e-post). Status viser hvem som har signert og når, og den ferdig signerte avtalen kommer i dokumentlista.
 - Egen side for kunden på `/signer/…`, uten innlogging og laget for mobil: les avtalen, skriv navnet, kryss av og signer.
+- Toppfeltet og innloggingen viser bare ordmerket «SpjelkDrift», uten ikon.
 
 ### Sjåførappen (mobil)
 
