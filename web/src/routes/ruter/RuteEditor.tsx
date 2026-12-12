@@ -6,7 +6,7 @@ import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
-import { lagreRute, ruterQuery, stederQuery } from "../../lib/drift";
+import { lagreRute, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
 import { stedTypeNavn } from "../../lib/tekst";
 import type { Rute, Sted } from "../../lib/typer";
 import { ruteRoute } from "../../router";
@@ -51,8 +51,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
 
   const lagre = useMutation({
     mutationFn: (archived: boolean) => lagreRute(rute?.id ?? null, { name: navn.trim(), site_ids: valgte, archived }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["ruter"] });
+    onSuccess: (lagret) => {
+      leggIListe(queryClient, "ruter", lagret);
       navigate({ to: "/ruter" });
     },
   });

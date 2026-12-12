@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
-import { avtalerQuery, kunderQuery, lagreKunde, stederQuery } from "../../lib/drift";
+import { avtalerQuery, kunderQuery, lagreKunde, leggIListe, stederQuery } from "../../lib/drift";
 import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT } from "../../lib/typer";
 import { kundeRoute } from "../../router";
@@ -32,8 +32,8 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
 
   const lagre = useMutation({
     mutationFn: (body: Parameters<typeof lagreKunde>[1]) => lagreKunde(kunde?.id ?? null, body),
-    onSuccess: async (lagret) => {
-      await queryClient.invalidateQueries({ queryKey: ["kunder"] });
+    onSuccess: (lagret) => {
+      leggIListe(queryClient, "kunder", lagret);
       if (!kunde) navigate({ to: "/kunder/$id", params: { id: lagret.id } });
     },
   });

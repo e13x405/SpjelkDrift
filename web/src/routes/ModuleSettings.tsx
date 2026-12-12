@@ -1,15 +1,19 @@
-import type { Module } from "@spjelkdrift/api";
+import type { Module, Schemas } from "@spjelkdrift/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
-import { Card, ErrorText } from "../ui";
+import { Card, ErrorText, Switch } from "../ui";
+
+type Org = Schemas["OrgResponse"];
 
 export function ModuleSettings() {
   const { orgId } = appRoute.useRouteContext();
   const queryClient = useQueryClient();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const nokkel = ["org", orgId];
 
+  // Bryteren flytter seg med en gang. Hvis serveren sier nei, går den tilbake og feilen vises.
   const toggle = useMutation({
     mutationFn: async ({ module, enabled }: { module: Module; enabled: boolean }) => {
       const { error } = await api.PUT("/api/org/modules/{module}", {
@@ -18,7 +22,21 @@ export function ModuleSettings() {
       });
       if (error) throw new Error(error.message);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["org", orgId] }),
+    onMutate: async ({ module, enabled }) => {
+      await queryClient.cancelQueries({ queryKey: nokkel });
+      const for_ = queryClient.getQueryData<Org>(nokkel);
+      if (for_) {
+        queryClient.setQueryData<Org>(nokkel, {
+          ...for_,
+          modules: for_.modules.map((m) => (m.module === module ? { ...m, enabled } : m)),
+        });
+      }
+      return { for_ };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.for_) queryClient.setQueryData(nokkel, ctx.for_);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: nokkel }),
   });
 
   return (
@@ -29,16 +47,15 @@ export function ModuleSettings() {
       <Card>
         <ul className="divide-y divide-line">
           {org.data?.modules.map((m) => (
-            <li key={m.module} className="flex min-h-12 items-center justify-between py-2">
-              <span>{m.name}</span>
-              <input
-                type="checkbox"
-                className="size-6 accent-[var(--sd-link)]"
-                checked={m.enabled}
-                disabled={toggle.isPending}
-                onChange={(e) => toggle.mutate({ module: m.module, enabled: e.target.checked })}
-                aria-label={m.name}
-              />
+            <li key={m.module}>
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 py-1">
+                <span>{m.name}</span>
+                <Switch
+                  label={m.name}
+                  checked={m.enabled}
+                  onChange={(enabled) => toggle.mutate({ module: m.module, enabled })}
+                />
+              </label>
             </li>
           ))}
         </ul>

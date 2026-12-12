@@ -12,6 +12,7 @@ import {
 } from "maplibre-gl";
 import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Kartsok } from "./Kartsok";
 import type { Lag } from "./lag";
 import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, NORGE, type Grunnkart } from "./grunnkart";
 
@@ -28,6 +29,7 @@ export function Kart({
   className,
   avgrens,
   markor,
+  sok = true,
 }: {
   children?: ReactNode;
   className?: string;
@@ -35,6 +37,8 @@ export function Kart({
   avgrens?: LngLatBoundsLike | null;
   /** CSS-markør på kartet, f.eks. «crosshair» mens man tegner. */
   markor?: string;
+  /** Søkefelt for stedsnavn og adresser oppe til venstre. */
+  sok?: boolean;
 }) {
   const boks = useRef<HTMLDivElement>(null);
   const [kart, setKart] = useState<MlMap | null>(null);
@@ -110,7 +114,12 @@ export function Kart({
           ))}
         </div>
       )}
-      {kart && <KartContext.Provider value={kart}>{children}</KartContext.Provider>}
+      {kart && (
+        <KartContext.Provider value={kart}>
+          {sok && <Kartsok />}
+          {children}
+        </KartContext.Provider>
+      )}
     </div>
   );
 }

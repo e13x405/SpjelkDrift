@@ -42,6 +42,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Fakturagrunnlag for en periode, gruppert per kunde, med advarsler og nedlasting som CSV.
 - Dokumenter på prisavtalen: last opp PDF (f.eks. signert avtale), lag avtale-PDF fra prisene,
   åpne, last ned og slett.
+- Mykere web: moduler slås av og på med en bryter som flytter seg med en gang, lagring tar deg videre
+  uten å vente på ny lasting, sidebytter viser data fra før, og knapper og felt har rolige overganger.
+- Søk etter stedsnavn og adresser rett på kartet (Kartverkets åpne søk), med piltaster og Enter.
+- Flyfoto kan slås på med Esri World Imagery (gratis kvote) i web og sjåførapp, se `web/.env.example` og `mobile/.env.example`. Kartlaget vises bare når kilden er satt.
+- `pnpm web:test` bygger web-appen og kjører den som ferdig bygg på port 5173, som er raskere enn utviklingsmodus over Tailscale.
 - Innloggingen sier fra når serveren ikke svarer, eller når nettleseren ikke lagret innloggingen,
   i stedet for å stå stille.
 - Kartlag: Kart og Gråtone fra Kartverket. Flyfoto kan slås på med egen kilde (`VITE_FLYFOTO_URL`).

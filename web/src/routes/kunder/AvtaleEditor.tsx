@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
-import { lagreAvtale } from "../../lib/drift";
+import { lagreAvtale, leggIListe } from "../../lib/drift";
 import { linjeTyper } from "../../lib/tekst";
 import type { Avtale, Avtalelinje, Sted } from "../../lib/typer";
 import { ErrorText, Field, PrimaryButton, SecondaryButton, SelectField, TextButton } from "../../ui";
@@ -69,8 +69,8 @@ export function AvtaleEditor({
           note: l.note.trim() || null,
         })),
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["avtaler"] });
+    onSuccess: (lagret) => {
+      leggIListe(queryClient, "avtaler", lagret);
       ferdig();
     },
   });
