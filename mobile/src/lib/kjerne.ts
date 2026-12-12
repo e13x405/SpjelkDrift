@@ -1,0 +1,154 @@
+// Oppgaver og avvik på telefonen. Alt feltarbeideren gjør lagres lokalt først og sendes når det er dekning,
+// på samme måte som GPS-punktene. Serveren tåler at samme kall kommer flere ganger.
+import type { Schemas } from "@spjelkdrift/api";
+import { File, Directory, Paths } from "expo-file-system";
+import * as Crypto from "expo-crypto";
+import * as lager from "./lager";
+import { ApiFeil, IkkeKontakt, hent } from "./sesongdrift";
+import { api, baseUrl, hentLegitimasjon } from "./session";
+
+export type Oppgave = Schemas["Task"];
+export type Svar = Schemas["Answer"];
+export type Alvorlighet = Schemas["Severity"];
+export type NyttAvvik = Schemas["NewDeviation"];
+
+/** Lokale bilder som venter på å bli sendt. Ligger i dokumentmappen, så systemet ikke rydder dem bort. */
+const bildemappe = () => {
+  const d = new Directory(Paths.document, "bilder");
+  if (!d.exists) d.create({ intermediates: true });
+  return d;
+};
+
+const OPPGAVER = "oppgaver";
+const utkastNokkel = (id: string) => `utkast:${id}`;
+
+/** Oppgaver fra serveren, med det som venter i køen lagt oppå (startet, ferdig, nye bilder). */
+export async function lokaleOppgaver(): Promise<Oppgave[]> {
+  const liste = (await lager.lesNokkel<Oppgave[]>(OPPGAVER)) ?? [];
+  const ko = await lager.oppgaveKo();
+  return liste.map((o) => {
+    let ny = o;
+    for (const k of ko) {
+      if (k.ref !== o.id && !(k.kind === "bilde" && JSON.parse(k.body).id === o.id)) continue;
+      if (k.kind === "start" && ny.status === "apen") ny = { ...ny, status: "pagar" };
+      if (k.kind === "ferdig") ny = { ...ny, status: "utfort" };
+    }
+    return ny;
+  });
+}
+
+/** Henter oppgavene fra serveren og lagrer dem. Gir false uten dekning (listen på telefonen gjelder da). */
+export async function hentOppgaver(): Promise<boolean> {
+  try {
+    const liste = await hent(({ signal, header }) => api.GET("/api/oppgaver", { params: { header }, signal }));
+    await lager.skrivMellomlager(OPPGAVER, liste);
+    lager.varsle();
+    return true;
+  } catch (e) {
+    if (e instanceof IkkeKontakt) return false;
+    throw e;
+  }
+}
+
+export type Utkast = { svar: Svar[]; notat: string; bilder: string[] };
+
+export async function lesUtkast(id: string): Promise<Utkast> {
+  return (await lager.lesNokkel<Utkast>(utkastNokkel(id))) ?? { svar: [], notat: "", bilder: [] };
+}
+
+export async function lagreUtkast(id: string, u: Utkast) {
+  await lager.skrivMellomlager(utkastNokkel(id), u);
+}
+
+/** Kopierer bildet fra kamera eller bildebibliotek til appens egen mappe og gir tilbake den nye adressen. */
+export async function taVarePaBilde(uri: string): Promise<string> {
+  const fra = new File(uri);
+  const til = new File(bildemappe(), `${Crypto.randomUUID()}.${fra.extension.replace(".", "") || "jpg"}`);
+  await fra.copy(til);
+  return til.uri;
+}
+
+export async function startOppgave(id: string) {
+  await lager.leggIOppgaveKo("start", id, {});
+}
+
+/** Legger «Ferdig» og bildene i køen, og sletter utkastet. */
+export async function fullforOppgave(id: string, u: Utkast) {
+  for (const fil of u.bilder) {
+    await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "oppgave", id }, fil);
+  }
+  await lager.leggIOppgaveKo("ferdig", id, {
+    answers: u.svar,
+    note: u.notat.trim() || null,
+    completed_at: new Date().toISOString(),
+  } satisfies Schemas["CompleteInput"]);
+  await lager.slettNokkel(utkastNokkel(id));
+}
+
+export async function meldAvvik(avvik: Omit<NyttAvvik, "id" | "reported_at">, bilder: string[]) {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("avvik", id, { ...avvik, id, reported_at: new Date().toISOString() } satisfies NyttAvvik);
+  for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "avvik", id }, fil);
+}
+
+async function lastOppBilde(mal: "oppgave" | "avvik", id: string, bildeId: string, fil: string) {
+  const leg = await hentLegitimasjon();
+  if (!leg) throw new ApiFeil(401, "Ikke logget inn");
+  const file = new File(fil);
+  if (!file.exists) return; // Slettet fra telefonen. Ikke noe å sende.
+  const sti = mal === "oppgave" ? "oppgaver" : "avvik";
+  const kontroll = new AbortController();
+  const timer = setTimeout(() => kontroll.abort(), 60_000);
+  let svar: Response;
+  try {
+    svar = await fetch(`${baseUrl}/api/${sti}/${id}/bilder?id=${bildeId}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${leg.token}`, "x-org-id": leg.orgId, "Content-Type": "image/jpeg" },
+      body: file,
+      signal: kontroll.signal,
+    });
+  } catch {
+    throw new IkkeKontakt("Ingen kontakt med serveren");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!svar.ok) throw new ApiFeil(svar.status, `Bildet ble ikke sendt (${svar.status})`);
+  file.delete();
+}
+
+async function sendOp(op: lager.OppgaveKoRad) {
+  const body = JSON.parse(op.body);
+  try {
+    if (op.kind === "start") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/oppgaver/{id}/start", { params: { header, path: { id: op.ref } }, signal }),
+      );
+    } else if (op.kind === "ferdig") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/oppgaver/{id}/ferdig", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
+    } else if (op.kind === "avvik") {
+      await hent(({ signal, header }) => api.POST("/api/avvik", { params: { header }, body, signal }));
+    } else if (op.kind === "bilde" && op.fil) {
+      await lastOppBilde(body.mal, body.id, op.ref, op.fil);
+    }
+  } catch (e) {
+    // 4xx (unntatt 401/429) blir ikke bedre av nye forsøk. Hopp over så køen ikke låser seg.
+    if (e instanceof ApiFeil && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
+      console.warn(`Forkastet ${op.kind} ${op.ref}: ${e.message}`);
+      return;
+    }
+    throw e;
+  }
+}
+
+/** Sender køen i rekkefølge. Kalles fra synk.ts sammen med turene. */
+export async function sendOppgaveKo() {
+  let sendt = false;
+  for (const op of await lager.oppgaveKo()) {
+    await sendOp(op);
+    await lager.fjernFraOppgaveKo(op.seq);
+    sendt = true;
+  }
+  if (sendt) await hentOppgaver();
+}

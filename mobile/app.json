@@ -27,6 +27,14 @@
       "expo-secure-store",
       "expo-sqlite",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "SpjelkDrift bruker bildene du velger som dokumentasjon på oppgaver og avvik.",
+          "cameraPermission": "SpjelkDrift bruker kameraet til å ta bilder av utført arbeid og avvik.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "SpjelkDrift bruker posisjonen til å registrere brøyteturen mens den pågår.",

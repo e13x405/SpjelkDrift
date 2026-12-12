@@ -39,6 +39,9 @@ function db() {
         seq INTEGER PRIMARY KEY AUTOINCREMENT, trip_id TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS mellomlager (nokkel TEXT PRIMARY KEY, verdi TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS oppgave_ko (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, ref TEXT NOT NULL, body TEXT NOT NULL, fil TEXT
+      );
     `);
     return d;
   })();
@@ -158,7 +161,8 @@ export async function antallVentende(): Promise<number> {
   const d = await db();
   const p = (await d.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM punkt WHERE sendt = 0"))?.n ?? 0;
   const k = (await d.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM ko"))?.n ?? 0;
-  return p + k;
+  const o = (await d.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM oppgave_ko"))?.n ?? 0;
+  return p + k + o;
 }
 
 /** Rydder opp i avsluttede turer som er ferdig sendt. Rå GPS blir ikke liggende på telefonen. */
@@ -177,7 +181,33 @@ export async function lesMellomlager(): Promise<{ steder: Sted[]; ruter: Rute[] 
   return { steder: m.steder ?? [], ruter: m.ruter ?? [] };
 }
 
-export async function skrivMellomlager(nokkel: "steder" | "ruter", verdi: unknown) {
+export async function lesNokkel<T>(nokkel: string): Promise<T | null> {
+  const r = await (await db()).getFirstAsync<{ verdi: string }>("SELECT verdi FROM mellomlager WHERE nokkel = ?", nokkel);
+  return r ? (JSON.parse(r.verdi) as T) : null;
+}
+
+export async function slettNokkel(nokkel: string) {
+  await (await db()).runAsync("DELETE FROM mellomlager WHERE nokkel = ?", nokkel);
+}
+
+// Kø for oppgaver og avvik: start, ferdig, avvik og bilder, sendt i rekkefølge når det er dekning.
+export type OppgaveKoRad = { seq: number; kind: "start" | "ferdig" | "avvik" | "bilde"; ref: string; body: string; fil: string | null };
+
+export async function leggIOppgaveKo(kind: OppgaveKoRad["kind"], ref: string, body: unknown, fil: string | null = null) {
+  await (await db()).runAsync("INSERT INTO oppgave_ko (kind, ref, body, fil) VALUES (?, ?, ?, ?)", kind, ref, JSON.stringify(body), fil);
+  varsle();
+}
+
+export async function oppgaveKo(): Promise<OppgaveKoRad[]> {
+  return (await db()).getAllAsync<OppgaveKoRad>("SELECT * FROM oppgave_ko ORDER BY seq");
+}
+
+export async function fjernFraOppgaveKo(seq: number) {
+  await (await db()).runAsync("DELETE FROM oppgave_ko WHERE seq = ?", seq);
+  varsle();
+}
+
+export async function skrivMellomlager(nokkel: string, verdi: unknown) {
   await (await db()).runAsync(
     "INSERT INTO mellomlager (nokkel, verdi) VALUES (?, ?) ON CONFLICT (nokkel) DO UPDATE SET verdi = excluded.verdi",
     nokkel, JSON.stringify(verdi),
@@ -186,6 +216,6 @@ export async function skrivMellomlager(nokkel: "steder" | "ruter", verdi: unknow
 
 /** Ved utlogging: ingen tur eller GPS-data skal ligge igjen for neste bruker. */
 export async function tomAlt() {
-  await (await db()).execAsync("DELETE FROM punkt; DELETE FROM ko; DELETE FROM tur; DELETE FROM mellomlager;");
+  await (await db()).execAsync("DELETE FROM punkt; DELETE FROM ko; DELETE FROM tur; DELETE FROM mellomlager; DELETE FROM oppgave_ko;");
   varsle();
 }

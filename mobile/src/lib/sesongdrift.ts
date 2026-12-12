@@ -30,7 +30,7 @@ type Svar<T> = { data?: T; error?: { message?: string }; response: Response };
 
 type Felles = { signal: AbortSignal; header: { "x-org-id": string } };
 
-async function hent<T>(kall: (f: Felles) => Promise<Svar<T>>): Promise<T> {
+export async function hent<T>(kall: (f: Felles) => Promise<Svar<T>>): Promise<T> {
   // Leses fra sikker lagring hvis appen ble vekket i bakgrunnen av GPS-oppgaven.
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");

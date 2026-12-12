@@ -10,6 +10,7 @@ import { tomAlt } from "../lib/lager";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
+import { useOppgaver } from "../lib/useOppgaver";
 
 export default function Hjem() {
   const { orgId, setOrg, signOut } = useSession();
@@ -22,6 +23,8 @@ export default function Hjem() {
   const [feil, setFeil] = useState<string | null>(null);
   const [sok, setSok] = useState("");
   const [sistRute, setSistRute] = useState<string | null>(null);
+  const { oppgaver } = useOppgaver();
+  const aktiveOppgaver = oppgaver.filter((o) => o.status === "apen" || o.status === "pagar");
 
   // Ruten man kjørte sist er valgt på forhånd og står øverst, så det vanlige er ett trykk på «Start tur».
   useEffect(() => {
@@ -91,6 +94,17 @@ export default function Hjem() {
             Ingen dekning. Du kan starte turen likevel, den sendes når du er på nett igjen.
           </Text>
         )}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/oppgaver")}
+          style={[rad(false), { marginTop: 16 }]}
+        >
+          <Text style={[styles.radTekst, { color: c.text }]}>Oppgaver</Text>
+          <Text style={{ color: c.muted, fontSize: 15 }}>
+            {aktiveOppgaver.length === 0 ? "Ingen nå" : `${aktiveOppgaver.length} å gjøre`}
+          </Text>
+        </Pressable>
 
         {avslatt ? (
           <Text style={[styles.merknad, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>
