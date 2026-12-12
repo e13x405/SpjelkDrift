@@ -54,8 +54,8 @@ export function Login() {
     <main className="grid min-h-full place-items-center p-6">
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
         <h1 className="mb-2">
-          <img src="/logo-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />
-          <img src="/logo-mork.svg" alt="SpjelkDrift" className="hidden h-10 dark:block" />
+          <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />
+          <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-10 dark:block" />
         </h1>
         <Field label="E-post" name="email" type="email" autoComplete="username" required />
         <Field label="Passord" name="password" type="password" autoComplete="current-password" required />
