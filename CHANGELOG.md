@@ -21,6 +21,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   rømningsveier og brannalarm (brannvern), og takrenner, sluk, ventilasjon og lekeplass (vedlikehold).
 - Rapport per sted som PDF for en valgt periode: avvik, utførte kontroller med resultat, faste kontroller og
   objekter. Klar til å legge fram ved tilsyn eller sende til styret.
+- Import av objekter fra Excel (lagret som CSV): kolonnene Sted og Objekt, valgfritt Kategori, Plassering og Notat.
+  Prøvekjøring viser feil linje for linje før noe lagres.
 - Bilder på oppgaver og avvik (JPEG, PNG, WebP, HEIC). Avvik, bilder og «Ferdig» kan sendes på nytt fra
   telefonen uten å bli doble, så alt virker uten dekning.
 - Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler
