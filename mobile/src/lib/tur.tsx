@@ -1,0 +1,155 @@
+// Tilstanden for sjåførens tur: start, stopp, stedstatus og hvor mye som venter på å bli sendt.
+// Alt skrives først til telefonen og sendes etterpå, så ingenting går tapt uten dekning.
+import * as Crypto from "expo-crypto";
+import * as Network from "expo-network";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
+import { startGps, stoppGps, type GpsModus } from "./gps";
+import * as lager from "./lager";
+import { sesongdrift, type Rute, type Sted, type Stopp } from "./sesongdrift";
+import { synkNa } from "./synk";
+
+type TurTilstand = {
+  klar: boolean;
+  tur: lager.LokalTur | null;
+  ruter: Rute[];
+  steder: Sted[];
+  /** Punkter og hendelser som ikke er sendt ennå. */
+  ventende: number;
+  tilkoblet: boolean;
+  modus: GpsModus | null;
+  start: (rute: Rute | null) => Promise<string | null>;
+  avslutt: () => Promise<void>;
+  settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null) => Promise<void>;
+  oppfrisk: () => Promise<void>;
+};
+
+const TurContext = createContext<TurTilstand | null>(null);
+
+function stoppFraRute(rute: Rute | null, steder: Sted[]): Stopp[] {
+  if (!rute) return [];
+  const etterId = new Map(steder.map((s) => [s.id, s]));
+  return rute.site_ids.flatMap((id) => {
+    const s = etterId.get(id);
+    if (!s) return [];
+    return [{ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat, lon: s.lon,
+      status: "venter" as const, arrived_at: null, left_at: null }];
+  });
+}
+
+export function TurProvider({ children }: { children: ReactNode }) {
+  const [klar, setKlar] = useState(false);
+  const [tur, setTur] = useState<lager.LokalTur | null>(null);
+  const [ruter, setRuter] = useState<Rute[]>([]);
+  const [steder, setSteder] = useState<Sted[]>([]);
+  const [ventende, setVentende] = useState(0);
+  const [tilkoblet, setTilkoblet] = useState(true);
+  const [modus, setModus] = useState<GpsModus | null>(null);
+
+  const lesLokalt = useCallback(async () => {
+    setTur(await lager.aktivTur());
+    setVentende(await lager.antallVentende());
+  }, []);
+
+  const oppfrisk = useCallback(async () => {
+    try {
+      const [s, r] = await Promise.all([sesongdrift.steder(), sesongdrift.ruter()]);
+      setSteder(s);
+      setRuter(r);
+      await lager.skrivMellomlager("steder", s);
+      await lager.skrivMellomlager("ruter", r);
+    } catch {
+      // Uten dekning brukes mellomlageret.
+    }
+    void synkNa();
+  }, []);
+
+  // Oppstart: les turen fra telefonen og fortsett GPS hvis en tur pågår.
+  useEffect(() => {
+    (async () => {
+      const m = await lager.lesMellomlager();
+      setSteder(m.steder);
+      setRuter(m.ruter);
+      await lesLokalt();
+      const aktiv = await lager.aktivTur();
+      if (aktiv) {
+        const r = await startGps(aktiv.id);
+        if (r.ok) setModus(r.modus);
+      }
+      setKlar(true);
+      void oppfrisk();
+    })();
+    return lager.vedEndring(() => void lesLokalt());
+  }, [lesLokalt, oppfrisk]);
+
+  // Send når nettet kommer tilbake, når appen kommer i forgrunnen, og jevnlig under tur.
+  useEffect(() => {
+    const nett = Network.addNetworkStateListener((s) => {
+      const oppe = s.isConnected !== false && s.isInternetReachable !== false;
+      setTilkoblet(oppe);
+      if (oppe) void synkNa();
+    });
+    const app = AppState.addEventListener("change", (s) => s === "active" && void synkNa());
+    return () => {
+      nett.remove();
+      app.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!tur) return;
+    const id = setInterval(() => void synkNa(), 60_000);
+    return () => clearInterval(id);
+  }, [tur?.id]);
+
+  const value = useMemo<TurTilstand>(
+    () => ({
+      klar, tur, ruter, steder, ventende, tilkoblet, modus, oppfrisk,
+      async start(rute) {
+        const ny: lager.LokalTur = {
+          id: Crypto.randomUUID(),
+          started_at: new Date().toISOString(),
+          ended_at: null,
+          route_id: rute?.id ?? null,
+          route_name: rute?.name ?? null,
+          stops: stoppFraRute(rute, steder),
+        };
+        const gps = await startGps(ny.id);
+        if (!gps.ok) return gps.melding;
+        setModus(gps.modus);
+        await lager.lagreTur(ny);
+        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id });
+        void synkNa();
+        return null;
+      },
+      async avslutt() {
+        if (!tur) return;
+        await stoppGps();
+        setModus(null);
+        const ended_at = new Date().toISOString();
+        await lager.lagreTur({ ...tur, ended_at });
+        await lager.leggIKo(tur.id, "avslutt", { ended_at });
+        void synkNa();
+      },
+      async settStatus(siteId, status) {
+        if (!tur) return;
+        const naa = new Date().toISOString();
+        const stops = tur.stops.map((s): Stopp =>
+          s.site_id === siteId ? { ...s, status: status ?? "venter", left_at: status ? naa : s.left_at } : s,
+        );
+        await lager.settStopp(tur.id, stops);
+        await lager.leggIKo(tur.id, "status", { site_id: siteId, status });
+        void synkNa();
+      },
+    }),
+    [klar, tur, ruter, steder, ventende, tilkoblet, modus, oppfrisk],
+  );
+
+  return <TurContext.Provider value={value}>{children}</TurContext.Provider>;
+}
+
+export function useTur() {
+  const t = useContext(TurContext);
+  if (!t) throw new Error("useTur må brukes inni TurProvider");
+  return t;
+}

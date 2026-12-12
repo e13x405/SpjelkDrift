@@ -4,6 +4,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Server og drift
+
 - Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler
   (fastpris, per tur, per time eller en blanding).
 - Turer som sjåføren starter og stopper selv. GPS-punkter kan sendes i bunter og på nytt fra telefonens
@@ -13,6 +15,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Rå GPS slettes automatisk etter 90 dager. Besøk og timer beholdes som fakturagrunnlag.
 - Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
 - Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
+
+### Sjåførappen (mobil)
+
+- Start tur med ett trykk, med eller uten rute. Turen kan startes og kjøres helt uten dekning.
+- «Tur pågår» med kart i fullskjerm fra Kartverket (kart eller gråtone), sporet du har kjørt og stedene på ruten.
+- «Ferdig med stedet» som hovedknapp, og en liste over alle steder med status og «Hopp over».
+- GPS bare mens turen pågår. Punktene lagres på telefonen og sendes i bunter når det er dekning.
+- I egen app (dev build) fortsetter GPS med skjermen av. I Expo Go må appen holdes åpen.
 
 ## 0.1.0 – 2026-12-12
 
