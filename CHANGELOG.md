@@ -40,6 +40,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Kunder og prisavtaler: fastpris, per tur (også «per tur over 20»), per time eller en blanding,
   for alle kundens steder eller ett sted. Kundenummer i regnskapet.
 - Fakturagrunnlag for en periode, gruppert per kunde, med advarsler og nedlasting som CSV.
+- Dokumenter på prisavtalen: last opp PDF (f.eks. signert avtale), lag avtale-PDF fra prisene,
+  åpne, last ned og slett.
 - Innloggingen sier fra når serveren ikke svarer, eller når nettleseren ikke lagret innloggingen,
   i stedet for å stå stille.
 - Kartlag: Kart og Gråtone fra Kartverket. Flyfoto kan slås på med egen kilde (`VITE_FLYFOTO_URL`).

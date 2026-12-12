@@ -92,6 +92,50 @@ export async function lastNedFakturagrunnlag(fra: string, til: string) {
   URL.revokeObjectURL(a.href);
 }
 
+export const dokumenterQuery = (avtaleId: string) =>
+  queryOptions({
+    queryKey: ["dokumenter", avtaleId],
+    queryFn: () =>
+      krev(api.GET("/api/sesongdrift/avtaler/{id}/dokumenter", { params: { path: { id: avtaleId } } })),
+  });
+
+/** Laster opp en PDF som rå body (ikke JSON). */
+export const lastOppDokument = (avtaleId: string, fil: File) =>
+  krev(
+    api.POST("/api/sesongdrift/avtaler/{id}/dokumenter", {
+      params: { path: { id: avtaleId }, query: { navn: fil.name } },
+      body: fil as unknown as number[],
+      bodySerializer: (b) => b as unknown as BodyInit,
+      headers: { "Content-Type": "application/pdf" },
+    }),
+  );
+
+export const lagAvtaleDokument = (avtaleId: string) =>
+  krev(api.POST("/api/sesongdrift/avtaler/{id}/lag-avtale", { params: { path: { id: avtaleId } } }));
+
+export const slettFil = (id: string) => krev(api.DELETE("/api/filer/{id}", { params: { path: { id } } }));
+
+/** Henter en fil (trenger X-Org-Id) og åpner den i ny fane, eller lagrer den. */
+export async function hentFil(id: string, filnavn: string, lagre: boolean) {
+  // Fanen åpnes før kallet, ellers stopper nettleseren den som popup.
+  const fane = lagre ? null : window.open("", "_blank");
+  const { data, response } = await api.GET("/api/filer/{id}", { params: { path: { id } }, parseAs: "blob" });
+  if (!response.ok || !data) {
+    fane?.close();
+    throw new Error(`Kunne ikke hente filen (${response.status})`);
+  }
+  const url = URL.createObjectURL(data as Blob);
+  if (fane) {
+    fane.location.href = url;
+  } else {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filnavn;
+    a.click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /**
  * Lar streken følge veien mellom to klikk. Gir null når snapping ikke er satt opp (OSRM mangler),
  * så tegner vi rett strek i stedet.
