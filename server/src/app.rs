@@ -28,6 +28,34 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::org::get_org))
         .routes(routes!(routes::org::set_module))
         .routes(routes!(routes::sesongdrift::status))
+        .routes(routes!(routes::kunder::list, routes::kunder::create))
+        .routes(routes!(routes::kunder::update))
+        .routes(routes!(routes::steder::list, routes::steder::create))
+        .routes(routes!(routes::steder::update))
+        .routes(routes!(routes::kart::snap))
+        .routes(routes!(
+            routes::sesongdrift::ruter::list,
+            routes::sesongdrift::ruter::create
+        ))
+        .routes(routes!(routes::sesongdrift::ruter::update))
+        .routes(routes!(
+            routes::sesongdrift::avtaler::list,
+            routes::sesongdrift::avtaler::create
+        ))
+        .routes(routes!(routes::sesongdrift::avtaler::update))
+        .routes(routes!(routes::sesongdrift::turer::start))
+        .routes(routes!(routes::sesongdrift::turer::active))
+        .routes(routes!(routes::sesongdrift::turer::get))
+        .routes(routes!(routes::sesongdrift::turer::points))
+        .routes(routes!(routes::sesongdrift::turer::end))
+        .routes(routes!(routes::sesongdrift::turer::set_stop))
+        .routes(routes!(routes::sesongdrift::turer::track))
+        .routes(routes!(routes::sesongdrift::timeforslag::get))
+        .routes(routes!(routes::sesongdrift::timeforslag::save))
+        .routes(routes!(routes::sesongdrift::live::live))
+        .routes(routes!(routes::timer::list))
+        .routes(routes!(routes::timer::update))
+        .routes(routes!(routes::timer::approve))
 }
 
 pub fn router(state: AppState) -> Router {

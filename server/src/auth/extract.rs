@@ -95,6 +95,50 @@ impl OrgContext {
         }
     }
 
+    pub fn require_manager(&self) -> AppResult<()> {
+        if self.role.can_manage() {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden)
+        }
+    }
+
+    pub fn require_driver(&self) -> AppResult<()> {
+        if self.role.can_drive() {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden)
+        }
+    }
+
+    pub fn require_staff(&self) -> AppResult<()> {
+        if self.role.is_staff() {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden)
+        }
+    }
+
+    /// Lager en rad til endringsloggen for denne brukeren og organisasjonen.
+    pub fn audit<'a, B: serde::Serialize, A: serde::Serialize>(
+        &self,
+        action: &'a str,
+        entity: &'a str,
+        entity_id: impl ToString,
+        before: Option<&B>,
+        after: Option<&A>,
+    ) -> crate::audit::Entry<'a> {
+        crate::audit::Entry {
+            org_id: self.org_id,
+            user_id: self.user.id,
+            action,
+            entity,
+            entity_id: entity_id.to_string(),
+            before: before.and_then(|b| serde_json::to_value(b).ok()),
+            after: after.and_then(|a| serde_json::to_value(a).ok()),
+        }
+    }
+
     pub fn require_admin(&self) -> AppResult<()> {
         if self.role.can_administer() {
             Ok(())

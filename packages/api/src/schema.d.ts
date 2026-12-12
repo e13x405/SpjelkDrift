@@ -53,6 +53,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kart/snap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** La en linje følge veien. */
+        post: operations["kart_snap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kunder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle kunder. Bare driftsleder og administrator. */
+        get: operations["kunder_list"];
+        put?: never;
+        post: operations["kunder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kunder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["kunder_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -104,6 +154,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/avtaler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["avtaler_list"];
+        put?: never;
+        post: operations["avtaler_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/avtaler/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["avtaler_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Turer som pågår nå (startet siste døgn). */
+        get: operations["sesongdrift_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/ruter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ruter_list"];
+        put?: never;
+        post: operations["ruter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/ruter/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ruter_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/status": {
         parameters: {
             query?: never;
@@ -120,20 +251,383 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/turer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
+         *     tur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.
+         */
+        post: operations["tur_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/aktiv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Din pågående tur, eller null. */
+        get: operations["tur_active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tur_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/avslutt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Avslutt turen. Idempotent: en avsluttet tur forblir som den er. */
+        post: operations["tur_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/punkter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send GPS-punkter for turen. Trygt å sende samme punkter flere ganger. */
+        post: operations["tur_points"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/spor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sporet for turen. For driftsleder og turens egen sjåfør. */
+        get: operations["tur_track"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/steder/{site_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marker et sted som ferdig eller hoppet over. */
+        put: operations["tur_set_stop"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/timeforslag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timeforslag for turen. Hent det etter at appen har sendt alle punktene. */
+        get: operations["timeforslag_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/timer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lagre timene for turen, slik sjåføren har godtatt eller rettet dem. Erstatter timer som er
+         *     lagret for turen fra før, så lenge ingen av dem er godkjent.
+         */
+        post: operations["timeforslag_save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle steder i organisasjonen. */
+        get: operations["steder_list"];
+        put?: never;
+        post: operations["steder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["steder_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/timer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timer i perioden. Feltarbeidere ser sine egne, driftsleder ser alle. */
+        get: operations["timer_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/timer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rett en timeføring. Egne timer kan rettes til de er godkjent; driftsleder kan rette alle. */
+        put: operations["timer_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/timer/{id}/godkjenn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Godkjenn en timeføring. Bare driftsleder og administrator. */
+        post: operations["timer_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Agreement: {
+            archived: boolean;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["AgreementLine"][];
+            name: string;
+            /** Format: date */
+            valid_from?: string | null;
+            /** Format: date */
+            valid_to?: string | null;
+        };
+        AgreementInput: {
+            archived?: boolean;
+            /** Format: uuid */
+            customer_id: string;
+            lines: components["schemas"]["AgreementLine"][];
+            name: string;
+            /** Format: date */
+            valid_from?: string | null;
+            /** Format: date */
+            valid_to?: string | null;
+        };
+        AgreementLine: {
+            /**
+             * Format: int32
+             * @description Bare for `per_tur`: betales først etter så mange turer i perioden.
+             */
+            after_visits?: number | null;
+            /**
+             * Format: int64
+             * @description Beløp i øre eks. mva.
+             */
+            amount_ore: number;
+            kind: components["schemas"]["PriceKind"];
+            note?: string | null;
+            /**
+             * Format: uuid
+             * @description Tom betyr alle kundens steder.
+             */
+            site_id?: string | null;
+        };
         /** @enum {string} */
         Client: "web" | "mobil";
+        Customer: {
+            address?: string | null;
+            archived: boolean;
+            email?: string | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["CustomerKind"];
+            name: string;
+            note?: string | null;
+            phone?: string | null;
+        };
+        CustomerInput: {
+            address?: string | null;
+            archived?: boolean;
+            email?: string | null;
+            kind: components["schemas"]["CustomerKind"];
+            name: string;
+            note?: string | null;
+            phone?: string | null;
+        };
+        /**
+         * @description Hva slags kunde.
+         * @enum {string}
+         */
+        CustomerKind: "privat" | "bedrift" | "offentlig";
+        EndTrip: {
+            /** Format: date-time */
+            ended_at: string;
+        };
         /** @description Feilsvar fra API-et. `code` er stabil og kan brukes i koden, `message` er til brukeren. */
         ErrorBody: {
             code: string;
             message: string;
         };
+        GpsPoint: {
+            /** Format: float */
+            accuracy_m?: number | null;
+            /** Format: float */
+            heading?: number | null;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            /** Format: float */
+            speed_mps?: number | null;
+            /**
+             * Format: date-time
+             * @description Tidspunktet telefonen målte posisjonen.
+             */
+            t: string;
+        };
         Health: {
             status: string;
             version: string;
+        };
+        LiveTrip: {
+            /**
+             * Format: int64
+             * @description Steder som er ferdige eller besøkt.
+             */
+            done: number;
+            /**
+             * Format: double
+             * @description Siste kjente posisjon. Null før første punkt er mottatt.
+             */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
+            /** Format: date-time */
+            position_at?: string | null;
+            /** Format: uuid */
+            route_id?: string | null;
+            route_name?: string | null;
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: int64
+             * @description Steder på ruten.
+             */
+            total: number;
+            /** Format: uuid */
+            trip_id: string;
+            /** Format: uuid */
+            user_id: string;
+            user_name: string;
         };
         LoginRequest: {
             client?: components["schemas"]["Client"];
@@ -173,10 +667,248 @@ export interface components {
             name: string;
             role: components["schemas"]["Role"];
         };
+        PointsInput: {
+            /** @description Maks 1000 per kall. */
+            points: components["schemas"]["GpsPoint"][];
+        };
+        PointsResult: {
+            /**
+             * Format: int64
+             * @description Antall nye punkter. Punkter som var mottatt fra før, eller som er utenfor turen, telles ikke.
+             */
+            received: number;
+            stops: components["schemas"]["Stop"][];
+        };
+        /**
+         * @description Linjetype i en prisavtale.
+         * @enum {string}
+         */
+        PriceKind: "fastpris" | "per_tur" | "per_time";
         /** @enum {string} */
         Role: "administrator" | "driftsleder" | "feltarbeider" | "forvalter" | "brannvernleder" | "leverandor" | "leser" | "kunde";
+        Route: {
+            archived: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Stedene i kjørerekkefølge. */
+            site_ids: string[];
+        };
+        RouteInput: {
+            archived?: boolean;
+            name: string;
+            site_ids: string[];
+        };
+        SaveLine: {
+            /** Format: date-time */
+            end: string;
+            note?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            /** Format: date-time */
+            start: string;
+        };
+        SaveTimes: {
+            lines: components["schemas"]["SaveLine"][];
+        };
         SetModuleRequest: {
             enabled: boolean;
+        };
+        Site: {
+            address?: string | null;
+            archived: boolean;
+            /**
+             * Format: double
+             * @description Areal i kvadratmeter når geometrien er et område.
+             */
+            area_m2?: number | null;
+            /** Format: uuid */
+            customer_id?: string | null;
+            customer_name?: string | null;
+            /** @description GeoJSON-geometri (WGS84), hvis stedet er tegnet som linje eller område. */
+            geometry?: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["SiteKind"];
+            /** Format: double */
+            lat: number;
+            /**
+             * Format: double
+             * @description Lengde i meter når geometrien er en linje.
+             */
+            length_m?: number | null;
+            /** Format: double */
+            lon: number;
+            name: string;
+            note?: string | null;
+            /** Format: int32 */
+            radius_m: number;
+        };
+        SiteInput: {
+            address?: string | null;
+            archived?: boolean;
+            /** Format: uuid */
+            customer_id?: string | null;
+            /** @description GeoJSON Point, LineString, Polygon, MultiLineString eller MultiPolygon (WGS84). */
+            geometry?: {
+                [key: string]: unknown;
+            } | null;
+            kind: components["schemas"]["SiteKind"];
+            /**
+             * Format: double
+             * @description Kan utelates når `geometry` er satt; da brukes et punkt på geometrien.
+             */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
+            name: string;
+            note?: string | null;
+            /**
+             * Format: int32
+             * @description Hvor nær bilen må være for at stedet regnes som besøkt. Standard 30 m.
+             */
+            radius_m?: number | null;
+        };
+        /**
+         * @description Hva slags sted. Samme rute kan blande alle typene.
+         * @enum {string}
+         */
+        SiteKind: "vei" | "parkering" | "naering" | "privat" | "annet";
+        SnapInput: {
+            /** @description Klikkene på kartet som [lon, lat], i rekkefølge. 2–100 punkter. */
+            points: number[][];
+        };
+        SnapResult: {
+            /** Format: double */
+            distance_m: number;
+            /** @description GeoJSON LineString langs veien. */
+            geometry: {
+                [key: string]: unknown;
+            };
+        };
+        StartTrip: {
+            /**
+             * Format: uuid
+             * @description Laget av appen (UUID v4), så turen kan startes uten dekning.
+             */
+            id: string;
+            /** Format: uuid */
+            route_id?: string | null;
+            /** Format: date-time */
+            started_at: string;
+        };
+        Stop: {
+            address?: string | null;
+            /**
+             * Format: date-time
+             * @description Første gang GPS så bilen på stedet.
+             */
+            arrived_at?: string | null;
+            kind: components["schemas"]["SiteKind"];
+            /** Format: double */
+            lat: number;
+            /**
+             * Format: date-time
+             * @description Siste gang GPS så bilen på stedet.
+             */
+            left_at?: string | null;
+            /** Format: double */
+            lon: number;
+            name: string;
+            /** Format: uuid */
+            site_id: string;
+            status: components["schemas"]["StopStatus"];
+        };
+        StopInput: {
+            status?: null | components["schemas"]["VisitMark"];
+        };
+        /**
+         * @description Status for et sted på turen, slik appen viser den.
+         * @enum {string}
+         */
+        StopStatus: "venter" | "besokt" | "ferdig" | "hoppet_over";
+        TimeEntry: {
+            /** Format: date-time */
+            approved_at?: string | null;
+            approved_by_name?: string | null;
+            customer_name?: string | null;
+            /** Format: date-time */
+            end: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            minutes: number;
+            note?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            site_name?: string | null;
+            /** Format: date-time */
+            start: string;
+            status: components["schemas"]["TimeStatus"];
+            /** Format: uuid */
+            trip_id?: string | null;
+            /** Format: uuid */
+            user_id: string;
+            user_name: string;
+        };
+        TimeInput: {
+            /** Format: date-time */
+            end: string;
+            note?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            /** Format: date-time */
+            start: string;
+        };
+        TimeLine: {
+            customer_name?: string | null;
+            /** Format: date-time */
+            end: string;
+            /** Format: int64 */
+            minutes: number;
+            /** @description For eksempel «Fastpris + per tur over 20». Uten beløp. */
+            price_label?: string | null;
+            /**
+             * Format: uuid
+             * @description Tom når turen ikke traff noen steder.
+             */
+            site_id?: string | null;
+            site_name?: string | null;
+            /** Format: date-time */
+            start: string;
+        };
+        /** @enum {string} */
+        TimeStatus: "lagret" | "godkjent";
+        TimeSuggestion: {
+            lines: components["schemas"]["TimeLine"][];
+            /** @description Timer som allerede er lagret for turen. */
+            saved: components["schemas"]["TimeEntry"][];
+            /** Format: int64 */
+            total_minutes: number;
+        };
+        Track: {
+            /** @description GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet). */
+            geometry?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        Trip: {
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            route_id?: string | null;
+            route_name?: string | null;
+            /** Format: date-time */
+            started_at: string;
+            /** @description Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten. */
+            stops: components["schemas"]["Stop"][];
+            /** Format: uuid */
+            user_id: string;
+            user_name: string;
         };
         UserDto: {
             email: string;
@@ -184,6 +916,11 @@ export interface components {
             id: string;
             name: string;
         };
+        /**
+         * @description Status som sjåføren setter på et sted under en tur.
+         * @enum {string}
+         */
+        VisitMark: "ferdig" | "hoppet_over";
     };
     responses: never;
     parameters: never;
@@ -260,6 +997,167 @@ export interface operations {
             };
         };
     };
+    kart_snap: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kunder_list: {
+        parameters: {
+            query?: {
+                /** @description Ta med arkiverte. */
+                arkiverte?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kunder_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kunder_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -290,8 +1188,9 @@ export interface operations {
     get_org: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -319,8 +1218,9 @@ export interface operations {
     set_module: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path: {
                 module: components["schemas"]["Module"];
@@ -351,11 +1251,282 @@ export interface operations {
             };
         };
     };
+    avtaler_list: {
+        parameters: {
+            query?: {
+                /** @description Ta med arkiverte. */
+                arkiverte?: boolean;
+                /** @description Bare avtaler for denne kunden. */
+                kunde?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agreement"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    avtaler_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agreement"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    avtaler_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agreement"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sesongdrift_live: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveTrip"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ruter_list: {
+        parameters: {
+            query?: {
+                /** @description Ta med arkiverte. */
+                arkiverte?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ruter_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ruter_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     status: {
         parameters: {
             query?: never;
-            header: {
-                "x-org-id": string;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -371,6 +1542,594 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_start: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTrip"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_active: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": null | components["schemas"]["Trip"];
+                };
+            };
+        };
+    };
+    tur_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_end: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndTrip"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_points: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointsInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointsResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_track: {
+        parameters: {
+            query?: {
+                /** @description Bare de siste så mange minuttene. */
+                minutter?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Track"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_set_stop: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stop"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timeforslag_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSuggestion"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timeforslag_save: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTimes"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_list: {
+        parameters: {
+            query?: {
+                /** @description Ta med arkiverte. */
+                arkiverte?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timer_list: {
+        parameters: {
+            query?: {
+                /** @description Fra og med dato (norsk tid). */
+                fra?: string;
+                /** @description Til og med dato (norsk tid). */
+                til?: string;
+                /** @description Bare for driftsleder: én bestemt ansatt. */
+                user_id?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timer_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timer_approve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

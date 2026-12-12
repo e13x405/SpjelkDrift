@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS site_id, al.kind, al.amount_ore, al.site_id AS line_site_id, al.after_visits, al.note\n             FROM sites s\n             JOIN agreements a ON a.customer_id = s.customer_id AND a.archived_at IS NULL\n              AND (a.valid_from IS NULL OR a.valid_from <= ($2 AT TIME ZONE 'Europe/Oslo')::date)\n              AND (a.valid_to IS NULL OR a.valid_to >= ($2 AT TIME ZONE 'Europe/Oslo')::date)\n             JOIN agreement_lines al ON al.agreement_id = a.id AND (al.site_id IS NULL OR al.site_id = s.id)\n            WHERE s.id = ANY($1)\n            ORDER BY a.name, al.position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "amount_ore",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "line_site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "after_visits",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "note",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "dfd6c588322b71ab52fdb8f6e94098f5080a79509b6de74306862965d8afe5f5"
+}

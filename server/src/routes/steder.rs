@@ -1,0 +1,292 @@
+//! Steder: veier, parkeringsplasser, næringsbygg og private innkjørsler.
+//!
+//! Et sted har alltid et punkt (`lat`/`lon`) og kan ha en geometri (GeoJSON): en linje for en vei
+//! eller et område for en parkeringsplass. GPS-besøk måles mot geometrien hvis den finnes,
+//! ellers mot punktet, med `radius_m` som slingringsmonn.
+
+use axum::{
+    Json,
+    extract::{Path, Query, State},
+};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::{
+    app::AppState,
+    audit,
+    auth::OrgContext,
+    db::Tx,
+    error::{AppError, AppResult, ErrorBody},
+    kinds::{SiteKind, clean, required_name},
+};
+
+#[derive(Serialize, ToSchema)]
+pub struct Site {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: SiteKind,
+    pub address: Option<String>,
+    pub lat: f64,
+    pub lon: f64,
+    /// GeoJSON-geometri (WGS84), hvis stedet er tegnet som linje eller område.
+    #[schema(value_type = Option<std::collections::HashMap<String, serde_json::Value>>)]
+    pub geometry: Option<Value>,
+    /// Lengde i meter når geometrien er en linje.
+    pub length_m: Option<f64>,
+    /// Areal i kvadratmeter når geometrien er et område.
+    pub area_m2: Option<f64>,
+    pub radius_m: i32,
+    pub customer_id: Option<Uuid>,
+    pub customer_name: Option<String>,
+    pub note: Option<String>,
+    pub archived: bool,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct SiteInput {
+    pub name: String,
+    pub kind: SiteKind,
+    pub address: Option<String>,
+    /// Kan utelates når `geometry` er satt; da brukes et punkt på geometrien.
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    /// GeoJSON Point, LineString, Polygon, MultiLineString eller MultiPolygon (WGS84).
+    #[schema(value_type = Option<std::collections::HashMap<String, serde_json::Value>>)]
+    pub geometry: Option<Value>,
+    /// Hvor nær bilen må være for at stedet regnes som besøkt. Standard 30 m.
+    pub radius_m: Option<i32>,
+    pub customer_id: Option<Uuid>,
+    pub note: Option<String>,
+    #[serde(default)]
+    pub archived: bool,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ListQuery {
+    /// Ta med arkiverte.
+    #[serde(default)]
+    pub arkiverte: bool,
+}
+
+const GEOMETRY_TYPES: [&str; 5] = ["Point", "LineString", "Polygon", "MultiLineString", "MultiPolygon"];
+
+struct Checked {
+    name: String,
+    point: Option<(f64, f64)>,
+    geometry: Option<String>,
+    radius_m: i32,
+}
+
+fn check(input: &SiteInput) -> AppResult<Checked> {
+    let name = required_name(&input.name, "Stedet")?;
+    let point = match (input.lat, input.lon) {
+        (Some(lat), Some(lon)) => {
+            if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
+                return Err(AppError::BadRequest("Ugyldig posisjon".into()));
+            }
+            Some((lat, lon))
+        }
+        (None, None) => None,
+        _ => return Err(AppError::BadRequest("Både lat og lon må fylles ut".into())),
+    };
+    let geometry = match &input.geometry {
+        None | Some(Value::Null) => None,
+        Some(g) => {
+            let ok = g
+                .get("type")
+                .and_then(Value::as_str)
+                .is_some_and(|t| GEOMETRY_TYPES.contains(&t))
+                && g.get("coordinates").is_some_and(Value::is_array);
+            if !ok {
+                return Err(AppError::BadRequest(
+                    "Geometrien må være GeoJSON (punkt, linje eller område)".into(),
+                ));
+            }
+            Some(g.to_string())
+        }
+    };
+    if point.is_none() && geometry.is_none() {
+        return Err(AppError::BadRequest("Stedet må ha en posisjon på kartet".into()));
+    }
+    let radius_m = input.radius_m.unwrap_or(30);
+    if !(5..=500).contains(&radius_m) {
+        return Err(AppError::BadRequest("Radius må være mellom 5 og 500 meter".into()));
+    }
+    Ok(Checked {
+        name,
+        point,
+        geometry,
+        radius_m,
+    })
+}
+
+/// Ugyldig geometri fra PostGIS (XX000/22023) er klientens feil.
+fn geometry_error(e: sqlx::Error) -> AppError {
+    match &e {
+        sqlx::Error::Database(d) if matches!(d.code().as_deref(), Some("XX000" | "22023")) => {
+            AppError::BadRequest("Geometrien kunne ikke leses".into())
+        }
+        _ => AppError::Db(e),
+    }
+}
+
+pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResult<Vec<Site>> {
+    let rows = sqlx::query!(
+        r#"SELECT s.id, s.name, s.kind, s.address,
+                  ST_Y(s.position) AS "lat!", ST_X(s.position) AS "lon!",
+                  ST_AsGeoJSON(s.shape)::jsonb AS geometry,
+                  CASE WHEN GeometryType(s.shape) IN ('LINESTRING', 'MULTILINESTRING')
+                       THEN ST_Length(s.shape::geography) END AS length_m,
+                  CASE WHEN GeometryType(s.shape) IN ('POLYGON', 'MULTIPOLYGON')
+                       THEN ST_Area(s.shape::geography) END AS area_m2,
+                  s.radius_m, s.customer_id, c.name AS "customer_name?", s.note,
+                  s.archived_at IS NOT NULL AS "archived!"
+             FROM sites s
+             LEFT JOIN customers c ON c.id = s.customer_id
+            WHERE ($1::uuid IS NULL OR s.id = $1)
+              AND ($2 OR s.archived_at IS NULL)
+            ORDER BY s.name"#,
+        id,
+        include_archived,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(Site {
+                id: r.id,
+                name: r.name,
+                kind: SiteKind::from_db(&r.kind)?,
+                address: r.address,
+                lat: r.lat,
+                lon: r.lon,
+                geometry: r.geometry,
+                length_m: r.length_m.map(|m| m.round()),
+                area_m2: r.area_m2.map(|m| m.round()),
+                radius_m: r.radius_m,
+                customer_id: r.customer_id,
+                customer_name: r.customer_name,
+                note: r.note,
+                archived: r.archived,
+            })
+        })
+        .collect()
+}
+
+async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Site> {
+    fetch(tx, Some(id), true).await?.pop().ok_or(AppError::NotFound)
+}
+
+/// Alle steder i organisasjonen.
+#[utoipa::path(get, operation_id = "steder_list", path = "/api/steder", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ListQuery),
+    responses((status = 200, body = [Site]), (status = 403, body = ErrorBody)))]
+pub async fn list(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Query(q): Query<ListQuery>,
+) -> AppResult<Json<Vec<Site>>> {
+    ctx.require_staff()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let list = fetch(&mut tx, None, q.arkiverte).await?;
+    tx.commit().await?;
+    Ok(Json(list))
+}
+
+#[utoipa::path(post, operation_id = "steder_create", path = "/api/steder", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = SiteInput,
+    responses((status = 200, body = Site), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn create(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<SiteInput>,
+) -> AppResult<Json<Site>> {
+    ctx.require_manager()?;
+    let c = check(&input)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let id = sqlx::query_scalar!(
+        r#"WITH g AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON($8::text), 4326) AS shape)
+           INSERT INTO sites (organization_id, customer_id, name, kind, address, position, shape, radius_m, note,
+                              archived_at)
+           SELECT $1, $2, $3, $4, $5,
+                  COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326), ST_PointOnSurface(g.shape)),
+                  g.shape, $9, $10, CASE WHEN $11 THEN now() END
+             FROM g
+           RETURNING id"#,
+        ctx.org_id,
+        input.customer_id,
+        c.name,
+        input.kind.as_str(),
+        clean(input.address),
+        c.point.map(|p| p.0),
+        c.point.map(|p| p.1),
+        c.geometry,
+        c.radius_m,
+        clean(input.note),
+        input.archived,
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(geometry_error)?;
+    let created = fetch_one(&mut tx, id).await?;
+    audit::record(
+        &mut tx,
+        ctx.audit("site.create", "site", id, None::<&()>, Some(&created)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(created))
+}
+
+#[utoipa::path(put, operation_id = "steder_update", path = "/api/steder/{id}", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    request_body = SiteInput,
+    responses((status = 200, body = Site), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn update(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<SiteInput>,
+) -> AppResult<Json<Site>> {
+    ctx.require_manager()?;
+    let c = check(&input)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = fetch_one(&mut tx, id).await?;
+    sqlx::query!(
+        r#"WITH g AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON($8::text), 4326) AS shape)
+           UPDATE sites s
+              SET customer_id = $2, name = $3, kind = $4, address = $5,
+                  position = COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326),
+                                      ST_PointOnSurface(g.shape)),
+                  shape = g.shape, radius_m = $9, note = $10,
+                  archived_at = CASE WHEN $11 THEN COALESCE(s.archived_at, now()) END
+             FROM g
+            WHERE s.id = $1"#,
+        id,
+        input.customer_id,
+        c.name,
+        input.kind.as_str(),
+        clean(input.address),
+        c.point.map(|p| p.0),
+        c.point.map(|p| p.1),
+        c.geometry,
+        c.radius_m,
+        clean(input.note),
+        input.archived,
+    )
+    .execute(&mut *tx)
+    .await
+    .map_err(geometry_error)?;
+    let after = fetch_one(&mut tx, id).await?;
+    audit::record(
+        &mut tx,
+        ctx.audit("site.update", "site", id, Some(&before), Some(&after)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(after))
+}

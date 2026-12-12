@@ -30,3 +30,27 @@ impl Modify for Security {
 pub fn spec() -> utoipa::openapi::OpenApi {
     crate::app::api_router().split_for_parts().1
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    /// Like operationId-er får openapi-typescript til å slå operasjoner sammen, med feil typer som følge.
+    #[test]
+    fn operasjons_id_er_unike() {
+        let spec = super::spec();
+        let mut seen = HashSet::new();
+        for (path, item) in &spec.paths.paths {
+            for op in [&item.get, &item.post, &item.put, &item.delete, &item.patch]
+                .into_iter()
+                .flatten()
+            {
+                let id = op.operation_id.clone().unwrap_or_default();
+                assert!(
+                    seen.insert(id.clone()),
+                    "operationId «{id}» brukes flere ganger ({path})"
+                );
+            }
+        }
+    }
+}

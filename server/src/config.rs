@@ -22,6 +22,11 @@ pub struct Config {
     #[arg(long, env = "COOKIE_SECURE", default_value_t = true, action = clap::ArgAction::Set)]
     pub cookie_secure: bool,
 
+    /// OSRM for å la tegnede veier følge veinettet, på internt nett uten TLS, f.eks. http://osrm:5000.
+    /// Uten den tegnes rette streker.
+    #[arg(long, env = "OSRM_URL")]
+    pub osrm_url: Option<String>,
+
     /// Kjør bakgrunnsjobber i denne prosessen.
     #[arg(long, env = "RUN_WORKER", default_value_t = true, action = clap::ArgAction::Set)]
     pub run_worker: bool,

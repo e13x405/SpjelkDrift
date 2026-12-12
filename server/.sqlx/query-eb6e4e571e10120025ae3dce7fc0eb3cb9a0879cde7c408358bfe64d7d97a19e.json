@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.site_id, v.arrived_at AS \"arrived_at!\", v.left_at AS \"left_at!\"\n             FROM site_visits v\n            WHERE v.trip_id = $1 AND v.arrived_at IS NOT NULL AND v.left_at IS NOT NULL\n              AND v.status IS DISTINCT FROM 'hoppet_over'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "arrived_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "left_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "eb6e4e571e10120025ae3dce7fc0eb3cb9a0879cde7c408358bfe64d7d97a19e"
+}

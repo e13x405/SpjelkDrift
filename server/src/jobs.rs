@@ -13,7 +13,12 @@ use uuid::Uuid;
 pub mod kind {
     /// Sletter utløpte økter.
     pub const CLEAN_SESSIONS: &str = "rydd_okter";
+    /// Sletter rå GPS-punkter eldre enn [`super::GPS_RETENTION_DAYS`].
+    pub const DELETE_OLD_GPS: &str = "slett_gammel_gps";
 }
+
+/// Hvor lenge rå GPS fra turer beholdes. Sammendrag (besøk og timer) beholdes lenger.
+pub const GPS_RETENTION_DAYS: i32 = 90;
 
 pub async fn enqueue(pool: &PgPool, org_id: Option<Uuid>, kind: &str, payload: Value) -> sqlx::Result<i64> {
     sqlx::query_scalar!(
@@ -63,6 +68,14 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             tracing::info!(deleted, "ryddet utløpte økter");
             Ok(())
         }
+        kind::DELETE_OLD_GPS => {
+            // Kjører som eier via en SECURITY DEFINER-funksjon, siden jobben gjelder alle organisasjoner.
+            let deleted = sqlx::query_scalar!(r#"SELECT slett_gammel_gps($1) AS "n!""#, GPS_RETENTION_DAYS)
+                .fetch_one(pool)
+                .await?;
+            tracing::info!(deleted, "slettet gammel GPS");
+            Ok(())
+        }
         other => anyhow::bail!("ukjent jobbtype: {other}"),
     }
 }
@@ -97,13 +110,15 @@ pub async fn tick(pool: &PgPool) -> sqlx::Result<bool> {
     Ok(true)
 }
 
-/// Arbeideren: henter jobber, og legger inn opprydding av økter én gang i timen.
+/// Arbeideren: henter jobber, og legger inn opprydding (økter og gammel GPS) én gang i timen.
 pub async fn run_worker(pool: PgPool) {
     let mut last_cleanup = tokio::time::Instant::now() - Duration::from_secs(3600);
     loop {
         if last_cleanup.elapsed() >= Duration::from_secs(3600) {
-            if let Err(err) = enqueue(&pool, None, kind::CLEAN_SESSIONS, Value::Null).await {
-                tracing::warn!(error = %err, "kunne ikke legge inn opprydding");
+            for k in [kind::CLEAN_SESSIONS, kind::DELETE_OLD_GPS] {
+                if let Err(err) = enqueue(&pool, None, k, Value::Null).await {
+                    tracing::warn!(error = %err, "kunne ikke legge inn opprydding");
+                }
             }
             last_cleanup = tokio::time::Instant::now();
         }
