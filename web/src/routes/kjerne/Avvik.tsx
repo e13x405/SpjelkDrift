@@ -24,6 +24,7 @@ import {
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { passer, Valgknapper, Velger } from "../../Velger";
 import { Bilder } from "./Bilder";
+import { useSnarvei } from "../../lib/snarvei";
 
 const faner: { verdi: AvvikStatus; navn: string }[] = [
   { verdi: "apen", navn: "Åpne" },
@@ -46,6 +47,7 @@ export function Avvik() {
     settValgt(v);
     if (valgtId && v !== valgtId) navigate({ to: ".", search: {}, replace: true });
   };
+  useSnarvei("n", () => setValgt("nytt"));
   const avvik = useQuery(avvikQuery(fane));
 
   // Alvorlige først, så eldste.

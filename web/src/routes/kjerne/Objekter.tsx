@@ -6,11 +6,13 @@ import { stederQuery } from "../../lib/drift";
 import { importerObjekter, lagreObjekt, objekterQuery, type Objekt } from "../../lib/kjerne";
 import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { passer, sistBrukt, Velger } from "../../Velger";
+import { useSnarvei } from "../../lib/snarvei";
 
 export function Objekter() {
   const objekter = useQuery(objekterQuery);
   const [sok, setSok] = useState("");
   const [redigerer, setRedigerer] = useState<Objekt | "ny" | "import" | null>(null);
+  useSnarvei("n", () => setRedigerer("ny"));
 
   // Gruppert per sted, i stedenes rekkefølge fra serveren.
   const grupper = useMemo(() => {

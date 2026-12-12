@@ -139,8 +139,10 @@ export function Timer() {
                       {klokke(t.start)}–{klokke(t.end)}
                     </span>
                     <span className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">
-                      <span className="block truncate">{t.site_name ?? "Uten sted"}</span>
-                      {(t.customer_name || t.note) && <span className="block truncate text-sm text-muted">{[t.customer_name, t.note].filter(Boolean).join(" · ")}</span>}
+                      <span className="block truncate">{t.task_title ?? t.site_name ?? "Uten sted"}</span>
+                      {(t.customer_name || t.note || (t.task_title && t.site_name)) && (
+                        <span className="block truncate text-sm text-muted">{[t.task_title ? t.site_name : null, t.customer_name, t.note].filter(Boolean).join(" · ")}</span>
+                      )}
                     </span>
                     <span className="tall ml-auto font-semibold sm:ml-0">{varighet(t.minutes)}</span>
                   </button>

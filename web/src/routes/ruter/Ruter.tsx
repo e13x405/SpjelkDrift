@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Ikon } from "../../ikoner";
 import { ruterQuery, stederQuery } from "../../lib/drift";
 import { Empty, ErrorText, PageHeader } from "../../ui";
+import { useSnarvei } from "../../lib/snarvei";
 
 export function Ruter() {
+  const tilNy = useNavigate();
+  useSnarvei("n", () => tilNy({ to: "/ruter/$id", params: { id: "ny" } }));
   const ruter = useQuery(ruterQuery);
   const steder = useQuery(stederQuery);
   const aktive = (ruter.data ?? []).filter((r) => !r.archived);

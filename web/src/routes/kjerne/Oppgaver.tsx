@@ -24,6 +24,7 @@ import {
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { passer, Valgknapper, Velger } from "../../Velger";
 import { Bilder } from "./Bilder";
+import { useSnarvei } from "../../lib/snarvei";
 
 type Fane = "aktive" | "utfort" | "avbrutt";
 const faner: { verdi: Fane; navn: string }[] = [
@@ -48,6 +49,7 @@ export function Oppgaver() {
     settValgt(v);
     if (valgtId && v !== valgtId) navigate({ to: ".", search: {}, replace: true });
   };
+  useSnarvei("n", () => setValgt("ny"));
   const oppgaver = useQuery(oppgaverQuery(fane === "aktive" ? undefined : fane));
 
   const synlige = useMemo(

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { avtalerQuery, kunderQuery, stederQuery } from "../../lib/drift";
@@ -7,8 +7,11 @@ import { linjeTekst } from "../../lib/tekst";
 import { Empty, ErrorText, PageHeader } from "../../ui";
 import { passer } from "../../Velger";
 import { kundeTyper } from "./felles";
+import { useSnarvei } from "../../lib/snarvei";
 
 export function Kunder() {
+  const tilNy = useNavigate();
+  useSnarvei("n", () => tilNy({ to: "/kunder/$id", params: { id: "ny" } }));
   const kunder = useQuery(kunderQuery);
   const avtaler = useQuery(avtalerQuery);
   const steder = useQuery(stederQuery);
