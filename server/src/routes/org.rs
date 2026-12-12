@@ -113,3 +113,40 @@ pub async fn set_module(
     }
     Ok(Json(module_list(&ctx)))
 }
+
+#[derive(Serialize, ToSchema)]
+pub struct OrgUser {
+    pub id: Uuid,
+    pub name: String,
+    pub role: Role,
+}
+
+/// Ansatte og innleide i organisasjonen (ikke privatkunder), til valg av ansvarlig på oppgaver og avvik.
+#[utoipa::path(get, operation_id = "org_users", path = "/api/org/brukere", tag = "organisasjon",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    responses((status = 200, body = [OrgUser]), (status = 403, body = ErrorBody)))]
+pub async fn users(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Vec<OrgUser>>> {
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let rows = sqlx::query!(
+        r#"SELECT u.id, u.name, m.role
+             FROM memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.organization_id = $1 AND m.role <> 'kunde' AND u.disabled_at IS NULL
+            ORDER BY u.name"#,
+        ctx.org_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(OrgUser {
+                id: r.id,
+                name: r.name,
+                role: Role::parse(&r.role)
+                    .ok_or_else(|| AppError::Other(anyhow::anyhow!("ukjent rolle i databasen: {}", r.role)))?,
+            })
+        })
+        .collect::<AppResult<Vec<_>>>()
+        .map(Json)
+}

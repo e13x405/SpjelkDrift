@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.name, m.role\n             FROM memberships m JOIN users u ON u.id = m.user_id\n            WHERE m.organization_id = $1 AND m.role <> 'kunde' AND u.disabled_at IS NULL\n            ORDER BY u.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "role",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6d870ac33b50b2b4942ac8d2179073b1b025388efa389d305f16b7e3d17fcec7"
+}

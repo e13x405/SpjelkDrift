@@ -7,6 +7,7 @@ pub mod avvik;
 pub mod bilder;
 pub mod objekter;
 pub mod oppgaver;
+pub mod planer;
 pub mod sjekklister;
 
 use uuid::Uuid;

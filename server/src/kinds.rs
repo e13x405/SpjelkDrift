@@ -97,6 +97,16 @@ text_enum!(
 );
 
 text_enum!(
+    /// Enhet for hvor ofte en plan gjentas.
+    IntervalUnit {
+        Dag => "dag",
+        Uke => "uke",
+        Maaned => "maaned",
+        Aar => "aar",
+    }
+);
+
+text_enum!(
     /// Hvor en oppgave kom fra.
     TaskSource {
         Manuell => "manuell",

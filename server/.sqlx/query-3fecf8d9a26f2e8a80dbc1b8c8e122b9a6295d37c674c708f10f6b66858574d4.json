@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE task_plans\n              SET title = $2, description = $3, site_id = $4, object_id = $5, template_id = $6, assigned_to = $7,\n                  module = $8, interval_unit = $9, interval_count = $10, next_due = $11, lead_days = $12,\n                  active = $13, updated_at = now()\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Date",
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3fecf8d9a26f2e8a80dbc1b8c8e122b9a6295d37c674c708f10f6b66858574d4"
+}
