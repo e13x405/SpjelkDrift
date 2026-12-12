@@ -411,3 +411,107 @@ async fn kundeskille_paa_kjernen(pool: PgPool) {
         assert_eq!(n, 0, "{table}");
     }
 }
+
+#[sqlx::test]
+async fn planer_lager_oppgaver_foer_forfall(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    let (b, _) = org(&pool, "B", "b@test.no").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let tb = login(&app, "b@test.no").await;
+    let sted = sted(&app, &admin, o).await;
+    let today = chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(3600).unwrap())
+        .date_naive();
+    let plan = |title: &str, due: chrono::NaiveDate| {
+        json!({ "title": title, "site_id": sted["id"], "interval_unit": "maaned", "interval_count": 1,
+                "next_due": due, "lead_days": 7 })
+    };
+
+    // Forfall om 3 dager: oppgaven lages med en gang, og neste forfall flyttes en måned.
+    let due = today + chrono::Days::new(3);
+    let (s, p) = call(
+        &app,
+        "POST",
+        "/api/planer",
+        Some(&admin),
+        Some(o),
+        Some(plan("Sjekk sluk", due)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{p}");
+    assert_eq!(
+        p["next_due"],
+        json!(due.checked_add_months(chrono::Months::new(1)).unwrap())
+    );
+    // Forfall om 30 dager: ingen oppgave ennå.
+    let (_, senere) = call(
+        &app,
+        "POST",
+        "/api/planer",
+        Some(&admin),
+        Some(o),
+        Some(plan("Vindusvask", today + chrono::Days::new(30))),
+    )
+    .await;
+    // Plan som har stått stille i over et år: bare siste forfall blir oppgave, ikke tolv gamle.
+    let (s, gammel) = call(
+        &app,
+        "POST",
+        "/api/planer",
+        Some(&admin),
+        Some(o),
+        Some(plan("Filterbytte", today - chrono::Days::new(400))),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{gammel}");
+
+    // Jobbkøen kjører flere ganger uten å lage doble.
+    for _ in 0..2 {
+        sqlx::query("SELECT lag_planlagte_oppgaver(NULL)")
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    let (_, oppgaver) = call(&app, "GET", "/api/oppgaver", Some(&admin), Some(o), None).await;
+    let titler: Vec<&str> = oppgaver
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titler.iter().filter(|t| **t == "Sjekk sluk").count(), 1, "{titler:?}");
+    assert_eq!(titler.iter().filter(|t| **t == "Filterbytte").count(), 1, "{titler:?}");
+    assert!(!titler.contains(&"Vindusvask"));
+    assert!(oppgaver.as_array().unwrap().iter().all(|t| t["plan_id"].is_string()));
+    assert!(chrono::NaiveDate::parse_from_str(gammel["next_due"].as_str().unwrap(), "%Y-%m-%d").unwrap() > today);
+
+    // Endrer man forfallet så det er nær, kommer oppgaven med en gang.
+    let pid = senere["id"].as_str().unwrap();
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/planer/{pid}"),
+        Some(&admin),
+        Some(o),
+        Some(plan("Vindusvask", today)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (_, oppgaver) = call(&app, "GET", "/api/oppgaver", Some(&admin), Some(o), None).await;
+    assert_eq!(oppgaver.as_array().unwrap().len(), 3);
+
+    // Kundeskille.
+    let (_, planer_b) = call(&app, "GET", "/api/planer", Some(&tb), Some(b), None).await;
+    assert_eq!(planer_b.as_array().unwrap().len(), 0);
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/planer/{pid}"),
+        Some(&tb),
+        Some(b),
+        Some(plan("x", today)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "B ser ikke As plan");
+}

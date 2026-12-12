@@ -10,6 +10,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   (OK/avvik, tekst og tall), oppgaver med ansvarlig og frist, og avvik som følges opp til de er lukket.
 - Feltarbeideren ser egne og ufordelte oppgaver, trykker «Start» og «Ferdig». Et sjekkpunkt som ikke er OK
   blir automatisk et avvik. Ekstern leverandør ser bare egne oppdrag.
+- Årshjul: planer for gjentakende oppgaver (hver dag, uke, måned eller år), for eksempel kontroll av
+  slukkeutstyr hver måned eller rens av takrenner hver høst. Oppgaven dukker opp i appen et valgfritt antall
+  dager før forfall. En plan som har stått stille lager bare siste forfall, ikke en haug gamle oppgaver.
 - Bilder på oppgaver og avvik (JPEG, PNG, WebP, HEIC). Avvik, bilder og «Ferdig» kan sendes på nytt fra
   telefonen uten å bli doble, så alt virker uten dekning.
 - Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler
