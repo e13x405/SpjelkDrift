@@ -8,7 +8,7 @@ import { krev, kunderQuery } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
-import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
+import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextButton } from "../ui";
 import { Velger } from "../Velger";
 
 type Rolle = Schemas["Role"];
@@ -204,9 +204,17 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
   const [rolle, setRolle] = useState<Rolle>(fastKunde ? "kunde" : "feltarbeider");
   const [kunde, setKunde] = useState(fastKunde?.id ?? "");
   const [kopiert, setKopiert] = useState(false);
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const epostPa = !!org.data?.email_enabled;
+  const [sendEpost, setSendEpost] = useState(true);
   const send = useMutation({
     mutationFn: () =>
-      krev(api.POST("/api/org/invitasjoner", { body: { email: epost.trim(), name: navn.trim() || null, role: rolle, customer_id: rolle === "kunde" ? kunde || null : null } })),
+      krev(
+        api.POST("/api/org/invitasjoner", {
+          body: { email: epost.trim(), name: navn.trim() || null, role: rolle, customer_id: rolle === "kunde" ? kunde || null : null, send_email: epostPa && sendEpost },
+        }),
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["invitasjoner"] }),
   });
   const lenke = send.data ? `${window.location.origin}/invitasjon/${send.data.token}` : null;
@@ -229,10 +237,16 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
       {fastKunde && !lenke && <p className="text-sm text-muted">Kunden ser stedene sine, når de sist ble brøytet, og kan be om ekstra tur eller sende en melding.</p>}
       {lenke ? (
         <>
-          <p>
-            Send denne lenken til <b>{send.data!.invitation.name || send.data!.invitation.email}</b>, for eksempel på SMS eller e-post. Der lager personen passord og
-            kommer rett inn. Lenken vises bare nå.
-          </p>
+          {send.data!.email_sent ? (
+            <p className="rounded-control bg-ok-bg px-3 py-2 text-ok">
+              Invitasjonen er sendt på e-post til <b>{send.data!.invitation.email}</b>. Du kan også sende lenken selv, for eksempel på SMS.
+            </p>
+          ) : (
+            <p>
+              Send denne lenken til <b>{send.data!.invitation.name || send.data!.invitation.email}</b>, for eksempel på SMS eller e-post. Der lager personen passord og
+              kommer rett inn. Lenken vises bare nå.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Invitasjonslenke" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-surface px-3 text-sm" />
             <SecondaryButton
@@ -258,10 +272,16 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
           </div>
           {!fastKunde && <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />}
           {!fastKunde && rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
+          {epostPa && (
+            <label className="flex items-center gap-2">
+              <Switch checked={sendEpost} onChange={setSendEpost} label="Send invitasjonen på e-post" />
+              Send invitasjonen på e-post
+            </label>
+          )}
           <ErrorText>{send.error?.message}</ErrorText>
           <div className="flex gap-3">
             <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={send.isPending || !epost.trim() || (rolle === "kunde" && !kunde)}>
-              {send.isPending ? "Lager lenke …" : "Lag invitasjonslenke"}
+              {send.isPending ? "Lager invitasjon …" : epostPa && sendEpost ? "Send invitasjon" : "Lag invitasjonslenke"}
             </PrimaryButton>
             <TextButton type="button" onClick={lukk}>
               Avbryt
