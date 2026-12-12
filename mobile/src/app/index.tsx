@@ -54,6 +54,7 @@ export default function Hjem() {
 
   const modulInfo = org?.modules.find((m) => m.module === "sesongdrift");
   const avslatt = modulInfo && !modulInfo.enabled;
+  const timerPa = !!org?.modules.find((m) => m.module === "timer")?.enabled;
 
   // Ingen tur- eller GPS-data skal ligge igjen på telefonen for neste bruker.
   async function loggUt() {
@@ -105,6 +106,12 @@ export default function Hjem() {
             {aktiveOppgaver.length === 0 ? "Ingen nå" : `${aktiveOppgaver.length} å gjøre`}
           </Text>
         </Pressable>
+
+        {timerPa && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/timer")} style={[rad(false), { marginTop: 8 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Mine timer</Text>
+          </Pressable>
+        )}
 
         {avslatt ? (
           <Text style={[styles.merknad, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>

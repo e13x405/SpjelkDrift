@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../../components/Bilder";
+import { Dokumenter } from "../../components/Dokumenter";
 import { Ikon } from "../../components/Ikon";
 import { fullforOppgave, lagreUtkast, lesUtkast, startOppgave, type Svar, type Utkast } from "../../lib/kjerne";
 import { synkNa } from "../../lib/synk";
@@ -82,6 +83,7 @@ export default function OppgaveSkjerm() {
         )}
         {f && <Text style={{ color: f.over ? c.crit : c.muted, fontSize: 15 }}>Frist: {f.tekst}</Text>}
         {!!oppgave.description && <Text style={{ color: c.text, fontSize: 16, marginTop: 8 }}>{oppgave.description}</Text>}
+        {!!oppgave.site_id && <Dokumenter stedId={oppgave.site_id} />}
 
         {ferdig ? (
           <Text style={[styles.merknad, { color: c.ok, backgroundColor: c.okBg, borderRadius: radius.control }]}>
