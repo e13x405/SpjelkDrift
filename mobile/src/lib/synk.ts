@@ -1,5 +1,6 @@
-// Sender køen til serveren i riktig rekkefølge: start → punkter → stedstatus/avslutt.
+// Sender køen til serveren i riktig rekkefølge: start → punkter → stedstatus/avslutt, så oppgaver og avvik.
 // Alle kall er idempotente på serveren, så det er trygt å sende på nytt etter brudd.
+import { sendOppgaveKo } from "./kjerne";
 import * as lager from "./lager";
 import { ApiFeil, IkkeKontakt, sesongdrift, type Markering, type Stopp } from "./sesongdrift";
 
@@ -30,6 +31,7 @@ async function tom(): Promise<boolean> {
       await lager.fjernFraKo(op.seq);
     }
     await lager.ryddOpp();
+    await sendOppgaveKo();
     return true;
   } catch (e) {
     if (e instanceof IkkeKontakt) return false;

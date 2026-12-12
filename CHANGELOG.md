@@ -80,6 +80,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Oppgaver i appen: «Oppgaver» på startskjermen viser egne og ufordelte oppgaver med frist. Åpne en oppgave,
+  svar OK eller avvik på sjekklisten, ta bilde og trykk «Ferdig». Svarene lagres underveis på telefonen.
+- «Meld avvik» med kort tekst, alvorlighet, bilder og posisjon. Oppgaver, avvik og bilder virker uten dekning og
+  sendes automatisk når telefonen er på nett igjen.
 - Ruten man kjørte sist er valgt på forhånd og står øverst, og det er søk når det er mange ruter.
 - Start tur med ett trykk, med eller uten rute. Turen kan startes og kjøres helt uten dekning.
 - «Tur pågår» med kart i fullskjerm fra Kartverket (kart eller gråtone), sporet du har kjørt og stedene på ruten.
