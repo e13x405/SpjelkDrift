@@ -531,3 +531,90 @@ async fn planer_lager_oppgaver_foer_forfall(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::NOT_FOUND, "B ser ikke As plan");
 }
+
+#[sqlx::test]
+async fn ferdige_maler_og_rapport_per_sted(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+
+    // Bare maler for modulene som er på.
+    let (_, bibliotek) = call(&app, "GET", "/api/sjekklister/bibliotek", Some(&admin), Some(o), None).await;
+    assert_eq!(bibliotek.as_array().unwrap().len(), 0);
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/sjekklister/bibliotek/brannslukker",
+        Some(&admin),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    common::enable(&pool, o, &["brannvern"]).await;
+    let (_, bibliotek) = call(&app, "GET", "/api/sjekklister/bibliotek", Some(&admin), Some(o), None).await;
+    assert!(bibliotek.as_array().unwrap().iter().all(|m| m["module"] == "brannvern"));
+    let (s, mal) = call(
+        &app,
+        "POST",
+        "/api/sjekklister/bibliotek/brannslukker",
+        Some(&admin),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{mal}");
+    assert_eq!(mal["module"], "brannvern");
+
+    let sted = sted(&app, &admin, o).await;
+    let (_, objekt) = call(
+        &app,
+        "POST",
+        "/api/objekter",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "site_id": sted["id"], "name": "Slukker 1. etg", "category": "Brannslukker" })),
+    )
+    .await;
+    let (_, oppgave) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "title": "Månedlig kontroll", "object_id": objekt["id"], "template_id": mal["id"] })),
+    )
+    .await;
+    let svar: Vec<Value> = oppgave["checklist"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p["kind"] == "sjekk")
+        .map(|(i, p)| json!({ "item_id": p["id"], "ok": i != 3 }))
+        .collect();
+    let oid = oppgave["id"].as_str().unwrap();
+    let (s, ferdig) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{oid}/ferdig"),
+        Some(&kari),
+        Some(o),
+        Some(json!({ "answers": svar })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{ferdig}");
+
+    let sid = sted["id"].as_str().unwrap();
+    let (s, _, _, pdf) = get_bytes(&app, &format!("/api/steder/{sid}/rapport"), &admin, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(pdf.starts_with(b"%PDF-"));
+    if let Ok(sti) = std::env::var("RAPPORT_PDF") {
+        std::fs::write(sti, &pdf).unwrap();
+    }
+    // Feltarbeideren ser bare sine egne oppgaver, og får derfor ikke hele rapporten.
+    let (s, _, _, _) = get_bytes(&app, &format!("/api/steder/{sid}/rapport"), &kari, o).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}

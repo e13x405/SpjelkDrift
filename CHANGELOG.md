@@ -17,6 +17,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Feilmelding med QR-kode: driftsleder lager en lenke per sted og skriver ut en plakat (PDF) med QR-kode og
   bedriftens logo. Beboere og leietakere skanner koden og melder fra uten konto, og meldingen blir en oppgave på
   stedet. De får en kvitteringslenke der de ser om saken er mottatt, under arbeid eller utført.
+- Ferdige sjekklister som kan tas i bruk med ett trykk og tilpasses: brannslukker, røykvarslere, nødlys,
+  rømningsveier og brannalarm (brannvern), og takrenner, sluk, ventilasjon og lekeplass (vedlikehold).
+- Rapport per sted som PDF for en valgt periode: avvik, utførte kontroller med resultat, faste kontroller og
+  objekter. Klar til å legge fram ved tilsyn eller sende til styret.
 - Bilder på oppgaver og avvik (JPEG, PNG, WebP, HEIC). Avvik, bilder og «Ferdig» kan sendes på nytt fra
   telefonen uten å bli doble, så alt virker uten dekning.
 - Brøyting med GPS (server): kunder, steder tegnet som punkt, vei eller område, ruter og prisavtaler

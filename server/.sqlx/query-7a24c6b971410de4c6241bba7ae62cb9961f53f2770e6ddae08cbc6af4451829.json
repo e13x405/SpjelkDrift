@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.title, o.name AS \"object_name?\", u.name AS \"done_by?\", t.completed_at AS \"completed_at!\",\n                  (SELECT count(*) FROM jsonb_array_elements(t.answers) a WHERE a->>'ok' = 'false') AS \"not_ok!\"\n             FROM tasks t\n             LEFT JOIN objects o ON o.id = t.object_id\n             LEFT JOIN users u ON u.id = t.completed_by\n            WHERE t.site_id = $1 AND t.status = 'utfort'\n              AND (t.completed_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $2 AND $3\n            ORDER BY t.completed_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "object_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "done_by?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "completed_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 4,
+        "name": "not_ok!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "7a24c6b971410de4c6241bba7ae62cb9961f53f2770e6ddae08cbc6af4451829"
+}
