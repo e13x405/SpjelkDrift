@@ -450,6 +450,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/brukere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ansatte og innleide i organisasjonen (ikke privatkunder), til valg av ansvarlig på oppgaver og avvik. */
+        get: operations["org_users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org/logo": {
         parameters: {
             query?: never;
@@ -521,6 +538,39 @@ export interface paths {
         post: operations["grant_support"];
         /** Trekk support-tilgangen tilbake med en gang. */
         delete: operations["revoke_support"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Planer i organisasjonen. */
+        get: operations["planer_list"];
+        put?: never;
+        post: operations["planer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["planer_update"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1358,6 +1408,11 @@ export interface components {
             /** Format: int32 */
             size_bytes: number;
         };
+        /**
+         * @description Enhet for hvor ofte en plan gjentas.
+         * @enum {string}
+         */
+        IntervalUnit: "dag" | "uke" | "maaned" | "aar";
         InvoiceBasis: {
             /** Format: date */
             from: string;
@@ -1592,6 +1647,77 @@ export interface components {
         };
         /** @enum {string} */
         OrgStatus: "prove" | "kunde" | "avsluttet";
+        OrgUser: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: components["schemas"]["Role"];
+        };
+        Plan: {
+            active: boolean;
+            assigned_name?: string | null;
+            /** Format: uuid */
+            assigned_to?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            interval_count: number;
+            interval_unit: components["schemas"]["IntervalUnit"];
+            /**
+             * Format: date-time
+             * @description Siste oppgave fra planen som er utført.
+             */
+            last_completed_at?: string | null;
+            /**
+             * Format: int32
+             * @description Dager før forfall oppgaven dukker opp.
+             */
+            lead_days: number;
+            module?: null | components["schemas"]["Module"];
+            /**
+             * Format: date
+             * @description Neste forfall som ikke har fått oppgave ennå.
+             */
+            next_due: string;
+            /** Format: uuid */
+            object_id?: string | null;
+            object_name?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            site_name?: string | null;
+            /** Format: uuid */
+            template_id?: string | null;
+            template_name?: string | null;
+            title: string;
+        };
+        PlanInput: {
+            active?: boolean;
+            /** Format: uuid */
+            assigned_to?: string | null;
+            description?: string | null;
+            /** Format: int32 */
+            interval_count: number;
+            interval_unit: components["schemas"]["IntervalUnit"];
+            /**
+             * Format: int32
+             * @description Standard 7.
+             */
+            lead_days?: number | null;
+            module?: null | components["schemas"]["Module"];
+            /**
+             * Format: date
+             * @description Første (eller neste) forfall.
+             */
+            next_due: string;
+            /** Format: uuid */
+            object_id?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            /** Format: uuid */
+            template_id?: string | null;
+            title: string;
+        };
         PointsInput: {
             /** @description Maks 1000 per kall. */
             points: components["schemas"]["GpsPoint"][];
@@ -1861,6 +1987,11 @@ export interface components {
              * @description Åpne avvik knyttet til oppgaven.
              */
             open_deviations: number;
+            /**
+             * Format: uuid
+             * @description Planen (årshjulet) oppgaven ble laget fra.
+             */
+            plan_id?: string | null;
             /** Format: uuid */
             site_id?: string | null;
             /** Format: double */
@@ -3316,6 +3447,36 @@ export interface operations {
             };
         };
     };
+    org_users: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgUser"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     profil_logo_get: {
         parameters: {
             query?: never;
@@ -3615,6 +3776,125 @@ export interface operations {
                 content?: never;
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    planer_list: {
+        parameters: {
+            query?: {
+                site_id?: string;
+                object_id?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    planer_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    planer_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

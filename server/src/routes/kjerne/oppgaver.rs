@@ -50,6 +50,8 @@ pub struct Task {
     pub object_id: Option<Uuid>,
     pub object_name: Option<String>,
     pub template_id: Option<Uuid>,
+    /// Planen (årshjulet) oppgaven ble laget fra.
+    pub plan_id: Option<Uuid>,
     pub checklist: Vec<ChecklistItem>,
     pub answers: Vec<Answer>,
     pub assigned_to: Option<Uuid>,
@@ -120,7 +122,7 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Task>> {
     let rows = sqlx::query!(
         r#"SELECT t.id, t.title, t.description, t.site_id, s.name AS "site_name?",
                   ST_Y(s.position) AS site_lat, ST_X(s.position) AS site_lon,
-                  t.object_id, o.name AS "object_name?", t.template_id, t.checklist, t.answers,
+                  t.object_id, o.name AS "object_name?", t.template_id, t.plan_id, t.checklist, t.answers,
                   t.assigned_to, a.name AS "assigned_name?", t.due_date, t.status, t.source, t.module, t.note,
                   t.started_at, t.completed_at, cb.name AS "completed_by_name?", t.created_at,
                   (SELECT count(*) FROM deviations d WHERE d.task_id = t.id AND d.status = 'apen') AS "open_deviations!",
@@ -163,6 +165,7 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Task>> {
                 object_id: r.object_id,
                 object_name: r.object_name,
                 template_id: r.template_id,
+                plan_id: r.plan_id,
                 checklist: items_from_db(r.checklist)?,
                 answers: serde_json::from_value(r.answers).unwrap_or_default(),
                 assigned_to: r.assigned_to,

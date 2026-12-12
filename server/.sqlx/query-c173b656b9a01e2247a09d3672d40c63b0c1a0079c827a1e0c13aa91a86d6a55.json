@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.title, p.description, p.site_id, s.name AS \"site_name?\", p.object_id, o.name AS \"object_name?\",\n                  p.template_id, c.name AS \"template_name?\", p.assigned_to, u.name AS \"assigned_name?\", p.module,\n                  p.interval_unit, p.interval_count, p.next_due, p.lead_days, p.active,\n                  (SELECT max(t.completed_at) FROM tasks t WHERE t.plan_id = p.id AND t.status = 'utfort')\n                      AS last_completed_at\n             FROM task_plans p\n             LEFT JOIN sites s ON s.id = p.site_id\n             LEFT JOIN objects o ON o.id = p.object_id\n             LEFT JOIN checklist_templates c ON c.id = p.template_id\n             LEFT JOIN users u ON u.id = p.assigned_to\n            WHERE ($1::uuid IS NULL OR p.id = $1)\n              AND ($2::uuid IS NULL OR p.site_id = $2)\n              AND ($3::uuid IS NULL OR p.object_id = $3)\n            ORDER BY p.active DESC, p.next_due, p.title",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "object_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "template_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 8,
+        "name": "template_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "assigned_to",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 10,
+        "name": "assigned_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "module",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "interval_unit",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 13,
+        "name": "interval_count",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 14,
+        "name": "next_due",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 15,
+        "name": "lead_days",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 16,
+        "name": "active",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 17,
+        "name": "last_completed_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "c173b656b9a01e2247a09d3672d40c63b0c1a0079c827a1e0c13aa91a86d6a55"
+}

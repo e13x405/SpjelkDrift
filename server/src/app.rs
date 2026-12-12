@@ -28,6 +28,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::auth::me))
         .routes(routes!(routes::org::get_org))
         .routes(routes!(routes::org::set_module))
+        .routes(routes!(routes::org::users))
         .routes(routes!(routes::profil::get, routes::profil::update))
         .routes(routes!(
             routes::profil::logo_get,
@@ -55,6 +56,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::kjerne::oppgaver::create
         ))
         .routes(routes!(routes::kjerne::oppgaver::get, routes::kjerne::oppgaver::update))
+        .routes(routes!(routes::kjerne::planer::list, routes::kjerne::planer::create))
+        .routes(routes!(routes::kjerne::planer::update))
         .routes(routes!(routes::kjerne::oppgaver::start))
         .routes(routes!(routes::kjerne::oppgaver::complete))
         .routes(routes!(routes::kjerne::oppgaver::cancel))

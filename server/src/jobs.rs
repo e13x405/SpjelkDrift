@@ -15,6 +15,8 @@ pub mod kind {
     pub const CLEAN_SESSIONS: &str = "rydd_okter";
     /// Sletter rå GPS-punkter eldre enn [`super::GPS_RETENTION_DAYS`].
     pub const DELETE_OLD_GPS: &str = "slett_gammel_gps";
+    /// Lager oppgaver fra planer (årshjul) som nærmer seg forfall.
+    pub const PLANNED_TASKS: &str = "lag_planlagte_oppgaver";
 }
 
 /// Hvor lenge rå GPS fra turer beholdes. Sammendrag (besøk og timer) beholdes lenger.
@@ -78,6 +80,14 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             tracing::info!(deleted, "slettet gammel GPS");
             Ok(())
         }
+        kind::PLANNED_TASKS => {
+            // SECURITY DEFINER: gjelder alle organisasjoner, som slett_gammel_gps.
+            let made = sqlx::query_scalar!(r#"SELECT lag_planlagte_oppgaver(NULL) AS "n!""#)
+                .fetch_one(pool)
+                .await?;
+            tracing::info!(made, "laget planlagte oppgaver");
+            Ok(())
+        }
         crate::varsel::JOB_KIND => crate::varsel::send(VARSEL.get().unwrap_or(&Default::default()), &job.payload).await,
         other => anyhow::bail!("ukjent jobbtype: {other}"),
     }
@@ -113,13 +123,13 @@ pub async fn tick(pool: &PgPool) -> sqlx::Result<bool> {
     Ok(true)
 }
 
-/// Arbeideren: henter jobber, og legger inn opprydding (økter og gammel GPS) én gang i timen.
+/// Arbeideren: henter jobber, og legger inn opprydding (økter og gammel GPS) og planlagte oppgaver én gang i timen.
 pub async fn run_worker(pool: PgPool, varsel: crate::varsel::VarselConfig) {
     let _ = VARSEL.set(varsel);
     let mut last_cleanup = tokio::time::Instant::now() - Duration::from_secs(3600);
     loop {
         if last_cleanup.elapsed() >= Duration::from_secs(3600) {
-            for k in [kind::CLEAN_SESSIONS, kind::DELETE_OLD_GPS] {
+            for k in [kind::CLEAN_SESSIONS, kind::DELETE_OLD_GPS, kind::PLANNED_TASKS] {
                 if let Err(err) = enqueue(&pool, None, k, Value::Null).await {
                     tracing::warn!(error = %err, "kunne ikke legge inn opprydding");
                 }
