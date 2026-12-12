@@ -20,6 +20,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Kundesiden (server): kunden ser stedene sine og når de sist ble brøytet, og kan be om en ekstra tur eller sende
   en melding. Det blir en oppgave hos bedriften, og svaret fra driftsleder vises for kunden. Kunden ser aldri hvem
   som kjørte.
+- Kundesiden og invitasjonssiden på web: kunden lager konto fra lenken og havner rett på sin egen enkle side,
+  laget for mobil. Kunder sendes alltid dit, ikke til appen for de ansatte.
 - Feilmelding med QR-kode: driftsleder lager en lenke per sted og skriver ut en plakat (PDF) med QR-kode og
   bedriftens logo. Beboere og leietakere skanner koden og melder fra uten konto, og meldingen blir en oppgave på
   stedet. De får en kvitteringslenke der de ser om saken er mottatt, under arbeid eller utført.
