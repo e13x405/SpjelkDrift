@@ -1670,6 +1670,19 @@ export interface components {
             /** Format: uuid */
             site_id: string;
         };
+        /** @description Heter `Objekt` fordi utoipa gjør navnet `Object` om til et tomt objekt i OpenAPI. */
+        Objekt: {
+            archived: boolean;
+            category?: string | null;
+            /** Format: uuid */
+            id: string;
+            location?: string | null;
+            name: string;
+            note?: string | null;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+        };
         OrgOverview: {
             /** Format: int64 */
             brukere: number;
@@ -3198,7 +3211,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>[];
+                    "application/json": components["schemas"]["Objekt"][];
                 };
             };
             403: {
@@ -3232,7 +3245,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["Objekt"];
                 };
             };
             400: {
@@ -3276,7 +3289,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["Objekt"];
                 };
             };
             403: {

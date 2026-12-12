@@ -1,0 +1,120 @@
+// Objekter: ting på et sted som skal kontrolleres eller vedlikeholdes (brannslukker, sluk, lekeplass).
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState, type FormEvent } from "react";
+import { Ikon } from "../../ikoner";
+import { stederQuery } from "../../lib/drift";
+import { lagreObjekt, objekterQuery, type Objekt } from "../../lib/kjerne";
+import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { passer, sistBrukt, Velger } from "../../Velger";
+
+export function Objekter() {
+  const objekter = useQuery(objekterQuery);
+  const [sok, setSok] = useState("");
+  const [redigerer, setRedigerer] = useState<Objekt | "ny" | null>(null);
+
+  // Gruppert per sted, i stedenes rekkefølge fra serveren.
+  const grupper = useMemo(() => {
+    const m = new Map<string, { sted: string; objekter: Objekt[] }>();
+    for (const o of objekter.data ?? []) {
+      if (!passer({ id: o.id, navn: o.name, detalj: `${o.site_name} ${o.category ?? ""} ${o.location ?? ""}` }, sok)) continue;
+      const g = m.get(o.site_id) ?? { sted: o.site_name, objekter: [] };
+      g.objekter.push(o);
+      m.set(o.site_id, g);
+    }
+    return [...m.values()];
+  }, [objekter.data, sok]);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Objekter">
+        <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
+          <span className="inline-flex items-center gap-2">
+            <Ikon navn="pluss" />
+            Nytt objekt
+          </span>
+        </PrimaryButton>
+      </PageHeader>
+      <p className="max-w-2xl text-muted">Det som skal kontrolleres eller vedlikeholdes på et sted, for eksempel brannslukkere, sluk eller en lekeplass. Oppgaver og avvik kan knyttes til et objekt.</p>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="min-w-0 flex-[1_1_380px] space-y-4">
+          <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Objekt, sted, kategori eller plassering" />
+          <ErrorText>{objekter.error?.message}</ErrorText>
+          {grupper.length === 0 && objekter.isSuccess && <Empty>{sok ? "Ingen treff." : "Ingen objekter ennå."}</Empty>}
+          {grupper.map((g) => (
+            <section key={g.sted} className="overflow-hidden rounded-card border border-line bg-surface">
+              <h2 className="border-b border-line px-4 py-2 text-sm font-semibold text-muted">{g.sted}</h2>
+              <ul className="divide-y divide-line">
+                {g.objekter.map((o) => (
+                  <li key={o.id}>
+                    <button type="button" onClick={() => setRedigerer(o)} className="flex w-full min-h-12 items-center gap-3 px-4 py-2 text-left hover:bg-raised">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-semibold">{o.name}</div>
+                        <div className="truncate text-sm text-muted">{[o.category, o.location].filter(Boolean).join(" · ")}</div>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        {redigerer && (
+          <div className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+            <ObjektSkjema key={redigerer === "ny" ? "ny" : redigerer.id} objekt={redigerer === "ny" ? null : redigerer} ferdig={() => setRedigerer(null)} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ObjektSkjema({ objekt, ferdig }: { objekt: Objekt | null; ferdig: () => void }) {
+  const queryClient = useQueryClient();
+  const steder = useQuery(stederQuery);
+  const stedvalg = useMemo(() => (steder.data ?? []).filter((s) => !s.archived).map((s) => ({ id: s.id, navn: s.name, detalj: s.address ?? undefined })), [steder.data]);
+  // Nye objekter legges ofte inn mange på samme sted etter hverandre.
+  const [sted, setSted] = useState(objekt?.site_id ?? sistBrukt("sted", stedvalg));
+  const [navn, setNavn] = useState(objekt?.name ?? "");
+  const [kategori, setKategori] = useState(objekt?.category ?? "");
+  const [plassering, setPlassering] = useState(objekt?.location ?? "");
+  const [notat, setNotat] = useState(objekt?.note ?? "");
+
+  const lagre = useMutation({
+    mutationFn: (archived: boolean) =>
+      lagreObjekt(objekt?.id ?? null, { site_id: sted, name: navn.trim(), category: kategori.trim() || null, location: plassering.trim() || null, note: notat.trim() || null, archived }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: objekterQuery.queryKey });
+      ferdig();
+    },
+  });
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (sted && navn.trim()) lagre.mutate(false);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <h2 className="text-xl font-bold">{objekt ? "Endre objekt" : "Nytt objekt"}</h2>
+      <Velger etikett="Sted" husk="sted" plassholder="Søk sted" valg={stedvalg} verdi={sted} onVelg={setSted} />
+      <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!objekt} placeholder="For eksempel Brannslukker 2. etasje" />
+      <Field label="Kategori (valgfritt)" value={kategori} onChange={(e) => setKategori(e.target.value)} placeholder="Brannslukker, sluk, lekeplass …" />
+      <Field label="Plassering (valgfritt)" value={plassering} onChange={(e) => setPlassering(e.target.value)} placeholder="Ved hovedinngangen" />
+      <TextArea label="Notat (valgfritt)" value={notat} onChange={(e) => setNotat(e.target.value)} />
+      <ErrorText>{lagre.error?.message}</ErrorText>
+      <div className="flex flex-wrap gap-2">
+        <PrimaryButton type="submit" disabled={!sted || !navn.trim() || lagre.isPending} className="sm:w-auto">
+          Lagre
+        </PrimaryButton>
+        <SecondaryButton className="h-14" onClick={ferdig}>
+          Avbryt
+        </SecondaryButton>
+        {objekt && (
+          <TextButton onClick={() => lagre.mutate(true)} disabled={lagre.isPending}>
+            Arkiver
+          </TextButton>
+        )}
+      </div>
+    </form>
+  );
+}

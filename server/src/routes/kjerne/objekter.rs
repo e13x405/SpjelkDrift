@@ -18,7 +18,8 @@ use crate::{
 };
 
 #[derive(Serialize, ToSchema)]
-pub struct Object {
+/// Heter `Objekt` fordi utoipa gjør navnet `Object` om til et tomt objekt i OpenAPI.
+pub struct Objekt {
     pub id: Uuid,
     pub site_id: Uuid,
     pub site_name: String,
@@ -50,9 +51,9 @@ pub struct ListQuery {
     pub arkiverte: bool,
 }
 
-async fn fetch(tx: &mut Tx, id: Option<Uuid>, site_id: Option<Uuid>, archived: bool) -> AppResult<Vec<Object>> {
+async fn fetch(tx: &mut Tx, id: Option<Uuid>, site_id: Option<Uuid>, archived: bool) -> AppResult<Vec<Objekt>> {
     Ok(sqlx::query_as!(
-        Object,
+        Objekt,
         r#"SELECT o.id, o.site_id, s.name AS site_name, o.name, o.category, o.location, o.note,
                   o.archived_at IS NOT NULL AS "archived!"
              FROM objects o JOIN sites s ON s.id = o.site_id
@@ -68,19 +69,19 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, site_id: Option<Uuid>, archived: b
     .await?)
 }
 
-async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Object> {
+async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Objekt> {
     fetch(tx, Some(id), None, true).await?.pop().ok_or(AppError::NotFound)
 }
 
 /// Objekter i organisasjonen.
 #[utoipa::path(get, operation_id = "objekter_list", path = "/api/objekter", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ListQuery),
-    responses((status = 200, body = [Object]), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = [Objekt]), (status = 403, body = ErrorBody)))]
 pub async fn list(
     State(state): State<AppState>,
     ctx: OrgContext,
     Query(q): Query<ListQuery>,
-) -> AppResult<Json<Vec<Object>>> {
+) -> AppResult<Json<Vec<Objekt>>> {
     ctx.require_staff()?;
     let mut tx = ctx.begin(&state.pool).await?;
     let list = fetch(&mut tx, None, q.site_id, q.arkiverte).await?;
@@ -91,12 +92,12 @@ pub async fn list(
 #[utoipa::path(post, operation_id = "objekter_create", path = "/api/objekter", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = ObjectInput,
-    responses((status = 200, body = Object), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = Objekt), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn create(
     State(state): State<AppState>,
     ctx: OrgContext,
     Json(input): Json<ObjectInput>,
-) -> AppResult<Json<Object>> {
+) -> AppResult<Json<Objekt>> {
     ctx.require_manager()?;
     let name = required_name(&input.name, "Objektet")?;
     let mut tx = ctx.begin(&state.pool).await?;
@@ -128,13 +129,13 @@ pub async fn create(
 #[utoipa::path(put, operation_id = "objekter_update", path = "/api/objekter/{id}", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = ObjectInput,
-    responses((status = 200, body = Object), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = Objekt), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
 pub async fn update(
     State(state): State<AppState>,
     ctx: OrgContext,
     Path(id): Path<Uuid>,
     Json(input): Json<ObjectInput>,
-) -> AppResult<Json<Object>> {
+) -> AppResult<Json<Objekt>> {
     ctx.require_manager()?;
     let name = required_name(&input.name, "Objektet")?;
     let mut tx = ctx.begin(&state.pool).await?;

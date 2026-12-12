@@ -49,6 +49,11 @@ const stier = {
     </>
   ),
   slett: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  oppgave: <path d="M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11" />,
+  avvik: <path d="M12 3l10 18H2zM12 10v5M12 18v.5" />,
+  objekt: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" />,
+  sjekkliste: <path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />,
+  arshjul: <path d="M12 3a9 9 0 1 0 9 9M12 3v9l6 3M17 3h4v4" />,
   dokument: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   signer: <path d="M3 21h18M5 17l10-10 3 3-10 10H5zM13 9l3 3" />,
   lenke: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,

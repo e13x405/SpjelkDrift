@@ -60,6 +60,19 @@ export function AppShell() {
               Oversikt
             </NavLink>
           )}
+          {orgId && (
+            <>
+              <NavLink to="/oppgaver" ikon="oppgave">
+                Oppgaver
+              </NavLink>
+              <NavLink to="/avvik" ikon="avvik">
+                Avvik
+              </NavLink>
+              <NavLink to="/arshjul" ikon="arshjul">
+                Årshjul
+              </NavLink>
+            </>
+          )}
           {sesongdrift && (
             <>
               <NavLink to="/steder" ikon="punkt">
@@ -73,6 +86,16 @@ export function AppShell() {
               </NavLink>
               <NavLink to="/fakturagrunnlag" ikon="rapport">
                 Fakturagrunnlag
+              </NavLink>
+            </>
+          )}
+          {orgId && (
+            <>
+              <NavLink to="/objekter" ikon="objekt">
+                Objekter
+              </NavLink>
+              <NavLink to="/sjekklister" ikon="sjekkliste">
+                Sjekklister
               </NavLink>
             </>
           )}

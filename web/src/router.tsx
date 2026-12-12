@@ -11,6 +11,11 @@ import { meQuery } from "./lib/queries";
 import { AppShell } from "./routes/AppShell";
 import { Bedrift } from "./routes/Bedrift";
 import { Signer } from "./routes/Signer";
+import { Arshjul } from "./routes/kjerne/Arshjul";
+import { Avvik } from "./routes/kjerne/Avvik";
+import { Objekter } from "./routes/kjerne/Objekter";
+import { Oppgaver } from "./routes/kjerne/Oppgaver";
+import { Sjekklister } from "./routes/kjerne/Sjekklister";
 import { Kvittering, Meld } from "./routes/Meld";
 import { Home } from "./routes/Home";
 import { Login } from "./routes/Login";
@@ -99,6 +104,13 @@ const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/
 
 const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: Fakturagrunnlag });
 
+// Kjernen: oppgaver, avvik, objekter og sjekklister.
+const oppgaverRoute = createRoute({ getParentRoute: () => appRoute, path: "/oppgaver", component: Oppgaver });
+const avvikRoute = createRoute({ getParentRoute: () => appRoute, path: "/avvik", component: Avvik });
+const objekterRoute = createRoute({ getParentRoute: () => appRoute, path: "/objekter", component: Objekter });
+const arshjulRoute = createRoute({ getParentRoute: () => appRoute, path: "/arshjul", component: Arshjul });
+const sjekklisterRoute = createRoute({ getParentRoute: () => appRoute, path: "/sjekklister", component: Sjekklister });
+
 const bedriftRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/innstillinger/bedrift",
@@ -130,6 +142,11 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     moduleSettingsRoute,
     bedriftRoute,
+    oppgaverRoute,
+    avvikRoute,
+    objekterRoute,
+    sjekklisterRoute,
+    arshjulRoute,
     supportSettingsRoute,
     plattformRoute,
     stederRoute,

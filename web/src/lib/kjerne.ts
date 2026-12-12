@@ -1,0 +1,190 @@
+// Kjernen: objekter, sjekklister, oppgaver og avvik med bilder.
+import { queryOptions } from "@tanstack/react-query";
+import type { Schemas } from "@spjelkdrift/api";
+import { api } from "./api";
+import { krev } from "./drift";
+
+export type Objekt = Schemas["Objekt"];
+export type Sjekkliste = Schemas["ChecklistTemplate"];
+export type Sjekkpunkt = Schemas["ChecklistItem"];
+export type Oppgave = Schemas["Task"];
+export type OppgaveStatus = Schemas["TaskStatus"];
+export type Avvik = Schemas["Deviation"];
+export type AvvikStatus = Schemas["DeviationStatus"];
+export type Alvor = Schemas["Severity"];
+
+export const objekterQuery = queryOptions({
+  queryKey: ["objekter"],
+  queryFn: () => krev(api.GET("/api/objekter")),
+});
+
+export const lagreObjekt = (id: string | null, body: Schemas["ObjectInput"]) =>
+  id
+    ? krev(api.PUT("/api/objekter/{id}", { params: { path: { id } }, body }))
+    : krev(api.POST("/api/objekter", { body }));
+
+export const sjekklisterQuery = queryOptions({
+  queryKey: ["sjekklister"],
+  queryFn: () => krev(api.GET("/api/sjekklister")),
+});
+
+export const lagreSjekkliste = (id: string | null, body: Schemas["ChecklistTemplateInput"]) =>
+  id
+    ? krev(api.PUT("/api/sjekklister/{id}", { params: { path: { id } }, body }))
+    : krev(api.POST("/api/sjekklister", { body }));
+
+export const oppgaverQuery = (status?: OppgaveStatus) =>
+  queryOptions({
+    queryKey: ["oppgaver", status ?? "aktive"],
+    queryFn: () => krev(api.GET("/api/oppgaver", { params: { query: status ? { status } : {} } })),
+  });
+
+export const oppgaveQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["oppgave", id],
+    queryFn: () => krev(api.GET("/api/oppgaver/{id}", { params: { path: { id } } })),
+  });
+
+export const lagreOppgave = (id: string | null, body: Schemas["TaskInput"]) =>
+  id
+    ? krev(api.PUT("/api/oppgaver/{id}", { params: { path: { id } }, body }))
+    : krev(api.POST("/api/oppgaver", { body }));
+
+export const avbrytOppgave = (id: string) => krev(api.POST("/api/oppgaver/{id}/avbryt", { params: { path: { id } } }));
+
+export const avvikQuery = (status?: AvvikStatus) =>
+  queryOptions({
+    queryKey: ["avvik", status ?? "apen"],
+    queryFn: () => krev(api.GET("/api/avvik", { params: { query: status ? { status } : {} } })),
+  });
+
+export const lagAvvik = (body: Omit<Schemas["NewDeviation"], "id">) =>
+  krev(api.POST("/api/avvik", { body: { ...body, id: crypto.randomUUID() } }));
+
+export const endreAvvik = (id: string, body: Schemas["DeviationUpdate"]) =>
+  krev(api.PUT("/api/avvik/{id}", { params: { path: { id } }, body }));
+
+export const lukkAvvik = (id: string, note: string) =>
+  krev(api.POST("/api/avvik/{id}/lukk", { params: { path: { id } }, body: { note: note.trim() || null } }));
+
+/** Gjør om et bilde til JPEG (maks 2000 px på lengste side), som serveren tar imot. */
+export async function tilJpeg(fil: File): Promise<Blob> {
+  const bilde = await createImageBitmap(fil);
+  const skala = Math.min(1, 2000 / Math.max(bilde.width, bilde.height));
+  const lerret = document.createElement("canvas");
+  lerret.width = Math.round(bilde.width * skala);
+  lerret.height = Math.round(bilde.height * skala);
+  lerret.getContext("2d")!.drawImage(bilde, 0, 0, lerret.width, lerret.height);
+  bilde.close();
+  return new Promise((ok, feil) => lerret.toBlob((b) => (b ? ok(b) : feil(new Error("Kunne ikke lese bildet."))), "image/jpeg", 0.85));
+}
+
+const somRaa = { bodySerializer: (b: unknown) => b as BodyInit, headers: { "Content-Type": "image/jpeg" } };
+
+export async function leggBildePaOppgave(id: string, fil: File) {
+  const jpeg = await tilJpeg(fil);
+  return krev(api.POST("/api/oppgaver/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+}
+
+export async function leggBildePaAvvik(id: string, fil: File) {
+  const jpeg = await tilJpeg(fil);
+  return krev(api.POST("/api/avvik/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+}
+
+/** Bildet som objekt-URL (kallet trenger X-Org-Id). */
+export const bildeQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["bilde", id],
+    queryFn: async () => {
+      const { data, response } = await api.GET("/api/bilder/{id}", { params: { path: { id } }, parseAs: "blob" });
+      if (!response.ok || !data) throw new Error("Fant ikke bildet");
+      return URL.createObjectURL(data as Blob);
+    },
+    staleTime: Infinity,
+  });
+
+export const oppgaveStatusTekst: Record<OppgaveStatus, string> = {
+  apen: "Åpen",
+  pagar: "Pågår",
+  utfort: "Utført",
+  avbrutt: "Avbrutt",
+};
+
+export const alvorTekst: Record<Alvor, string> = { lav: "Lav", middels: "Middels", hoy: "Høy" };
+export const alvorValg: { verdi: Alvor; navn: string }[] = [
+  { verdi: "lav", navn: "Lav" },
+  { verdi: "middels", navn: "Middels" },
+  { verdi: "hoy", navn: "Høy" },
+];
+
+export const sjekkpunktTyper: { verdi: Sjekkpunkt["kind"]; navn: string }[] = [
+  { verdi: "sjekk", navn: "OK / ikke OK" },
+  { verdi: "tall", navn: "Tall" },
+  { verdi: "tekst", navn: "Tekst" },
+];
+
+export const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
+export const idag = () => new Date().toLocaleDateString("sv-SE");
+export const forfalt = (frist?: string | null) => !!frist && frist < idag();
+
+export type Bruker = Schemas["OrgUser"];
+export type Plan = Schemas["Plan"];
+export type Intervall = Schemas["IntervalUnit"];
+
+export const brukereQuery = queryOptions({
+  queryKey: ["brukere"],
+  queryFn: () => krev(api.GET("/api/org/brukere")),
+  staleTime: 5 * 60_000,
+});
+
+export const planerQuery = queryOptions({
+  queryKey: ["planer"],
+  queryFn: () => krev(api.GET("/api/planer")),
+});
+
+export const lagrePlan = (id: string | null, body: Schemas["PlanInput"]) =>
+  id
+    ? krev(api.PUT("/api/planer/{id}", { params: { path: { id } }, body }))
+    : krev(api.POST("/api/planer", { body }));
+
+export const intervallValg: { verdi: Intervall; navn: string; flertall: string }[] = [
+  { verdi: "dag", navn: "dag", flertall: "dager" },
+  { verdi: "uke", navn: "uke", flertall: "uker" },
+  { verdi: "maaned", navn: "måned", flertall: "måneder" },
+  { verdi: "aar", navn: "år", flertall: "år" },
+];
+
+export function intervallTekst(n: number, enhet: Intervall): string {
+  const v = intervallValg.find((x) => x.verdi === enhet)!;
+  if (n === 1) return enhet === "aar" ? "Hvert år" : enhet === "dag" ? "Hver dag" : `Hver ${v.navn}`;
+  return `Hver ${n}. ${v.navn}`;
+}
+
+/** Neste forfall etter `dato` (YYYY-MM-DD) for et intervall. Måneder holder dagen så godt det går. */
+export function leggTil(dato: string, n: number, enhet: Intervall): string {
+  const [a, m, d] = dato.split("-").map(Number);
+  const t = new Date(Date.UTC(a, m - 1, d));
+  if (enhet === "dag") t.setUTCDate(t.getUTCDate() + n);
+  else if (enhet === "uke") t.setUTCDate(t.getUTCDate() + 7 * n);
+  else {
+    const maaneder = enhet === "aar" ? 12 * n : n;
+    const maal = new Date(Date.UTC(a, m - 1 + maaneder, 1));
+    const siste = new Date(Date.UTC(maal.getUTCFullYear(), maal.getUTCMonth() + 1, 0)).getUTCDate();
+    maal.setUTCDate(Math.min(d, siste));
+    return maal.toISOString().slice(0, 10);
+  }
+  return t.toISOString().slice(0, 10);
+}
+
+export const brukerValg = (brukere: Bruker[] | undefined) =>
+  (brukere ?? []).map((b) => ({ id: b.id, navn: b.name, detalj: rolleTekst[b.role] ?? b.role }));
+
+const rolleTekst: Record<string, string> = {
+  administrator: "Administrator",
+  driftsleder: "Driftsleder",
+  feltarbeider: "Feltarbeider",
+  forvalter: "Forvalter",
+  brannvernleder: "Brannvernleder",
+  leverandor: "Leverandør",
+  leser: "Leser",
+};
