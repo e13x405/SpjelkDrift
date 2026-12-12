@@ -47,7 +47,7 @@ export const sporQuery = (turId: string) =>
   queryOptions({
     queryKey: ["spor", turId],
     queryFn: () =>
-      krev(api.GET("/api/sesongdrift/turer/{id}/spor", { params: { path: { id: turId } } })),
+      krev(api.GET("/api/sesongdrift/turer/{id}/spor", { params: { path: { id: turId }, query: { minutter: 30 } } })),
     refetchInterval: 15_000,
   });
 
@@ -80,6 +80,6 @@ export async function snapp(fra: Position, til: Position): Promise<Position[] | 
     body: { points: [fra, til] as [number, number][] },
   });
   if (!response.ok || !data) return null;
-  const g = data.geometry as Geometry;
+  const g = data.geometry as unknown as Geometry;
   return g.type === "LineString" ? (g as LineString).coordinates : null;
 }

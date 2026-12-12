@@ -85,7 +85,7 @@ function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
         customer_id: kunde || null,
         radius_m: Number(radius) || null,
         note: notat.trim() || null,
-        geometry: g,
+        geometry: { ...g },
         lat: punkt ? punkt[1] : null,
         lon: punkt ? punkt[0] : null,
       });

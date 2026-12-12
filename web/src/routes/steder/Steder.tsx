@@ -86,7 +86,7 @@ export function Steder() {
                   params={{ id: s.id }}
                   className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-3 hover:bg-raised"
                 >
-                  <Ikon navn={ikonFor(s.geometry?.type)} className="text-muted" />
+                  <Ikon navn={ikonFor(stedGeometri(s)?.type)} className="text-muted" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{s.name}</div>
                     <div className="truncate text-sm text-muted">
