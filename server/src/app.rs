@@ -62,6 +62,9 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::kjerne::sjekklister::create
         ))
         .routes(routes!(routes::kjerne::sjekklister::update))
+        .routes(routes!(routes::kjerne::bibliotek::list))
+        .routes(routes!(routes::kjerne::bibliotek::use_ready))
+        .routes(routes!(routes::kjerne::rapport::site_report))
         .routes(routes!(
             routes::kjerne::oppgaver::list,
             routes::kjerne::oppgaver::create

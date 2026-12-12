@@ -1103,6 +1103,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sjekklister/bibliotek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ferdige sjekklister for modulene som er på. */
+        get: operations["sjekklister_library"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sjekklister/bibliotek/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ta i bruk en ferdig sjekkliste. Den blir en vanlig mal i organisasjonen som kan endres fritt. */
+        post: operations["sjekklister_library_use"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sjekklister/{id}": {
         parameters: {
             query?: never;
@@ -1180,6 +1214,23 @@ export interface paths {
         };
         /** Plakat (A4-PDF) med QR-kode til å henge opp på stedet. */
         get: operations["feilmelding_poster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rapport for et sted som PDF. */
+        get: operations["steder_report"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1845,6 +1896,14 @@ export interface components {
             /** Format: date-time */
             started_at?: string | null;
             status: components["schemas"]["TaskStatus"];
+        };
+        ReadyTemplate: {
+            /** @description Foreslått intervall, for eksempel «Hver måned». */
+            interval: string;
+            items: components["schemas"]["ChecklistItem"][];
+            key: string;
+            module: components["schemas"]["Module"];
+            name: string;
         };
         ReportLink: {
             /** @description Tokenet i lenken `/meld/{token}`. Tom når feilmelding er slått av for stedet. */
@@ -5471,6 +5530,76 @@ export interface operations {
             };
         };
     };
+    sjekklister_library: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyTemplate"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sjekklister_library_use: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     sjekklister_update: {
         parameters: {
             query?: never;
@@ -5778,6 +5907,51 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_report: {
+        parameters: {
+            query?: {
+                /** @description Første dag i perioden. Standard ett år tilbake. */
+                fra?: string;
+                /** @description Siste dag i perioden. Standard i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

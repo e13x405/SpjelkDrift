@@ -1,0 +1,317 @@
+//! Rapport per sted (PDF): objekter, faste kontroller, utførte oppgaver og avvik i en periode.
+//! Det man legger fram når brannvesenet kommer på tilsyn, eller sender til styret i borettslaget.
+
+use axum::{
+    extract::{Path, Query, State},
+    http::header,
+    response::IntoResponse,
+};
+use chrono::{NaiveDate, Utc};
+use serde::Deserialize;
+use utoipa::IntoParams;
+use uuid::Uuid;
+
+use super::{Scope, scope};
+use crate::{
+    app::AppState,
+    auth::OrgContext,
+    error::{AppError, AppResult, ErrorBody},
+    kinds::IntervalUnit,
+    pdf::{CONTENT_W, Column, Pdf, Weight, color},
+    routes::{filer::disposition, profil},
+};
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ReportQuery {
+    /// Første dag i perioden. Standard ett år tilbake.
+    pub fra: Option<NaiveDate>,
+    /// Siste dag i perioden. Standard i dag.
+    pub til: Option<NaiveDate>,
+}
+
+fn dato(d: NaiveDate) -> String {
+    d.format("%d.%m.%Y").to_string()
+}
+
+fn intervall(unit: &str, n: i32) -> String {
+    let (en, flere) = match IntervalUnit::from_db(unit) {
+        Ok(IntervalUnit::Dag) => ("Hver dag", "dag"),
+        Ok(IntervalUnit::Uke) => ("Hver uke", "uke"),
+        Ok(IntervalUnit::Maaned) => ("Hver måned", "måned"),
+        _ => ("Hvert år", "år"),
+    };
+    if n == 1 {
+        en.to_string()
+    } else {
+        format!("Hver {n}. {flere}")
+    }
+}
+
+fn col(title: &'static str, share: f32) -> Column {
+    Column {
+        title,
+        width: CONTENT_W * share,
+        right: false,
+    }
+}
+
+/// Rapport for et sted som PDF.
+#[utoipa::path(get, operation_id = "steder_report", path = "/api/steder/{id}/rapport", tag = "kjerne",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path),
+           ReportQuery),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody)))]
+pub async fn site_report(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Query(q): Query<ReportQuery>,
+) -> AppResult<impl IntoResponse> {
+    if scope(ctx.role)? != Scope::All {
+        return Err(AppError::Forbidden);
+    }
+    let today = Utc::now().date_naive();
+    let til = q.til.unwrap_or(today);
+    let fra = q.fra.unwrap_or(til - chrono::Days::new(365));
+    if fra > til {
+        return Err(AppError::BadRequest("Fra-datoen må være før til-datoen".into()));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let site = sqlx::query!("SELECT name, address FROM sites WHERE id = $1", id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let org = profil::fetch(&mut tx, ctx.org_id).await?;
+    let logo = profil::logo(&mut tx, ctx.org_id).await?;
+    let objects = sqlx::query!(
+        r#"SELECT o.name, o.category, o.location,
+                  (SELECT max(t.completed_at) FROM tasks t WHERE t.object_id = o.id AND t.status = 'utfort')
+                      AS last_done
+             FROM objects o WHERE o.site_id = $1 AND o.archived_at IS NULL
+            ORDER BY o.category NULLS LAST, o.name"#,
+        id
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let plans = sqlx::query!(
+        r#"SELECT p.title, o.name AS "object_name?", p.interval_unit, p.interval_count, p.next_due
+             FROM task_plans p LEFT JOIN objects o ON o.id = p.object_id
+            WHERE p.site_id = $1 AND p.active ORDER BY p.next_due"#,
+        id
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let tasks = sqlx::query!(
+        r#"SELECT t.title, o.name AS "object_name?", u.name AS "done_by?", t.completed_at AS "completed_at!",
+                  (SELECT count(*) FROM jsonb_array_elements(t.answers) a WHERE a->>'ok' = 'false') AS "not_ok!"
+             FROM tasks t
+             LEFT JOIN objects o ON o.id = t.object_id
+             LEFT JOIN users u ON u.id = t.completed_by
+            WHERE t.site_id = $1 AND t.status = 'utfort'
+              AND (t.completed_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $2 AND $3
+            ORDER BY t.completed_at DESC"#,
+        id,
+        fra,
+        til,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let deviations = sqlx::query!(
+        r#"SELECT d.title, d.severity, d.status, d.reported_at, d.closed_at, d.closing_note
+             FROM deviations d
+            WHERE d.site_id = $1
+              AND ((d.reported_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $2 AND $3 OR d.status = 'apen')
+            ORDER BY d.status, d.reported_at DESC"#,
+        id,
+        fra,
+        til,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+
+    let title = format!("Rapport – {}", site.name);
+    let mut pdf = Pdf::new(&title, format!("{} · laget med SpjelkDrift {}", org.name, dato(today)));
+    let info: Vec<String> = [
+        org.org_number.as_ref().map(|n| format!("Org.nr. {n}")),
+        org.address.clone(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    pdf.letterhead(logo, &org.name, &info);
+    pdf.text("Egenkontroll og vedlikehold", Weight::Bold, 22.0, color::TEXT);
+    pdf.space(4.0);
+    let mut facts = vec![("Sted", site.name.clone())];
+    if let Some(a) = site.address {
+        facts.push(("Adresse", a));
+    }
+    facts.push(("Periode", format!("{} – {}", dato(fra), dato(til))));
+    let open = deviations.iter().filter(|d| d.status == "apen").count();
+    facts.push((
+        "Sammendrag",
+        format!(
+            "{} utførte kontroller og oppgaver, {} åpne avvik, {} objekter, {} faste kontroller",
+            tasks.len(),
+            open,
+            objects.len(),
+            plans.len()
+        ),
+    ));
+    pdf.facts(&facts);
+
+    pdf.heading("Åpne og lukkede avvik");
+    if deviations.is_empty() {
+        pdf.text("Ingen avvik i perioden.", Weight::Regular, 10.0, color::MUTED);
+    } else {
+        let rows: Vec<Vec<String>> = deviations
+            .iter()
+            .map(|d| {
+                let alvor = match d.severity.as_str() {
+                    "hoy" => "høy",
+                    s => s,
+                };
+                let status = match (&d.closed_at, &d.closing_note) {
+                    (Some(c), Some(n)) => format!("Lukket {}: {n}", dato(c.date_naive())),
+                    (Some(c), None) => format!("Lukket {}", dato(c.date_naive())),
+                    _ => "Åpent".to_string(),
+                };
+                vec![
+                    dato(d.reported_at.date_naive()),
+                    d.title.clone(),
+                    alvor.to_string(),
+                    status,
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Meldt", 0.14),
+                col("Avvik", 0.40),
+                col("Alvor", 0.11),
+                col("Status", 0.35),
+            ],
+            &rows,
+        );
+    }
+
+    pdf.heading("Utførte kontroller og oppgaver");
+    if tasks.is_empty() {
+        pdf.text(
+            "Ingen utførte oppgaver i perioden.",
+            Weight::Regular,
+            10.0,
+            color::MUTED,
+        );
+    } else {
+        let rows: Vec<Vec<String>> = tasks
+            .iter()
+            .map(|t| {
+                vec![
+                    dato(t.completed_at.date_naive()),
+                    t.title.clone(),
+                    t.object_name.clone().unwrap_or_default(),
+                    t.done_by.clone().unwrap_or_default(),
+                    if t.not_ok == 0 {
+                        "Alt OK".into()
+                    } else {
+                        format!("{} avvik", t.not_ok)
+                    },
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Dato", 0.14),
+                col("Oppgave", 0.34),
+                col("Objekt", 0.20),
+                col("Utført av", 0.18),
+                col("Resultat", 0.14),
+            ],
+            &rows,
+        );
+    }
+
+    pdf.heading("Faste kontroller");
+    if plans.is_empty() {
+        pdf.text(
+            "Ingen faste kontroller er satt opp.",
+            Weight::Regular,
+            10.0,
+            color::MUTED,
+        );
+    } else {
+        let rows: Vec<Vec<String>> = plans
+            .iter()
+            .map(|p| {
+                vec![
+                    p.title.clone(),
+                    p.object_name.clone().unwrap_or_default(),
+                    intervall(&p.interval_unit, p.interval_count),
+                    dato(p.next_due),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Kontroll", 0.40),
+                col("Objekt", 0.24),
+                col("Hvor ofte", 0.20),
+                col("Neste", 0.16),
+            ],
+            &rows,
+        );
+    }
+
+    pdf.heading("Objekter");
+    if objects.is_empty() {
+        pdf.text(
+            "Ingen objekter er registrert på stedet.",
+            Weight::Regular,
+            10.0,
+            color::MUTED,
+        );
+    } else {
+        let rows: Vec<Vec<String>> = objects
+            .iter()
+            .map(|o| {
+                vec![
+                    o.name.clone(),
+                    o.category.clone().unwrap_or_default(),
+                    o.location.clone().unwrap_or_default(),
+                    o.last_done.map(|d| dato(d.date_naive())).unwrap_or_else(|| "–".into()),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Objekt", 0.30),
+                col("Kategori", 0.20),
+                col("Plassering", 0.30),
+                col("Sist utført", 0.20),
+            ],
+            &rows,
+        );
+    }
+
+    let data = pdf.render()?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/pdf".to_string()),
+            (header::CONTENT_DISPOSITION, disposition(&format!("{title}.pdf"))),
+            (header::CACHE_CONTROL, "private, no-store".to_string()),
+        ],
+        data,
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn intervall_tekst() {
+        assert_eq!(super::intervall("maaned", 1), "Hver måned");
+        assert_eq!(super::intervall("maaned", 3), "Hver 3. måned");
+        assert_eq!(super::intervall("aar", 1), "Hvert år");
+    }
+}

@@ -4,10 +4,12 @@
 //! lager oppgaver her, så de trenger ikke egne tabeller for selve arbeidet.
 
 pub mod avvik;
+pub mod bibliotek;
 pub mod bilder;
 pub mod objekter;
 pub mod oppgaver;
 pub mod planer;
+pub mod rapport;
 pub mod sjekklister;
 
 use uuid::Uuid;

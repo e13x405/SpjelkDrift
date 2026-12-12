@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.name, o.category, o.location,\n                  (SELECT max(t.completed_at) FROM tasks t WHERE t.object_id = o.id AND t.status = 'utfort')\n                      AS last_done\n             FROM objects o WHERE o.site_id = $1 AND o.archived_at IS NULL\n            ORDER BY o.category NULLS LAST, o.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "category",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "location",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_done",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "6fe3de71d0351139c7b398cfde6e485b94c3d87f14edd80651a6dc4a0f32dd9a"
+}
