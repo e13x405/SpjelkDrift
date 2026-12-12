@@ -367,6 +367,18 @@ pub async fn public_create(
         Some(json!({ "site_id": p.site_id, "title": title_of(&description) })),
     )
     .await?;
+    let managers = crate::push::managers(&mut tx, p.org_id, None).await?;
+    crate::push::enqueue(
+        &mut tx,
+        p.org_id,
+        &crate::push::Push {
+            user_ids: managers,
+            title: "Ny feilmelding".into(),
+            body: title_of(&description),
+            path: Some(format!("/oppgave/{id}")),
+        },
+    )
+    .await?;
     tx.commit().await?;
     Ok(Json(ReportReceipt { receipt }))
 }

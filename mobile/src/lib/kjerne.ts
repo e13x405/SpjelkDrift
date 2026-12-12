@@ -69,7 +69,8 @@ export async function taVarePaBilde(uri: string): Promise<string> {
 }
 
 export async function startOppgave(id: string) {
-  await lager.leggIOppgaveKo("start", id, {});
+  // Tidspunktet tas med, så timene blir riktige selv om «Start» sendes senere (uten dekning).
+  await lager.leggIOppgaveKo("start", id, { started_at: new Date().toISOString() } satisfies Schemas["StartInput"]);
 }
 
 /** Legger «Ferdig» og bildene i køen, og sletter utkastet. */
@@ -121,7 +122,7 @@ async function sendOp(op: lager.OppgaveKoRad) {
   try {
     if (op.kind === "start") {
       await hent(({ signal, header }) =>
-        api.POST("/api/oppgaver/{id}/start", { params: { header, path: { id: op.ref } }, signal }),
+        api.POST("/api/oppgaver/{id}/start", { params: { header, path: { id: op.ref } }, body, signal }),
       );
     } else if (op.kind === "ferdig") {
       await hent(({ signal, header }) =>

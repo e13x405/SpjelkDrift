@@ -26,6 +26,7 @@ use crate::{
     error::{AppError, AppResult, ErrorBody},
     kinds::{ChecklistItemKind, TaskSource, TaskStatus, clean},
     modules::Module,
+    push,
 };
 
 #[derive(Serialize, Deserialize, ToSchema, Clone, Debug)]
@@ -90,6 +91,12 @@ pub struct TaskInput {
     pub assigned_to: Option<Uuid>,
     pub due_date: Option<NaiveDate>,
     pub module: Option<Module>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct StartInput {
+    /// Når oppgaven ble startet, hvis det skjedde uten dekning. Standard nå.
+    pub started_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -329,6 +336,16 @@ pub async fn create(
         ctx.audit("task.create", "task", id, None::<&()>, Some(&created)),
     )
     .await?;
+    push::task_assigned(
+        &mut tx,
+        ctx.org_id,
+        ctx.user.id,
+        created.assigned_to,
+        id,
+        &created.title,
+        created.site_name.as_deref(),
+    )
+    .await?;
     tx.commit().await?;
     Ok(Json(created))
 }
@@ -381,6 +398,18 @@ pub async fn update(
         ctx.audit("task.update", "task", id, Some(&before), Some(&after)),
     )
     .await?;
+    if after.assigned_to != before.assigned_to && after.status != TaskStatus::Utfort {
+        push::task_assigned(
+            &mut tx,
+            ctx.org_id,
+            ctx.user.id,
+            after.assigned_to,
+            id,
+            &after.title,
+            after.site_name.as_deref(),
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(Json(after))
 }
@@ -388,8 +417,20 @@ pub async fn update(
 /// Start en oppgave. En ufordelt oppgave blir tildelt den som starter den.
 #[utoipa::path(post, operation_id = "oppgaver_start", path = "/api/oppgaver/{id}/start", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    request_body(content = Option<StartInput>, description = "Valgfri. Uten: nå."),
     responses((status = 200, body = Task), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody)))]
-pub async fn start(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<Uuid>) -> AppResult<Json<Task>> {
+pub async fn start(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    input: Option<Json<StartInput>>,
+) -> AppResult<Json<Task>> {
+    let now = Utc::now();
+    // Fra en telefon uten dekning: når «Start» ble trykket. Ikke i framtiden, og ikke mer enn et døgn bak.
+    let started_at = input
+        .and_then(|Json(i)| i.started_at)
+        .filter(|t| *t <= now && now - *t < chrono::Duration::hours(24))
+        .unwrap_or(now);
     if !can_work(ctx.role) {
         return Err(AppError::Forbidden);
     }
@@ -405,11 +446,12 @@ pub async fn start(State(state): State<AppState>, ctx: OrgContext, Path(id): Pat
         TaskStatus::Apen => {}
     }
     sqlx::query!(
-        r#"UPDATE tasks SET status = 'pagar', started_at = now(), updated_at = now(),
+        r#"UPDATE tasks SET status = 'pagar', started_at = $3, updated_at = now(),
                   assigned_to = COALESCE(assigned_to, $2)
             WHERE id = $1"#,
         id,
         ctx.user.id,
+        started_at,
     )
     .execute(&mut *tx)
     .await?;
@@ -553,8 +595,55 @@ pub async fn complete(
         ctx.audit("task.complete", "task", id, Some(&before), Some(&after)),
     )
     .await?;
+    if ctx.has_module(Module::Timer) {
+        record_time(&mut tx, &ctx, &after).await?;
+    }
     tx.commit().await?;
     Ok(Json(after))
+}
+
+/// Lengste tid én oppgave kan gi timer for. Lenger er nesten alltid en oppgave som ble glemt åpen.
+const MAKS_TIMER: i64 = 16;
+
+/// Tiden fra «Start» til «Ferdig» blir en timeføring (status lagret) for den som fullførte, så
+/// driftsleder kan rette og godkjenne den sammen med de andre timene. Kortere enn ett minutt telles ikke.
+async fn record_time(tx: &mut Tx, ctx: &OrgContext, task: &Task) -> AppResult<()> {
+    let (Some(start), Some(end)) = (task.started_at, task.completed_at) else {
+        return Ok(());
+    };
+    let varighet = end - start;
+    if varighet < chrono::Duration::minutes(1) || varighet > chrono::Duration::hours(MAKS_TIMER) {
+        return Ok(());
+    }
+    let id = sqlx::query_scalar!(
+        r#"INSERT INTO time_entries (organization_id, user_id, task_id, site_id, started_at, ended_at, note)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT (task_id) WHERE task_id IS NOT NULL DO NOTHING
+           RETURNING id"#,
+        ctx.org_id,
+        ctx.user.id,
+        task.id,
+        task.site_id,
+        start,
+        end,
+        task.title,
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    if let Some(entry) = id {
+        audit::record(
+            tx,
+            ctx.audit(
+                "time.create_from_task",
+                "time_entry",
+                entry,
+                None::<&()>,
+                Some(&serde_json::json!({ "task_id": task.id, "start": start, "end": end })),
+            ),
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 /// Avbryt en oppgave som ikke skal gjøres likevel.

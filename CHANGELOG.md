@@ -20,6 +20,12 @@ ilde for versjoner. Appene viser «Hva er nytt» herfra.
   slukkeutstyr hver måned eller rens av takrenner hver høst. Oppgaven dukker opp i appen et valgfritt antall
   dager før forfall. En plan som har stått stille lager bare siste forfall, ikke en haug gamle oppgaver.
 - Liste over ansatte i organisasjonen for driftsleder, til å velge hvem som har ansvar for oppgaver og avvik.
+- Oppgaver gir timer: tiden fra «Start» til «Ferdig» blir en timeføring som driftsleder retter og godkjenner
+  sammen med de andre timene (når timer-modulen er på). Startes en oppgave uten dekning, brukes tiden da
+  «Start» ble trykket, ikke når telefonen fikk kontakt.
+- Push-varsler i mobilappen: «Ny oppgave» til den som får en oppgave, og varsel til driftsleder ved ny
+  feilmelding eller forespørsel fra en kunde. Trykk på varselet åpner oppgaven. Sendes via Expo, gratis og
+  uten egen tjeneste. Krever et EAS-prosjekt (`npx eas-cli init` én gang) og virker ikke i Expo Go på Android.
 - Invitasjoner: driftsleder inviterer ansatte, innleide og kunder med en lenke som sendes på SMS, e-post eller chat.
   Den inviterte velger navn og passord, eller logger inn med kontoen sin, og er inne. Lenken virker i 14 dager og
   bare én gang. Roller kan endres og medlemmer fjernes; bare administrator kan gi administratorrollen.

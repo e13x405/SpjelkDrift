@@ -2,6 +2,7 @@
 import "../lib/gps";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { usePush } from "../lib/push";
 import { SessionProvider, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { TurProvider } from "../lib/tur";
@@ -9,6 +10,7 @@ import { TurProvider } from "../lib/tur";
 function RootStack() {
   const { ready, signedIn } = useSession();
   const { c } = useTheme();
+  usePush(ready && signedIn);
   if (!ready) return null;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>

@@ -65,6 +65,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return null;
       },
       async signOut() {
+        // Lastes her for å unngå en ring mellom modulene (push bruker api herfra).
+        const { avregistrerPush } = await import("./push");
+        await avregistrerPush();
         await api.POST("/api/auth/logout").catch(() => {});
         token = null;
         orgId = null;
