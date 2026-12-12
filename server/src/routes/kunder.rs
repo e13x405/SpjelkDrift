@@ -91,7 +91,7 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
         .collect()
 }
 
-async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Customer> {
+pub(crate) async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Customer> {
     fetch(tx, Some(id), true).await?.pop().ok_or(AppError::NotFound)
 }
 

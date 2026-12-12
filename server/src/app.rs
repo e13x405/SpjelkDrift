@@ -55,6 +55,12 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::timeforslag::save))
         .routes(routes!(routes::sesongdrift::live::live))
         .routes(routes!(routes::sesongdrift::fakturagrunnlag::get))
+        .routes(routes!(
+            routes::sesongdrift::dokumenter::list,
+            routes::sesongdrift::dokumenter::upload
+        ))
+        .routes(routes!(routes::sesongdrift::dokumenter::generate))
+        .routes(routes!(routes::filer::get, routes::filer::delete))
         .routes(routes!(routes::sesongdrift::fakturagrunnlag::csv))
         .routes(routes!(routes::timer::list))
         .routes(routes!(routes::timer::update))

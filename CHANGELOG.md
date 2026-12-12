@@ -16,6 +16,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Fakturagrunnlag per periode fra prisavtaler, turer og godkjente timer, som CSV til regnskapsføreren
   (semikolon og desimalkomma, åpnes i Excel). Advarer om turer på steder uten avtale og timer som ikke er godkjent.
 - Kundenummer i regnskapet kan lagres på kunden og følger med i fakturagrunnlaget.
+- Avtaledokumenter på prisavtaler: last opp signert avtale som PDF, eller trykk «Lag avtale» for å få
+  en ferdig avtale-PDF i SpjelkDrift-design med parter, steder, priser og plass til underskrift.
+- Filer lagres i databasen (maks 10 MB) og er dermed med i den krypterte nattlige backupen.
 - Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
 - Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
 - Driftsdashbord for SpjelkDrift selv (`/plattform`): demoforespørsler med status, notat og neste
