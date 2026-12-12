@@ -44,6 +44,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
     lagre.mutate({
       name: String(f.get("name")).trim(),
       kind: f.get("kind") as KundeT["kind"],
+      customer_number: tekst("customer_number"),
       email: tekst("email"),
       phone: tekst("phone"),
       address: tekst("address"),
@@ -68,6 +69,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
               </option>
             ))}
           </SelectField>
+          <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
           <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
           <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
           <Field label="Fakturaadresse" name="address" defaultValue={kunde?.address ?? ""} />
@@ -85,6 +87,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
                 lagre.mutate({
                   name: kunde.name,
                   kind: kunde.kind,
+                  customer_number: kunde.customer_number,
                   email: kunde.email,
                   phone: kunde.phone,
                   address: kunde.address,

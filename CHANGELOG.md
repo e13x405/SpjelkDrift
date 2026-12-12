@@ -19,6 +19,18 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
 - Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
 
+### Web for driftsleder
+
+- Oversikt «Brøyting i dag»: pågående turer med fremdrift og siste posisjon, og et kart med bilene,
+  sporet de har kjørt og alle steder. Oppdateres av seg selv hvert 10. sekund.
+- Steder: tegn vei (streken følger veien når OSRM er satt opp), område (f.eks. parkering) eller punkt
+  på kart fra Kartverket. Adressesøk, kunde, radius for besøk og notat til sjåføren.
+- Ruter: velg steder i kartet eller fra lista og sett kjørerekkefølgen.
+- Kunder og prisavtaler: fastpris, per tur (også «per tur over 20»), per time eller en blanding,
+  for alle kundens steder eller ett sted. Kundenummer i regnskapet.
+- Fakturagrunnlag for en periode, gruppert per kunde, med advarsler og nedlasting som CSV.
+- Kartlag: Kart og Gråtone fra Kartverket. Flyfoto kan slås på med egen kilde (`VITE_FLYFOTO_URL`).
+
 ### Sjåførappen (mobil)
 
 - Start tur med ett trykk, med eller uten rute. Turen kan startes og kjøres helt uten dekning.

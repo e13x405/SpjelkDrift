@@ -71,6 +71,27 @@ export const lagreAvtale = (id: string | null, body: AvtaleInn) =>
     ? krev(api.PUT("/api/sesongdrift/avtaler/{id}", { params: { path: { id } }, body }))
     : krev(api.POST("/api/sesongdrift/avtaler", { body }));
 
+export const fakturagrunnlagQuery = (fra: string, til: string) =>
+  queryOptions({
+    queryKey: ["fakturagrunnlag", fra, til],
+    queryFn: () => krev(api.GET("/api/sesongdrift/fakturagrunnlag", { params: { query: { fra, til } } })),
+  });
+
+/** Henter CSV-filen (trenger X-Org-Id, så ikke vanlig lenke) og lagrer den. */
+export async function lastNedFakturagrunnlag(fra: string, til: string) {
+  const { data, response } = await api.GET("/api/sesongdrift/fakturagrunnlag.csv", {
+    params: { query: { fra, til } },
+    parseAs: "blob",
+  });
+  if (!response.ok || !data) throw new Error(`Kunne ikke lage filen (${response.status})`);
+  const blob = data as Blob;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `fakturagrunnlag-${fra}-${til}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 /**
  * Lar streken følge veien mellom to klikk. Gir null når snapping ikke er satt opp (OSRM mangler),
  * så tegner vi rett strek i stedet.

@@ -72,7 +72,9 @@ export function Kunder() {
                   <Link to="/kunder/$id" params={{ id: kunde.id }} className="font-semibold text-link hover:underline">
                     {kunde.name}
                   </Link>
-                  {kunde.address && <div className="text-sm text-muted">{kunde.address}</div>}
+                  <div className="text-sm text-muted">
+                    {[kunde.customer_number && `Kundenr. ${kunde.customer_number}`, kunde.address].filter(Boolean).join(" · ")}
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-muted">{kundeTyper.find((t) => t.verdi === kunde.kind)?.navn}</td>
                 <td className="tall px-4 py-3">{steder}</td>

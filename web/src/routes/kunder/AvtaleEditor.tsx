@@ -44,7 +44,8 @@ export function AvtaleEditor({
 }) {
   const queryClient = useQueryClient();
   const [navn, setNavn] = useState(avtale?.name ?? `Vinter ${new Date().getFullYear()}/${(new Date().getFullYear() + 1) % 100}`);
-  const [fra, setFra] = useState(avtale?.valid_from ?? "");
+  // Fastpris faktureres i perioden der avtalen starter, så en ny avtale starter i dag.
+  const [fra, setFra] = useState(avtale ? (avtale.valid_from ?? "") : new Date().toLocaleDateString("sv-SE"));
   const [til, setTil] = useState(avtale?.valid_to ?? "");
   const [linjer, setLinjer] = useState<Linje[]>(avtale ? avtale.lines.map(tilLinje) : [tomLinje()]);
 

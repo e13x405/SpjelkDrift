@@ -44,6 +44,9 @@ export function AppShell() {
             <NavLink to="/kunder" ikon="kunder">
               Kunder og avtaler
             </NavLink>
+            <NavLink to="/fakturagrunnlag" ikon="rapport">
+              Fakturagrunnlag
+            </NavLink>
           </>
         )}
         {/* Andre moduler får lenker når de bygges. */}

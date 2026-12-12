@@ -22,6 +22,7 @@ const stier = {
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
     </>
   ),
+  rapport: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   vei: <path d="M8 3L4 21M16 3l4 18M12 5v3M12 11v3M12 17v3" />,
   omrade: <path d="M4 6l7-3 9 4-2 11-12 2z" />,
   punkt: (

@@ -12,6 +12,7 @@ import { AppShell } from "./routes/AppShell";
 import { Home } from "./routes/Home";
 import { Login } from "./routes/Login";
 import { ModuleSettings } from "./routes/ModuleSettings";
+import { Fakturagrunnlag } from "./routes/faktura/Fakturagrunnlag";
 import { Kunde } from "./routes/kunder/Kunde";
 import { Kunder } from "./routes/kunder/Kunder";
 import { RuteEditor } from "./routes/ruter/RuteEditor";
@@ -62,6 +63,8 @@ const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$i
 const kunderRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder", component: Kunder });
 const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/$id", component: Kunde });
 
+const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: Fakturagrunnlag });
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appRoute.addChildren([
@@ -73,6 +76,7 @@ const routeTree = rootRoute.addChildren([
     ruteRoute,
     kunderRoute,
     kundeRoute,
+    fakturaRoute,
   ]),
 ]);
 
