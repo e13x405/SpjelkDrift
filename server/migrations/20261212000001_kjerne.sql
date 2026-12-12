@@ -14,6 +14,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'spjelkdrift_app') THEN
         CREATE ROLE spjelkdrift_app NOLOGIN;
     END IF;
+EXCEPTION
+    -- Parallelle testdatabaser kan prøve å lage rollen samtidig.
+    WHEN duplicate_object OR unique_violation THEN NULL;
 END
 $$;
 
