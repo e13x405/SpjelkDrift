@@ -14,11 +14,23 @@ import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
 // Kartverkets åpne WMTS-cache (gratis, krever kreditering «© Kartverket»).
-const KARTLAG = {
-  topo: { navn: "Kart", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png" },
-  graatone: { navn: "Gråtone", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png" },
-} as const;
-type Kartlag = keyof typeof KARTLAG;
+type Kartlag = "topo" | "graatone" | "flyfoto";
+type Lagkilde = { navn: string; url: string; kreditt: string; maksZoom: number };
+const KARTLAG: Partial<Record<Kartlag, Lagkilde>> = {
+  topo: { navn: "Kart", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", kreditt: "© Kartverket", maksZoom: 18 },
+  graatone: { navn: "Gråtone", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png", kreditt: "© Kartverket", maksZoom: 18 },
+};
+// Flyfoto vises bare når en kilde er satt opp (samme kilde som web, f.eks. Esri World Imagery med API-nøkkel).
+const FLYFOTO_URL = process.env.EXPO_PUBLIC_FLYFOTO_URL;
+if (FLYFOTO_URL) {
+  KARTLAG.flyfoto = {
+    navn: "Flyfoto",
+    url: FLYFOTO_URL,
+    kreditt: process.env.EXPO_PUBLIC_FLYFOTO_KREDITT ?? "Flyfoto",
+    maksZoom: Number(process.env.EXPO_PUBLIC_FLYFOTO_MAKS_ZOOM ?? 19),
+  };
+}
+const kartlagListe = Object.keys(KARTLAG) as Kartlag[];
 
 const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDelta: 8 };
 
@@ -57,6 +69,7 @@ export default function TurPagar() {
   const [posisjon, setPosisjon] = useState<LocationObject | null>(null);
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
   const [lag, setLag] = useState<Kartlag>("topo");
+  const kilde = KARTLAG[lag] ?? KARTLAG.topo!;
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
   const [visListe, setVisListe] = useState(false);
@@ -161,7 +174,7 @@ export default function TurPagar() {
         onPanDrag={() => setFolg(false)}
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
-        <UrlTile urlTemplate={KARTLAG[lag].url} maximumZ={19} maximumNativeZ={18} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
+        <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         {sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
         {stops.map((s) => (
           <Marker
@@ -221,7 +234,7 @@ export default function TurPagar() {
       {visLag && (
         <View style={[styles.lagmeny, flate, { top: inn.top + 8 + 2 * (size.touchTarget + 4) + 16, borderRadius: 18 }]}>
           <Text style={[styles.overskrift, { color: c.muted }]}>Kartlag</Text>
-          {(Object.keys(KARTLAG) as Kartlag[]).map((k) => (
+          {kartlagListe.map((k) => (
             <Pressable
               key={k}
               accessibilityRole="radio"
@@ -232,7 +245,7 @@ export default function TurPagar() {
               }}
               style={[styles.lagvalg, { borderRadius: 12, minHeight: size.touchTarget }, lag === k && { backgroundColor: c.accentBg }]}
             >
-              <Text style={{ color: c.text, fontSize: 15, fontWeight: lag === k ? "600" : "400" }}>{KARTLAG[k].navn}</Text>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: lag === k ? "600" : "400" }}>{KARTLAG[k]?.navn}</Text>
               {lag === k && <Ikon navn="hake" farge={c.link} str={18} />}
             </Pressable>
           ))}
@@ -241,7 +254,7 @@ export default function TurPagar() {
 
       {/* Bunnark: neste sted og hovedhandlingen. */}
       <View style={[styles.ark, { backgroundColor: c.bg, borderColor: c.line, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
-        <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>© Kartverket</Text>
+        <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={visListe ? "Skjul stedene" : "Vis alle steder"}
