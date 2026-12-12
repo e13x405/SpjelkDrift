@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, type LinkProps } from "@tanstack/react-router";
 import { useState } from "react";
+import { Hurtigsok, type Side } from "../Hurtigsok";
 import { Ikon, type IkonNavn } from "../ikoner";
 import { api, orgStore, supportStore } from "../lib/api";
 import { orgQuery } from "../lib/queries";
@@ -32,6 +33,34 @@ export function AppShell() {
   const sesongdrift = enabled.some((m) => m.module === "sesongdrift");
   const timer = enabled.some((m) => m.module === "timer");
   const isAdmin = org.data?.role === "administrator" && !support;
+  const [sokApen, setSokApen] = useState(false);
+  const sider: Side[] = [
+    ...(orgId
+      ? ([
+          { til: "/", navn: "Oversikt", ikon: "oversikt" },
+          { til: "/oppgaver", navn: "Oppgaver", ikon: "oppgave" },
+          { til: "/avvik", navn: "Avvik", ikon: "avvik" },
+          { til: "/arshjul", navn: "Årshjul", ikon: "arshjul" },
+        ] as const)
+      : []),
+    ...(timer ? [{ til: "/timer", navn: "Timer", ikon: "klokke" } as const] : []),
+    ...(sesongdrift
+      ? ([
+          { til: "/steder", navn: "Steder", ikon: "punkt" },
+          { til: "/ruter", navn: "Ruter", ikon: "rute" },
+          { til: "/kunder", navn: "Kunder og avtaler", ikon: "kunder" },
+          { til: "/fakturagrunnlag", navn: "Fakturagrunnlag", ikon: "rapport" },
+        ] as const)
+      : []),
+    ...(orgId
+      ? ([
+          { til: "/objekter", navn: "Objekter", ikon: "objekt" },
+          { til: "/sjekklister", navn: "Sjekklister", ikon: "sjekkliste" },
+        ] as const)
+      : []),
+    ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/bedrift", navn: "Bedriften", ikon: "bygg" } as const] : []),
+    ...(isAdmin ? [{ til: "/innstillinger/moduler", navn: "Moduler", ikon: "innstillinger" } as const] : []),
+  ];
 
   return (
     <div className="flex h-full flex-col">
@@ -52,7 +81,11 @@ export function AppShell() {
         </button>
         <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-6 dark:hidden" />
         <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-6 dark:block" />
+        <button onClick={() => setSokApen(true)} aria-label="Søk" className="ml-auto grid h-12 w-12 place-items-center rounded-control hover:bg-raised">
+          <Ikon navn="sok" />
+        </button>
       </div>
+      <Hurtigsok sider={sider} sesongdrift={sesongdrift} apen={sokApen} setApen={setSokApen} />
       <div className="relative flex min-h-0 flex-1">
         {meny && <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setMeny(false)} aria-hidden />}
         <nav
@@ -68,6 +101,17 @@ export function AppShell() {
             <div className="mt-3 truncate text-sm font-semibold">{org.data?.name}</div>
             <div className="truncate text-sm text-muted">{me.user.name}</div>
           </div>
+          <button
+            onClick={() => {
+              setMeny(false);
+              setSokApen(true);
+            }}
+            className="mb-2 flex min-h-12 items-center gap-3 rounded-control border border-line px-3 text-left text-muted hover:bg-raised"
+          >
+            <Ikon navn="sok" />
+            <span className="flex-1">Søk</span>
+            <kbd className="hidden rounded border border-line px-1.5 text-xs md:inline">{navigator.platform.startsWith("Mac") ? "⌘K" : "Ctrl K"}</kbd>
+          </button>
           {me.platform_admin && (
             <NavLink to="/plattform" ikon="rapport">
               Driftsdashbord
