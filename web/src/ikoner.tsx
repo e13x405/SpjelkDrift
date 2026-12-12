@@ -1,0 +1,72 @@
+// Strekikoner fra designet. Fargen følger teksten (currentColor).
+const stier = {
+  oversikt: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  rute: (
+    <>
+      <circle cx="6" cy="19" r="2" />
+      <circle cx="18" cy="5" r="2" />
+      <path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8" />
+    </>
+  ),
+  kunder: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M17 14c2.5 0 4.2 1.4 5 4" />
+    </>
+  ),
+  innstillinger: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+    </>
+  ),
+  vei: <path d="M8 3L4 21M16 3l4 18M12 5v3M12 11v3M12 17v3" />,
+  omrade: <path d="M4 6l7-3 9 4-2 11-12 2z" />,
+  punkt: (
+    <>
+      <path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </>
+  ),
+  angre: (
+    <>
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </>
+  ),
+  pluss: <path d="M12 5v14M5 12h14" />,
+  lagre: <path d="M5 12l5 5 9-10" />,
+  opp: <path d="M6 15l6-6 6 6" />,
+  ned: <path d="M6 9l6 6 6-6" />,
+  fjern: <path d="M6 6l12 12M18 6L6 18" />,
+  sok: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </>
+  ),
+  slett: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+};
+
+export type IkonNavn = keyof typeof stier;
+
+export function Ikon({ navn, className }: { navn: IkonNavn; className?: string }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={"shrink-0 " + (className ?? "")}
+    >
+      {stier[navn]}
+    </svg>
+  );
+}

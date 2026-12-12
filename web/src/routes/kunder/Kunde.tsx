@@ -1,0 +1,181 @@
+// Én kunde: kontaktinfo, kundens steder og prisavtaler.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { Ikon } from "../../ikoner";
+import { avtalerQuery, kunderQuery, lagreKunde, stederQuery } from "../../lib/drift";
+import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
+import type { Avtale, Kunde as KundeT } from "../../lib/typer";
+import { kundeRoute } from "../../router";
+import { Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, SelectField, TextArea, TextButton } from "../../ui";
+import { AvtaleEditor } from "./AvtaleEditor";
+import { kundeTyper } from "./felles";
+
+export function Kunde() {
+  const { id } = kundeRoute.useParams();
+  const kunder = useQuery(kunderQuery);
+  const ny = id === "ny";
+  const kunde = ny ? null : kunder.data?.find((k) => k.id === id);
+  if (!ny && !kunde) {
+    return kunder.isPending ? null : <ErrorText>{kunder.error?.message ?? "Fant ikke kunden."}</ErrorText>;
+  }
+  return <KundeSide key={id} kunde={kunde ?? null} />;
+}
+
+function KundeSide({ kunde }: { kunde: KundeT | null }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const steder = useQuery(stederQuery);
+  const avtaler = useQuery(avtalerQuery);
+  const [redigerer, setRedigerer] = useState<Avtale | "ny" | null>(null);
+
+  const lagre = useMutation({
+    mutationFn: (body: Parameters<typeof lagreKunde>[1]) => lagreKunde(kunde?.id ?? null, body),
+    onSuccess: async (lagret) => {
+      await queryClient.invalidateQueries({ queryKey: ["kunder"] });
+      if (!kunde) navigate({ to: "/kunder/$id", params: { id: lagret.id } });
+    },
+  });
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const tekst = (n: string) => String(f.get(n) ?? "").trim() || null;
+    lagre.mutate({
+      name: String(f.get("name")).trim(),
+      kind: f.get("kind") as KundeT["kind"],
+      email: tekst("email"),
+      phone: tekst("phone"),
+      address: tekst("address"),
+      note: tekst("note"),
+      archived: kunde?.archived ?? false,
+    });
+  }
+
+  const kundensSteder = kunde ? (steder.data ?? []).filter((s) => s.customer_id === kunde.id && !s.archived) : [];
+  const kundensAvtaler = kunde ? (avtaler.data ?? []).filter((a) => a.customer_id === kunde.id && !a.archived) : [];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader over="Kunder og avtaler" title={kunde?.name ?? "Ny kunde"} />
+      <div className="flex flex-wrap items-start gap-5">
+        <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card border border-line bg-surface p-5 lg:max-w-md">
+          <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
+          <SelectField label="Type" name="kind" defaultValue={kunde?.kind ?? "privat"}>
+            {kundeTyper.map((t) => (
+              <option key={t.verdi} value={t.verdi}>
+                {t.navn}
+              </option>
+            ))}
+          </SelectField>
+          <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
+          <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
+          <Field label="Fakturaadresse" name="address" defaultValue={kunde?.address ?? ""} />
+          <TextArea label="Notat" name="note" defaultValue={kunde?.note ?? ""} />
+          <ErrorText>{lagre.error?.message}</ErrorText>
+          {lagre.isSuccess && kunde && <p className="text-sm text-ok">Lagret.</p>}
+          <PrimaryButton type="submit" disabled={lagre.isPending}>
+            {kunde ? "Lagre kunde" : "Opprett kunde"}
+          </PrimaryButton>
+          {kunde && (
+            <SecondaryButton
+              className="w-full"
+              disabled={lagre.isPending}
+              onClick={() =>
+                lagre.mutate({
+                  name: kunde.name,
+                  kind: kunde.kind,
+                  email: kunde.email,
+                  phone: kunde.phone,
+                  address: kunde.address,
+                  note: kunde.note,
+                  archived: !kunde.archived,
+                })
+              }
+            >
+              {kunde.archived ? "Hent fra arkivet" : "Arkiver kunden"}
+            </SecondaryButton>
+          )}
+        </form>
+
+        {kunde && (
+          <div className="min-w-0 flex-[2_1_420px] space-y-5">
+            <Card>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold">Prisavtaler</h2>
+                {redigerer === null && (
+                  <TextButton onClick={() => setRedigerer("ny")}>
+                    <Ikon navn="pluss" />
+                    Ny avtale
+                  </TextButton>
+                )}
+              </div>
+              {redigerer !== null ? (
+                <AvtaleEditor
+                  kundeId={kunde.id}
+                  avtale={redigerer === "ny" ? null : redigerer}
+                  steder={kundensSteder}
+                  ferdig={() => setRedigerer(null)}
+                />
+              ) : kundensAvtaler.length === 0 ? (
+                <Empty>Ingen avtale ennå. Uten avtale blir det ikke noe fakturagrunnlag for kunden.</Empty>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {kundensAvtaler.map((a) => (
+                    <li key={a.id} className="flex items-start justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <div className="font-semibold">{a.name}</div>
+                        <div className="text-sm text-muted">{periode(a)}</div>
+                        <ul className="mt-1 space-y-0.5 text-sm">
+                          {a.lines.map((l, i) => (
+                            <li key={i}>
+                              {linjeTekst(l)}
+                              {l.site_id && (
+                                <span className="text-muted">
+                                  {" "}
+                                  · {kundensSteder.find((s) => s.id === l.site_id)?.name ?? "ukjent sted"}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <TextButton onClick={() => setRedigerer(a)}>Endre</TextButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            <Card>
+              <h2 className="mb-2 text-lg font-bold">Steder</h2>
+              {kundensSteder.length === 0 ? (
+                <Empty>Ingen steder koblet til kunden. Velg kunden når du tegner et sted.</Empty>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {kundensSteder.map((s) => (
+                    <li key={s.id}>
+                      <Link to="/steder/$id" params={{ id: s.id }} className="flex min-h-12 items-center justify-between gap-3 py-2 hover:underline">
+                        <span className="font-semibold">{s.name}</span>
+                        <span className="text-sm text-muted">{stedTypeNavn(s.kind)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
+
+function periode(a: Avtale) {
+  if (a.valid_from && a.valid_to) return `${dato(a.valid_from)} – ${dato(a.valid_to)}`;
+  if (a.valid_from) return `Fra ${dato(a.valid_from)}`;
+  if (a.valid_to) return `Til ${dato(a.valid_to)}`;
+  return "Gjelder til den endres";
+}

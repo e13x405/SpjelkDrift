@@ -1,0 +1,206 @@
+// Kartflate med lagvelger (Kart / Gråtone / Flyfoto). Barn legger til egne lag via KartContext.
+import "maplibre-gl/dist/maplibre-gl.css";
+import * as maplibregl from "maplibre-gl";
+import {
+  type GeoJSONSourceSpecification,
+  type LayerSpecification,
+  type LngLatBoundsLike,
+  type Map as MlMap,
+  type MapMouseEvent,
+} from "maplibre-gl";
+import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { Lag } from "./lag";
+import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, NORGE, type Grunnkart } from "./grunnkart";
+
+const KartContext = createContext<MlMap | null>(null);
+
+export function useKart() {
+  return useContext(KartContext);
+}
+
+export function Kart({
+  children,
+  className,
+  avgrens,
+  markor,
+}: {
+  children?: ReactNode;
+  className?: string;
+  /** Zoom til dette området første gang det er kjent. */
+  avgrens?: LngLatBoundsLike | null;
+  /** CSS-markør på kartet, f.eks. «crosshair» mens man tegner. */
+  markor?: string;
+}) {
+  const boks = useRef<HTMLDivElement>(null);
+  const [kart, setKart] = useState<MlMap | null>(null);
+  const [grunnkart, setGrunnkart] = useState<Grunnkart>(lagretGrunnkart);
+  const zoomet = useRef(false);
+
+  useEffect(() => {
+    const m = new maplibregl.Map({
+      container: boks.current!,
+      style: grunnstil(grunnkart),
+      center: NORGE.center,
+      zoom: NORGE.zoom,
+      attributionControl: { compact: false },
+      doubleClickZoom: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    m.touchZoomRotate.disableRotation();
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    m.on("load", () => setKart(m));
+    return () => {
+      setKart(null);
+      m.remove();
+    };
+    // Grunnkartet byttes under uten å lage kartet på nytt.
+  }, []);
+
+  useEffect(() => {
+    if (!kart) return;
+    const stil = grunnstil(grunnkart);
+    const forste = kart.getStyle().layers.find((l) => l.id !== "grunnkart")?.id;
+    if (kart.getLayer("grunnkart")) kart.removeLayer("grunnkart");
+    if (kart.getSource("grunnkart")) kart.removeSource("grunnkart");
+    kart.addSource("grunnkart", stil.sources.grunnkart);
+    kart.addLayer(stil.layers[0], forste);
+    lagreGrunnkart(grunnkart);
+  }, [kart, grunnkart]);
+
+  useEffect(() => {
+    if (!kart || !avgrens || zoomet.current) return;
+    zoomet.current = true;
+    kart.fitBounds(avgrens, { padding: 60, maxZoom: 17, duration: 0 });
+  }, [kart, avgrens]);
+
+  useEffect(() => {
+    if (kart) kart.getCanvas().style.cursor = markor ?? "";
+  }, [kart, markor]);
+
+  return (
+    <div className={"relative overflow-hidden rounded-card border border-line " + (className ?? "")}>
+      <div ref={boks} className="absolute inset-0" />
+      {kartkilder.length > 1 && (
+        <div
+          role="radiogroup"
+          aria-label="Kartlag"
+          className="absolute top-3 right-3 z-10 flex gap-0.5 rounded-control border border-line bg-surface p-1"
+        >
+          {kartkilder.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              role="radio"
+              aria-checked={grunnkart === k.id}
+              onClick={() => setGrunnkart(k.id)}
+              className={
+                "h-10 rounded-[10px] px-3.5 text-sm " +
+                (grunnkart === k.id ? "bg-action font-bold text-on-action" : "font-medium text-text hover:bg-raised")
+              }
+            >
+              {k.navn}
+            </button>
+          ))}
+        </div>
+      )}
+      {kart && <KartContext.Provider value={kart}>{children}</KartContext.Provider>}
+    </div>
+  );
+}
+
+/** Et GeoJSON-lag. Data byttes uten å lage laget på nytt. */
+export function GeoJsonLag({
+  id,
+  data,
+  lag,
+}: {
+  id: string;
+  data: FeatureCollection | Feature;
+  lag: Lag[];
+}) {
+  const kart = useKart();
+
+  useEffect(() => {
+    if (!kart) return;
+    const kilde: GeoJSONSourceSpecification = { type: "geojson", data };
+    kart.addSource(id, kilde);
+    for (const l of lag) kart.addLayer({ ...l, source: id } as LayerSpecification);
+    return () => {
+      // Kartet kan være fjernet allerede når siden lukkes.
+      if (!kart.style) return;
+      for (const l of lag) if (kart.getLayer(l.id)) kart.removeLayer(l.id);
+      if (kart.getSource(id)) kart.removeSource(id);
+    };
+    // Lagene settes én gang; data oppdateres i neste effekt.
+  }, [kart, id]);
+
+  useEffect(() => {
+    if (!kart) return;
+    const kilde = kart.getSource(id) as maplibregl.GeoJSONSource | undefined;
+    kilde?.setData(data);
+  }, [kart, id, data]);
+
+  return null;
+}
+
+/** Lytter på klikk i kartet (eller på et bestemt lag). */
+export function useKartKlikk(
+  handler: ((e: MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => void) | null,
+  lag?: string[],
+) {
+  const kart = useKart();
+  const ref = useRef(handler);
+  ref.current = handler;
+  const lagNokkel = lag?.join("|");
+  useEffect(() => {
+    if (!kart) return;
+    const fn = (e: MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => ref.current?.(e);
+    const lagId = lagNokkel?.split("|");
+    if (lagId) {
+      kart.on("click", lagId, fn);
+      const inn = () => (kart.getCanvas().style.cursor = "pointer");
+      const ut = () => (kart.getCanvas().style.cursor = "");
+      kart.on("mouseenter", lagId, inn);
+      kart.on("mouseleave", lagId, ut);
+      return () => {
+        kart.off("click", lagId, fn);
+        kart.off("mouseenter", lagId, inn);
+        kart.off("mouseleave", lagId, ut);
+      };
+    }
+    kart.on("click", fn);
+    return () => {
+      kart.off("click", fn);
+    };
+  }, [kart, lagNokkel]);
+}
+
+/** Avgrensning rundt en samling geometrier, eller null hvis den er tom. */
+export function avgrensning(geometrier: (Geometry | null | undefined)[]): LngLatBoundsLike | null {
+  const b = new maplibregl.LngLatBounds();
+  let noe = false;
+  const ta = (c: Position) => {
+    b.extend([c[0], c[1]]);
+    noe = true;
+  };
+  const gå = (g: Geometry) => {
+    switch (g.type) {
+      case "Point":
+        return ta(g.coordinates);
+      case "LineString":
+      case "MultiPoint":
+        return g.coordinates.forEach(ta);
+      case "Polygon":
+      case "MultiLineString":
+        return g.coordinates.forEach((r) => r.forEach(ta));
+      case "MultiPolygon":
+        return g.coordinates.forEach((p) => p.forEach((r) => r.forEach(ta)));
+      case "GeometryCollection":
+        return g.geometries.forEach(gå);
+    }
+  };
+  geometrier.forEach((g) => g && gå(g));
+  return noe ? b : null;
+}

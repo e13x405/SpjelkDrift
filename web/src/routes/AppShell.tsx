@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, type LinkProps } from "@tanstack/react-router";
+import { Ikon, type IkonNavn } from "../ikoner";
 import { api, orgStore } from "../lib/api";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
@@ -18,43 +19,78 @@ export function AppShell() {
   }
 
   const enabled = org.data?.modules.filter((m) => m.enabled) ?? [];
+  const sesongdrift = enabled.some((m) => m.module === "sesongdrift");
 
   return (
-    <div className="flex min-h-full">
-      <nav className="flex w-60 shrink-0 flex-col gap-1 border-r border-line bg-surface p-4">
-        <div className="mb-4">
-          <div className="font-semibold">{org.data?.name ?? "SpjelkDrift"}</div>
-          <div className="text-sm text-muted">{me.user.name}</div>
+    <div className="flex h-full">
+      <nav className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-4">
+        <div className="mb-4 px-2">
+          <img src="/logo-lys.svg" alt="SpjelkDrift" className="h-8 dark:hidden" />
+          <img src="/logo-mork.svg" alt="SpjelkDrift" className="hidden h-8 dark:block" />
+          <div className="mt-3 truncate text-sm font-semibold">{org.data?.name}</div>
+          <div className="truncate text-sm text-muted">{me.user.name}</div>
         </div>
-        <NavLink to="/">Oversikt</NavLink>
-        {/* Menyen viser bare moduler som er slått på. Lenkene kommer når modulene bygges. */}
-        {enabled.map((m) => (
-          <span key={m.module} className="rounded-control px-3 py-2 text-muted">
-            {m.name}
-          </span>
-        ))}
-        <div className="mt-auto flex flex-col gap-1">
-          {org.data?.role === "administrator" && <NavLink to="/innstillinger/moduler">Moduler</NavLink>}
-          <button onClick={logout} className="rounded-control px-3 py-2 text-left text-muted hover:bg-raised">
+        <NavLink to="/" ikon="oversikt" exact>
+          Oversikt
+        </NavLink>
+        {sesongdrift && (
+          <>
+            <NavLink to="/steder" ikon="punkt">
+              Steder
+            </NavLink>
+            <NavLink to="/ruter" ikon="rute">
+              Ruter
+            </NavLink>
+            <NavLink to="/kunder" ikon="kunder">
+              Kunder og avtaler
+            </NavLink>
+          </>
+        )}
+        {/* Andre moduler får lenker når de bygges. */}
+        {enabled
+          .filter((m) => m.module !== "sesongdrift")
+          .map((m) => (
+            <span key={m.module} className="rounded-control px-3 py-2.5 text-muted">
+              {m.name}
+            </span>
+          ))}
+        <div className="mt-auto flex flex-col gap-1 pt-4">
+          {org.data?.role === "administrator" && (
+            <NavLink to="/innstillinger/moduler" ikon="innstillinger">
+              Moduler
+            </NavLink>
+          )}
+          <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-muted hover:bg-raised">
             Logg ut
           </button>
         </div>
       </nav>
-      <main className="flex-1 p-8">
+      <main className="min-w-0 flex-1 overflow-y-auto p-6 lg:p-8">
         <Outlet />
       </main>
     </div>
   );
 }
 
-function NavLink({ to, children }: { to: "/" | "/innstillinger/moduler"; children: React.ReactNode }) {
+function NavLink({
+  to,
+  ikon,
+  exact,
+  children,
+}: {
+  to: LinkProps["to"];
+  ikon: IkonNavn;
+  exact?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <Link
       to={to}
-      className="rounded-control px-3 py-2 hover:bg-raised"
-      activeProps={{ className: "bg-accent-bg font-medium" }}
-      activeOptions={{ exact: true }}
+      className="flex min-h-12 items-center gap-3 rounded-control px-3 font-medium text-muted hover:bg-raised"
+      activeProps={{ className: "bg-accent-bg !font-bold !text-text [&_svg]:text-link" }}
+      activeOptions={{ exact: !!exact }}
     >
+      <Ikon navn={ikon} />
       {children}
     </Link>
   );
