@@ -7,7 +7,8 @@ import { avtalerQuery, kunderQuery, lagreKunde, leggIListe, stederQuery } from "
 import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT } from "../../lib/typer";
 import { kundeRoute } from "../../router";
-import { Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, SelectField, TextArea, TextButton } from "../../ui";
+import { Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Valgknapper } from "../../Velger";
 import { AvtaleDokumenter } from "./AvtaleDokumenter";
 import { AvtaleEditor } from "./AvtaleEditor";
 import { kundeTyper } from "./felles";
@@ -29,6 +30,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const steder = useQuery(stederQuery);
   const avtaler = useQuery(avtalerQuery);
   const [redigerer, setRedigerer] = useState<Avtale | "ny" | null>(null);
+  const [type, setType] = useState<KundeT["kind"]>(kunde?.kind ?? "privat");
 
   const lagre = useMutation({
     mutationFn: (body: Parameters<typeof lagreKunde>[1]) => lagreKunde(kunde?.id ?? null, body),
@@ -44,7 +46,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
     const tekst = (n: string) => String(f.get(n) ?? "").trim() || null;
     lagre.mutate({
       name: String(f.get("name")).trim(),
-      kind: f.get("kind") as KundeT["kind"],
+      kind: type,
       customer_number: tekst("customer_number"),
       email: tekst("email"),
       phone: tekst("phone"),
@@ -63,13 +65,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       <div className="flex flex-wrap items-start gap-5">
         <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card border border-line bg-surface p-5 lg:max-w-md">
           <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
-          <SelectField label="Type" name="kind" defaultValue={kunde?.kind ?? "privat"}>
-            {kundeTyper.map((t) => (
-              <option key={t.verdi} value={t.verdi}>
-                {t.navn}
-              </option>
-            ))}
-          </SelectField>
+          <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
           <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
           <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
           <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
@@ -119,6 +115,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
                   kundeId={kunde.id}
                   avtale={redigerer === "ny" ? null : redigerer}
                   steder={kundensSteder}
+                  forrige={sisteAvtale(kundensAvtaler)}
                   ferdig={() => setRedigerer(null)}
                 />
               ) : kundensAvtaler.length === 0 ? (
@@ -155,9 +152,20 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
             </Card>
 
             <Card>
-              <h2 className="mb-2 text-lg font-bold">Steder</h2>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold">Steder</h2>
+                <Link
+                  to="/steder/$id"
+                  params={{ id: "ny" }}
+                  search={{ kunde: kunde.id }}
+                  className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised"
+                >
+                  <Ikon navn="pluss" />
+                  Nytt sted
+                </Link>
+              </div>
               {kundensSteder.length === 0 ? (
-                <Empty>Ingen steder koblet til kunden. Velg kunden når du tegner et sted.</Empty>
+                <Empty>Ingen steder koblet til kunden ennå.</Empty>
               ) : (
                 <ul className="divide-y divide-line">
                   {kundensSteder.map((s) => (
@@ -186,3 +194,7 @@ function periode(a: Avtale) {
   if (a.valid_to) return `Til ${dato(a.valid_to)}`;
   return "Gjelder til den endres";
 }
+
+/** Avtalen som startet sist, til utgangspunkt for neste. */
+const sisteAvtale = (avtaler: Avtale[]) =>
+  avtaler.reduce<Avtale | undefined>((siste, a) => (!siste || (a.valid_from ?? "") >= (siste.valid_from ?? "") ? a : siste), undefined);

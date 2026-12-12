@@ -5,6 +5,7 @@ import { Ikon } from "../../ikoner";
 import { avtalerQuery, kunderQuery, stederQuery } from "../../lib/drift";
 import { linjeTekst } from "../../lib/tekst";
 import { Empty, ErrorText, PageHeader } from "../../ui";
+import { passer } from "../../Velger";
 import { kundeTyper } from "./felles";
 
 export function Kunder() {
@@ -15,10 +16,10 @@ export function Kunder() {
   const [visArkiv, setVisArkiv] = useState(false);
 
   const rader = useMemo(() => {
-    const s = sok.trim().toLowerCase();
+    const s = sok.trim();
     return (kunder.data ?? [])
       .filter((k) => visArkiv || !k.archived)
-      .filter((k) => !s || k.name.toLowerCase().includes(s) || (k.address ?? "").toLowerCase().includes(s))
+      .filter((k) => passer({ id: k.id, navn: k.name, detalj: `${k.address ?? ""} ${k.customer_number ?? ""} ${k.email ?? ""} ${k.phone ?? ""}` }, s))
       .map((k) => ({
         kunde: k,
         steder: (steder.data ?? []).filter((x) => x.customer_id === k.id && !x.archived).length,

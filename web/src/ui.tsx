@@ -3,7 +3,6 @@ import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
-  SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
 
@@ -63,24 +62,6 @@ export function TextButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
         (props.className ?? "")
       }
     />
-  );
-}
-
-export function SelectField({
-  label,
-  children,
-  ...select
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-sm text-muted">{label}</span>
-      <select
-        {...select}
-        className="h-12 w-full rounded-control border border-line bg-surface px-3 text-text outline-none focus:border-link"
-      >
-        {children}
-      </select>
-    </label>
   );
 }
 
