@@ -9,6 +9,7 @@ import { liveQuery, sporQuery, stederQuery } from "../../lib/drift";
 import { klokke } from "../../lib/tekst";
 import type { LiveTur } from "../../lib/typer";
 import { Badge, Empty, ErrorText, PageHeader, Progress } from "../../ui";
+import { Oppfolging } from "./Oppfolging";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 const iDag = () =>
@@ -17,7 +18,7 @@ const iDag = () =>
 /** Hvor gammel en posisjon kan være før vi sier fra. */
 const GAMMEL_MS = 5 * 60_000;
 
-export function Oversikt() {
+export function Oversikt({ timer = false, leder = false }: { timer?: boolean; leder?: boolean }) {
   const live = useQuery(liveQuery);
   const [valgt, setValgt] = useState<string | null>(null);
   const turer = live.data ?? [];
@@ -49,6 +50,7 @@ export function Oversikt() {
       <div className="flex flex-wrap gap-3.5">
         <Tall navn="Turer i gang" verdi={String(turer.length)} />
         <Tall navn="Steder ferdig" verdi={totalt ? `${ferdig} av ${totalt}` : "–"} />
+        {leder && <Oppfolging timer={timer} />}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">

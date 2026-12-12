@@ -179,7 +179,7 @@ export function leggTil(dato: string, n: number, enhet: Intervall): string {
 export const brukerValg = (brukere: Bruker[] | undefined) =>
   (brukere ?? []).map((b) => ({ id: b.id, navn: b.name, detalj: rolleTekst[b.role] ?? b.role }));
 
-const rolleTekst: Record<string, string> = {
+export const rolleTekst: Record<string, string> = {
   administrator: "Administrator",
   driftsleder: "Driftsleder",
   feltarbeider: "Feltarbeider",
@@ -187,6 +187,7 @@ const rolleTekst: Record<string, string> = {
   brannvernleder: "Brannvernleder",
   leverandor: "Leverandør",
   leser: "Leser",
+  kunde: "Kunde",
 };
 
 export type FerdigSjekkliste = Schemas["ReadyTemplate"];
@@ -219,3 +220,6 @@ export async function stedRapport(id: string, navn: string, fra: string, til: st
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+export const svarKunde = (id: string, reply: string) =>
+  krev(api.PUT("/api/oppgaver/{id}/svar", { params: { path: { id } }, body: { reply } }));
