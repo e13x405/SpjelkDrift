@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE customers\n              SET name = $2, kind = $3, email = $4, phone = $5, address = $6, note = $7,\n                  archived_at = CASE WHEN $8 THEN COALESCE(archived_at, now()) END, customer_number = $9\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cf813af4e7e0b2ac0930013022476a014be6b7d6c6a45dc5f61df4f9e881e1c7"
+}

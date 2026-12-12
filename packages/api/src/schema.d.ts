@@ -186,6 +186,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/fakturagrunnlag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fakturagrunnlag for perioden. Bare driftsleder og administrator. */
+        get: operations["fakturagrunnlag_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/fakturagrunnlag.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fakturagrunnlaget som CSV-fil til regnskapsføreren (åpnes også i Excel). */
+        get: operations["fakturagrunnlag_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/live": {
         parameters: {
             query?: never;
@@ -546,6 +580,8 @@ export interface components {
         Customer: {
             address?: string | null;
             archived: boolean;
+            /** @description Kundenummeret i regnskapssystemet. Tas med i fakturagrunnlaget. */
+            customer_number?: string | null;
             email?: string | null;
             /** Format: uuid */
             id: string;
@@ -557,6 +593,8 @@ export interface components {
         CustomerInput: {
             address?: string | null;
             archived?: boolean;
+            /** @description Kundenummeret i regnskapssystemet. Tas med i fakturagrunnlaget. */
+            customer_number?: string | null;
             email?: string | null;
             kind: components["schemas"]["CustomerKind"];
             name: string;
@@ -597,6 +635,47 @@ export interface components {
         Health: {
             status: string;
             version: string;
+        };
+        InvoiceBasis: {
+            /** Format: date */
+            from: string;
+            lines: components["schemas"]["InvoiceLine"][];
+            /** Format: date */
+            to: string;
+            /** Format: int64 */
+            total_ore: number;
+            /** @description Ting regnskapsføreren eller driftslederen bør se på, f.eks. turer på steder uten avtale. */
+            warnings: string[];
+        };
+        InvoiceLine: {
+            /** Format: uuid */
+            agreement_id: string;
+            agreement_name: string;
+            /**
+             * Format: int64
+             * @description Øre eks. mva.
+             */
+            amount_ore: number;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            /** @description Kundenummeret i regnskapssystemet, hvis det er fylt ut. */
+            customer_number?: string | null;
+            description: string;
+            kind: components["schemas"]["PriceKind"];
+            /**
+             * Format: double
+             * @description Antall turer, antall timer (to desimaler) eller 1 for fastpris.
+             */
+            quantity: number;
+            site_name?: string | null;
+            /** @description «stk» eller «timer». */
+            unit: string;
+            /**
+             * Format: int64
+             * @description Øre eks. mva.
+             */
+            unit_price_ore: number;
         };
         LiveTrip: {
             /**
@@ -1363,6 +1442,92 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    fakturagrunnlag_get: {
+        parameters: {
+            query: {
+                /** @description Fra og med dato (norsk tid). */
+                fra: string;
+                /** @description Til og med dato (norsk tid). */
+                til: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceBasis"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    fakturagrunnlag_csv: {
+        parameters: {
+            query: {
+                /** @description Fra og med dato (norsk tid). */
+                fra: string;
+                /** @description Til og med dato (norsk tid). */
+                til: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

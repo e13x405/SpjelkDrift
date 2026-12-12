@@ -128,3 +128,23 @@ pub async fn enable(pool: &PgPool, org: Uuid, modules: &[&str]) {
             .unwrap();
     }
 }
+
+/// Som `call`, men gir svaret som tekst med content-type. Til CSV og andre filer.
+pub async fn get_text(app: &Router, uri: &str, token: &str, org: Uuid) -> (StatusCode, String, String) {
+    let req = Request::builder()
+        .uri(uri)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header("x-org-id", org.to_string())
+        .body(Body::empty())
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let content_type = res
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_string();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (status, content_type, String::from_utf8(bytes.to_vec()).unwrap())
+}
