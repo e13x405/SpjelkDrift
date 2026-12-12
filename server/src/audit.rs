@@ -10,7 +10,7 @@ pub struct Entry<'a> {
     pub user_id: Uuid,
     pub action: &'a str,
     pub entity: &'a str,
-    pub entity_id: &'a str,
+    pub entity_id: String,
     pub before: Option<Value>,
     pub after: Option<Value>,
 }

@@ -22,6 +22,10 @@ pub enum AppError {
     NotFound,
     #[error("{0}")]
     BadRequest(String),
+    #[error("{0}")]
+    Conflict(String),
+    #[error("Kartjenesten for å følge veien er ikke tilgjengelig")]
+    SnapUnavailable,
     #[error(transparent)]
     Db(#[from] sqlx::Error),
     #[error(transparent)]
@@ -44,6 +48,12 @@ impl AppError {
             AppError::ModuleDisabled(_) => (StatusCode::FORBIDDEN, "module_disabled"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "bad_request"),
+            AppError::Conflict(_) => (StatusCode::CONFLICT, "conflict"),
+            AppError::SnapUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "snap_unavailable"),
+            // Kobling til noe som ikke finnes i organisasjonen (fremmednøkkel).
+            AppError::Db(sqlx::Error::Database(e)) if e.code().as_deref() == Some("23503") => {
+                (StatusCode::BAD_REQUEST, "invalid_reference")
+            }
             AppError::Db(_) | AppError::Other(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }
@@ -52,7 +62,9 @@ impl AppError {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, code) = self.status_and_code();
-        let message = if status.is_server_error() {
+        let message = if code == "invalid_reference" {
+            "Det du koblet til finnes ikke".to_string()
+        } else if status.is_server_error() && code != "snap_unavailable" {
             tracing::error!(error = ?self, "intern feil");
             "Noe gikk galt hos oss. Prøv igjen om litt.".to_string()
         } else {

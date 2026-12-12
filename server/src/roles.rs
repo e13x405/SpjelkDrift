@@ -48,4 +48,22 @@ impl Role {
     pub fn can_administer(self) -> bool {
         matches!(self, Role::Administrator)
     }
+
+    /// Kan sette opp kunder, steder, ruter og prisavtaler, se live-kartet og godkjenne timer.
+    pub fn can_manage(self) -> bool {
+        matches!(self, Role::Administrator | Role::Driftsleder)
+    }
+
+    /// Kan kjøre turer (starte og stoppe GPS-sporing for seg selv).
+    pub fn can_drive(self) -> bool {
+        matches!(
+            self,
+            Role::Administrator | Role::Driftsleder | Role::Feltarbeider | Role::Leverandor
+        )
+    }
+
+    /// Ansatte og innleide som skal se steder og ruter. Ikke privatkunder.
+    pub fn is_staff(self) -> bool {
+        !matches!(self, Role::Kunde)
+    }
 }

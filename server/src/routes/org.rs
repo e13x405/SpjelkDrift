@@ -99,7 +99,7 @@ pub async fn set_module(
             user_id: ctx.user.id,
             action: "module.set",
             entity: "module",
-            entity_id: module.key(),
+            entity_id: module.key().to_string(),
             before: Some(json!({ "enabled": before })),
             after: Some(json!({ "enabled": req.enabled })),
         },

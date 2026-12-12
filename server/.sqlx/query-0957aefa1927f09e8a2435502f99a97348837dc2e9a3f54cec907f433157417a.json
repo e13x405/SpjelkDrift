@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ST_AsGeoJSON(ST_Simplify(ST_MakeLine(position ORDER BY recorded_at), 0.00002), 6)::jsonb\n             FROM trip_points\n            WHERE trip_id = $1 AND ($2::timestamptz IS NULL OR recorded_at >= $2)\n           HAVING count(*) >= 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "st_asgeojson",
+        "type_info": "Jsonb"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0957aefa1927f09e8a2435502f99a97348837dc2e9a3f54cec907f433157417a"
+}

@@ -26,3 +26,9 @@ pub async fn status(ctx: OrgContext) -> AppResult<Json<ModuleReady>> {
         ready: true,
     }))
 }
+
+pub mod avtaler;
+pub mod live;
+pub mod ruter;
+pub mod timeforslag;
+pub mod turer;

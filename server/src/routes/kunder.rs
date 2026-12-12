@@ -1,0 +1,174 @@
+//! Kunder: sluttkundene som får utført arbeid, og som prisavtalene gjelder.
+
+use axum::{
+    Json,
+    extract::{Path, Query, State},
+};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::{
+    app::AppState,
+    audit,
+    auth::OrgContext,
+    db::Tx,
+    error::{AppError, AppResult, ErrorBody},
+    kinds::{CustomerKind, clean, required_name},
+};
+
+#[derive(Serialize, ToSchema)]
+pub struct Customer {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: CustomerKind,
+    pub email: Option<String>,
+    pub phone: Option<String>,
+    pub address: Option<String>,
+    pub note: Option<String>,
+    pub archived: bool,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CustomerInput {
+    pub name: String,
+    pub kind: CustomerKind,
+    pub email: Option<String>,
+    pub phone: Option<String>,
+    pub address: Option<String>,
+    pub note: Option<String>,
+    #[serde(default)]
+    pub archived: bool,
+}
+
+#[derive(Deserialize, IntoParams)]
+pub struct ListQuery {
+    /// Ta med arkiverte.
+    #[serde(default)]
+    pub arkiverte: bool,
+}
+
+async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResult<Vec<Customer>> {
+    let rows = sqlx::query!(
+        r#"SELECT id, name, kind, email, phone, address, note, archived_at IS NOT NULL AS "archived!"
+             FROM customers
+            WHERE ($1::uuid IS NULL OR id = $1)
+              AND ($2 OR archived_at IS NULL)
+            ORDER BY name"#,
+        id,
+        include_archived,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(Customer {
+                id: r.id,
+                name: r.name,
+                kind: CustomerKind::from_db(&r.kind)?,
+                email: r.email,
+                phone: r.phone,
+                address: r.address,
+                note: r.note,
+                archived: r.archived,
+            })
+        })
+        .collect()
+}
+
+async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Customer> {
+    fetch(tx, Some(id), true).await?.pop().ok_or(AppError::NotFound)
+}
+
+/// Alle kunder. Bare driftsleder og administrator.
+#[utoipa::path(get, path = "/api/kunder", tag = "kunder",
+    params(("x-org-id" = Uuid, Header), ListQuery),
+    responses((status = 200, body = [Customer]), (status = 403, body = ErrorBody)))]
+pub async fn list(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Query(q): Query<ListQuery>,
+) -> AppResult<Json<Vec<Customer>>> {
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let list = fetch(&mut tx, None, q.arkiverte).await?;
+    tx.commit().await?;
+    Ok(Json(list))
+}
+
+#[utoipa::path(post, path = "/api/kunder", tag = "kunder",
+    params(("x-org-id" = Uuid, Header)),
+    request_body = CustomerInput,
+    responses((status = 200, body = Customer), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn create(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<CustomerInput>,
+) -> AppResult<Json<Customer>> {
+    ctx.require_manager()?;
+    let name = required_name(&input.name, "Kunden")?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let id = sqlx::query_scalar!(
+        r#"INSERT INTO customers (organization_id, name, kind, email, phone, address, note, archived_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END)
+           RETURNING id"#,
+        ctx.org_id,
+        name,
+        input.kind.as_str(),
+        clean(input.email),
+        clean(input.phone),
+        clean(input.address),
+        clean(input.note),
+        input.archived,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let created = fetch_one(&mut tx, id).await?;
+    audit::record(
+        &mut tx,
+        ctx.audit("customer.create", "customer", id, None::<&()>, Some(&created)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(created))
+}
+
+#[utoipa::path(put, path = "/api/kunder/{id}", tag = "kunder",
+    params(("x-org-id" = Uuid, Header), ("id" = Uuid, Path)),
+    request_body = CustomerInput,
+    responses((status = 200, body = Customer), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn update(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<CustomerInput>,
+) -> AppResult<Json<Customer>> {
+    ctx.require_manager()?;
+    let name = required_name(&input.name, "Kunden")?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = fetch_one(&mut tx, id).await?;
+    sqlx::query!(
+        r#"UPDATE customers
+              SET name = $2, kind = $3, email = $4, phone = $5, address = $6, note = $7,
+                  archived_at = CASE WHEN $8 THEN COALESCE(archived_at, now()) END
+            WHERE id = $1"#,
+        id,
+        name,
+        input.kind.as_str(),
+        clean(input.email),
+        clean(input.phone),
+        clean(input.address),
+        clean(input.note),
+        input.archived,
+    )
+    .execute(&mut *tx)
+    .await?;
+    let after = fetch_one(&mut tx, id).await?;
+    audit::record(
+        &mut tx,
+        ctx.audit("customer.update", "customer", id, Some(&before), Some(&after)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(after))
+}

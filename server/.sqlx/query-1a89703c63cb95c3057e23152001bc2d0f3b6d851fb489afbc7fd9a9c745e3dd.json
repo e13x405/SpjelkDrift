@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE routes SET name = $2, archived_at = CASE WHEN $3 THEN COALESCE(archived_at, now()) END WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1a89703c63cb95c3057e23152001bc2d0f3b6d851fb489afbc7fd9a9c745e3dd"
+}
