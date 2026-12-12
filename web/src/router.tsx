@@ -62,7 +62,13 @@ const moduleSettingsRoute = createRoute({
 
 // Sesongdrift: steder, ruter, kunder og avtaler. «ny» som id betyr nytt.
 const stederRoute = createRoute({ getParentRoute: () => appRoute, path: "/steder", component: Steder });
-const stedEditorRoute = createRoute({ getParentRoute: () => appRoute, path: "/steder/$id", component: StedEditor });
+const stedEditorRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/steder/$id",
+  component: StedEditor,
+  // ?kunde=… fyller inn kunden når stedet lages fra kundesiden.
+  validateSearch: (s: Record<string, unknown>): { kunde?: string } => (typeof s.kunde === "string" ? { kunde: s.kunde } : {}),
+});
 const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", component: Ruter });
 const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", component: RuteEditor });
 const kunderRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder", component: Kunder });

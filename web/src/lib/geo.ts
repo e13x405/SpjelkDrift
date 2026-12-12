@@ -1,5 +1,5 @@
 // Enkle mål for visning mens man tegner. Serveren regner de endelige tallene med PostGIS.
-import type { Position } from "geojson";
+import type { Geometry, Position } from "geojson";
 
 const R = 6_371_008.8;
 const rad = (g: number) => (g * Math.PI) / 180;
@@ -34,3 +34,26 @@ const tall = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 });
 export const visMeter = (m: number) => (m >= 10_000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${tall.format(m)} m`);
 export const visAreal = (m2: number) =>
   m2 >= 1_000_000 ? `${(m2 / 1_000_000).toFixed(1).replace(".", ",")} km²` : `${tall.format(m2)} m²`;
+
+export const avstandM = (a: Position, b: Position) => lengdeM([a, b]);
+
+/** Et punkt som representerer stedet: punktet selv, midten av veien eller snittet av hjørnene. */
+export function midtpunkt(g: Geometry | null): Position | null {
+  if (!g) return null;
+  const snitt = (ps: Position[]): Position | null =>
+    ps.length ? [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length] : null;
+  switch (g.type) {
+    case "Point":
+      return g.coordinates;
+    case "LineString":
+      return g.coordinates[Math.floor(g.coordinates.length / 2)] ?? null;
+    case "MultiLineString":
+      return snitt(g.coordinates.flat());
+    case "Polygon":
+      return snitt(g.coordinates[0] ?? []);
+    case "MultiPolygon":
+      return snitt(g.coordinates.flatMap((p) => p[0] ?? []));
+    default:
+      return null;
+  }
+}

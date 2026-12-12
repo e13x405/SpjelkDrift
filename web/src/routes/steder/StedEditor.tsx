@@ -8,16 +8,18 @@ import { Adressesok } from "../../kart/Adressesok";
 import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
 import { stedLag, tegneLag } from "../../kart/lag";
 import { useTegning, type Verktoy } from "../../kart/tegning";
-import { kunderQuery, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
+import { kunderQuery, lagreKunde, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
 import { stedTyper } from "../../lib/tekst";
 import type { Sted, StedType } from "../../lib/typer";
 import { stedEditorRoute } from "../../router";
-import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, SelectField, TextArea } from "../../ui";
+import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
+import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 
 export function StedEditor() {
   const { id } = stedEditorRoute.useParams();
+  const { kunde } = stedEditorRoute.useSearch();
   const steder = useQuery(stederQuery);
   const ny = id === "ny";
   const sted = ny ? null : steder.data?.find((s) => s.id === id);
@@ -26,7 +28,7 @@ export function StedEditor() {
     return steder.isPending ? null : <ErrorText>{steder.error?.message ?? "Fant ikke stedet."}</ErrorText>;
   }
   // key gjør at skjemaet starter på nytt når man bytter sted.
-  return <Skjema key={id} sted={sted ?? null} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
+  return <Skjema key={id} sted={sted ?? null} kundeId={kunde} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
 }
 
 const verktoyFraType = (k: StedType): Verktoy =>
@@ -43,7 +45,7 @@ const verktoyListe: { id: Verktoy; navn: string; ikon: IkonNavn; hjelp: string }
   { id: "punkt", navn: "Punkt", ikon: "punkt", hjelp: "Klikk der stedet er, for eksempel en innkjørsel." },
 ];
 
-function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
+function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string; andre: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
@@ -53,7 +55,7 @@ function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
   const [navn, setNavn] = useState(sted?.name ?? "");
   const [type, setType] = useState<StedType>(sted?.kind ?? "privat");
   const [adresse, setAdresse] = useState(sted?.address ?? "");
-  const [kunde, setKunde] = useState(sted?.customer_id ?? "");
+  const [kunde, setKunde] = useState(sted?.customer_id ?? kundeId ?? "");
   const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
   const [notat, setNotat] = useState(sted?.note ?? "");
   const [flyTil, setFlyTil] = useState<[number, number] | null>(null);
@@ -69,6 +71,36 @@ function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
     };
     window.addEventListener("keydown", fn);
     return () => window.removeEventListener("keydown", fn);
+  });
+
+  const kundevalg = useMemo(
+    () =>
+      (kunder.data ?? [])
+        .filter((k) => !k.archived || k.id === kunde)
+        .map((k) => ({ id: k.id, navn: k.name, detalj: [k.customer_number, k.address].filter(Boolean).join(" · ") || undefined })),
+    [kunder.data, kunde],
+  );
+
+  function velgKunde(id: string) {
+    setKunde(id);
+    // Privatkunder bor som regel der det skal brøytes: foreslå adressen deres.
+    const k = kunder.data?.find((x) => x.id === id);
+    if (k?.address && !adresse.trim() && k.kind === "privat") setAdresse(k.address);
+    if (k && !navn.trim() && type === "privat") setNavn(k.name);
+  }
+
+  // Ny kunde rett fra feltet, med bare navnet. Resten fylles inn på kundesiden senere.
+  const nyKunde = useMutation({
+    mutationFn: (tekst: string) => {
+      const navnet = tekst.trim();
+      if (!navnet) throw new Error("Skriv navnet på kunden i feltet først.");
+      return lagreKunde(null, { name: navnet, kind: type === "privat" ? "privat" : "bedrift" });
+    },
+    onSuccess: (k) => {
+      leggIListe(queryClient, "kunder", k);
+      setKunde(k.id);
+      huskValg("kunde", k.id);
+    },
   });
 
   const andreGeo = useMemo(() => stederSomGeoJson(andre), [andre]);
@@ -180,40 +212,38 @@ function Skjema({ sted, andre }: { sted: Sted | null; andre: Sted[] }) {
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card border border-line bg-surface p-4 lg:max-w-sm">
           <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!sted} />
-          <SelectField
-            label="Type"
-            value={type}
-            onChange={(e) => {
-              const ny = e.target.value as StedType;
+          <Valgknapper
+            etikett="Type"
+            valg={stedTyper}
+            verdi={type}
+            onVelg={(ny) => {
               setType(ny);
               // Verktøyet følger typen til man har begynt å tegne.
               if (tegning.tom) tegning.setVerktoy(verktoyFraType(ny));
             }}
-          >
-            {stedTyper.map((t) => (
-              <option key={t.verdi} value={t.verdi}>
-                {t.navn}
-              </option>
-            ))}
-          </SelectField>
+          />
           <Adressesok
             verdi={adresse}
             onEndre={setAdresse}
             onVelg={(t) => {
+              // Uten navn blir adressen navnet («Storgata 1»), som kan endres etterpå.
+              if (!navn.trim()) setNavn(t.tekst.split(",")[0]);
               setFlyTil([t.lon, t.lat]);
               if (tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
             }}
           />
-          <SelectField label="Kunde" value={kunde} onChange={(e) => setKunde(e.target.value)}>
-            <option value="">Ingen kunde</option>
-            {kunder.data
-              ?.filter((k) => !k.archived || k.id === kunde)
-              .map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                </option>
-              ))}
-          </SelectField>
+          <Velger
+            etikett="Kunde"
+            husk="kunde"
+            tomValg="Ingen kunde"
+            plassholder="Søk kunde"
+            valg={kundevalg}
+            verdi={kunde}
+            onVelg={velgKunde}
+            nyTekst="Ny kunde"
+            onNy={(tekst) => nyKunde.mutate(tekst)}
+          />
+          <ErrorText>{nyKunde.error?.message}</ErrorText>
           <Field
             label="Regnes som besøkt innenfor (meter)"
             type="number"

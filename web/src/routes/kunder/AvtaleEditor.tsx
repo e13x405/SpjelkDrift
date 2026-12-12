@@ -1,11 +1,12 @@
 // Prisavtale: én eller flere linjer (fastpris, per tur, per time), for alle kundens steder eller ett sted.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { lagreAvtale, leggIListe } from "../../lib/drift";
 import { linjeTyper } from "../../lib/tekst";
 import type { Avtale, Avtalelinje, Sted } from "../../lib/typer";
-import { ErrorText, Field, PrimaryButton, SecondaryButton, SelectField, TextButton } from "../../ui";
+import { ErrorText, Field, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
+import { Valgknapper, Velger } from "../../Velger";
 
 interface Linje {
   kind: Avtalelinje["kind"];
@@ -35,11 +36,14 @@ export function AvtaleEditor({
   kundeId,
   avtale,
   steder,
+  forrige,
   ferdig,
 }: {
   kundeId: string;
   avtale: Avtale | null;
   steder: Sted[];
+  /** Kundens siste avtale. En ny avtale starter med de samme prisene, så man bare retter det som er endret. */
+  forrige?: Avtale;
   ferdig: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -47,7 +51,10 @@ export function AvtaleEditor({
   // Fastpris faktureres i perioden der avtalen starter, så en ny avtale starter i dag.
   const [fra, setFra] = useState(avtale ? (avtale.valid_from ?? "") : new Date().toLocaleDateString("sv-SE"));
   const [til, setTil] = useState(avtale?.valid_to ?? "");
-  const [linjer, setLinjer] = useState<Linje[]>(avtale ? avtale.lines.map(tilLinje) : [tomLinje()]);
+  const [linjer, setLinjer] = useState<Linje[]>(
+    avtale ? avtale.lines.map(tilLinje) : forrige?.lines.length ? forrige.lines.map(tilLinje) : [tomLinje()],
+  );
+  const stedvalg = useMemo(() => steder.map((s) => ({ id: s.id, navn: s.name, detalj: s.address ?? undefined })), [steder]);
 
   const endre = (i: number, del: Partial<Linje>) => setLinjer((ls) => ls.map((l, j) => (i === j ? { ...l, ...del } : l)));
 
@@ -100,13 +107,7 @@ export function AvtaleEditor({
             <legend className="px-1 text-sm text-muted">Pris {i + 1}</legend>
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-[1_1_140px]">
-                <SelectField label="Type" value={l.kind} onChange={(e) => endre(i, { kind: e.target.value as Linje["kind"] })}>
-                  {linjeTyper.map((t) => (
-                    <option key={t.verdi} value={t.verdi}>
-                      {t.navn}
-                    </option>
-                  ))}
-                </SelectField>
+                <Valgknapper etikett="Type" valg={linjeTyper} verdi={l.kind} onVelg={(kind) => endre(i, { kind })} />
               </div>
               <div className="flex-[1_1_140px]">
                 <Field
@@ -118,14 +119,14 @@ export function AvtaleEditor({
                 />
               </div>
               <div className="flex-[1_1_180px]">
-                <SelectField label="Gjelder" value={l.site_id} onChange={(e) => endre(i, { site_id: e.target.value })}>
-                  <option value="">Alle kundens steder</option>
-                  {steder.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </SelectField>
+                <Velger
+                  etikett="Gjelder"
+                  tomValg="Alle kundens steder"
+                  plassholder="Søk sted"
+                  valg={stedvalg}
+                  verdi={l.site_id}
+                  onVelg={(site_id) => endre(i, { site_id })}
+                />
               </div>
               {l.kind === "per_tur" && (
                 <div className="flex-[1_1_140px]">
