@@ -8,6 +8,7 @@ import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT } from "../../lib/typer";
 import { kundeRoute } from "../../router";
 import { Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, SelectField, TextArea, TextButton } from "../../ui";
+import { AvtaleDokumenter } from "./AvtaleDokumenter";
 import { AvtaleEditor } from "./AvtaleEditor";
 import { kundeTyper } from "./felles";
 
@@ -125,7 +126,8 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
               ) : (
                 <ul className="divide-y divide-line">
                   {kundensAvtaler.map((a) => (
-                    <li key={a.id} className="flex items-start justify-between gap-3 py-3">
+                    <li key={a.id} className="py-3">
+                      <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="font-semibold">{a.name}</div>
                         <div className="text-sm text-muted">{periode(a)}</div>
@@ -144,6 +146,8 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
                         </ul>
                       </div>
                       <TextButton onClick={() => setRedigerer(a)}>Endre</TextButton>
+                      </div>
+                      <AvtaleDokumenter avtaleId={a.id} />
                     </li>
                   ))}
                 </ul>
