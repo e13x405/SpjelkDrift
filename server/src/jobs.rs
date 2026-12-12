@@ -89,6 +89,7 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             Ok(())
         }
         crate::varsel::JOB_KIND => crate::varsel::send(VARSEL.get().unwrap_or(&Default::default()), &job.payload).await,
+        crate::epost::JOB_KIND => crate::epost::send(&job.payload).await,
         crate::push::JOB_KIND => crate::push::send(pool, &job.payload).await,
         other => anyhow::bail!("ukjent jobbtype: {other}"),
     }
@@ -102,7 +103,10 @@ pub async fn tick(pool: &PgPool) -> sqlx::Result<bool> {
     match run_job(pool, &job).await {
         Ok(()) => {
             sqlx::query!(
-                "UPDATE jobs SET done_at = now(), locked_at = NULL WHERE id = $1",
+                // E-post kan inneholde invitasjonslenker. Ikke la dem ligge igjen i køen.
+                "UPDATE jobs SET done_at = now(), locked_at = NULL,
+                        payload = CASE WHEN kind = 'epost' THEN '{}'::jsonb ELSE payload END
+                  WHERE id = $1",
                 job.id
             )
             .execute(pool)

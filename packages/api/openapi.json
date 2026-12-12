@@ -7815,9 +7815,14 @@
         "type": "object",
         "required": [
           "invitation",
-          "token"
+          "token",
+          "email_sent"
         ],
         "properties": {
+          "email_sent": {
+            "type": "boolean",
+            "description": "Lenken ble lagt i køen for e-post."
+          },
           "invitation": {
             "$ref": "#/components/schemas/Invitation"
           },
@@ -8714,6 +8719,10 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          },
+          "send_email": {
+            "type": "boolean",
+            "description": "Send lenken på e-post også (når serveren har e-post satt opp, se `email_enabled` i `/api/org`)."
           }
         }
       },
@@ -9567,9 +9576,14 @@
           "id",
           "name",
           "role",
-          "modules"
+          "modules",
+          "email_enabled"
         ],
         "properties": {
+          "email_enabled": {
+            "type": "boolean",
+            "description": "Serveren kan sende e-post (invitasjoner, svar til kunder)."
+          },
           "id": {
             "type": "string",
             "format": "uuid"

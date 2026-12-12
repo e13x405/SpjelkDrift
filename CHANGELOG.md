@@ -33,6 +33,8 @@ ilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Oppgaver gir timer: tiden fra «Start» til «Ferdig» blir en timeføring som driftsleder retter og godkjenner
   sammen med de andre timene (når timer-modulen er på). Startes en oppgave uten dekning, brukes tiden da
   «Start» ble trykket, ikke når telefonen fikk kontakt.
+- Valgfri e-post via hvilken som helst SMTP-konto (SMTP_URL, SMTP_FROM og APP_URL): invitasjoner kan sendes på
+  e-post, og kunden får e-post når bedriften svarer på en forespørsel. Uten oppsett virker alt som før.
 - FDV-dokumenter per sted: last opp bruksanvisninger, tegninger og rapporter fra fagkontroller (PDF, bilde,
   Word, Excel), knytt dem til et objekt og sett utløpsdato. Driftsleder ser hva som går ut snart, feltarbeideren kan
   lese dokumentene ute, og rapporten for stedet lister dokumentene med gyldighet.
@@ -132,6 +134,9 @@ ilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Dokumentene for stedet (bruksanvisninger, tegninger, kontrollrapporter) vises i oppgaven og åpnes på telefonen.
+  Et dokument som er åpnet én gang, kan åpnes igjen uten dekning.
+- «Mine timer»: denne og forrige uke dag for dag, med sum og hva som er godkjent (når timer-modulen er på).
 - Oppgaver i appen: «Oppgaver» på startskjermen viser egne og ufordelte oppgaver med frist. Åpne en oppgave,
   svar OK eller avvik på sjekklisten, ta bilde og trykk «Ferdig». Svarene lagres underveis på telefonen.
 - «Meld avvik» med kort tekst, alvorlighet, bilder og posisjon. Oppgaver, avvik og bilder virker uten dekning og

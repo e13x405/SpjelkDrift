@@ -117,6 +117,7 @@ async fn main() -> anyhow::Result<()> {
             db::migrate(&owner).await?;
             owner.close().await;
             let pool = db::connect(cfg.app_url()?).await?;
+            spjelkdrift_server::epost::init(cfg.epost());
             if cfg.run_worker {
                 tokio::spawn(jobs::run_worker(pool.clone(), cfg.varsel()));
             }

@@ -1657,6 +1657,8 @@ export interface components {
             note?: string | null;
         };
         CreatedInvitation: {
+            /** @description Lenken ble lagt i køen for e-post. */
+            email_sent: boolean;
             invitation: components["schemas"]["Invitation"];
             /** @description Tokenet i lenken `/invitasjon/{token}`. Vises bare nå. */
             token: string;
@@ -1922,6 +1924,8 @@ export interface components {
             /** @description Forslag til navn. Personen kan endre det selv. */
             name?: string | null;
             role: components["schemas"]["Role"];
+            /** @description Send lenken på e-post også (når serveren har e-post satt opp, se `email_enabled` i `/api/org`). */
+            send_email?: boolean;
         };
         InvoiceBasis: {
             /** Format: date */
@@ -2187,6 +2191,8 @@ export interface components {
             phone?: string | null;
         };
         OrgResponse: {
+            /** @description Serveren kan sende e-post (invitasjoner, svar til kunder). */
+            email_enabled: boolean;
             /** Format: uuid */
             id: string;
             modules: components["schemas"]["ModuleStatus"][];
