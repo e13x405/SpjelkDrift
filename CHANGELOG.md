@@ -11,6 +11,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Live-oversikt over turer for driftsleder, spor per tur og veier som følger veinettet (OSRM, valgfritt).
 - Timeforslag etter tur fordelt på stedene, lagring av timene og godkjenning av driftsleder.
 - Rå GPS slettes automatisk etter 90 dager. Besøk og timer beholdes som fakturagrunnlag.
+- Fakturagrunnlag per periode fra prisavtaler, turer og godkjente timer, som CSV til regnskapsføreren
+  (semikolon og desimalkomma, åpnes i Excel). Advarer om turer på steder uten avtale og timer som ikke er godkjent.
+- Kundenummer i regnskapet kan lagres på kunden og følger med i fakturagrunnlaget.
 - Automatisk utrulling til VM-en fra GitHub Actions, med helsesjekk og automatisk tilbakerulling.
 - Oppsettskript for en ny VM, og overvåking med varsel via Healthchecks.io.
 
