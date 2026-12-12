@@ -68,6 +68,9 @@ export function AppShell() {
               <NavLink to="/avvik" ikon="avvik">
                 Avvik
               </NavLink>
+              <NavLink to="/arshjul" ikon="arshjul">
+                Årshjul
+              </NavLink>
             </>
           )}
           {sesongdrift && (

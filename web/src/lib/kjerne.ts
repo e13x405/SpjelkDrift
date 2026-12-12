@@ -126,3 +126,65 @@ export const sjekkpunktTyper: { verdi: Sjekkpunkt["kind"]; navn: string }[] = [
 export const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
 export const idag = () => new Date().toLocaleDateString("sv-SE");
 export const forfalt = (frist?: string | null) => !!frist && frist < idag();
+
+export type Bruker = Schemas["OrgUser"];
+export type Plan = Schemas["Plan"];
+export type Intervall = Schemas["IntervalUnit"];
+
+export const brukereQuery = queryOptions({
+  queryKey: ["brukere"],
+  queryFn: () => krev(api.GET("/api/org/brukere")),
+  staleTime: 5 * 60_000,
+});
+
+export const planerQuery = queryOptions({
+  queryKey: ["planer"],
+  queryFn: () => krev(api.GET("/api/planer")),
+});
+
+export const lagrePlan = (id: string | null, body: Schemas["PlanInput"]) =>
+  id
+    ? krev(api.PUT("/api/planer/{id}", { params: { path: { id } }, body }))
+    : krev(api.POST("/api/planer", { body }));
+
+export const intervallValg: { verdi: Intervall; navn: string; flertall: string }[] = [
+  { verdi: "dag", navn: "dag", flertall: "dager" },
+  { verdi: "uke", navn: "uke", flertall: "uker" },
+  { verdi: "maaned", navn: "måned", flertall: "måneder" },
+  { verdi: "aar", navn: "år", flertall: "år" },
+];
+
+export function intervallTekst(n: number, enhet: Intervall): string {
+  const v = intervallValg.find((x) => x.verdi === enhet)!;
+  if (n === 1) return enhet === "aar" ? "Hvert år" : enhet === "dag" ? "Hver dag" : `Hver ${v.navn}`;
+  return `Hver ${n}. ${v.navn}`;
+}
+
+/** Neste forfall etter `dato` (YYYY-MM-DD) for et intervall. Måneder holder dagen så godt det går. */
+export function leggTil(dato: string, n: number, enhet: Intervall): string {
+  const [a, m, d] = dato.split("-").map(Number);
+  const t = new Date(Date.UTC(a, m - 1, d));
+  if (enhet === "dag") t.setUTCDate(t.getUTCDate() + n);
+  else if (enhet === "uke") t.setUTCDate(t.getUTCDate() + 7 * n);
+  else {
+    const maaneder = enhet === "aar" ? 12 * n : n;
+    const maal = new Date(Date.UTC(a, m - 1 + maaneder, 1));
+    const siste = new Date(Date.UTC(maal.getUTCFullYear(), maal.getUTCMonth() + 1, 0)).getUTCDate();
+    maal.setUTCDate(Math.min(d, siste));
+    return maal.toISOString().slice(0, 10);
+  }
+  return t.toISOString().slice(0, 10);
+}
+
+export const brukerValg = (brukere: Bruker[] | undefined) =>
+  (brukere ?? []).map((b) => ({ id: b.id, navn: b.name, detalj: rolleTekst[b.role] ?? b.role }));
+
+const rolleTekst: Record<string, string> = {
+  administrator: "Administrator",
+  driftsleder: "Driftsleder",
+  feltarbeider: "Feltarbeider",
+  forvalter: "Forvalter",
+  brannvernleder: "Brannvernleder",
+  leverandor: "Leverandør",
+  leser: "Leser",
+};

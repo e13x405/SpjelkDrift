@@ -5,6 +5,8 @@ import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import {
   avbrytOppgave,
+  brukereQuery,
+  brukerValg,
   dato,
   forfalt,
   lagreOppgave,
@@ -224,6 +226,9 @@ function OppgaveSkjema({ oppgave, ferdig, avbryt }: { oppgave: Oppgave | null; f
   const [objekt, setObjekt] = useState(oppgave?.object_id ?? "");
   const [mal, setMal] = useState(oppgave?.template_id ?? "");
   const [frist, setFrist] = useState(oppgave?.due_date ?? "");
+  const [tildelt, setTildelt] = useState(oppgave?.assigned_to ?? "");
+  const brukere = useQuery(brukereQuery);
+  const personvalg = useMemo(() => brukerValg(brukere.data), [brukere.data]);
   const [beskrivelse, setBeskrivelse] = useState(oppgave?.description ?? "");
 
   const stedvalg = useMemo(
@@ -251,7 +256,7 @@ function OppgaveSkjema({ oppgave, ferdig, avbryt }: { oppgave: Oppgave | null; f
         template_id: mal || null,
         due_date: frist || null,
         description: beskrivelse.trim() || null,
-        assigned_to: oppgave?.assigned_to ?? null,
+        assigned_to: tildelt || null,
         module: oppgave?.module ?? null,
       }),
     onSuccess: (o) => {
@@ -301,6 +306,7 @@ function OppgaveSkjema({ oppgave, ferdig, avbryt }: { oppgave: Oppgave | null; f
       {oppgave && oppgave.status !== "apen" && mal !== (oppgave.template_id ?? "") && (
         <p className="text-sm text-muted">Sjekklisten byttes ikke på en oppgave som er påbegynt.</p>
       )}
+      <Velger etikett="Tildelt" husk="person" tomValg="Ikke fordelt, den som starter tar den" plassholder="Søk person" valg={personvalg} verdi={tildelt} onVelg={setTildelt} />
       <Field label="Frist" type="date" value={frist} onChange={(e) => setFrist(e.target.value)} />
       <TextArea label="Beskrivelse (valgfritt)" value={beskrivelse} onChange={(e) => setBeskrivelse(e.target.value)} />
       <ErrorText>{lagre.error?.message}</ErrorText>

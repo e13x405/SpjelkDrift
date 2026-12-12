@@ -79,6 +79,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Toppfeltet og innloggingen viser bare ordmerket «SpjelkDrift», uten ikon.
 - Oppgaver: lag oppgaver med sted, objekt, sjekkliste og frist, se status, svar på sjekkpunkter, bilder og avvik, og avbryt eller endre.
 - Avvik: alvorlige først, endre alvor og frist, legg til bilder, og lukk med hva som ble gjort.
+- Årshjul: faste oppgaver (hver n. dag, uke, måned eller år) med sted, objekt, sjekkliste og person, og tolv måneder som viser hva som forfaller når. Kan settes på pause.
+- Tildel oppgaver til en person, og sett ansvarlig for utbedring av avvik.
 - Objekter (brannslukker, sluk, lekeplass) per sted, og sjekklister med punkter (OK / ikke OK, tall, tekst). Enter i siste punkt gir et nytt punkt.
 
 ### Sjåførappen (mobil)

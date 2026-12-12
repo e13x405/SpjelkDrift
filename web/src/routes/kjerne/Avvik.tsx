@@ -7,6 +7,8 @@ import {
   alvorTekst,
   alvorValg,
   avvikQuery,
+  brukereQuery,
+  brukerValg,
   dato,
   endreAvvik,
   forfalt,
@@ -114,9 +116,12 @@ function AvvikDetalj({ avvik: a, lukk }: { avvik: AvvikT; lukk: () => void }) {
   const [frist, setFrist] = useState(a.due_date ?? "");
   const [beskrivelse, setBeskrivelse] = useState(a.description ?? "");
   const [notat, setNotat] = useState("");
+  const [ansvarlig, setAnsvarlig] = useState(a.responsible_id ?? "");
+  const brukere = useQuery(brukereQuery);
+  const personvalg = useMemo(() => brukerValg(brukere.data), [brukere.data]);
   const [lukker, setLukker] = useState(false);
   const oppdater = () => queryClient.invalidateQueries({ queryKey: ["avvik"] });
-  const endret = tittel !== a.title || alvor !== a.severity || frist !== (a.due_date ?? "") || beskrivelse !== (a.description ?? "");
+  const endret = tittel !== a.title || alvor !== a.severity || frist !== (a.due_date ?? "") || beskrivelse !== (a.description ?? "") || ansvarlig !== (a.responsible_id ?? "");
 
   const lagre = useMutation({
     mutationFn: () =>
@@ -125,7 +130,7 @@ function AvvikDetalj({ avvik: a, lukk }: { avvik: AvvikT; lukk: () => void }) {
         severity: alvor,
         due_date: frist || null,
         description: beskrivelse.trim() || null,
-        responsible_id: a.responsible_id ?? null,
+        responsible_id: ansvarlig || null,
       }),
     onSuccess: oppdater,
   });
@@ -151,7 +156,7 @@ function AvvikDetalj({ avvik: a, lukk }: { avvik: AvvikT; lukk: () => void }) {
         <Valgknapper etikett="Alvor" valg={alvorValg} verdi={alvor} onVelg={setAlvor} />
         <Field label="Frist for utbedring" type="date" value={frist} onChange={(e) => setFrist(e.target.value)} />
         <TextArea label="Beskrivelse" value={beskrivelse} onChange={(e) => setBeskrivelse(e.target.value)} />
-        {a.responsible_name && <p className="text-sm">Ansvarlig: {a.responsible_name}</p>}
+        <Velger etikett="Ansvarlig for utbedring" husk="person" tomValg="Ingen ansvarlig" plassholder="Søk person" valg={personvalg} verdi={ansvarlig} onVelg={setAnsvarlig} />
       </fieldset>
       {apen && endret && (
         <SecondaryButton onClick={() => lagre.mutate()} disabled={!tittel.trim() || lagre.isPending}>
