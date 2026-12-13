@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Påminnelse om maskiner: fast fører, administrator og driftsleder får push når service nærmer seg eller
+  EU-kontrollen er innen 30 dager. Høyst én gang i uka per maskin.
 - Maskiner og kjøretøy: register med teller (timer eller km), serviceintervall og EU-kontroll. Viser når service
   eller EU-kontroll nærmer seg eller er forfalt, og historikk over avlesninger og service.
 - Avvik har `can_close`, så appene viser «Lukk» bare for den som kan lukke.

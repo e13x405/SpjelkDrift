@@ -19,6 +19,8 @@ pub mod kind {
     pub const PLANNED_TASKS: &str = "lag_planlagte_oppgaver";
     /// Push når det er over ett år siden siste brannøvelse i et bygg.
     pub const FIRE_REMINDERS: &str = "brannvern_paminnelser";
+    /// Push når service eller EU-kontroll nærmer seg.
+    pub const EQUIPMENT_REMINDERS: &str = "maskin_paminnelser";
 }
 
 /// Hvor lenge rå GPS fra turer beholdes. Sammendrag (besøk og timer) beholdes lenger.
@@ -98,6 +100,14 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             tracing::info!(sent, "påminnelser om brannøvelse");
             Ok(())
         }
+        kind::EQUIPMENT_REMINDERS => {
+            // SECURITY DEFINER: gjelder alle organisasjoner. Legger push-jobber i køen.
+            let sent = sqlx::query_scalar!(r#"SELECT maskin_paminnelser() AS "n!""#)
+                .fetch_one(pool)
+                .await?;
+            tracing::info!(sent, "påminnelser om maskiner");
+            Ok(())
+        }
         crate::varsel::JOB_KIND => crate::varsel::send(VARSEL.get().unwrap_or(&Default::default()), &job.payload).await,
         crate::epost::JOB_KIND => crate::epost::send(&job.payload).await,
         crate::push::JOB_KIND => crate::push::send(pool, &job.payload).await,
@@ -149,6 +159,7 @@ pub async fn run_worker(pool: PgPool, varsel: crate::varsel::VarselConfig) {
                 kind::DELETE_OLD_GPS,
                 kind::PLANNED_TASKS,
                 kind::FIRE_REMINDERS,
+                kind::EQUIPMENT_REMINDERS,
             ] {
                 if let Err(err) = enqueue(&pool, None, k, Value::Null).await {
                     tracing::warn!(error = %err, "kunne ikke legge inn opprydding");
