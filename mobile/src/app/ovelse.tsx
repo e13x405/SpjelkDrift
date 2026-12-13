@@ -1,13 +1,15 @@
 // Før en brannøvelse rett etter at den er holdt: bygg, type, når, hvor mange og hva som ikke fungerte.
-// Sendes med en gang. Uten dekning står skjemaet igjen, så man kan prøve på nytt.
+// Lagres på telefonen og sendes når det er dekning, som avvik og hendelser.
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { hent, sesongdrift } from "../lib/sesongdrift";
-import { api } from "../lib/session";
+import { forOvelse } from "../lib/kjerne";
+import * as lager from "../lib/lager";
+import { sesongdrift } from "../lib/sesongdrift";
+import { synkNa } from "../lib/synk";
 import { useTheme } from "../lib/theme";
 
 type Type = Schemas["DrillKind"];
@@ -52,7 +54,13 @@ export default function NyOvelse() {
         setSteder(s);
         if (s.length === 1) setSted(s[0].id);
       })
-      .catch((e: Error) => setFeil(e.message));
+      // Uten dekning: siste kjente steder fra telefonen.
+      .catch(async (e: Error) => {
+        const s = (await lager.lesMellomlager()).steder;
+        setSteder(s);
+        if (s.length === 1) setSted(s[0].id);
+        if (s.length === 0) setFeil(e.message);
+      });
   }, []);
 
   async function lagre() {
@@ -65,27 +73,17 @@ export default function NyOvelse() {
     if (antall !== null && !(Number.isInteger(antall) && antall >= 0)) return setFeil("Antall deltakere må være et tall");
     setSender(true);
     setFeil(null);
-    try {
-      await hent(({ signal, header }) =>
-        api.POST("/api/brannvern/ovelser", {
-          params: { header },
-          body: {
-            site_id: sted,
-            held_on,
-            kind: type,
-            participants: antall,
-            notes: notat.trim() || null,
-            findings: funn.trim() || null,
-          },
-          signal,
-        }),
-      );
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.back();
-    } catch (e) {
-      setFeil(`${(e as Error).message}. Prøv igjen når du har dekning.`);
-      setSender(false);
-    }
+    await forOvelse({
+      site_id: sted,
+      held_on,
+      kind: type,
+      participants: antall,
+      notes: notat.trim() || null,
+      findings: funn.trim() || null,
+    });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void synkNa();
+    router.back();
   }
 
   const felt = [styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }];

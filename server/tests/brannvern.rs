@@ -100,6 +100,50 @@ async fn brannvern(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
+    // Fra køen i appen: samme id to ganger gir én øvelse.
+    let app_id = uuid::Uuid::new_v4();
+    let kropp = json!({ "id": app_id, "site_id": sid, "held_on": today, "kind": "varsling" });
+    for _ in 0..2 {
+        let (s, d) = call(
+            &app,
+            "POST",
+            "/api/brannvern/ovelser",
+            Some(&bvl),
+            Some(o),
+            Some(kropp.clone()),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{d}");
+        assert_eq!(d["id"], app_id.to_string());
+    }
+    let (_, liste) = call(
+        &app,
+        "GET",
+        &format!("/api/brannvern/ovelser?site_id={sid}"),
+        Some(&admin),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(
+        liste
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["id"] == app_id.to_string())
+            .count(),
+        1
+    );
+    let (s, _) = call(
+        &app,
+        "DELETE",
+        &format!("/api/brannvern/ovelser/{app_id}"),
+        Some(&admin),
+        Some(o),
+        None,
+    )
+    .await;
+    assert!(s.is_success(), "{s}");
 
     // Brannkontroll i årshjulet som har forfalt.
     let (s, plan) = call(

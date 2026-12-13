@@ -80,6 +80,8 @@ pub struct FireDrill {
 
 #[derive(Deserialize, ToSchema)]
 pub struct FireDrillInput {
+    /// Lages av appen, så samme øvelse kan sendes på nytt fra køen uten å bli dobbel.
+    pub id: Option<Uuid>,
     pub site_id: Uuid,
     pub held_on: NaiveDate,
     pub kind: DrillKind,
@@ -319,11 +321,18 @@ pub async fn create_drill(
         return Err(AppError::BadRequest("Ugyldig antall deltakere eller varighet".into()));
     }
     let mut tx = ctx.begin(&state.pool).await?;
+    if let Some(id) = input.id {
+        // Sendt før: svar med den som ble lagret.
+        if let Some(drill) = fetch_drills(&mut tx, Some(id), None, None).await?.pop() {
+            tx.commit().await?;
+            return Ok(Json(drill));
+        }
+    }
     check_place(&mut tx, Some(input.site_id), None).await?;
     let id = sqlx::query_scalar!(
-        r#"INSERT INTO fire_drills (organization_id, site_id, held_on, kind, participants, duration_minutes, notes,
+        r#"INSERT INTO fire_drills (id, organization_id, site_id, held_on, kind, participants, duration_minutes, notes,
                                     findings, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           VALUES (COALESCE($10, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $8, $9)
            RETURNING id"#,
         ctx.org_id,
         input.site_id,
@@ -334,6 +343,7 @@ pub async fn create_drill(
         clean(input.notes),
         clean(input.findings),
         ctx.user.id,
+        input.id,
     )
     .fetch_one(&mut *tx)
     .await?;
