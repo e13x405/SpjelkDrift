@@ -148,6 +148,16 @@ text_enum!(
     }
 );
 
+text_enum!(
+    /// Status for et tiltak i vedlikeholdsplanen.
+    MaintenanceStatus {
+        Planlagt => "planlagt",
+        Utfort => "utfort",
+        /// Skjøvet ut i tid. Planlagt år bør flyttes.
+        Utsatt => "utsatt",
+    }
+);
+
 /// Fjerner mellomrom og gjør tom tekst om til None.
 pub fn clean(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())

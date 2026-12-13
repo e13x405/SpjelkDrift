@@ -598,6 +598,7 @@ pub async fn complete(
     if ctx.has_module(Module::Timer) {
         record_time(&mut tx, &ctx, &after).await?;
     }
+    crate::routes::vedlikehold::task_completed(&mut tx, id, completed_at.date_naive()).await?;
     tx.commit().await?;
     Ok(Json(after))
 }

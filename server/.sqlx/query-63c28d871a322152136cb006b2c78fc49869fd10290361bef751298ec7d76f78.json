@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE maintenance_items SET status = 'utfort', done_on = $2, updated_at = now()\n            WHERE task_id = $1 AND status <> 'utfort'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "63c28d871a322152136cb006b2c78fc49869fd10290361bef751298ec7d76f78"
+}

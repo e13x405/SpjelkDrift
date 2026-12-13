@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE maintenance_items\n              SET site_id = $2, object_id = $3, title = $4, description = $5, planned_year = $6,\n                  estimated_cost_ore = $7, priority = $8, status = $9, done_on = $10, actual_cost_ore = $11,\n                  updated_at = now()\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Int8",
+        "Int4",
+        "Text",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "80bbb3cde080ce3aff21e4c2263face5ecb95ec09aefb8815437ef30c7958453"
+}

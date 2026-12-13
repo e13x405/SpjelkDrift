@@ -1,0 +1,109 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.site_id, s.name AS site_name, m.object_id, o.name AS \"object_name?\", m.title, m.description,\n                  m.planned_year, m.estimated_cost_ore, m.priority, m.status, m.done_on, m.actual_cost_ore, m.task_id,\n                  t.status AS \"task_status?\"\n             FROM maintenance_items m\n             JOIN sites s ON s.id = m.site_id\n             LEFT JOIN objects o ON o.id = m.object_id\n             LEFT JOIN tasks t ON t.id = m.task_id\n            WHERE ($1::uuid IS NULL OR m.id = $1)\n              AND ($2::uuid IS NULL OR m.site_id = $2)\n              AND ($3::int IS NULL OR m.planned_year >= $3)\n              AND ($4::int IS NULL OR m.planned_year <= $4)\n            ORDER BY m.planned_year, m.priority, s.name, m.title",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "object_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "planned_year",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "estimated_cost_ore",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 9,
+        "name": "priority",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 10,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "done_on",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 12,
+        "name": "actual_cost_ore",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 13,
+        "name": "task_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 14,
+        "name": "task_status?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "0100e95ee66fa6090a4b52e42cb13b6f9c12f4315a331669aa9cdef145626233"
+}
