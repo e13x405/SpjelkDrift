@@ -46,6 +46,8 @@ pub struct Deviation {
     pub closing_note: Option<String>,
     /// Bilder (hent med `/api/bilder/{id}`).
     pub image_ids: Vec<Uuid>,
+    /// Innlogget bruker kan lukke avviket (driftsleder eller ansvarlig, og det er åpent).
+    pub can_close: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -96,6 +98,7 @@ struct Filter {
     task_id: Option<Uuid>,
     scope: Scope,
     me: Uuid,
+    manage: bool,
 }
 
 async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Deviation>> {
@@ -131,12 +134,14 @@ async fn fetch(tx: &mut Tx, f: Filter) -> AppResult<Vec<Deviation>> {
     .await?;
     rows.into_iter()
         .map(|r| {
+            let status = DeviationStatus::from_db(&r.status)?;
             Ok(Deviation {
+                can_close: status == DeviationStatus::Apen && (f.manage || r.responsible_id == Some(f.me)),
                 id: r.id,
                 title: r.title,
                 description: r.description,
                 severity: Severity::from_db(&r.severity)?,
-                status: DeviationStatus::from_db(&r.status)?,
+                status,
                 task_id: r.task_id,
                 task_title: r.task_title,
                 checklist_item_id: r.checklist_item_id,
@@ -170,6 +175,7 @@ pub(crate) async fn fetch_visible(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> Ap
             task_id: None,
             scope: scope(ctx.role)?,
             me: ctx.user.id,
+            manage: ctx.role.can_manage(),
         },
     )
     .await?
@@ -197,6 +203,7 @@ pub async fn list(
             task_id: q.task_id,
             scope,
             me: ctx.user.id,
+            manage: ctx.role.can_manage(),
         },
     )
     .await?;

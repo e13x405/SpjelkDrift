@@ -10149,9 +10149,14 @@
           "severity",
           "status",
           "reported_at",
-          "image_ids"
+          "image_ids",
+          "can_close"
         ],
         "properties": {
+          "can_close": {
+            "type": "boolean",
+            "description": "Innlogget bruker kan lukke avviket (driftsleder eller ansvarlig, og det er åpent)."
+          },
           "checklist_item_id": {
             "type": [
               "string",

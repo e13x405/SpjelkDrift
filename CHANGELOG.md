@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Avvik har `can_close`, så appene viser «Lukk» bare for den som kan lukke.
 - HMS (modul hms): uønskede hendelser (personskade, nestenulykke, materiellskade, miljø, annet). Alle ansatte
   melder, ledelsen får push og følger opp med årsak, tiltak, ansvarlig og frist. Bare ledelsen ser alle hendelsene;
   andre ser det de selv har meldt eller skal følge opp. Årsrapport som PDF per type og måned, uten navn.
@@ -184,6 +185,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Avvik å rette: listen over avvik du er ansvarlig for (alle åpne for driftsleder). Skriv hva du gjorde, ta bilde
+  av resultatet og lukk, også uten dekning. Startskjermen viser hvor mange som venter.
 - Meld uønsket hendelse fra telefonen: type, kort tekst, hva du gjorde, bilder. Virker uten dekning.
 - Før brannøvelse fra telefonen: velg bygg, type (evakuering, slukking, varsling, gjennomgang), dag, antall
   deltakere og hva som ikke fungerte. Vises for administrator, driftsleder og brannvernleder når brannvern er på.

@@ -10,6 +10,7 @@ import { tomAlt } from "../lib/lager";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
+import { useAvvik } from "../lib/useAvvik";
 import { useOppgaver } from "../lib/useOppgaver";
 
 export default function Hjem() {
@@ -25,6 +26,8 @@ export default function Hjem() {
   const [sistRute, setSistRute] = useState<string | null>(null);
   const { oppgaver } = useOppgaver();
   const aktiveOppgaver = oppgaver.filter((o) => o.status === "apen" || o.status === "pagar");
+  const { avvik } = useAvvik();
+  const avvikARette = avvik.filter((a) => a.can_close).length;
 
   // Ruten man kjørte sist er valgt på forhånd og står øverst, så det vanlige er ett trykk på «Start tur».
   useEffect(() => {
@@ -111,6 +114,13 @@ export default function Hjem() {
             {aktiveOppgaver.length === 0 ? "Ingen nå" : `${aktiveOppgaver.length} å gjøre`}
           </Text>
         </Pressable>
+
+        {avvikARette > 0 && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/apne-avvik")} style={[rad(false), { marginTop: 8 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Avvik å rette</Text>
+            <Text style={{ color: c.muted, fontSize: 15 }}>{avvikARette}</Text>
+          </Pressable>
+        )}
 
         {timerPa && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/timer")} style={[rad(false), { marginTop: 8 }]}>

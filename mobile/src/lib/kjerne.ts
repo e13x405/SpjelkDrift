@@ -13,6 +13,7 @@ export type Alvorlighet = Schemas["Severity"];
 export type NyttAvvik = Schemas["NewDeviation"];
 export type NyHendelse = Schemas["NewIncident"];
 export type Hendelsestype = Schemas["IncidentKind"];
+export type Avvik = Schemas["Deviation"];
 
 /** Lokale bilder som venter på å bli sendt. Ligger i dokumentmappen, så systemet ikke rydder dem bort. */
 const bildemappe = () => {
@@ -50,6 +51,34 @@ export async function hentOppgaver(): Promise<boolean> {
     if (e instanceof IkkeKontakt) return false;
     throw e;
   }
+}
+
+const AVVIK = "avvik";
+
+/** Åpne avvik fra serveren, med lukking som venter i køen lagt oppå. */
+export async function lokaleAvvik(): Promise<Avvik[]> {
+  const liste = (await lager.lesNokkel<Avvik[]>(AVVIK)) ?? [];
+  const lukket = new Set((await lager.oppgaveKo()).filter((k) => k.kind === "lukk_avvik").map((k) => k.ref));
+  return liste.filter((a) => !lukket.has(a.id));
+}
+
+/** Henter åpne avvik og lagrer dem. Gir false uten dekning. */
+export async function hentAvvik(): Promise<boolean> {
+  try {
+    const liste = await hent(({ signal, header }) => api.GET("/api/avvik", { params: { header }, signal }));
+    await lager.skrivMellomlager(AVVIK, liste);
+    lager.varsle();
+    return true;
+  } catch (e) {
+    if (e instanceof IkkeKontakt) return false;
+    throw e;
+  }
+}
+
+/** Legger bildene og lukkingen i køen. Bildene sendes først, så de hører til avviket når det lukkes. */
+export async function lukkAvvik(id: string, notat: string, bilder: string[]) {
+  for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "avvik", id }, fil);
+  await lager.leggIOppgaveKo("lukk_avvik", id, { note: notat.trim() || null } satisfies Schemas["CloseInput"]);
 }
 
 export type Utkast = { svar: Svar[]; notat: string; bilder: string[] };
@@ -139,6 +168,10 @@ async function sendOp(op: lager.OppgaveKoRad) {
       );
     } else if (op.kind === "avvik") {
       await hent(({ signal, header }) => api.POST("/api/avvik", { params: { header }, body, signal }));
+    } else if (op.kind === "lukk_avvik") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/avvik/{id}/lukk", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
     } else if (op.kind === "hendelse") {
       await hent(({ signal, header }) => api.POST("/api/hms/hendelser", { params: { header }, body, signal }));
     } else if (op.kind === "bilde" && op.fil) {
@@ -162,5 +195,8 @@ export async function sendOppgaveKo() {
     await lager.fjernFraOppgaveKo(op.seq);
     sendt = true;
   }
-  if (sendt) await hentOppgaver();
+  if (sendt) {
+    await hentOppgaver();
+    await hentAvvik().catch(() => false);
+  }
 }
