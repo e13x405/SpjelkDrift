@@ -525,6 +525,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nytt-passord/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hvem lenken gjelder. Offentlig, tokenet er nøkkelen. */
+        get: operations["passord_link_get"];
+        put?: never;
+        /** Sett nytt passord med lenken. Alle økter for kontoen logges ut, og personen logges inn her. */
+        post: operations["passord_link_use"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/objekter": {
         parameters: {
             query?: never;
@@ -826,6 +844,23 @@ export interface paths {
         post?: never;
         /** Fjern et medlem fra organisasjonen. Kontoen finnes videre, men kommer ikke inn her lenger. */
         delete: operations["brukere_remove_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/medlemmer/{id}/passordlenke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lag en lenke for nytt passord til et medlem. Eldre lenker til samme person slutter å virke. */
+        post: operations["passord_link_create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1878,6 +1913,12 @@ export interface components {
             /** @description Tokenet i lenken `/invitasjon/{token}`. Vises bare nå. */
             token: string;
         };
+        CreatedPasswordLink: {
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Tokenet i lenken `/nytt-passord/{token}`. Vises bare nå. */
+            token: string;
+        };
         Customer: {
             address?: string | null;
             archived: boolean;
@@ -2567,6 +2608,10 @@ export interface components {
             nettsted?: string | null;
             tlf: string;
         };
+        NewPasswordInput: {
+            client?: components["schemas"]["Client"];
+            password: string;
+        };
         ObjectInput: {
             archived?: boolean;
             category?: string | null;
@@ -2743,6 +2788,11 @@ export interface components {
             role: components["schemas"]["Role"];
             /** @description Det finnes en konto med denne e-posten. Da logger personen inn med passordet sitt i stedet for å lage et nytt. */
             user_exists: boolean;
+        };
+        PublicPasswordLink: {
+            email: string;
+            name: string;
+            organization_name: string;
         };
         PublicPlace: {
             org_name: string;
@@ -4716,6 +4766,76 @@ export interface operations {
             };
         };
     };
+    passord_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPasswordLink"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    passord_link_use: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPasswordInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     objekter_list: {
         parameters: {
             query?: {
@@ -5650,6 +5770,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    passord_link_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedPasswordLink"];
+                };
             };
             400: {
                 headers: {

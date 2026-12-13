@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Lenke for nytt passord: `POST /api/org/medlemmer/{id}/passordlenke` (administrator/driftsleder) og offentlig `GET/POST /api/nytt-passord/{token}`. Virker én gang i 48 timer, bare tokenets SHA-256 lagres, alle økter logges ut. Bare for kontoer som ikke har tilgang til andre bedrifter (`bare_medlem_her`), så en leder ikke kan overta en konto som brukes andre steder. Migrasjon `20261213090000_passordlenker` med RLS.
 - `DELETE /api/timer/{id}/godkjenn`: driftsleder kan angre en godkjenning. Timen blir «lagret» igjen, og det logges.
 - `PUT /api/me/passord`: bytt eget passord (minst 10 tegn). Andre økter for brukeren logges ut, og byttet logges.
 - Påminnelse om brannøvelse: er det over ett år siden siste øvelse i et bygg, får brannansvarlig et push-varsel
@@ -96,6 +97,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Glemt passord: under Brukere > Endre kan leder lage en lenke for nytt passord og sende den selv. Personen velger nytt passord på lenken og er inne. Innloggingen forteller hva man gjør hvis man har glemt passordet.
 - Timer: «Angre godkjenning» når du åpner en godkjent time.
 - Sletting og andre handlinger som ikke kan angres, spør i en egen dialog i appens stil i stedet for nettleserens varselboks. Å fjerne logoen og trekke tilbake en invitasjon spør nå også først.
 - Ny side «Min konto» (Innstillinger, eller trykk på navnet ditt i menyen) der du kan bytte passord.

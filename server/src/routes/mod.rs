@@ -10,6 +10,7 @@ pub mod kunder;
 pub mod kundeside;
 pub mod leads;
 pub mod org;
+pub mod passord;
 pub mod plattform;
 pub mod profil;
 pub mod push;

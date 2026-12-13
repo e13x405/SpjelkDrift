@@ -123,6 +123,11 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
     onSuccess: () => qc.invalidateQueries({ queryKey: ["medlemmer"] }),
   });
   const kanEndre = !megSelv && (erAdmin || medlem.role !== "administrator");
+  const passordlenke = useMutation({
+    mutationFn: () => krev(api.POST("/api/org/medlemmer/{id}/passordlenke", { params: { path: { id: medlem.id } } })),
+  });
+  const [kopiert, setKopiert] = useState(false);
+  const lenke = passordlenke.data ? `${window.location.origin}/nytt-passord/${passordlenke.data.token}` : null;
 
   return (
     <li>
@@ -145,7 +150,41 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
         <div className="space-y-3 border-t border-line bg-raised/40 px-4 py-4">
           <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />
           {rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
-          <ErrorText>{lagre.error?.message ?? fjern.error?.message}</ErrorText>
+          <ErrorText>{lagre.error?.message ?? fjern.error?.message ?? passordlenke.error?.message}</ErrorText>
+          {lenke ? (
+            <div className="space-y-2 rounded-control border border-line bg-surface p-3">
+              <p className="text-sm">
+                Send lenken til <b>{medlem.name}</b>, for eksempel på SMS. Der velger personen nytt passord. Den virker én gang i 48 timer og vises bare nå.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Lenke for nytt passord" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-surface px-3 text-sm" />
+                <SecondaryButton
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(lenke).catch(() => {});
+                    setKopiert(true);
+                  }}
+                >
+                  <Ikon navn="kopier" />
+                  {kopiert ? "Kopiert" : "Kopier"}
+                </SecondaryButton>
+              </div>
+            </div>
+          ) : (
+            <TextButton
+              disabled={passordlenke.isPending}
+              onClick={async () =>
+                (await bekreft({
+                  tekst: `Lage lenke for nytt passord til ${medlem.name}?`,
+                  detalj: "Personen blir logget ut overalt når det nye passordet er satt.",
+                  ja: "Lag lenke",
+                  farlig: false,
+                })) && passordlenke.mutate()
+              }
+            >
+              <Ikon navn="lenke" />
+              Glemt passord? Lag lenke for nytt passord
+            </TextButton>
+          )}
           <div className="flex flex-wrap gap-3">
             <PrimaryButton className="px-6 sm:w-auto" disabled={lagre.isPending || (rolle === "kunde" && !kunde)} onClick={() => lagre.mutate()}>
               {lagre.isPending ? "Lagrer …" : "Lagre"}

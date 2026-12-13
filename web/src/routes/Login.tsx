@@ -75,6 +75,7 @@ export function Login() {
           Logg inn
         </PrimaryButton>
       </form>
+      <p className="text-sm text-muted">Glemt passordet? Be driftslederen din om en lenke for nytt passord.</p>
     </main>
   );
 }

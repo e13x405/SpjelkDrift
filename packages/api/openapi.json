@@ -2325,6 +2325,112 @@
         }
       }
     },
+    "/api/nytt-passord/{token}": {
+      "get": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Hvem lenken gjelder. Offentlig, tokenet er nøkkelen.",
+        "operationId": "passord_link_get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPasswordLink"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Sett nytt passord med lenken. Alle økter for kontoen logges ut, og personen logges inn her.",
+        "operationId": "passord_link_use",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/objekter": {
       "get": {
         "tags": [
@@ -3881,6 +3987,81 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/org/medlemmer/{id}/passordlenke": {
+      "post": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Lag en lenke for nytt passord til et medlem. Eldre lenker til samme person slutter å virke.",
+        "operationId": "passord_link_create",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPasswordLink"
+                }
+              }
+            }
           },
           "400": {
             "description": "",
@@ -8944,6 +9125,23 @@
           }
         }
       },
+      "CreatedPasswordLink": {
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string",
+            "description": "Tokenet i lenken `/nytt-passord/{token}`. Vises bare nå."
+          }
+        }
+      },
       "Customer": {
         "type": "object",
         "required": [
@@ -11155,6 +11353,20 @@
           }
         }
       },
+      "NewPasswordInput": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/Client"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
       "ObjectInput": {
         "type": "object",
         "required": [
@@ -11732,6 +11944,25 @@
           "user_exists": {
             "type": "boolean",
             "description": "Det finnes en konto med denne e-posten. Da logger personen inn med passordet sitt i stedet for å lage et nytt."
+          }
+        }
+      },
+      "PublicPasswordLink": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "organization_name"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organization_name": {
+            "type": "string"
           }
         }
       },

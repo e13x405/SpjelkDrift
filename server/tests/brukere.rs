@@ -553,3 +553,120 @@ async fn kundesiden_viser_fdv(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn passordlenke_fra_leder(pool: PgPool) {
+    let app = app(pool.clone());
+    let (o, _) = org(&pool, "A", "a@test.no").await;
+    let (o2, _) = org(&pool, "B", "b@test.no").await;
+    let leder = member(&pool, o, "leder@test.no", "Leder", "driftsleder").await;
+    let ola = member(&pool, o, "ola@test.no", "Ola", "feltarbeider").await;
+    let kari = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    sqlx::query("INSERT INTO memberships (organization_id, user_id, role) VALUES ($1, $2, 'feltarbeider')")
+        .bind(o2)
+        .bind(kari)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let _ = leder;
+    let admin = login(&app, "a@test.no").await;
+    let ledertok = login(&app, "leder@test.no").await;
+    let ola_gammel = login(&app, "ola@test.no").await;
+    let id_admin: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@test.no'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+    let url = |id: Uuid| format!("/api/org/medlemmer/{id}/passordlenke");
+    // Feltarbeider kan ikke, driftsleder kan ikke for administrator, ingen kan for seg selv.
+    let (s, _) = call(&app, "POST", &url(kari), Some(&ola_gammel), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(&app, "POST", &url(id_admin), Some(&ledertok), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(&app, "POST", &url(id_admin), Some(&admin), Some(o), None).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    // Kari er også med i B, så A kan ikke overta kontoen hennes.
+    let (s, b) = call(&app, "POST", &url(kari), Some(&admin), Some(o), None).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{b}");
+    // B kan ikke lage lenke til et medlem av A.
+    let b_admin = login(&app, "b@test.no").await;
+    let (s, _) = call(&app, "POST", &url(ola), Some(&b_admin), Some(o2), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    let (s, forste) = call(&app, "POST", &url(ola), Some(&ledertok), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK, "{forste}");
+    let (_, lenke) = call(&app, "POST", &url(ola), Some(&ledertok), Some(o), None).await;
+    let gammel = forste["token"].as_str().unwrap();
+    let token = lenke["token"].as_str().unwrap();
+    let (s, _) = call(&app, "GET", &format!("/api/nytt-passord/{gammel}"), None, None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "en ny lenke gjør den gamle ugyldig");
+
+    let offentlig = format!("/api/nytt-passord/{token}");
+    let (s, info) = call(&app, "GET", &offentlig, None, None, None).await;
+    assert_eq!(s, StatusCode::OK, "{info}");
+    assert_eq!(info["name"], "Ola");
+    assert_eq!(info["organization_name"], "A");
+
+    let (s, _) = call(
+        &app,
+        "POST",
+        &offentlig,
+        None,
+        None,
+        Some(json!({ "password": "kort" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (s, inn) = call(
+        &app,
+        "POST",
+        &offentlig,
+        None,
+        None,
+        Some(json!({ "password": "nytt-passord-ola", "client": "mobil" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{inn}");
+    assert!(inn["token"].as_str().is_some());
+
+    let (s, _) = call(&app, "GET", "/api/me", Some(&ola_gammel), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "gamle økter logges ut");
+    let (s, _) = call(
+        &app,
+        "POST",
+        &offentlig,
+        None,
+        None,
+        Some(json!({ "password": "enda-et-passord" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "lenken virker bare én gang");
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/auth/login",
+        None,
+        None,
+        Some(json!({ "email": "ola@test.no", "password": "nytt-passord-ola" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+
+    let handlinger: Vec<String> = sqlx::query_scalar("SELECT action FROM audit_log WHERE organization_id = $1")
+        .bind(o)
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert!(handlinger.contains(&"member.password_link".to_string()));
+    assert!(handlinger.contains(&"member.password_reset".to_string()));
+
+    // En annen organisasjon ser ikke lenkene.
+    let mut tx = spjelkdrift_server::db::scoped_tx(&pool, Uuid::nil(), Some(o2))
+        .await
+        .unwrap();
+    let antall: i64 = sqlx::query_scalar("SELECT count(*) FROM password_resets")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(antall, 0);
+}
