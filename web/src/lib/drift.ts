@@ -159,3 +159,28 @@ export async function snapp(fra: Position, til: Position): Promise<Position[] | 
   const g = data.geometry as unknown as Geometry;
   return g.type === "LineString" ? (g as LineString).coordinates : null;
 }
+
+/** Tidligere turer i en periode (YYYY-MM-DD), nyeste først. */
+export const turloggQuery = (fra: string, til: string, sjafor: string, sted: string) =>
+  queryOptions({
+    queryKey: ["turlogg", fra, til, sjafor, sted],
+    queryFn: () =>
+      krev(
+        api.GET("/api/sesongdrift/turer", {
+          params: { query: { fra, til, user_id: sjafor || undefined, site_id: sted || undefined } },
+        }),
+      ),
+  });
+
+export const turQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["tur", id],
+    queryFn: () => krev(api.GET("/api/sesongdrift/turer/{id}", { params: { path: { id } } })),
+  });
+
+/** Hele sporet for en tur (ikke bare siste halvtime). */
+export const heltSporQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["spor", id, "helt"],
+    queryFn: () => krev(api.GET("/api/sesongdrift/turer/{id}/spor", { params: { path: { id } } })),
+  });

@@ -58,6 +58,7 @@ export function AppShell() {
     ...(timer ? [{ til: "/timer", navn: "Timer", ikon: "klokke" } as const] : []),
     ...(sesongdrift
       ? ([
+          { til: "/turlogg", navn: "Turlogg (tidligere turer)", ikon: "rute" },
           { til: "/steder", navn: "Steder", ikon: "punkt" },
           { til: "/ruter", navn: "Ruter", ikon: "rute" },
           { til: "/kunder", navn: "Kunder og avtaler", ikon: "kunder" },
@@ -174,6 +175,9 @@ export function AppShell() {
           {sesongdrift && (
             <>
               <Gruppe>Steder og kunder</Gruppe>
+              <NavLink to="/turlogg" ikon="rute">
+                Turlogg
+              </NavLink>
               <NavLink to="/steder" ikon="punkt">
                 Steder
               </NavLink>

@@ -377,6 +377,90 @@ async fn detect_visits(
     Ok(())
 }
 
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct TripListQuery {
+    /// Første dag (YYYY-MM-DD, norsk tid). Standard: 14 dager tilbake.
+    pub fra: Option<chrono::NaiveDate>,
+    /// Siste dag (YYYY-MM-DD, norsk tid), tatt med. Standard: i dag.
+    pub til: Option<chrono::NaiveDate>,
+    /// Bare turene til denne sjåføren.
+    pub user_id: Option<Uuid>,
+    /// Bare turer som var innom dette stedet.
+    pub site_id: Option<Uuid>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct TripSummary {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub user_name: String,
+    pub route_id: Option<Uuid>,
+    pub route_name: Option<String>,
+    pub started_at: DateTime<Utc>,
+    pub ended_at: Option<DateTime<Utc>>,
+    /// Steder markert ferdig eller sett av GPS.
+    pub visited: i64,
+    /// Rutens steder pluss steder besøkt utenom ruten.
+    pub total: i64,
+    /// Kjørt distanse i meter, fra GPS. Null når punktene er slettet.
+    pub distance_m: Option<f64>,
+}
+
+/// Turer i en periode, nyeste først. Driftsleder ser alle, andre bare sine egne. Høyst 500.
+#[utoipa::path(get, operation_id = "tur_list", path = "/api/sesongdrift/turer", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), TripListQuery),
+    responses((status = 200, body = Vec<TripSummary>), (status = 400, body = ErrorBody)))]
+pub async fn list(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Query(q): Query<TripListQuery>,
+) -> AppResult<Json<Vec<TripSummary>>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    let today = (Utc::now() + Duration::hours(1)).date_naive();
+    let til = q.til.unwrap_or(today);
+    let fra = q.fra.unwrap_or(til - Duration::days(14));
+    if fra > til || (til - fra).num_days() > 400 {
+        return Err(AppError::BadRequest("Velg en periode på høyst ett år.".into()));
+    }
+    // Andre enn driftsleder ser bare sine egne turer.
+    let user_id = if ctx.role.can_manage() {
+        q.user_id
+    } else {
+        Some(ctx.user.id)
+    };
+    let mut tx = ctx.begin(&state.pool).await?;
+    let rows = sqlx::query_as!(
+        TripSummary,
+        r#"SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS "route_name?",
+                  t.started_at, t.ended_at,
+                  (SELECT count(*) FROM site_visits v
+                    WHERE v.trip_id = t.id AND (v.arrived_at IS NOT NULL OR v.status = 'ferdig')) AS "visited!",
+                  (SELECT count(*) FROM (
+                      SELECT rs.site_id FROM route_sites rs WHERE rs.route_id = t.route_id
+                      UNION SELECT v.site_id FROM site_visits v WHERE v.trip_id = t.id) x) AS "total!",
+                  (SELECT ST_Length(ST_MakeLine(p.position ORDER BY p.recorded_at)::geography)
+                     FROM trip_points p WHERE p.trip_id = t.id HAVING count(*) >= 2) AS distance_m
+             FROM trips t
+             JOIN users u ON u.id = t.user_id
+             LEFT JOIN routes r ON r.id = t.route_id
+            WHERE t.started_at >= ($1::date::timestamp AT TIME ZONE 'Europe/Oslo')
+              AND t.started_at < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Oslo')
+              AND ($3::uuid IS NULL OR t.user_id = $3)
+              AND ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM site_visits v WHERE v.trip_id = t.id AND v.site_id = $4))
+            ORDER BY t.started_at DESC
+            LIMIT 500"#,
+        fra,
+        til,
+        user_id,
+        q.site_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
 #[derive(Deserialize, ToSchema)]
 pub struct EndTrip {
     pub ended_at: DateTime<Utc>,
