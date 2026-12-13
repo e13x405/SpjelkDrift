@@ -1,6 +1,7 @@
 // Brøyting i dag: pågående turer i tabell og på kart. Oppdateres av seg selv (polling).
 import { useQuery } from "@tanstack/react-query";
 import type { Geometry } from "geojson";
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { sporLag, stedLag } from "../../kart/lag";
@@ -43,6 +44,10 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
         <p className="text-muted">
           {iDag()} · oppdateres live
           {live.dataUpdatedAt > 0 && <span className="tall"> · sist {klokke(new Date(live.dataUpdatedAt).toISOString())}</span>}
+          {" · "}
+          <Link to="/turlogg" className="font-semibold text-link underline-offset-2 hover:underline">
+            Tidligere turer
+          </Link>
         </p>
       </PageHeader>
       {topp}

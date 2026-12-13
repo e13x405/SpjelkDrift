@@ -6214,6 +6214,93 @@
       }
     },
     "/api/sesongdrift/turer": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Turer i en periode, nyeste først. Driftsleder ser alle, andre bare sine egne. Høyst 500.",
+        "operationId": "tur_list",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Første dag (YYYY-MM-DD, norsk tid). Standard: 14 dager tilbake.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Siste dag (YYYY-MM-DD, norsk tid), tatt med. Standard: i dag.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Bare turene til denne sjåføren.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "site_id",
+            "in": "query",
+            "description": "Bare turer som var innom dette stedet.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TripSummary"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "sesongdrift"
@@ -14288,6 +14375,72 @@
           },
           "user_name": {
             "type": "string"
+          }
+        }
+      },
+      "TripSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "user_name",
+          "started_at",
+          "visited",
+          "total"
+        ],
+        "properties": {
+          "distance_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Kjørt distanse i meter, fra GPS. Null når punktene er slettet."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "route_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rutens steder pluss steder besøkt utenom ruten."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "visited": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Steder markert ferdig eller sett av GPS."
           }
         }
       },
