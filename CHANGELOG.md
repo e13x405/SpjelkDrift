@@ -89,6 +89,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   kall står i kundens endringslogg.
 
 ### Web for driftsleder
+
+- Sidene lastes først når de trengs, så appen åpner mye raskere (første nedlasting gikk fra 1,7 MB til 0,4 MB).
 - Vedlikeholdsplan: tiltak per år med sum, prioritet og kostnad, filter på sted, PDF til styret, og «Lag oppgave» når tiltaket skal gjøres. Stedsiden viser et sammendrag med lenke til planen.
 - Når e-post er satt opp, kan invitasjoner sendes på e-post rett fra Brukere og kundekortet.
 - Dokumenter på stedsiden: last opp bruksanvisninger, el-kontroll, tegninger og annet, med kategori, objekt og utløpsdato. Oversikten sier fra om dokumenter som har gått ut eller går ut innen 60 dager.
@@ -108,7 +110,6 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Import av objekter fra Excel (CSV): filen sjekkes først og viser feil per linje før noe lagres.
 - Rapport per sted som PDF for valgt periode.
 - Feilmelding på stedsiden: slå på, kopier lenken, last ned plakat med QR-kode og se hvem som meldte en oppgave.
-
 - Offentlige sider for feilmelding (/meld/…) og kvittering, laget for mobil.
 - Oversikt «Brøyting i dag»: pågående turer med fremdrift og siste posisjon, og et kart med bilene,
   sporet de har kjørt og alle steder. Oppdateres av seg selv hvert 10. sekund.
