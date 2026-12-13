@@ -44,6 +44,9 @@ enum Cmd {
         email: String,
         #[arg(long, default_value = "SpjelkDrift support")]
         name: String,
+        /// Eget passord, for en demo-konto lokalt. Uten den lages et tilfeldig.
+        #[arg(long)]
+        password: Option<String>,
     },
 }
 
@@ -98,13 +101,15 @@ async fn main() -> anyhow::Result<()> {
                 println!("Administrator: {admin_email} (fantes fra før, passordet er uendret)");
             }
         }
-        Cmd::CreatePlatformAdmin { email, name } => {
+        Cmd::CreatePlatformAdmin { email, name, password } => {
             db::migrate(&owner).await?;
-            let password: String = rand::thread_rng()
-                .sample_iter(&Alphanumeric)
-                .take(20)
-                .map(char::from)
-                .collect();
+            let password: String = password.unwrap_or_else(|| {
+                rand::thread_rng()
+                    .sample_iter(&Alphanumeric)
+                    .take(20)
+                    .map(char::from)
+                    .collect()
+            });
             let created = orgs::create_platform_admin(&owner, &email, &name, &password).await?;
             println!("Plattform-administrator: {email}");
             println!("Engangspassord: {password}");
@@ -114,6 +119,12 @@ async fn main() -> anyhow::Result<()> {
             println!("\nTips: bruk en egen e-postadresse, ikke den du bruker som kunde.");
         }
         Cmd::Serve => {
+            if cfg.lokal_uten_tofaktor && cfg.cookie_secure {
+                anyhow::bail!("LOKAL_UTEN_TOFAKTOR er bare for utvikling, og kan ikke brukes med COOKIE_SECURE=true");
+            }
+            if cfg.lokal_uten_tofaktor {
+                tracing::warn!("tofaktor er slått av (LOKAL_UTEN_TOFAKTOR), bare for lokal utvikling");
+            }
             db::migrate(&owner).await?;
             owner.close().await;
             let pool = db::connect(cfg.app_url()?).await?;

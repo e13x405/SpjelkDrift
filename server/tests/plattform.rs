@@ -365,3 +365,35 @@ async fn support_tilganger_er_skilt_mellom_organisasjoner(pool: PgPool) {
             .await;
     assert!(for_lang.is_err());
 }
+
+#[derive(clap::Parser)]
+struct LokalCli {
+    #[command(flatten)]
+    cfg: spjelkdrift_server::config::Config,
+}
+
+#[sqlx::test]
+async fn demo_uten_tofaktor_bare_lokalt(pool: PgPool) {
+    use clap::Parser;
+    create_platform_admin(&pool, "demo", "Demo", "demo").await.unwrap();
+    let body = Some(json!({ "email": "demo", "password": "demo" }));
+
+    // Vanlig oppsett: tofaktor kreves.
+    let (status, res) = call(&app(pool.clone()), "POST", "/api/auth/login", None, None, body.clone()).await;
+    assert_eq!(
+        (status, res["code"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("totp_required"))
+    );
+
+    // Lokalt med LOKAL_UTEN_TOFAKTOR: inn uten kode, og dashbordet virker.
+    let cfg = LokalCli::parse_from(["test", "--cookie-secure", "false", "--lokal-uten-tofaktor", "true"]).cfg;
+    let lokal = spjelkdrift_server::router(spjelkdrift_server::AppState {
+        pool: pool.clone(),
+        cfg: std::sync::Arc::new(cfg),
+    });
+    let (status, res) = call(&lokal, "POST", "/api/auth/login", None, None, body).await;
+    assert_eq!(status, StatusCode::OK, "{res}");
+    let token = res["token"].as_str().unwrap();
+    let (status, _) = call(&lokal, "GET", "/api/plattform/leads", Some(token), None, None).await;
+    assert_eq!(status, StatusCode::OK);
+}

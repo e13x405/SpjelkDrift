@@ -54,6 +54,11 @@ pub struct Config {
     #[arg(long, env = "SMTP_FROM")]
     pub smtp_from: Option<String>,
 
+    /// Bare lokalt: hopp over tofaktor ved innlogging, for demo-kontoer på en utviklingsmaskin.
+    /// Serveren nekter å starte med denne når COOKIE_SECURE er på, altså i drift.
+    #[arg(long, env = "LOKAL_UTEN_TOFAKTOR", default_value_t = false, action = clap::ArgAction::Set)]
+    pub lokal_uten_tofaktor: bool,
+
     /// Kjør bakgrunnsjobber i denne prosessen.
     #[arg(long, env = "RUN_WORKER", default_value_t = true, action = clap::ArgAction::Set)]
     pub run_worker: bool,
