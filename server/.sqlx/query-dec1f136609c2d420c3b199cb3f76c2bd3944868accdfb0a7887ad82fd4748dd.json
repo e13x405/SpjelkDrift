@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE time_entries SET status = 'lagret', approved_by = NULL, approved_at = NULL\n            WHERE id = $1 AND status = 'godkjent'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dec1f136609c2d420c3b199cb3f76c2bd3944868accdfb0a7887ad82fd4748dd"
+}

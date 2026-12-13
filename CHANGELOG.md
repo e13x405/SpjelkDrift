@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- `DELETE /api/timer/{id}/godkjenn`: driftsleder kan angre en godkjenning. Timen blir «lagret» igjen, og det logges.
 - `PUT /api/me/passord`: bytt eget passord (minst 10 tegn). Andre økter for brukeren logges ut, og byttet logges.
 - Påminnelse om brannøvelse: er det over ett år siden siste øvelse i et bygg, får brannansvarlig et push-varsel
   (eller administrator og driftsleder hvis ingen er satt). Høyst én gang i måneden per bygg.
@@ -95,6 +96,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Timer: «Angre godkjenning» når du åpner en godkjent time.
 - Sletting og andre handlinger som ikke kan angres, spør i en egen dialog i appens stil i stedet for nettleserens varselboks. Å fjerne logoen og trekke tilbake en invitasjon spør nå også først.
 - Ny side «Min konto» (Innstillinger, eller trykk på navnet ditt i menyen) der du kan bytte passord.
 - Listene viser grå plassholderrader mens de lastes, i stedet for en tom flate.

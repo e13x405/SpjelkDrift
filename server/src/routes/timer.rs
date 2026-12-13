@@ -222,3 +222,33 @@ pub async fn approve(
     tx.commit().await?;
     Ok(Json(after))
 }
+
+/// Angrer en godkjenning, f.eks. når driftsleder godkjente ved en feil. Timen kan da rettes igjen.
+#[utoipa::path(delete, operation_id = "timer_unapprove", path = "/api/timer/{id}/godkjenn", tag = "timer",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    responses((status = 200, body = TimeEntry), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn unapprove(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<TimeEntry>> {
+    ctx.require_module(Module::Timer)?;
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = fetch_one(&mut tx, id).await?;
+    sqlx::query!(
+        r#"UPDATE time_entries SET status = 'lagret', approved_by = NULL, approved_at = NULL
+            WHERE id = $1 AND status = 'godkjent'"#,
+        id,
+    )
+    .execute(&mut *tx)
+    .await?;
+    let after = fetch_one(&mut tx, id).await?;
+    audit::record(
+        &mut tx,
+        ctx.audit("time.unapprove", "time_entry", id, Some(&before), Some(&after)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(after))
+}

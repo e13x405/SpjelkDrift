@@ -5,7 +5,7 @@ import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { orgQuery } from "../../lib/queries";
-import { godkjennTime, isoDato, lastNedTimerCsv, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
+import { angreGodkjenning, godkjennTime, isoDato, lastNedTimerCsv, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
 import { appRoute } from "../../router";
 import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
@@ -188,6 +188,11 @@ function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; luk
       lukk();
     },
   });
+  const angre = useMutation({
+    meta: { melding: "Godkjenningen er angret" },
+    mutationFn: () => angreGodkjenning(time.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["timer"] }),
+  });
   const send = (e: FormEvent) => {
     e.preventDefault();
     lagre.mutate();
@@ -204,14 +209,19 @@ function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; luk
       <div className="sm:col-span-3">
         <TextArea label="Notat" rows={2} value={notat} onChange={(e) => setNotat(e.target.value)} />
       </div>
-      <ErrorText>{lagre.error?.message}</ErrorText>
-      <div className="flex gap-3 sm:col-span-3">
+      <ErrorText>{lagre.error?.message ?? angre.error?.message}</ErrorText>
+      <div className="flex flex-wrap gap-3 sm:col-span-3">
         <PrimaryButton type="submit" className="px-6" disabled={lagre.isPending}>
           {lagre.isPending ? "Lagrer …" : "Lagre"}
         </PrimaryButton>
         <SecondaryButton type="button" onClick={lukk}>
           <Ikon navn="angre" /> Avbryt
         </SecondaryButton>
+        {time.status === "godkjent" && (
+          <TextButton className="sm:ml-auto" disabled={angre.isPending} onClick={() => angre.mutate()}>
+            Angre godkjenning
+          </TextButton>
+        )}
       </div>
     </form>
   );

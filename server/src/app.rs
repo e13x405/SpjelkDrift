@@ -164,7 +164,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::fakturagrunnlag::csv))
         .routes(routes!(routes::timer::list))
         .routes(routes!(routes::timer::update))
-        .routes(routes!(routes::timer::approve))
+        .routes(routes!(routes::timer::approve, routes::timer::unapprove))
         .routes(routes!(
             routes::support::get_support,
             routes::support::grant_support,
