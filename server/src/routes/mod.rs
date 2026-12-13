@@ -16,6 +16,7 @@ pub mod passord;
 pub mod plattform;
 pub mod profil;
 pub mod push;
+pub mod rapport;
 pub mod sesongdrift;
 pub mod steder;
 pub mod support;

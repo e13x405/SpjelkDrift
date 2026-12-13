@@ -6,6 +6,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Nøkkeltall i rapport-modulen (`GET /api/rapport/nokkeltall` og `.csv`): timer (og godkjente timer), turer,
+  besøk, utførte oppgaver og avvik for en periode, per måned, per sted og per objekt, pluss åpne avvik og forfalte
+  oppgaver nå. Timer per sted og objekt er grunnlaget for kostnad per bygg/anlegg. Ledelse, forvalter,
+  brannvernleder og leser ser tallene.
 - Brøyterapport per rode som PDF (`GET /api/sesongdrift/ruter/{id}/rapport`): turer med tid, varighet, steder
   brøytet og kjørt lengde, og når hvert sted sist ble brøytet. Uten førerens navn.
 - Delbar rodelenke til kommunen eller en annen oppdragsgiver (`/api/sesongdrift/ruter/{id}/delinger`): fast periode

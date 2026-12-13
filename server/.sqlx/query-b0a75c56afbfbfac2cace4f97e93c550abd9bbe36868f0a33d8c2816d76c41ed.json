@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT 'timer' AS \"kind!\", COALESCE(e.site_id, t.site_id) AS site_id, t.object_id,\n                  to_char(e.started_at AT TIME ZONE 'Europe/Oslo', 'YYYY-MM') AS month,\n                  (EXTRACT(EPOCH FROM e.ended_at - e.started_at) / 60)::float8 AS \"minutes!\",\n                  e.status = 'godkjent' AS \"approved!\"\n             FROM time_entries e LEFT JOIN tasks t ON t.id = e.task_id\n            WHERE (e.started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2\n           UNION ALL\n           SELECT 'tur', NULL, NULL, to_char(started_at AT TIME ZONE 'Europe/Oslo', 'YYYY-MM'), 0, false\n             FROM trips\n            WHERE ended_at IS NOT NULL AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2\n           UNION ALL\n           SELECT 'besok', v.site_id, NULL,\n                  to_char(COALESCE(v.status_at, v.left_at) AT TIME ZONE 'Europe/Oslo', 'YYYY-MM'), 0, false\n             FROM site_visits v\n            WHERE v.status IS DISTINCT FROM 'hoppet_over' AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)\n              AND (COALESCE(v.status_at, v.left_at) AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2\n           UNION ALL\n           SELECT 'oppgave', site_id, object_id, to_char(completed_at AT TIME ZONE 'Europe/Oslo', 'YYYY-MM'), 0, false\n             FROM tasks\n            WHERE status = 'utfort' AND (completed_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2\n           UNION ALL\n           SELECT 'avvik', site_id, object_id, to_char(reported_at AT TIME ZONE 'Europe/Oslo', 'YYYY-MM'), 0, false\n             FROM deviations\n            WHERE (reported_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2\n           UNION ALL\n           SELECT 'apent_avvik', site_id, object_id, NULL, 0, false\n             FROM deviations WHERE status = 'apen'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "month",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "minutes!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "approved!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b0a75c56afbfbfac2cace4f97e93c550abd9bbe36868f0a33d8c2816d76c41ed"
+}

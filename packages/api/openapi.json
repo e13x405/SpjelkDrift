@@ -5841,6 +5841,158 @@
         }
       }
     },
+    "/api/rapport/nokkeltall": {
+      "get": {
+        "tags": [
+          "rapport"
+        ],
+        "summary": "Nøkkeltall for perioden: i alt, per måned, per sted og per objekt.",
+        "operationId": "rapport_key_figures",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid). Standard: 1. januar i år.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid). Standard: i dag.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyFigures"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rapport/nokkeltall.csv": {
+      "get": {
+        "tags": [
+          "rapport"
+        ],
+        "summary": "Nøkkeltallene per sted og objekt som CSV (åpnes i Excel).",
+        "operationId": "rapport_key_figures_csv",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid). Standard: 1. januar i år.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid). Standard: i dag.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/avtaler": {
       "get": {
         "tags": [
@@ -11615,6 +11767,46 @@
           }
         }
       },
+      "Figures": {
+        "type": "object",
+        "required": [
+          "hours",
+          "approved_hours",
+          "trips",
+          "visits",
+          "tasks_done",
+          "deviations_reported"
+        ],
+        "properties": {
+          "approved_hours": {
+            "type": "number",
+            "format": "double",
+            "description": "Av timene: de som er godkjent."
+          },
+          "deviations_reported": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hours": {
+            "type": "number",
+            "format": "double"
+          },
+          "tasks_done": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trips": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Fullførte turer (brøyting)."
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Steder brøytet eller besøkt på tur."
+          }
+        }
+      },
       "FireDrill": {
         "type": "object",
         "required": [
@@ -12527,6 +12719,63 @@
           }
         }
       },
+      "KeyFigures": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "totals",
+          "deviations_open",
+          "tasks_overdue",
+          "months",
+          "sites",
+          "objects"
+        ],
+        "properties": {
+          "deviations_open": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Avvik som er åpne nå."
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthFigures"
+            },
+            "description": "Hver måned i perioden, også de uten aktivitet."
+          },
+          "objects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjectFigures"
+            },
+            "description": "Objekter med aktivitet eller åpne avvik, flest timer først."
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFigures"
+            },
+            "description": "Steder med aktivitet eller åpne avvik, flest timer først."
+          },
+          "tasks_overdue": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Åpne oppgaver med frist før i dag."
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Figures"
+          }
+        }
+      },
       "LeadCreated": {
         "type": "object",
         "required": [
@@ -13121,6 +13370,25 @@
           }
         }
       },
+      "MonthFigures": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Figures"
+          },
+          {
+            "type": "object",
+            "required": [
+              "month"
+            ],
+            "properties": {
+              "month": {
+                "type": "string",
+                "description": "«2026-12»."
+              }
+            }
+          }
+        ]
+      },
       "NewDeviation": {
         "type": "object",
         "required": [
@@ -13341,6 +13609,43 @@
             "type": "string"
           }
         }
+      },
+      "ObjectFigures": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Figures"
+          },
+          {
+            "type": "object",
+            "required": [
+              "object_id",
+              "object_name",
+              "site_id",
+              "site_name",
+              "deviations_open"
+            ],
+            "properties": {
+              "deviations_open": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "object_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "object_name": {
+                "type": "string"
+              },
+              "site_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "site_name": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       },
       "ObjectInput": {
         "type": "object",
@@ -14720,6 +15025,41 @@
             "format": "int32"
           }
         }
+      },
+      "SiteFigures": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Figures"
+          },
+          {
+            "type": "object",
+            "required": [
+              "site_id",
+              "site_name",
+              "deviations_open"
+            ],
+            "properties": {
+              "customer_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "deviations_open": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Avvik som er åpne nå, uansett når de ble meldt."
+              },
+              "site_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "site_name": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       },
       "SiteInput": {
         "type": "object",

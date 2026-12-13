@@ -418,12 +418,12 @@ fn kr(ore: i64) -> String {
     format!("{sign}{},{:02}", ore.abs() / 100, ore.abs() % 100)
 }
 
-fn decimal(x: f64) -> String {
+pub(crate) fn decimal(x: f64) -> String {
     let s = format!("{x:.2}");
     s.trim_end_matches('0').trim_end_matches('.').replace('.', ",")
 }
 
-fn cell(s: &str) -> String {
+pub(crate) fn cell(s: &str) -> String {
     // Semikolon, anførselstegn og linjeskift må stå i anførselstegn. Tekst som starter med = + - @
     // får en apostrof foran, så Excel ikke tolker den som en formel.
     let s = if s.starts_with(['=', '+', '-', '@']) {

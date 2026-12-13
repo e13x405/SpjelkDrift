@@ -1254,6 +1254,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapport/nokkeltall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nøkkeltall for perioden: i alt, per måned, per sted og per objekt. */
+        get: operations["rapport_key_figures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rapport/nokkeltall.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nøkkeltallene per sted og objekt som CSV (åpnes i Excel). */
+        get: operations["rapport_key_figures_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/avtaler": {
         parameters: {
             query?: never;
@@ -2488,6 +2522,29 @@ export interface components {
             /** Format: date */
             valid_until?: string | null;
         };
+        Figures: {
+            /**
+             * Format: double
+             * @description Av timene: de som er godkjent.
+             */
+            approved_hours: number;
+            /** Format: int64 */
+            deviations_reported: number;
+            /** Format: double */
+            hours: number;
+            /** Format: int64 */
+            tasks_done: number;
+            /**
+             * Format: int64
+             * @description Fullførte turer (brøyting).
+             */
+            trips: number;
+            /**
+             * Format: int64
+             * @description Steder brøytet eller besøkt på tur.
+             */
+            visits: number;
+        };
         FireDrill: {
             created_by_name?: string | null;
             /** Format: int32 */
@@ -2785,6 +2842,29 @@ export interface components {
              */
             unit_price_ore: number;
         };
+        KeyFigures: {
+            /**
+             * Format: int64
+             * @description Avvik som er åpne nå.
+             */
+            deviations_open: number;
+            /** Format: date */
+            from: string;
+            /** @description Hver måned i perioden, også de uten aktivitet. */
+            months: components["schemas"]["MonthFigures"][];
+            /** @description Objekter med aktivitet eller åpne avvik, flest timer først. */
+            objects: components["schemas"]["ObjectFigures"][];
+            /** @description Steder med aktivitet eller åpne avvik, flest timer først. */
+            sites: components["schemas"]["SiteFigures"][];
+            /**
+             * Format: int64
+             * @description Åpne oppgaver med frist før i dag.
+             */
+            tasks_overdue: number;
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["Figures"];
+        };
         LeadCreated: {
             /** Format: uuid */
             id: string;
@@ -2981,6 +3061,10 @@ export interface components {
             module: components["schemas"]["Module"];
             name: string;
         };
+        MonthFigures: components["schemas"]["Figures"] & {
+            /** @description «2026-12». */
+            month: string;
+        };
         NewDeviation: {
             checklist_item_id?: string | null;
             description?: string | null;
@@ -3046,6 +3130,16 @@ export interface components {
         NewPasswordInput: {
             client?: components["schemas"]["Client"];
             password: string;
+        };
+        ObjectFigures: components["schemas"]["Figures"] & {
+            /** Format: int64 */
+            deviations_open: number;
+            /** Format: uuid */
+            object_id: string;
+            object_name: string;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
         };
         ObjectInput: {
             archived?: boolean;
@@ -3484,6 +3578,17 @@ export interface components {
             note?: string | null;
             /** Format: int32 */
             radius_m: number;
+        };
+        SiteFigures: components["schemas"]["Figures"] & {
+            customer_name?: string | null;
+            /**
+             * Format: int64
+             * @description Avvik som er åpne nå, uansett når de ble meldt.
+             */
+            deviations_open: number;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
         };
         SiteInput: {
             address?: string | null;
@@ -7462,6 +7567,92 @@ export interface operations {
                 content?: never;
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    rapport_key_figures: {
+        parameters: {
+            query?: {
+                /** @description Fra og med dato (norsk tid). Standard: 1. januar i år. */
+                fra?: string;
+                /** @description Til og med dato (norsk tid). Standard: i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyFigures"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    rapport_key_figures_csv: {
+        parameters: {
+            query?: {
+                /** @description Fra og med dato (norsk tid). Standard: 1. januar i år. */
+                fra?: string;
+                /** @description Til og med dato (norsk tid). Standard: i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
