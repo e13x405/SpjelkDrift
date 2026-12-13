@@ -92,6 +92,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Menyen er delt i grupper («Bygg og eiendom», «Steder og kunder»), så den er lettere å finne fram i.
 - Brannvern: status for hvert bygg (øvelse siste år, neste kontroll, avvik, forfalte oppgaver, brannansvarlig) og øvelseslogg. På stedsiden: brannansvarlig, bruk, risikoklasse, rømningsveier og møteplass, og brannperm som PDF.
 - Sidene lastes først når de trengs, så appen åpner mye raskere (første nedlasting gikk fra 1,7 MB til 0,4 MB).
 - Vedlikeholdsplan: tiltak per år med sum, prioritet og kostnad, filter på sted, PDF til styret, og «Lag oppgave» når tiltaket skal gjøres. Stedsiden viser et sammendrag med lenke til planen.
