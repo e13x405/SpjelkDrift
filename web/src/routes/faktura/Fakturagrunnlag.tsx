@@ -4,20 +4,47 @@ import { useMemo, useState } from "react";
 import { fakturagrunnlagQuery, lastNedFakturagrunnlag } from "../../lib/drift";
 import { visKroner } from "../../lib/tekst";
 import { Empty, ErrorText, Field, PageHeader, PrimaryButton } from "../../ui";
+import { Segmenter } from "../../Velger";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-function forrigeMaaned() {
+type Snarvei = "forrige" | "denne" | "sesong" | "egen";
+
+/** Ferdige perioder. Brøytesesongen regnes fra 1. oktober. */
+function periode(v: Exclude<Snarvei, "egen">) {
   const n = new Date();
-  return { fra: iso(new Date(n.getFullYear(), n.getMonth() - 1, 1)), til: iso(new Date(n.getFullYear(), n.getMonth(), 0)) };
+  const [a, m] = [n.getFullYear(), n.getMonth()];
+  if (v === "forrige") return { fra: iso(new Date(a, m - 1, 1)), til: iso(new Date(a, m, 0)) };
+  if (v === "denne") return { fra: iso(new Date(a, m, 1)), til: iso(new Date(a, m + 1, 0)) };
+  return { fra: iso(new Date(m >= 9 ? a : a - 1, 9, 1)), til: iso(n) };
 }
+
+const maanedNavn = (forskyv: number) => {
+  const n = new Date();
+  const t = new Intl.DateTimeFormat("nb-NO", { month: "long" }).format(new Date(n.getFullYear(), n.getMonth() + forskyv, 1));
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+const snarveier: { verdi: Snarvei; navn: string }[] = [
+  { verdi: "forrige", navn: maanedNavn(-1) },
+  { verdi: "denne", navn: maanedNavn(0) },
+  { verdi: "sesong", navn: "Sesongen" },
+];
 
 const antall = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 2 });
 
 export function Fakturagrunnlag() {
-  const start = forrigeMaaned();
+  const start = periode("forrige");
+  const [snarvei, setSnarvei] = useState<Snarvei>("forrige");
   const [fra, setFra] = useState(start.fra);
   const [til, setTil] = useState(start.til);
+  const velg = (v: Snarvei) => {
+    setSnarvei(v);
+    if (v === "egen") return;
+    const p = periode(v);
+    setFra(p.fra);
+    setTil(p.til);
+  };
   const gyldig = !!fra && !!til && fra <= til;
   const grunnlag = useQuery({ ...fakturagrunnlagQuery(fra, til), enabled: gyldig });
   const csv = useMutation({ mutationFn: () => lastNedFakturagrunnlag(fra, til) });
@@ -36,16 +63,17 @@ export function Fakturagrunnlag() {
   return (
     <div className="max-w-5xl space-y-5">
       <PageHeader title="Fakturagrunnlag" />
+      <Segmenter etikett="Periode" valg={snarveier} verdi={snarvei} onVelg={velg} />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-44">
-          <Field label="Fra" type="date" value={fra} onChange={(e) => setFra(e.target.value)} />
+        <div className="w-[calc(50%-6px)] sm:w-44">
+          <Field label="Fra" type="date" value={fra} onChange={(e) => { setFra(e.target.value); setSnarvei("egen"); }} />
         </div>
-        <div className="w-44">
-          <Field label="Til" type="date" value={til} onChange={(e) => setTil(e.target.value)} />
+        <div className="w-[calc(50%-6px)] sm:w-44">
+          <Field label="Til" type="date" value={til} onChange={(e) => { setTil(e.target.value); setSnarvei("egen"); }} />
         </div>
-        <div className="ml-auto">
+        <div className="w-full sm:ml-auto sm:w-auto">
           <PrimaryButton
-            className="px-6"
+            className="px-6 sm:w-auto"
             disabled={!gyldig || csv.isPending || !grunnlag.data?.lines.length}
             onClick={() => csv.mutate()}
           >
