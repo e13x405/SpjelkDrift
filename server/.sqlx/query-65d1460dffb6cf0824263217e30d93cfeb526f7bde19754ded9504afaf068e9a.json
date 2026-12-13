@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.user_id, u.name, u.email::text AS \"email!\", o.name AS organization_name\n             FROM password_resets p\n             JOIN users u ON u.id = p.user_id AND u.disabled_at IS NULL\n             JOIN organizations o ON o.id = p.organization_id\n             JOIN memberships m ON m.user_id = p.user_id AND m.organization_id = p.organization_id\n            WHERE p.token_sha256 = $1 AND p.used_at IS NULL AND p.expires_at > now()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "email!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "organization_name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "65d1460dffb6cf0824263217e30d93cfeb526f7bde19754ded9504afaf068e9a"
+}

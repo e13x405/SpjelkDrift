@@ -49,6 +49,13 @@ const invitasjonRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/Invitasjon"), "Invitasjon"),
 });
 
+// Offentlig: lenke for nytt passord som driftslederen har laget.
+const nyttPassordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/nytt-passord/$token",
+  component: lazyRouteComponent(() => import("./routes/NyttPassord"), "NyttPassord"),
+});
+
 // Kundesiden: for innloggede med rollen kunde. Egen enkel side uten menyen til de ansatte.
 const kundesideRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -168,6 +175,7 @@ const routeTree = rootRoute.addChildren([
   meldRoute,
   kvitteringRoute,
   invitasjonRoute,
+  nyttPassordRoute,
   kundesideRoute,
   appRoute.addChildren([
     homeRoute,
@@ -205,4 +213,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, invitasjonRoute, kundeRoute, kvitteringRoute, meldRoute, ruteRoute, signerRoute, stedEditorRoute };
+export { appRoute, invitasjonRoute, kundeRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute };
