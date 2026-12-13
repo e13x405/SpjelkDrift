@@ -12,6 +12,7 @@ import { avstandM, midtpunkt, visMeter } from "../../lib/geo";
 import { stedTypeNavn } from "../../lib/tekst";
 import type { Rute, Sted } from "../../lib/typer";
 import { ruteRoute } from "../../router";
+import { RodeRapport } from "./RodeRapport";
 import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton } from "../../ui";
 import { Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
@@ -140,6 +141,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               Arkiver ruten
             </SecondaryButton>
           )}
+          {rute && <RodeRapport ruteId={rute.id} ruteNavn={rute.name} />}
         </div>
         <Kart className="min-h-[520px] flex-[999_1_520px]" avgrens={omfang}>
           <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
