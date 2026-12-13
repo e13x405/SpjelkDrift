@@ -35,6 +35,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const [type, setType] = useState<KundeT["kind"]>(kunde?.kind ?? "privat");
 
   const lagre = useMutation({
+    meta: { melding: "Kunden er lagret" },
     mutationFn: (body: Parameters<typeof lagreKunde>[1]) => lagreKunde(kunde?.id ?? null, body),
     onSuccess: (lagret) => {
       leggIListe(queryClient, "kunder", lagret);
@@ -74,7 +75,6 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
           <Field label="Fakturaadresse" name="address" defaultValue={kunde?.address ?? ""} />
           <TextArea label="Notat" name="note" defaultValue={kunde?.note ?? ""} />
           <ErrorText>{lagre.error?.message}</ErrorText>
-          {lagre.isSuccess && kunde && <p className="text-sm text-ok">Lagret.</p>}
           <PrimaryButton type="submit" disabled={lagre.isPending}>
             {kunde ? "Lagre kunde" : "Opprett kunde"}
           </PrimaryButton>

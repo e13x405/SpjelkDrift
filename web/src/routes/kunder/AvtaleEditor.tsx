@@ -65,6 +65,7 @@ export function AvtaleEditor({
   const gyldig = navn.trim() && linjer.length > 0 && linjer.every((l) => ore(l.kroner) !== null && l.kroner.trim());
 
   const lagre = useMutation({
+    meta: { melding: (arkiv) => (arkiv ? "Avtalen er arkivert" : "Avtalen er lagret") },
     mutationFn: (archived: boolean) =>
       lagreAvtale(avtale?.id ?? null, {
         customer_id: kundeId,

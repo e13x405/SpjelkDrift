@@ -16,10 +16,10 @@ export function Objekter() {
 
   // Gruppert per sted, i stedenes rekkefølge fra serveren.
   const grupper = useMemo(() => {
-    const m = new Map<string, { sted: string; objekter: Objekt[] }>();
+    const m = new Map<string, { id: string; sted: string; objekter: Objekt[] }>();
     for (const o of objekter.data ?? []) {
       if (!passer({ id: o.id, navn: o.name, detalj: `${o.site_name} ${o.category ?? ""} ${o.location ?? ""}` }, sok)) continue;
-      const g = m.get(o.site_id) ?? { sted: o.site_name, objekter: [] };
+      const g = m.get(o.site_id) ?? { id: o.site_id, sted: o.site_name, objekter: [] };
       g.objekter.push(o);
       m.set(o.site_id, g);
     }
@@ -44,7 +44,7 @@ export function Objekter() {
           <ErrorText>{objekter.error?.message}</ErrorText>
           {grupper.length === 0 && objekter.isSuccess && <Empty>{sok ? "Ingen treff." : "Ingen objekter ennå."}</Empty>}
           {grupper.map((g) => (
-            <section key={g.sted} className="overflow-hidden rounded-card border border-line bg-surface">
+            <section key={g.id} className="overflow-hidden rounded-card border border-line bg-surface">
               <h2 className="border-b border-line px-4 py-2 text-sm font-semibold text-muted">{g.sted}</h2>
               <ul className="divide-y divide-line">
                 {g.objekter.map((o) => (
@@ -151,6 +151,7 @@ function ObjektSkjema({ objekt, ferdig }: { objekt: Objekt | null; ferdig: () =>
   const [notat, setNotat] = useState(objekt?.note ?? "");
 
   const lagre = useMutation({
+    meta: { melding: (arkiv) => (arkiv ? "Objektet er arkivert" : "Objektet er lagret") },
     mutationFn: (archived: boolean) =>
       lagreObjekt(objekt?.id ?? null, { site_id: sted, name: navn.trim(), category: kategori.trim() || null, location: plassering.trim() || null, note: notat.trim() || null, archived }),
     onSuccess: () => {

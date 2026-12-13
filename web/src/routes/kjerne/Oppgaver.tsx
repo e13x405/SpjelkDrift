@@ -145,7 +145,8 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
     void queryClient.invalidateQueries({ queryKey: ["oppgave", id] });
     void queryClient.invalidateQueries({ queryKey: ["oppgaver"] });
   };
-  const avbryt = useMutation({ mutationFn: () => avbrytOppgave(id), onSuccess: oppdater });
+  const avbryt = useMutation({
+    meta: { melding: "Oppgaven er avbrutt" }, mutationFn: () => avbrytOppgave(id), onSuccess: oppdater });
 
   const o = oppgave.data;
   if (!o) return <ErrorText>{oppgave.error?.message}</ErrorText>;
@@ -287,6 +288,7 @@ function OppgaveSkjema({ oppgave, ferdig, avbryt }: { oppgave: Oppgave | null; f
   );
 
   const lagre = useMutation({
+    meta: { melding: "Oppgaven er lagret" },
     mutationFn: () =>
       lagreOppgave(oppgave?.id ?? null, {
         title: tittel.trim(),
@@ -366,6 +368,7 @@ function SvarKunde({ oppgave }: { oppgave: Oppgave }) {
   const qc = useQueryClient();
   const [svar, setSvar] = useState(oppgave.reply ?? "");
   const lagre = useMutation({
+    meta: { melding: "Svaret er sendt" },
     mutationFn: () => svarKunde(oppgave.id, svar.trim()),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["oppgave", oppgave.id] });

@@ -187,6 +187,7 @@ function PlanSkjema({ plan, ferdig }: { plan: Plan | null; ferdig: () => void })
   const n = Math.max(1, Number(antall) || 1);
 
   const lagre = useMutation({
+    meta: { melding: (aktiv) => (aktiv ? "Den faste oppgaven er lagret" : "Den faste oppgaven er satt på pause") },
     mutationFn: (active: boolean) =>
       lagrePlan(plan?.id ?? null, {
         title: tittel.trim(),

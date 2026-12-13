@@ -112,6 +112,7 @@ function MalSkjema({ mal, ferdig }: { mal: Sjekkliste | null; ferdig: () => void
   const gyldige = punkter.filter((p) => p.text.trim());
 
   const lagre = useMutation({
+    meta: { melding: (arkiv) => (arkiv ? "Sjekklisten er arkivert" : "Sjekklisten er lagret") },
     mutationFn: (archived: boolean) =>
       lagreSjekkliste(mal?.id ?? null, { name: navn.trim(), items: gyldige.map((p) => ({ ...p, text: p.text.trim() })), archived, module: mal?.module ?? null }),
     onSuccess: () => {

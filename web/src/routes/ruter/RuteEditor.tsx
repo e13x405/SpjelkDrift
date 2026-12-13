@@ -76,6 +76,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     });
 
   const lagre = useMutation({
+    meta: { melding: (arkiv) => (arkiv ? "Ruten er arkivert" : "Ruten er lagret") },
     mutationFn: (archived: boolean) => lagreRute(rute?.id ?? null, { name: navn.trim(), site_ids: valgte, archived }),
     onSuccess: (lagret) => {
       leggIListe(queryClient, "ruter", lagret);
