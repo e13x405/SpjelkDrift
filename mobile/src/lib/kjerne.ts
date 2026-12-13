@@ -176,6 +176,12 @@ export async function meldHendelse(h: Omit<NyHendelse, "id" | "occurred_at">, bi
   for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "hendelse", id }, fil);
 }
 
+/** Brannøvelse. Lagres på telefonen og sendes når det er dekning. */
+export async function forOvelse(o: Omit<Schemas["FireDrillInput"], "id">) {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("ovelse", id, { ...o, id } satisfies Schemas["FireDrillInput"]);
+}
+
 async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse", id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
@@ -226,6 +232,8 @@ async function sendOp(op: lager.OppgaveKoRad) {
       await hent(({ signal, header }) =>
         api.POST("/api/avvik/{id}/lukk", { params: { header, path: { id: op.ref } }, body, signal }),
       );
+    } else if (op.kind === "ovelse") {
+      await hent(({ signal, header }) => api.POST("/api/brannvern/ovelser", { params: { header }, body, signal }));
     } else if (op.kind === "hendelse") {
       await hent(({ signal, header }) => api.POST("/api/hms/hendelser", { params: { header }, body, signal }));
     } else if (op.kind === "bilde" && op.fil) {

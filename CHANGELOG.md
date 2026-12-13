@@ -193,6 +193,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Brannøvelser føres også uten dekning: de lagres på telefonen og sendes når det er nett. Serveren tar imot
+  appens id, så samme øvelse aldri blir dobbel.
 - Maskiner: les av telleren eller før service med ett trykk, også uten dekning. Startskjermen viser hvor mange
   maskiner som trenger oppfølging.
 - Avvik å rette: listen over avvik du er ansvarlig for (alle åpne for driftsleder). Skriv hva du gjorde, ta bilde

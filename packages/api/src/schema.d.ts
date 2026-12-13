@@ -2442,6 +2442,11 @@ export interface components {
             findings?: string | null;
             /** Format: date */
             held_on: string;
+            /**
+             * Format: uuid
+             * @description Lages av appen, så samme øvelse kan sendes på nytt fra køen uten å bli dobbel.
+             */
+            id?: string | null;
             kind: components["schemas"]["DrillKind"];
             notes?: string | null;
             /** Format: int32 */

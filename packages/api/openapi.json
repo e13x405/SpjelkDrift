@@ -11344,6 +11344,14 @@
             "type": "string",
             "format": "date"
           },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Lages av appen, så samme øvelse kan sendes på nytt fra køen uten å bli dobbel."
+          },
           "kind": {
             "$ref": "#/components/schemas/DrillKind"
           },
