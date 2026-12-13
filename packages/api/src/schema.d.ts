@@ -947,24 +947,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
-    "/api/org/endringslogg": {
-=======
     "/api/org/eksport": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-<<<<<<< HEAD
-        /** Endringsloggen, nyeste først. */
-        get: operations["org_audit"];
-=======
         /** Alle bedriftens data som ZIP med CSV-filer. Bare administrator. */
         get: operations["org_export"];
->>>>>>> origin/main
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/endringslogg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Endringsloggen, nyeste først. */
+        get: operations["org_audit"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6710,24 +6718,9 @@ export interface operations {
             };
         };
     };
-<<<<<<< HEAD
-    org_audit: {
-        parameters: {
-            query?: {
-                /** @description For eksempel «deviation», «task», «site». */
-                entity?: string;
-                entity_id?: string;
-                user_id?: string;
-                /** @description Bare rader med lavere id enn denne (neste side). */
-                before?: number;
-                /** @description Antall rader, høyst 200. Standard 50. */
-                limit?: number;
-            };
-=======
     org_export: {
         parameters: {
             query?: never;
->>>>>>> origin/main
             header?: {
                 /** @description Organisasjonen. Settes av API-klienten. */
                 "x-org-id"?: string | null;
@@ -6742,11 +6735,46 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
-                    "application/json": components["schemas"]["AuditPage"];
-=======
                     "application/zip": number[];
->>>>>>> origin/main
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    org_audit: {
+        parameters: {
+            query?: {
+                /** @description For eksempel «deviation», «task», «site». */
+                entity?: string;
+                entity_id?: string;
+                user_id?: string;
+                /** @description Bare rader med lavere id enn denne (neste side). */
+                before?: number;
+                /** @description Antall rader, høyst 200. Standard 50. */
+                limit?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
                 };
             };
             403: {

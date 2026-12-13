@@ -1,11 +1,8 @@
 pub mod auth;
 pub mod brannvern;
 pub mod brukere;
-<<<<<<< HEAD
-pub mod endringslogg;
-=======
 pub mod eksport;
->>>>>>> origin/main
+pub mod endringslogg;
 pub mod feilmelding;
 pub mod filer;
 pub mod health;
