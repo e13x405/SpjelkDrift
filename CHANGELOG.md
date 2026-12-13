@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- `PUT /api/me/passord`: bytt eget passord (minst 10 tegn). Andre økter for brukeren logges ut, og byttet logges.
 - Påminnelse om brannøvelse: er det over ett år siden siste øvelse i et bygg, får brannansvarlig et push-varsel
   (eller administrator og driftsleder hvis ingen er satt). Høyst én gang i måneden per bygg.
 - Kundesiden viser brannvernet per bygg (brannansvarlig, siste øvelse, neste kontroll, åpne avvik), og kunden
@@ -94,6 +95,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Ny side «Min konto» (Innstillinger, eller trykk på navnet ditt i menyen) der du kan bytte passord.
 - Listene viser grå plassholderrader mens de lastes, i stedet for en tom flate.
 - Hurtigsøket (Ctrl+K) har handlinger: Ny oppgave, Meld avvik, Nytt sted, Ny kunde og Ny rute.
 - Esc lukker detaljruta på listesidene (oppgaver, avvik, objekter, årshjul, sjekklister, vedlikehold, brannvern).

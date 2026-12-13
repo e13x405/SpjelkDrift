@@ -72,6 +72,7 @@ export function AppShell() {
     ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/bedrift", navn: "Bedriften", ikon: "bygg" } as const] : []),
     ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/brukere", navn: "Brukere", ikon: "kunder" } as const] : []),
     ...(isAdmin ? [{ til: "/innstillinger/moduler", navn: "Moduler", ikon: "innstillinger" } as const] : []),
+    { til: "/innstillinger/konto", navn: "Min konto (bytt passord)", ikon: "innstillinger" } as const,
   ];
 
   return (
@@ -111,7 +112,9 @@ export function AppShell() {
             <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-8 dark:hidden" />
             <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-8 dark:block" />
             <div className="mt-3 truncate text-sm font-semibold">{org.data?.name}</div>
-            <div className="truncate text-sm text-muted">{me.user.name}</div>
+            <Link to="/innstillinger/konto" onClick={() => setMeny(false)} className="block truncate text-sm text-muted hover:text-text hover:underline">
+              {me.user.name}
+            </Link>
           </div>
           <button
             onClick={() => {
@@ -205,6 +208,9 @@ export function AppShell() {
                 Support-tilgang
               </NavLink>
             )}
+            <NavLink to="/innstillinger/konto" ikon="innstillinger">
+              Min konto
+            </NavLink>
             <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-muted hover:bg-raised">
               Logg ut
             </button>

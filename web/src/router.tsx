@@ -140,6 +140,12 @@ const bedriftRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/Bedrift"), "Bedrift"),
 });
 
+const kontoRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/innstillinger/konto",
+  component: lazyRouteComponent(() => import("./routes/Konto"), "Konto"),
+});
+
 const supportSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/innstillinger/support",
@@ -177,6 +183,7 @@ const routeTree = rootRoute.addChildren([
     vedlikeholdRoute,
     brukereRoute,
     supportSettingsRoute,
+    kontoRoute,
     plattformRoute,
     stederRoute,
     stedEditorRoute,
