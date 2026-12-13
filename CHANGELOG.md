@@ -7,6 +7,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - `POST /api/kunder/import` (CSV, `?prov=true` for prøvekjøring). Kunder som finnes fra før (samme kundenummer eller navn) hoppes over.
+- Push ved avvik: alvorlige avvik varsles til administrator og driftsleder med en gang, og den som blir satt
+  som ansvarlig for et avvik får beskjed (med frist).
 - Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
   ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
   maskiner. Eksporten logges.
