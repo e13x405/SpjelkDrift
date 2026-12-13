@@ -144,11 +144,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
     if !matches!(scope(ctx.role)?, Scope::All) {
         return Err(AppError::Forbidden);
     }
-    let mut tx = ctx.begin(&state.pool).await?;
-    // «I dag» etter norsk tid, ellers faller det som skjer like etter midnatt utenfor perioden.
-    let today = sqlx::query_scalar!(r#"SELECT (now() AT TIME ZONE 'Europe/Oslo')::date AS "d!""#)
-        .fetch_one(&mut *tx)
-        .await?;
+    let today = super::sesongdrift::signering::oslo_today();
     let to = q.til.unwrap_or(today);
     let from = q
         .fra
@@ -160,6 +156,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
         return Err(AppError::BadRequest("Perioden kan være høyst to år".into()));
     }
 
+    let mut tx = ctx.begin(&state.pool).await?;
     // Timer hører til stedet på timeføringen, ellers stedet og objektet på oppgaven den kom fra.
     // Et besøk teller når føreren har markert stedet ferdig, eller bilen har vært innom og kjørt videre.
     let facts = sqlx::query_as!(

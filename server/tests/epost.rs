@@ -153,8 +153,62 @@ async fn invitasjon_og_svar_pa_epost(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::NO_CONTENT);
     run_jobs(&pool).await;
+    {
+        let sendt = mail.lock().unwrap();
+        assert_eq!(sendt.len(), 2);
+        assert!(sendt[1].contains("Vi kommer i kveld."));
+        assert!(sendt[1].contains("https://app.test/kundeside"));
+    }
+
+    // Kundens forespørsel utføres: kunden får beskjed.
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{}/ferdig", req["id"].as_str().unwrap()),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "answers": [] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    run_jobs(&pool).await;
+    {
+        let sendt = mail.lock().unwrap();
+        assert_eq!(sendt.len(), 3);
+        assert!(sendt[2].contains("styret@lia.no"));
+        assert!(sendt[2].contains("Troas har utf"), "{}", sendt[2]);
+    }
+
+    // En feilmelding med e-post: den som meldte får beskjed når saken er utført. Med telefonnummer: ingenting.
+    let mut ider = vec![];
+    for kontakt in ["beboer@lia.no", "99887766"] {
+        let id: uuid::Uuid = sqlx::query_scalar(
+            "INSERT INTO tasks (organization_id, title, site_id, source, reporter_contact)
+             VALUES ($1, 'Lyset i trappen virker ikke', $2, 'feilmelding', $3) RETURNING id",
+        )
+        .bind(o)
+        .bind(sted["id"].as_str().unwrap().parse::<uuid::Uuid>().unwrap())
+        .bind(kontakt)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        ider.push(id);
+    }
+    for id in &ider {
+        let (s, t) = call(
+            &app,
+            "POST",
+            &format!("/api/oppgaver/{id}/ferdig"),
+            Some(&admin),
+            Some(o),
+            Some(json!({ "answers": [] })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{t}");
+    }
+    run_jobs(&pool).await;
     let sendt = mail.lock().unwrap();
-    assert_eq!(sendt.len(), 2);
-    assert!(sendt[1].contains("Vi kommer i kveld."));
-    assert!(sendt[1].contains("https://app.test/kundeside"));
+    assert_eq!(sendt.len(), 4, "bare den med e-post");
+    assert!(sendt[3].contains("beboer@lia.no"));
+    assert!(sendt[3].contains("Liaveien 4"));
 }

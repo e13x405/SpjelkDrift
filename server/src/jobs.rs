@@ -23,6 +23,8 @@ pub mod kind {
     pub const EQUIPMENT_REMINDERS: &str = "maskin_paminnelser";
     /// Morgenpush om dagens og forfalte oppgaver, og avvik over fristen.
     pub const TASK_REMINDERS: &str = "oppgave_paminnelser";
+    /// Push til ledelsen de første dagene i måneden om timer som ikke er godkjent.
+    pub const HOURS_REMINDERS: &str = "timer_paminnelser";
 }
 
 /// Hvor lenge rå GPS fra turer beholdes. Sammendrag (besøk og timer) beholdes lenger.
@@ -102,6 +104,14 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             tracing::info!(sent, "påminnelser om brannøvelse");
             Ok(())
         }
+        kind::HOURS_REMINDERS => {
+            // SECURITY DEFINER: gjelder alle organisasjoner. Sender fra kl. 8 de første dagene i måneden.
+            let sent = sqlx::query_scalar!(r#"SELECT timer_paminnelser(8) AS "n!""#)
+                .fetch_one(pool)
+                .await?;
+            tracing::info!(sent, "påminnelser om timegodkjenning");
+            Ok(())
+        }
         kind::TASK_REMINDERS => {
             // SECURITY DEFINER: gjelder alle organisasjoner. Sender bare fra kl. 7 norsk tid, én gang per dag.
             let sent = sqlx::query_scalar!(r#"SELECT oppgave_paminnelser(7) AS "n!""#)
@@ -171,6 +181,7 @@ pub async fn run_worker(pool: PgPool, varsel: crate::varsel::VarselConfig) {
                 kind::FIRE_REMINDERS,
                 kind::EQUIPMENT_REMINDERS,
                 kind::TASK_REMINDERS,
+                kind::HOURS_REMINDERS,
             ] {
                 if let Err(err) = enqueue(&pool, None, k, Value::Null).await {
                     tracing::warn!(error = %err, "kunne ikke legge inn opprydding");

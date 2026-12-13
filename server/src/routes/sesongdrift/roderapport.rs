@@ -173,7 +173,7 @@ async fn build(
     let logo = profil::logo(tx, org_id).await?;
 
     let title = format!("Brøyterapport {name}");
-    let today = Utc::now().date_naive();
+    let today = super::signering::oslo_today();
     let mut pdf = Pdf::new(
         &title,
         format!("{} · laget med SpjelkDrift {}", org.name, today.format("%d.%m.%Y")),
@@ -293,7 +293,7 @@ pub async fn report(
 ) -> AppResult<impl IntoResponse> {
     ctx.require_module(crate::modules::Module::Sesongdrift)?;
     ctx.require_manager()?;
-    let to = q.til.unwrap_or_else(|| Utc::now().date_naive());
+    let to = q.til.unwrap_or_else(super::signering::oslo_today);
     let from = q.fra.unwrap_or_else(|| default_from(to));
     check_period(from, to)?;
     let mut tx = ctx.begin(&state.pool).await?;
@@ -468,7 +468,7 @@ pub async fn public_report(State(state): State<AppState>, Path(token): Path<Stri
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(AppError::NotFound)?;
-    let today = Utc::now().date_naive();
+    let today = super::signering::oslo_today();
     let to = link.to_date.unwrap_or(today).min(today.max(link.from_date));
     let from = if (to - link.from_date).num_days() > MAX_PERIOD_DAYS {
         to - Duration::days(MAX_PERIOD_DAYS)

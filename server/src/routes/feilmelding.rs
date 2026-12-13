@@ -426,6 +426,59 @@ pub async fn public_status(
     }))
 }
 
+/// En enkel sjekk av om kontaktfeltet er en e-postadresse (det kan også være et telefonnummer).
+fn looks_like_email(s: &str) -> bool {
+    let s = s.trim();
+    match s.split_once('@') {
+        Some((local, domain)) => {
+            !local.is_empty()
+                && domain.contains('.')
+                && !domain.starts_with('.')
+                && !domain.ends_with('.')
+                && !s.contains(char::is_whitespace)
+                && s.matches('@').count() == 1
+        }
+        None => false,
+    }
+}
+
+/// Kalles når en oppgave er utført. Kom den fra en feilmelding og den som meldte la igjen e-post, får
+/// de beskjed om at saken er utført. Uten e-post satt opp på serveren skjer ingenting.
+pub(crate) async fn task_completed(tx: &mut db::Tx, org_id: Uuid, task_id: Uuid) -> AppResult<()> {
+    let r = sqlx::query!(
+        r#"SELECT t.title, t.source, t.reporter_contact, s.name AS "site_name?", o.name AS org_name
+             FROM tasks t JOIN organizations o ON o.id = t.organization_id
+             LEFT JOIN sites s ON s.id = t.site_id
+            WHERE t.id = $1"#,
+        task_id
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    let Some(r) = r else { return Ok(()) };
+    let Some(to) = r
+        .reporter_contact
+        .filter(|c| r.source == "feilmelding" && looks_like_email(c))
+    else {
+        return Ok(());
+    };
+    let place = r.site_name.map(|s| format!(" ved {s}")).unwrap_or_default();
+    crate::epost::enqueue(
+        tx,
+        Some(org_id),
+        &crate::epost::Epost {
+            to: to.trim().to_string(),
+            subject: format!("Utført: {}", r.title),
+            body: format!(
+                "Hei!\n\nSaken du meldte{place} er utført:\n\n«{}»\n\nTakk for at du sa fra.\n\nHilsen {}\n",
+                r.title, r.org_name
+            ),
+            from_name: Some(r.org_name.clone()),
+        },
+    )
+    .await?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -440,5 +493,16 @@ mod tests {
         let (dark, width) = super::qr_modules("https://app.spjelkdrift.no/meld/abcdefghijklmnop").unwrap();
         assert_eq!(dark.len(), width * width);
         assert!(dark.iter().any(|d| *d));
+    }
+
+    #[test]
+    fn kontakt_som_epost() {
+        assert!(super::looks_like_email("ola@example.no"));
+        assert!(super::looks_like_email(" kari.nordmann@firma.com "));
+        assert!(!super::looks_like_email("99887766"));
+        assert!(!super::looks_like_email("ola@localhost"));
+        assert!(!super::looks_like_email("ola @example.no"));
+        assert!(!super::looks_like_email("a@b@c.no"));
+        assert!(!super::looks_like_email("@example.no"));
     }
 }

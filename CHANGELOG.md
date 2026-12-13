@@ -7,6 +7,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - `POST /api/kunder/import` (CSV, `?prov=true` for prøvekjøring). Kunder som finnes fra før (samme kundenummer eller navn) hoppes over.
+- Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
+  SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
+  får e-post når den er utført.
+- Retting: nøkkeltall og brøyterapport brukte UTC-dato som «i dag», så det som skjedde mellom midnatt og kl. 1
+  norsk tid falt utenfor perioden.
+- Påminnelse om timegodkjenning: de fem første dagene i måneden får administrator og driftsleder én push hvis
+  timeføringer fra forrige måned ikke er godkjent (bare med timer-modulen på).
 - Flere ferdige sjekklister for eiendom og sommerdrift: vaktmesterrunde, tak og fasade, varmeanlegg før
   fyringssesongen og gressklipp.
 - Retting: service ført i dag havnet før dagens avlesninger i maskinens historikk (ble ført kl. 12 UTC).
@@ -211,6 +218,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Bytt passord i appen (lenke nederst på startskjermen). Andre innlogginger logges ut, telefonen beholdes.
 - Startskjermen uten brøyting: når sesongdrift er av, eller rollen ikke kjører turer (forvalter, brannvernleder,
   leser), er «Oppgaver» hovedknappen i stedet for en grå «Start tur» og rutelisten.
 - Brannøvelser føres også uten dekning: de lagres på telefonen og sendes når det er nett. Serveren tar imot
