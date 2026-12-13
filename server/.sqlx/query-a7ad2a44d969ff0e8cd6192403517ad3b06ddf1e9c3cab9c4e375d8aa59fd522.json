@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE equipment\n              SET last_service_meter = $2, last_service_on = $3, next_service_on = $4,\n                  meter_value = GREATEST(COALESCE(meter_value, $2), $2)\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a7ad2a44d969ff0e8cd6192403517ad3b06ddf1e9c3cab9c4e375d8aa59fd522"
+}

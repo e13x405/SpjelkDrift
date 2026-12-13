@@ -187,6 +187,24 @@ text_enum!(
     }
 );
 
+text_enum!(
+    /// Hva telleren på en maskin måler.
+    MeterUnit {
+        Timer => "timer",
+        Km => "km",
+    }
+);
+
+text_enum!(
+    /// Linje i historikken til en maskin.
+    EquipmentLogKind {
+        /// Telleren lest av.
+        Avlesning => "avlesning",
+        /// Service utført.
+        Service => "service",
+    }
+);
+
 /// Fjerner mellomrom og gjør tom tekst om til None.
 pub fn clean(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())

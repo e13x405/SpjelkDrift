@@ -10,6 +10,7 @@ pub mod kjerne;
 pub mod kunder;
 pub mod kundeside;
 pub mod leads;
+pub mod maskiner;
 pub mod org;
 pub mod passord;
 pub mod plattform;

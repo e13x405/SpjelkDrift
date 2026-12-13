@@ -95,6 +95,11 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::hms::close))
         .routes(routes!(routes::hms::add_image))
         .routes(routes!(routes::hms::report))
+        .routes(routes!(routes::maskiner::list, routes::maskiner::create))
+        .routes(routes!(routes::maskiner::update, routes::maskiner::delete))
+        .routes(routes!(routes::maskiner::history))
+        .routes(routes!(routes::maskiner::reading))
+        .routes(routes!(routes::maskiner::service))
         .routes(routes!(
             routes::kjerne::oppgaver::list,
             routes::kjerne::oppgaver::create

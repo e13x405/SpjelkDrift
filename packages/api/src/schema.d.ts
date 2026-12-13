@@ -580,6 +580,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maskiner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maskinene, med status for service og EU-kontroll. */
+        get: operations["maskiner_list"];
+        put?: never;
+        /** Legg til en maskin. */
+        post: operations["maskiner_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maskiner/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Endre en maskin. */
+        put: operations["maskiner_update"];
+        post?: never;
+        /** Fjern en maskin (solgt eller vraket). Historikken beholdes. */
+        delete: operations["maskiner_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maskiner/{id}/avlesning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Les av telleren. Trygt å sende flere ganger med samme id. Telleren kan ikke gå bakover,
+         *     unntatt for driftsleder (for å rette en feil).
+         */
+        post: operations["maskiner_reading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maskiner/{id}/logg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historikken: avlesninger og service, nyeste først (høyst 200). */
+        get: operations["maskiner_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maskiner/{id}/service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Før utført service. Nullstiller nedtellingen til neste service. */
+        post: operations["maskiner_service"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -2216,10 +2306,92 @@ export interface components {
          * @enum {string}
          */
         DrillKind: "evakuering" | "slukking" | "varsling" | "gjennomgang";
+        /**
+         * @description Hvor nær en frist er.
+         * @enum {string}
+         */
+        DueStatus: "ok" | "snart" | "forfalt";
         EndTrip: {
             /** Format: date-time */
             ended_at: string;
         };
+        Equipment: {
+            category?: string | null;
+            /** Format: uuid */
+            driver_id?: string | null;
+            driver_name?: string | null;
+            /** Format: date */
+            eu_control_due?: string | null;
+            eu_status: components["schemas"]["DueStatus"];
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            last_service_meter?: number | null;
+            /** Format: date */
+            last_service_on?: string | null;
+            /** Format: date-time */
+            meter_read_at?: string | null;
+            meter_unit?: null | components["schemas"]["MeterUnit"];
+            /** Format: double */
+            meter_value?: number | null;
+            /** Format: int32 */
+            model_year?: number | null;
+            name: string;
+            /** Format: date */
+            next_service_on?: string | null;
+            notes?: string | null;
+            reg_number?: string | null;
+            /** Format: int32 */
+            service_interval?: number | null;
+            /**
+             * Format: double
+             * @description Timer eller km igjen til neste service etter intervallet. Negativt når den er forfalt.
+             */
+            service_remaining?: number | null;
+            service_status: components["schemas"]["DueStatus"];
+        };
+        EquipmentInput: {
+            category?: string | null;
+            /** Format: uuid */
+            driver_id?: string | null;
+            /** Format: date */
+            eu_control_due?: string | null;
+            /** Format: double */
+            last_service_meter?: number | null;
+            /** Format: date */
+            last_service_on?: string | null;
+            meter_unit?: null | components["schemas"]["MeterUnit"];
+            /**
+             * Format: double
+             * @description Telleren nå. Endres den her, føres det som en avlesning.
+             */
+            meter_value?: number | null;
+            /** Format: int32 */
+            model_year?: number | null;
+            name: string;
+            /** Format: date */
+            next_service_on?: string | null;
+            notes?: string | null;
+            reg_number?: string | null;
+            /** Format: int32 */
+            service_interval?: number | null;
+        };
+        EquipmentLogEntry: {
+            created_by_name?: string | null;
+            /** Format: date-time */
+            happened_at: string;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["EquipmentLogKind"];
+            /** Format: double */
+            meter_value?: number | null;
+            note?: string | null;
+        };
+        /**
+         * @description Linje i historikken til en maskin.
+         * @enum {string}
+         */
+        EquipmentLogKind: "avlesning" | "service";
         /** @description Feilsvar fra API-et. `code` er stabil og kan brukes i koden, `message` er til brukeren. */
         ErrorBody: {
             code: string;
@@ -2719,6 +2891,11 @@ export interface components {
             organization_name: string;
             role: components["schemas"]["Role"];
         };
+        /**
+         * @description Hva telleren på en maskin måler.
+         * @enum {string}
+         */
+        MeterUnit: "timer" | "km";
         /** @enum {string} */
         Module: "timer" | "vedlikehold" | "sesongdrift" | "brannvern" | "hms" | "feilmelding" | "innkjop" | "rapport" | "integrasjoner";
         ModuleReady: {
@@ -3023,6 +3200,20 @@ export interface components {
             /** @description Expo-token, `ExponentPushToken[...]`. */
             token: string;
         };
+        ReadingInput: {
+            /**
+             * Format: uuid
+             * @description Lages av appen, så avlesningen kan sendes på nytt uten å bli dobbel.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Når den ble lest av. Standard nå.
+             */
+            read_at?: string | null;
+            /** Format: double */
+            value: number;
+        };
         ReadyTemplate: {
             /** @description Foreslått intervall, for eksempel «Hver måned». */
             interval: string;
@@ -3077,6 +3268,29 @@ export interface components {
         };
         SaveTimes: {
             lines: components["schemas"]["SaveLine"][];
+        };
+        ServiceInput: {
+            /**
+             * Format: uuid
+             * @description Lages av appen.
+             */
+            id: string;
+            /**
+             * Format: double
+             * @description Telleren ved service. Standard siste avlesning.
+             */
+            meter_value?: number | null;
+            /**
+             * Format: date
+             * @description Neste service på dato, for maskiner uten teller eller med årlig service.
+             */
+            next_service_on?: string | null;
+            note?: string | null;
+            /**
+             * Format: date
+             * @description Datoen servicen ble gjort. Standard i dag.
+             */
+            on?: string | null;
         };
         SetModuleRequest: {
             enabled: boolean;
@@ -5161,6 +5375,280 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    maskiner_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equipment"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    maskiner_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equipment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    maskiner_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equipment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    maskiner_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    maskiner_reading: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equipment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    maskiner_log: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentLogEntry"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    maskiner_service: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equipment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

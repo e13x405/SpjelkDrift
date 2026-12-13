@@ -14,6 +14,7 @@ export type NyttAvvik = Schemas["NewDeviation"];
 export type NyHendelse = Schemas["NewIncident"];
 export type Hendelsestype = Schemas["IncidentKind"];
 export type Avvik = Schemas["Deviation"];
+export type Maskin = Schemas["Equipment"];
 
 /** Lokale bilder som venter på å bli sendt. Ligger i dokumentmappen, så systemet ikke rydder dem bort. */
 const bildemappe = () => {
@@ -79,6 +80,51 @@ export async function hentAvvik(): Promise<boolean> {
 export async function lukkAvvik(id: string, notat: string, bilder: string[]) {
   for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "avvik", id }, fil);
   await lager.leggIOppgaveKo("lukk_avvik", id, { note: notat.trim() || null } satisfies Schemas["CloseInput"]);
+}
+
+const MASKINER = "maskiner";
+
+/** Maskinene fra serveren, med avlesninger og service som venter i køen lagt oppå. */
+export async function lokaleMaskiner(): Promise<Maskin[]> {
+  const liste = (await lager.lesNokkel<Maskin[]>(MASKINER)) ?? [];
+  const ko = await lager.oppgaveKo();
+  return liste.map((m) => {
+    let ny = m;
+    for (const k of ko) {
+      if (k.ref !== m.id) continue;
+      const b = JSON.parse(k.body);
+      if (k.kind === "avlesning" && b.value >= (ny.meter_value ?? 0)) ny = { ...ny, meter_value: b.value, meter_read_at: b.read_at };
+      if (k.kind === "service") ny = { ...ny, service_status: "ok", service_remaining: ny.service_interval ?? null };
+    }
+    return ny;
+  });
+}
+
+export async function hentMaskiner(): Promise<boolean> {
+  try {
+    const liste = await hent(({ signal, header }) => api.GET("/api/maskiner", { params: { header }, signal }));
+    await lager.skrivMellomlager(MASKINER, liste);
+    lager.varsle();
+    return true;
+  } catch (e) {
+    if (e instanceof IkkeKontakt) return false;
+    throw e;
+  }
+}
+
+export async function lesAvTeller(maskinId: string, verdi: number) {
+  await lager.leggIOppgaveKo("avlesning", maskinId, {
+    id: Crypto.randomUUID(),
+    value: verdi,
+    read_at: new Date().toISOString(),
+  } satisfies Schemas["ReadingInput"]);
+}
+
+export async function forService(maskinId: string, notat: string) {
+  await lager.leggIOppgaveKo("service", maskinId, {
+    id: Crypto.randomUUID(),
+    note: notat.trim() || null,
+  } satisfies Schemas["ServiceInput"]);
 }
 
 export type Utkast = { svar: Svar[]; notat: string; bilder: string[] };
@@ -168,6 +214,14 @@ async function sendOp(op: lager.OppgaveKoRad) {
       );
     } else if (op.kind === "avvik") {
       await hent(({ signal, header }) => api.POST("/api/avvik", { params: { header }, body, signal }));
+    } else if (op.kind === "avlesning") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/maskiner/{id}/avlesning", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
+    } else if (op.kind === "service") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/maskiner/{id}/service", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
     } else if (op.kind === "lukk_avvik") {
       await hent(({ signal, header }) =>
         api.POST("/api/avvik/{id}/lukk", { params: { header, path: { id: op.ref } }, body, signal }),
@@ -198,5 +252,6 @@ export async function sendOppgaveKo() {
   if (sendt) {
     await hentOppgaver();
     await hentAvvik().catch(() => false);
+    await hentMaskiner().catch(() => false);
   }
 }
