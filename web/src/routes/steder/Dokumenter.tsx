@@ -6,6 +6,7 @@ import { apneFdv, endreFdv, lastOppFdv, slettFdv, stedDokumenterQuery, storrelse
 import { dato, objekterQuery } from "../../lib/kjerne";
 import { Badge, ErrorText, Field, PrimaryButton, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
+import { bekreft } from "../../lib/bekreft";
 
 const standardKategorier = ["Bruksanvisning", "Brannteknisk", "El-kontroll", "Tegning", "Serviceavtale", "Garanti", "Samsvarserklæring"];
 
@@ -163,7 +164,7 @@ function DokumentSkjema({ dokument, stedId, kategorier, lukk }: { dokument: FdvD
           {lagre.isPending ? "Lagrer …" : "Lagre"}
         </PrimaryButton>
         <TextButton onClick={lukk}>Avbryt</TextButton>
-        <TextButton className="ml-auto !text-crit" disabled={slett.isPending} onClick={() => window.confirm(`Slette «${dokument.title}»?`) && slett.mutate()}>
+        <TextButton className="ml-auto !text-crit" disabled={slett.isPending} onClick={async () => (await bekreft({ tekst: `Slette «${dokument.title}»?`, ja: "Slett" })) && slett.mutate()}>
           <Ikon navn="slett" />
           Slett
         </TextButton>

@@ -9,6 +9,7 @@ import { linjeTyper } from "../../lib/tekst";
 import type { Avtale, Avtalelinje, Sted } from "../../lib/typer";
 import { ErrorText, Field, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
+import { bekreft } from "../../lib/bekreft";
 
 interface Linje {
   kind: Avtalelinje["kind"];
@@ -213,10 +214,11 @@ function Vilkar({ verdi, onEndre }: { verdi: string; onEndre: (v: string) => voi
     },
   });
 
-  function bruk(id: string) {
+  async function bruk(id: string) {
     const v = valg.find((x) => x.id === id);
     if (!v) return;
-    if (verdi.trim() && verdi.trim() !== v.tekst.trim() && !window.confirm(`Bytte ut vilkårene med «${v.navn}»?`)) return;
+    if (verdi.trim() && verdi.trim() !== v.tekst.trim() && !(await bekreft({ tekst: `Bytte ut vilkårene med «${v.navn}»?`, detalj: "Teksten du har skrevet, blir erstattet.", ja: "Bytt ut", farlig: false })))
+      return;
     onEndre(v.tekst);
   }
 

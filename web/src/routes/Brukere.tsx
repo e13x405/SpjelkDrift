@@ -15,6 +15,7 @@ type Rolle = Schemas["Role"];
 type Medlem = Schemas["Member"];
 
 import { invitasjonerQuery, medlemmerQuery } from "../lib/brukere";
+import { bekreft } from "../lib/bekreft";
 
 export { invitasjonerQuery, medlemmerQuery };
 
@@ -80,7 +81,7 @@ export function Brukere() {
                       .join(" · ")}
                   </div>
                 </div>
-                <TextButton disabled={trekk.isPending} onClick={() => trekk.mutate(i.id)}>
+                <TextButton disabled={trekk.isPending} onClick={async () => (await bekreft({ tekst: "Trekke tilbake invitasjonen?", detalj: "Lenken slutter å virke.", ja: "Trekk tilbake" })) && trekk.mutate(i.id)}>
                   Trekk tilbake
                 </TextButton>
               </li>
@@ -153,7 +154,7 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
             <TextButton
               className="ml-auto !text-crit"
               disabled={fjern.isPending}
-              onClick={() => window.confirm(`Fjerne ${medlem.name} fra bedriften? Personen mister tilgangen med en gang.`) && fjern.mutate()}
+              onClick={async () => (await bekreft({ tekst: `Fjerne ${medlem.name} fra bedriften?`, detalj: "Personen mister tilgangen med en gang.", ja: "Fjern" })) && fjern.mutate()}
             >
               Fjern fra bedriften
             </TextButton>

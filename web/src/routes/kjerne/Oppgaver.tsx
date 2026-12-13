@@ -26,6 +26,7 @@ import { passer, Segmenter, Velger } from "../../Velger";
 import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
 import { useSnarvei } from "../../lib/snarvei";
+import { bekreft } from "../../lib/bekreft";
 
 type Fane = "aktive" | "utfort" | "avbrutt";
 const faner: { verdi: Fane; navn: string }[] = [
@@ -252,7 +253,7 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
       {aktiv && (
         <div className="flex flex-wrap gap-2">
           <SecondaryButton onClick={() => setEndrer(true)}>Endre</SecondaryButton>
-          <TextButton onClick={() => window.confirm("Avbryte oppgaven?") && avbryt.mutate()} disabled={avbryt.isPending}>
+          <TextButton onClick={async () => (await bekreft({ tekst: "Avbryte oppgaven?", detalj: "Den flyttes til Avbrutt.", ja: "Avbryt oppgaven" })) && avbryt.mutate()} disabled={avbryt.isPending}>
             Avbryt oppgaven
           </TextButton>
         </div>
