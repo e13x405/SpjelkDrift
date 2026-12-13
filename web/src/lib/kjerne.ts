@@ -223,3 +223,46 @@ export async function stedRapport(id: string, navn: string, fra: string, til: st
 
 export const svarKunde = (id: string, reply: string) =>
   krev(api.PUT("/api/oppgaver/{id}/svar", { params: { path: { id } }, body: { reply } }));
+
+// HMS: uønskede hendelser.
+export type Hendelse = Schemas["Incident"];
+export type HendelseType = Schemas["IncidentKind"];
+
+export const hendelseTyper: { verdi: HendelseType; navn: string }[] = [
+  { verdi: "personskade", navn: "Personskade" },
+  { verdi: "nestenulykke", navn: "Nestenulykke" },
+  { verdi: "materiellskade", navn: "Materiellskade" },
+  { verdi: "miljo", navn: "Miljø" },
+  { verdi: "annet", navn: "Annet" },
+];
+export const hendelseTypeNavn = (k: HendelseType) => hendelseTyper.find((t) => t.verdi === k)?.navn ?? k;
+
+export const hendelserQuery = (status?: AvvikStatus) =>
+  queryOptions({
+    queryKey: ["hendelser", status ?? "alle"],
+    queryFn: () => krev(api.GET("/api/hms/hendelser", { params: { query: { status } } })),
+  });
+
+export const meldHendelse = (body: Omit<Schemas["NewIncident"], "id">) =>
+  krev(api.POST("/api/hms/hendelser", { body: { ...body, id: crypto.randomUUID() } }));
+
+export const endreHendelse = (id: string, body: Schemas["IncidentUpdate"]) =>
+  krev(api.PUT("/api/hms/hendelser/{id}", { params: { path: { id } }, body }));
+
+export const lukkHendelse = (id: string, note: string) =>
+  krev(api.POST("/api/hms/hendelser/{id}/lukk", { params: { path: { id } }, body: { note: note.trim() || null } }));
+
+export async function leggBildePaHendelse(id: string, fil: File) {
+  const jpeg = await tilJpeg(fil);
+  return krev(api.POST("/api/hms/hendelser/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+}
+
+export async function hmsRapport(ar: number) {
+  const { data, response } = await api.GET("/api/hms/rapport", { params: { query: { ar } }, parseAs: "blob" });
+  if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(data as Blob);
+  a.download = `hms-arsrapport-${ar}.pdf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

@@ -148,6 +148,12 @@ const turloggRoute = createRoute({
     ...(typeof s.sted === "string" ? { sted: s.sted } : {}),
   }),
 });
+const hmsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/hms",
+  component: lazyRouteComponent(() => import("./routes/kjerne/Hms"), "Hms"),
+  validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}),
+});
 const sjekklisterRoute = createRoute({ getParentRoute: () => appRoute, path: "/sjekklister", component: lazyRouteComponent(() => import("./routes/kjerne/Sjekklister"), "Sjekklister") });
 
 const bedriftRoute = createRoute({
@@ -192,6 +198,7 @@ const routeTree = rootRoute.addChildren([
     bedriftRoute,
     oppgaverRoute,
     avvikRoute,
+    hmsRoute,
     objekterRoute,
     sjekklisterRoute,
     arshjulRoute,

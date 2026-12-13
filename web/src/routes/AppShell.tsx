@@ -42,6 +42,7 @@ export function AppShell() {
   const timer = enabled.some((m) => m.module === "timer");
   const vedlikehold = enabled.some((m) => m.module === "vedlikehold");
   const brannvern = enabled.some((m) => m.module === "brannvern");
+  const hms = enabled.some((m) => m.module === "hms");
   const isAdmin = org.data?.role === "administrator" && !support;
   const [sokApen, setSokApen] = useState(false);
   const sider: Side[] = [
@@ -53,6 +54,7 @@ export function AppShell() {
           { til: "/arshjul", navn: "Årshjul", ikon: "arshjul" },
         ] as const)
       : []),
+    ...(hms ? [{ til: "/hms", navn: "HMS (uønskede hendelser)", ikon: "avvik" } as const] : []),
     ...(brannvern ? [{ til: "/brannvern", navn: "Brannvern", ikon: "brann" } as const] : []),
     ...(vedlikehold ? [{ til: "/vedlikehold", navn: "Vedlikeholdsplan", ikon: "verktoy" } as const] : []),
     ...(timer ? [{ til: "/timer", navn: "Timer", ikon: "klokke" } as const] : []),
@@ -145,6 +147,11 @@ export function AppShell() {
               <NavLink to="/avvik" ikon="avvik">
                 Avvik
               </NavLink>
+              {hms && (
+                <NavLink to="/hms" ikon="avvik">
+                  HMS
+                </NavLink>
+              )}
               {timer && (
                 <NavLink to="/timer" ikon="klokke">
                   Timer
