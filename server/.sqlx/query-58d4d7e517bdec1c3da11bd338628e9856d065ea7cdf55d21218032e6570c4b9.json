@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.responsible_user_id, COALESCE(u.name, p.responsible_name) AS responsible_name,\n                  p.responsible_phone, p.usage, p.risk_class, p.persons, p.escape_routes, p.meeting_point, p.notes,\n                  p.updated_at\n             FROM fire_profiles p\n             LEFT JOIN users u ON u.id = p.responsible_user_id\n            WHERE p.site_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "responsible_user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "responsible_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "responsible_phone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "usage",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "risk_class",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "persons",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "escape_routes",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "meeting_point",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "notes",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      null,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "58d4d7e517bdec1c3da11bd338628e9856d065ea7cdf55d21218032e6570c4b9"
+}

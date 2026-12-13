@@ -502,6 +502,235 @@
         }
       }
     },
+    "/api/brannvern/ovelser": {
+      "get": {
+        "tags": [
+          "brannvern"
+        ],
+        "summary": "Brannøvelser, nyeste først.",
+        "operationId": "brannvern_drills",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "site_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FireDrill"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "brannvern"
+        ],
+        "summary": "Før inn en brannøvelse.",
+        "operationId": "brannvern_drill_create",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FireDrillInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FireDrill"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brannvern/ovelser/{id}": {
+      "delete": {
+        "tags": [
+          "brannvern"
+        ],
+        "summary": "Slett en øvelse som ble ført feil.",
+        "operationId": "brannvern_drill_delete",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brannvern/oversikt": {
+      "get": {
+        "tags": [
+          "brannvern"
+        ],
+        "summary": "Status for brannvernet per bygg: brannansvarlig, siste øvelse, åpne avvik, forfalte kontroller og neste\nkontroll. Tar med steder som har brannopplysninger, øvelser eller brannvern i årshjulet.",
+        "operationId": "brannvern_overview",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FireSiteStatus"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dokumenter/utloper": {
       "get": {
         "tags": [
@@ -6778,6 +7007,224 @@
         }
       }
     },
+    "/api/steder/{id}/brannperm": {
+      "get": {
+        "tags": [
+          "brannvern"
+        ],
+        "summary": "Brannpermen for et bygg som PDF: opplysninger, kontroller i årshjulet, utførte kontroller, åpne avvik,\nutstyr, øvelser og brannvernsdokumenter. Til tilsyn og styret.",
+        "operationId": "brannvern_pdf",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/steder/{id}/brannvern": {
+      "get": {
+        "tags": [
+          "brannvern"
+        ],
+        "summary": "Brannopplysningene for et bygg. Tomme felt hvis ingenting er fylt ut ennå.",
+        "operationId": "brannvern_profile",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FireProfile"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "brannvern"
+        ],
+        "summary": "Lagre brannopplysningene for et bygg.",
+        "operationId": "brannvern_profile_save",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FireProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FireProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steder/{id}/dokumenter": {
       "get": {
         "tags": [
@@ -8992,6 +9439,16 @@
           }
         }
       },
+      "DrillKind": {
+        "type": "string",
+        "description": "Type brannøvelse.",
+        "enum": [
+          "evakuering",
+          "slukking",
+          "varsling",
+          "gjennomgang"
+        ]
+      },
       "EndTrip": {
         "type": "object",
         "required": [
@@ -9093,6 +9550,313 @@
               "null"
             ],
             "format": "date"
+          }
+        }
+      },
+      "FireDrill": {
+        "type": "object",
+        "required": [
+          "id",
+          "site_id",
+          "site_name",
+          "held_on",
+          "kind"
+        ],
+        "properties": {
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "findings": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "held_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DrillKind"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "participants": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
+          }
+        }
+      },
+      "FireDrillInput": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "held_on",
+          "kind"
+        ],
+        "properties": {
+          "duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "findings": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "held_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DrillKind"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "participants": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "FireProfile": {
+        "type": "object",
+        "required": [
+          "site_id"
+        ],
+        "properties": {
+          "escape_routes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "meeting_point": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "persons": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Hvor mange som normalt er i bygget."
+          },
+          "responsible_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Navnet på brannansvarlig: brukerens navn, eller navnet som er skrevet inn."
+          },
+          "responsible_phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "responsible_user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "risk_class": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Risikoklasse 1–6 (TEK17 § 11-2)."
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Satt når opplysningene er lagret minst én gang."
+          },
+          "usage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For eksempel «Boligblokk, 24 leiligheter»."
+          }
+        }
+      },
+      "FireProfileInput": {
+        "type": "object",
+        "properties": {
+          "escape_routes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "meeting_point": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "persons": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "responsible_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "responsible_phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "responsible_user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "En bruker i organisasjonen. Ellers navn og telefon under."
+          },
+          "risk_class": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "usage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FireSiteStatus": {
+        "type": "object",
+        "description": "Status for brannvernet i ett bygg.",
+        "required": [
+          "site_id",
+          "site_name",
+          "drill_overdue",
+          "open_deviations",
+          "overdue_tasks"
+        ],
+        "properties": {
+          "drill_overdue": {
+            "type": "boolean",
+            "description": "Ingen øvelse siste 12 måneder."
+          },
+          "last_drill": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "next_control": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Neste forfall i årshjulet for brannvern på stedet."
+          },
+          "open_deviations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "overdue_tasks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Brannvern-oppgaver som har passert fristen uten å være utført."
+          },
+          "responsible_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
           }
         }
       },

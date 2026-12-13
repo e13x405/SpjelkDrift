@@ -436,8 +436,10 @@ impl Pdf {
     }
 
     /// Overskrift med Miami-blå strek over, slik som i personvern-PDF-ene.
+    /// Overskrift for en del. Får plass til overskriften og de første linjene under, så den ikke blir
+    /// stående alene nederst på siden.
     pub fn heading(&mut self, text: &str) {
-        self.ensure(60.0);
+        self.ensure(100.0);
         self.space(10.0);
         let y = self.y;
         self.ops().push(Op::Rect {

@@ -81,6 +81,11 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::vedlikehold::update, routes::vedlikehold::delete))
         .routes(routes!(routes::vedlikehold::make_task))
         .routes(routes!(routes::vedlikehold::pdf))
+        .routes(routes!(routes::brannvern::profile, routes::brannvern::save_profile))
+        .routes(routes!(routes::brannvern::drills, routes::brannvern::create_drill))
+        .routes(routes!(routes::brannvern::delete_drill))
+        .routes(routes!(routes::brannvern::overview))
+        .routes(routes!(routes::brannvern::pdf))
         .routes(routes!(
             routes::kjerne::oppgaver::list,
             routes::kjerne::oppgaver::create

@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tp.title, tp.interval_unit, tp.interval_count, tp.next_due,\n                  (SELECT max(t.completed_at) FROM tasks t WHERE t.plan_id = tp.id AND t.status = 'utfort') AS last_done\n             FROM task_plans tp\n            WHERE tp.site_id = $1 AND tp.module = 'brannvern' AND tp.active\n            ORDER BY tp.next_due, tp.title",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "interval_unit",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "interval_count",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "next_due",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 4,
+        "name": "last_done",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "9d7ca9552f5ba5ddda3c1da184cbdde3a6e9ba37b6687a34ff791304f79629a3"
+}

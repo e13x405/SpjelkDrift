@@ -158,6 +158,20 @@ text_enum!(
     }
 );
 
+text_enum!(
+    /// Type brannøvelse.
+    DrillKind {
+        /// Alle ut til møteplassen.
+        Evakuering => "evakuering",
+        /// Bruk av slukkeutstyr.
+        Slukking => "slukking",
+        /// Test av brannalarm og varsling.
+        Varsling => "varsling",
+        /// Gjennomgang av rutiner og rømningsveier.
+        Gjennomgang => "gjennomgang",
+    }
+);
+
 /// Fjerner mellomrom og gjør tom tekst om til None.
 pub fn clean(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())

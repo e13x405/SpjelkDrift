@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod brannvern;
 pub mod brukere;
 pub mod feilmelding;
 pub mod filer;

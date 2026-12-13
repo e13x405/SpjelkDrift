@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.name,\n                  COALESCE(u.name, p.responsible_name) AS responsible_name,\n                  (SELECT max(d.held_on) FROM fire_drills d WHERE d.site_id = s.id) AS last_drill,\n                  (SELECT count(*) FROM deviations v WHERE v.site_id = s.id AND v.status = 'apen') AS \"open_deviations!\",\n                  (SELECT count(*) FROM tasks t\n                    WHERE t.site_id = s.id AND t.module = 'brannvern' AND t.status IN ('apen', 'pagar')\n                      AND t.due_date < $1) AS \"overdue_tasks!\",\n                  (SELECT min(tp.next_due) FROM task_plans tp\n                    WHERE tp.site_id = s.id AND tp.module = 'brannvern' AND tp.active) AS next_control\n             FROM sites s\n             LEFT JOIN fire_profiles p ON p.site_id = s.id\n             LEFT JOIN users u ON u.id = p.responsible_user_id\n            WHERE p.site_id IS NOT NULL\n               OR EXISTS (SELECT 1 FROM fire_drills d WHERE d.site_id = s.id)\n               OR EXISTS (SELECT 1 FROM task_plans tp WHERE tp.site_id = s.id AND tp.module = 'brannvern')\n            ORDER BY s.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "responsible_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_drill",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 4,
+        "name": "open_deviations!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "overdue_tasks!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "next_control",
+        "type_info": "Date"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "d47db0e04a92ff64b077ef415f906e8974a900f7688e8d42c73dc20a10cdcbed"
+}

@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.site_id, s.name AS site_name, d.held_on, d.kind, d.participants, d.duration_minutes,\n                  d.notes, d.findings, u.name AS \"created_by_name?\"\n             FROM fire_drills d\n             JOIN sites s ON s.id = d.site_id\n             LEFT JOIN users u ON u.id = d.created_by\n            WHERE ($1::uuid IS NULL OR d.id = $1)\n              AND ($2::uuid IS NULL OR d.site_id = $2)\n              AND ($3::date IS NULL OR d.held_on >= $3)\n            ORDER BY d.held_on DESC, d.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "held_on",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 4,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "participants",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "duration_minutes",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "notes",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "findings",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "created_by_name?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "de0848fde2db5c7afe5be1ad238a57fb93899f968c3271735ce5355c7e1dfbaa"
+}
