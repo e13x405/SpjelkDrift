@@ -108,6 +108,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Maskiner og kjøretøy: legg inn traktorer, hjullastere og biler med teller, serviceintervall, EU-kontroll og fast sjåfør. Les av telleren, før utført service og se historikken. Lista viser hva som snart må på service eller kontroll, og oversikten varsler når en frist nærmer seg eller er passert.
 - Timer: en time fra en brøytetur eller oppgave lenker til turen (med spor) eller oppgaven.
 - Oversikten viser åpne HMS-hendelser og hvor mange som mangler tiltak, og hurtigsøket har «Meld HMS-hendelse».
 - HMS-siden: uønskede hendelser fra appen samlet på ett sted. Ledelsen setter årsak, tiltak, ansvarlig og frist, lukker hendelsen når tiltakene er gjort, og laster ned årsrapporten som PDF. Hendelser kan også meldes fra web.
