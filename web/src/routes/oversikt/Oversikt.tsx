@@ -18,7 +18,7 @@ const iDag = () =>
 /** Hvor gammel en posisjon kan være før vi sier fra. */
 const GAMMEL_MS = 5 * 60_000;
 
-export function Oversikt({ timer = false, leder = false }: { timer?: boolean; leder?: boolean }) {
+export function Oversikt({ timer = false, leder = false, topp }: { timer?: boolean; leder?: boolean; topp?: React.ReactNode }) {
   const live = useQuery(liveQuery);
   const [valgt, setValgt] = useState<string | null>(null);
   const turer = live.data ?? [];
@@ -45,6 +45,7 @@ export function Oversikt({ timer = false, leder = false }: { timer?: boolean; le
           {live.dataUpdatedAt > 0 && <span className="tall"> · sist {klokke(new Date(live.dataUpdatedAt).toISOString())}</span>}
         </p>
       </PageHeader>
+      {topp}
       <ErrorText>{live.error ? `Får ikke kontakt med serveren: ${live.error.message}` : null}</ErrorText>
 
       <div className="flex flex-wrap gap-3.5">

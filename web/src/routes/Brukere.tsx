@@ -14,8 +14,9 @@ import { Velger } from "../Velger";
 type Rolle = Schemas["Role"];
 type Medlem = Schemas["Member"];
 
-export const medlemmerQuery = { queryKey: ["medlemmer"], retry: false, queryFn: () => krev(api.GET("/api/org/medlemmer")) };
-export const invitasjonerQuery = { queryKey: ["invitasjoner"], queryFn: () => krev(api.GET("/api/org/invitasjoner")) };
+import { invitasjonerQuery, medlemmerQuery } from "../lib/brukere";
+
+export { invitasjonerQuery, medlemmerQuery };
 
 /** Rollene i den rekkefølgen de oftest brukes, med en kort forklaring. */
 const roller: { verdi: Rolle; navn: string; hjelp: string }[] = [
