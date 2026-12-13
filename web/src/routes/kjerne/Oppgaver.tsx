@@ -23,6 +23,7 @@ import {
 } from "../../lib/kjerne";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { passer, Segmenter, Velger } from "../../Velger";
+import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
 import { useSnarvei } from "../../lib/snarvei";
 
@@ -42,6 +43,7 @@ export function Oppgaver() {
   const { id: valgtId } = useSearch({ strict: false }) as { id?: string };
   const navigate = useNavigate();
   const [valgt, settValgt] = useState<string | "ny" | null>(valgtId ?? null);
+  const detaljRef = useRullTilValgt<HTMLDivElement>(valgt);
   useEffect(() => {
     if (valgtId) settValgt(valgtId);
   }, [valgtId]);
@@ -124,7 +126,7 @@ export function Oppgaver() {
           )}
         </div>
         {valgt && (
-          <div className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
             {valgt === "ny" ? (
               <OppgaveSkjema key="ny" oppgave={null} ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : (

@@ -23,6 +23,7 @@ import {
 } from "../../lib/kjerne";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { passer, Segmenter, Valgknapper, Velger } from "../../Velger";
+import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
 import { useSnarvei } from "../../lib/snarvei";
 
@@ -40,6 +41,7 @@ export function Avvik() {
   const { id: valgtId } = useSearch({ strict: false }) as { id?: string };
   const navigate = useNavigate();
   const [valgt, settValgt] = useState<string | "nytt" | null>(valgtId ?? null);
+  const detaljRef = useRullTilValgt<HTMLDivElement>(valgt);
   useEffect(() => {
     if (valgtId) settValgt(valgtId);
   }, [valgtId]);
@@ -120,7 +122,7 @@ export function Avvik() {
           )}
         </div>
         {valgt && (
-          <div className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
             {valgt === "nytt" ? (
               <NyttAvvik ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : valgtAvvik ? (

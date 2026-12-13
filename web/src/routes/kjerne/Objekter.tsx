@@ -1,6 +1,7 @@
 // Objekter: ting på et sted som skal kontrolleres eller vedlikeholdes (brannslukker, sluk, lekeplass).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
+import { useRullTilValgt } from "../../lib/rull";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import { importerObjekter, lagreObjekt, objekterQuery, type Objekt } from "../../lib/kjerne";
@@ -12,6 +13,7 @@ export function Objekter() {
   const objekter = useQuery(objekterQuery);
   const [sok, setSok] = useState("");
   const [redigerer, setRedigerer] = useState<Objekt | "ny" | "import" | null>(null);
+  const detaljRef = useRullTilValgt<HTMLDivElement>(redigerer);
   useSnarvei("n", () => setRedigerer("ny"));
 
   // Gruppert per sted, i stedenes rekkefølge fra serveren.
@@ -62,12 +64,12 @@ export function Objekter() {
           ))}
         </div>
         {redigerer === "import" && (
-          <div className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
             <Import ferdig={() => setRedigerer(null)} />
           </div>
         )}
         {redigerer && redigerer !== "import" && (
-          <div className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
             <ObjektSkjema key={redigerer === "ny" ? "ny" : redigerer.id} objekt={redigerer === "ny" ? null : redigerer} ferdig={() => setRedigerer(null)} />
           </div>
         )}
