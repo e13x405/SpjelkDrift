@@ -46,7 +46,7 @@ export function AppShell() {
         ] as const)
       : []),
     ...(brannvern ? [{ til: "/brannvern", navn: "Brannvern", ikon: "brann" } as const] : []),
-    ...(vedlikehold ? [{ til: "/vedlikehold", navn: "Vedlikeholdsplan", ikon: "bygg" } as const] : []),
+    ...(vedlikehold ? [{ til: "/vedlikehold", navn: "Vedlikeholdsplan", ikon: "verktoy" } as const] : []),
     ...(timer ? [{ til: "/timer", navn: "Timer", ikon: "klokke" } as const] : []),
     ...(sesongdrift
       ? ([
@@ -123,40 +123,46 @@ export function AppShell() {
             </NavLink>
           )}
           {orgId && (
-            <NavLink to="/" ikon="oversikt" exact>
-              Oversikt
-            </NavLink>
-          )}
-          {orgId && (
             <>
+              <NavLink to="/" ikon="oversikt" exact>
+                Oversikt
+              </NavLink>
               <NavLink to="/oppgaver" ikon="oppgave">
                 Oppgaver
               </NavLink>
               <NavLink to="/avvik" ikon="avvik">
                 Avvik
               </NavLink>
+              {timer && (
+                <NavLink to="/timer" ikon="klokke">
+                  Timer
+                </NavLink>
+              )}
+              <Gruppe>Bygg og eiendom</Gruppe>
               <NavLink to="/arshjul" ikon="arshjul">
                 Årshjul
               </NavLink>
+              {brannvern && (
+                <NavLink to="/brannvern" ikon="brann">
+                  Brannvern
+                </NavLink>
+              )}
+              {vedlikehold && (
+                <NavLink to="/vedlikehold" ikon="verktoy">
+                  Vedlikeholdsplan
+                </NavLink>
+              )}
+              <NavLink to="/objekter" ikon="objekt">
+                Objekter
+              </NavLink>
+              <NavLink to="/sjekklister" ikon="sjekkliste">
+                Sjekklister
+              </NavLink>
             </>
-          )}
-          {brannvern && (
-            <NavLink to="/brannvern" ikon="brann">
-              Brannvern
-            </NavLink>
-          )}
-          {vedlikehold && (
-            <NavLink to="/vedlikehold" ikon="bygg">
-              Vedlikeholdsplan
-            </NavLink>
-          )}
-          {timer && (
-            <NavLink to="/timer" ikon="klokke">
-              Timer
-            </NavLink>
           )}
           {sesongdrift && (
             <>
+              <Gruppe>Steder og kunder</Gruppe>
               <NavLink to="/steder" ikon="punkt">
                 Steder
               </NavLink>
@@ -168,16 +174,6 @@ export function AppShell() {
               </NavLink>
               <NavLink to="/fakturagrunnlag" ikon="rapport">
                 Fakturagrunnlag
-              </NavLink>
-            </>
-          )}
-          {orgId && (
-            <>
-              <NavLink to="/objekter" ikon="objekt">
-                Objekter
-              </NavLink>
-              <NavLink to="/sjekklister" ikon="sjekkliste">
-                Sjekklister
               </NavLink>
             </>
           )}
@@ -213,6 +209,10 @@ export function AppShell() {
       </div>
     </div>
   );
+}
+
+function Gruppe({ children }: { children: React.ReactNode }) {
+  return <div className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">{children}</div>;
 }
 
 function NavLink({

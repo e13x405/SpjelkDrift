@@ -24,7 +24,7 @@ export function Vedlikeholdsplan({ stedId, stedNavn }: { stedId: string; stedNav
       <ErrorText>{tiltak.error?.message ?? pdf.error?.message}</ErrorText>
       <div className="flex flex-wrap gap-2">
         <Link to="/vedlikehold" search={{ sted: stedId }} className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised">
-          <Ikon navn="bygg" />
+          <Ikon navn="verktoy" />
           Åpne planen
         </Link>
         {aktive.length > 0 && (

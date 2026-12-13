@@ -55,6 +55,7 @@ const stier = {
   sjekkliste: <path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />,
   meny: <path d="M4 6h16M4 12h16M4 18h16" />,
   brann: <path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" />,
+  verktoy: <path d="M14.5 6.5a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8M14.5 6.5L13 5l-2 2M3 21l6-6" />,
   klokke: <path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3 2" />,
   arshjul: <path d="M12 3a9 9 0 1 0 9 9M12 3v9l6 3M17 3h4v4" />,
   dokument: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
