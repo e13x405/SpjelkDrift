@@ -6,6 +6,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Brannvern (modul brannvern): brannopplysninger per bygg (brannansvarlig, bruk, risikoklasse, rømningsveier,
+  møteplass), logg over brannøvelser, oversikt per bygg (siste øvelse, åpne avvik, forfalte kontroller, neste
+  kontroll) og brannperm som PDF med faste kontroller, utførte kontroller, åpne avvik, utstyr, øvelser og
+  brannvernsdokumenter. Kontrollene er vanlige planer i årshjulet, og funn er vanlige avvik.
+- PDF-er: en overskrift blir ikke lenger stående alene nederst på en side.
 - Kundesiden viser utført arbeid (uten navn på ansatte), vedlikeholdsplanen med sum per år og stedets
   FDV-dokumenter, som kunden kan åpne. Vedlikeholdsplanen vises bare når modulen er på.
 - Kjernen som alle modulene bygger på: objekter på steder (brannslukker, sluk, lekeplass), sjekklistemaler

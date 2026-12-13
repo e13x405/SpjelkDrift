@@ -122,6 +122,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/brannvern/ovelser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Brannøvelser, nyeste først. */
+        get: operations["brannvern_drills"];
+        put?: never;
+        /** Før inn en brannøvelse. */
+        post: operations["brannvern_drill_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brannvern/ovelser/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Slett en øvelse som ble ført feil. */
+        delete: operations["brannvern_drill_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brannvern/oversikt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status for brannvernet per bygg: brannansvarlig, siste øvelse, åpne avvik, forfalte kontroller og neste
+         *     kontroll. Tar med steder som har brannopplysninger, øvelser eller brannvern i årshjulet.
+         */
+        get: operations["brannvern_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dokumenter/utloper": {
         parameters: {
             query?: never;
@@ -1441,6 +1496,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/brannperm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Brannpermen for et bygg som PDF: opplysninger, kontroller i årshjulet, utførte kontroller, åpne avvik,
+         *     utstyr, øvelser og brannvernsdokumenter. Til tilsyn og styret.
+         */
+        get: operations["brannvern_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}/brannvern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Brannopplysningene for et bygg. Tomme felt hvis ingenting er fylt ut ennå. */
+        get: operations["brannvern_profile"];
+        /** Lagre brannopplysningene for et bygg. */
+        put: operations["brannvern_profile_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}/dokumenter": {
         parameters: {
             query?: never;
@@ -1935,6 +2028,11 @@ export interface components {
             /** Format: date */
             valid_until?: string | null;
         };
+        /**
+         * @description Type brannøvelse.
+         * @enum {string}
+         */
+        DrillKind: "evakuering" | "slukking" | "varsling" | "gjennomgang";
         EndTrip: {
             /** Format: date-time */
             ended_at: string;
@@ -1965,6 +2063,105 @@ export interface components {
             title: string;
             /** Format: date */
             valid_until?: string | null;
+        };
+        FireDrill: {
+            created_by_name?: string | null;
+            /** Format: int32 */
+            duration_minutes?: number | null;
+            findings?: string | null;
+            /** Format: date */
+            held_on: string;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["DrillKind"];
+            notes?: string | null;
+            /** Format: int32 */
+            participants?: number | null;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+        };
+        FireDrillInput: {
+            /** Format: int32 */
+            duration_minutes?: number | null;
+            findings?: string | null;
+            /** Format: date */
+            held_on: string;
+            kind: components["schemas"]["DrillKind"];
+            notes?: string | null;
+            /** Format: int32 */
+            participants?: number | null;
+            /** Format: uuid */
+            site_id: string;
+        };
+        FireProfile: {
+            escape_routes?: string | null;
+            meeting_point?: string | null;
+            notes?: string | null;
+            /**
+             * Format: int32
+             * @description Hvor mange som normalt er i bygget.
+             */
+            persons?: number | null;
+            /** @description Navnet på brannansvarlig: brukerens navn, eller navnet som er skrevet inn. */
+            responsible_name?: string | null;
+            responsible_phone?: string | null;
+            /** Format: uuid */
+            responsible_user_id?: string | null;
+            /**
+             * Format: int32
+             * @description Risikoklasse 1–6 (TEK17 § 11-2).
+             */
+            risk_class?: number | null;
+            /** Format: uuid */
+            site_id: string;
+            /**
+             * Format: date-time
+             * @description Satt når opplysningene er lagret minst én gang.
+             */
+            updated_at?: string | null;
+            /** @description For eksempel «Boligblokk, 24 leiligheter». */
+            usage?: string | null;
+        };
+        FireProfileInput: {
+            escape_routes?: string | null;
+            meeting_point?: string | null;
+            notes?: string | null;
+            /** Format: int32 */
+            persons?: number | null;
+            responsible_name?: string | null;
+            responsible_phone?: string | null;
+            /**
+             * Format: uuid
+             * @description En bruker i organisasjonen. Ellers navn og telefon under.
+             */
+            responsible_user_id?: string | null;
+            /** Format: int32 */
+            risk_class?: number | null;
+            usage?: string | null;
+        };
+        /** @description Status for brannvernet i ett bygg. */
+        FireSiteStatus: {
+            /** @description Ingen øvelse siste 12 måneder. */
+            drill_overdue: boolean;
+            /** Format: date */
+            last_drill?: string | null;
+            /**
+             * Format: date
+             * @description Neste forfall i årshjulet for brannvern på stedet.
+             */
+            next_control?: string | null;
+            /** Format: int64 */
+            open_deviations: number;
+            /**
+             * Format: int64
+             * @description Brannvern-oppgaver som har passert fristen uten å være utført.
+             */
+            overdue_tasks: number;
+            responsible_name?: string | null;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
         };
         GpsPoint: {
             /** Format: float */
@@ -3289,6 +3486,148 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brannvern_drills: {
+        parameters: {
+            query?: {
+                site_id?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FireDrill"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brannvern_drill_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FireDrillInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FireDrill"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brannvern_drill_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brannvern_overview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FireSiteStatus"][];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7162,6 +7501,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Site"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brannvern_pdf: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brannvern_profile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FireProfile"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brannvern_profile_save: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FireProfileInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FireProfile"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             403: {
