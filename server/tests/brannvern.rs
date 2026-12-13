@@ -186,3 +186,91 @@ async fn brannvern(pool: PgPool) {
     let (_, oversikt) = call(&app, "GET", "/api/brannvern/oversikt", Some(&admin), Some(o), None).await;
     assert_eq!(oversikt[0]["drill_overdue"], true);
 }
+
+#[sqlx::test]
+async fn paminnelse_om_brannovelse(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    let bjorn = member(&pool, o, "brann@test.no", "Bjørn", "brannvernleder").await;
+    enable(&pool, o, &["brannvern"]).await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let mut steder = Vec::new();
+    for navn in ["Blokk A", "Blokk B"] {
+        let (_, s) = call(
+            &app,
+            "POST",
+            "/api/steder",
+            Some(&admin),
+            Some(o),
+            Some(json!({ "name": navn, "kind": "naering", "lat": 59.9, "lon": 10.7 })),
+        )
+        .await;
+        steder.push(s["id"].as_str().unwrap().to_string());
+    }
+    // Blokk A: Bjørn er brannansvarlig, ingen øvelse. Blokk B: øvelse for en måned siden.
+    call(
+        &app,
+        "PUT",
+        &format!("/api/steder/{}/brannvern", steder[0]),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "responsible_user_id": bjorn })),
+    )
+    .await;
+    call(
+        &app,
+        "PUT",
+        &format!("/api/steder/{}/brannvern", steder[1]),
+        Some(&admin),
+        Some(o),
+        Some(json!({})),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        "/api/brannvern/ovelser",
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "site_id": steder[1], "held_on": Utc::now().date_naive() - Duration::days(30),
+                     "kind": "evakuering" }),
+        ),
+    )
+    .await;
+
+    let n: i64 = sqlx::query_scalar("SELECT brannvern_paminnelser()")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1, "bare bygget uten øvelse");
+    let payload: serde_json::Value =
+        sqlx::query_scalar("SELECT payload FROM jobs WHERE kind = 'push' ORDER BY id DESC LIMIT 1")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(payload["user_ids"], json!([bjorn]));
+    assert!(payload["body"].as_str().unwrap().contains("Blokk A"));
+
+    // Ikke igjen før det har gått en måned.
+    let n: i64 = sqlx::query_scalar("SELECT brannvern_paminnelser()")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+
+    // Modulen av: ingen påminnelser.
+    sqlx::query("UPDATE fire_profiles SET drill_reminded_on = NULL")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE organization_modules SET enabled = false WHERE module = 'brannvern'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT brannvern_paminnelser()")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
