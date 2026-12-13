@@ -149,6 +149,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Før brannøvelse fra telefonen: velg bygg, type (evakuering, slukking, varsling, gjennomgang), dag, antall
+  deltakere og hva som ikke fungerte. Vises for administrator, driftsleder og brannvernleder når brannvern er på.
 - Dokumentene for stedet (bruksanvisninger, tegninger, kontrollrapporter) vises i oppgaven og åpnes på telefonen.
   Et dokument som er åpnet én gang, kan åpnes igjen uten dekning.
 - «Mine timer»: denne og forrige uke dag for dag, med sum og hva som er godkjent (når timer-modulen er på).

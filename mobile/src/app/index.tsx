@@ -55,6 +55,10 @@ export default function Hjem() {
   const modulInfo = org?.modules.find((m) => m.module === "sesongdrift");
   const avslatt = modulInfo && !modulInfo.enabled;
   const timerPa = !!org?.modules.find((m) => m.module === "timer")?.enabled;
+  const rolle = me?.organizations.find((o) => o.organization_id === orgId)?.role;
+  const kanForeOvelse =
+    !!org?.modules.find((m) => m.module === "brannvern")?.enabled &&
+    (rolle === "administrator" || rolle === "driftsleder" || rolle === "brannvernleder");
 
   // Ingen tur- eller GPS-data skal ligge igjen på telefonen for neste bruker.
   async function loggUt() {
@@ -110,6 +114,12 @@ export default function Hjem() {
         {timerPa && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/timer")} style={[rad(false), { marginTop: 8 }]}>
             <Text style={[styles.radTekst, { color: c.text }]}>Mine timer</Text>
+          </Pressable>
+        )}
+
+        {kanForeOvelse && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/ovelse")} style={[rad(false), { marginTop: 8 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Før brannøvelse</Text>
           </Pressable>
         )}
 
