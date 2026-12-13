@@ -9,6 +9,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
   (filter på type, id og bruker, sider med `before`). Driftsleder ser hvilke felt som ble endret, administrator
   ser også før- og etter-bildet.
+- Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
+  ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
+  maskiner. Eksporten logges.
 - Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
   SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
   får e-post når den er utført.

@@ -31,7 +31,11 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::push::unregister))
         .routes(routes!(routes::org::get_org))
         .routes(routes!(routes::org::set_module))
+<<<<<<< HEAD
         .routes(routes!(routes::endringslogg::list))
+=======
+        .routes(routes!(routes::eksport::export))
+>>>>>>> origin/main
         .routes(routes!(routes::org::users))
         .routes(routes!(routes::brukere::members))
         .routes(routes!(routes::brukere::update_member, routes::brukere::remove_member))
