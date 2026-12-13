@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id, l.route_id, l.recipient, l.from_date, l.to_date, l.created_at, l.expires_at,\n                  l.last_opened_at, u.name AS \"created_by_name?\"\n             FROM route_share_links l LEFT JOIN users u ON u.id = l.created_by\n            WHERE ($1::uuid IS NULL OR l.route_id = $1) AND ($2::uuid IS NULL OR l.id = $2)\n              AND l.revoked_at IS NULL AND l.expires_at > now()\n            ORDER BY l.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "route_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "recipient",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "from_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 4,
+        "name": "to_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "expires_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "last_opened_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "created_by_name?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "fb1ac9852fead355cf02671ff6be47ef5b3d8afb3f41f118b73ef0acd29e52a1"
+}

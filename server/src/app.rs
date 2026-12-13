@@ -167,6 +167,13 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::sesongdrift::signering::public_sign
         ))
         .routes(routes!(routes::sesongdrift::signering::public_pdf))
+        .routes(routes!(routes::sesongdrift::roderapport::report))
+        .routes(routes!(
+            routes::sesongdrift::roderapport::list_shares,
+            routes::sesongdrift::roderapport::create_share
+        ))
+        .routes(routes!(routes::sesongdrift::roderapport::revoke_share))
+        .routes(routes!(routes::sesongdrift::roderapport::public_report))
         .routes(routes!(
             routes::sesongdrift::vilkar::list,
             routes::sesongdrift::vilkar::create

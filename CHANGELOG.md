@@ -6,6 +6,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Brøyterapport per rode som PDF (`GET /api/sesongdrift/ruter/{id}/rapport`): turer med tid, varighet, steder
+  brøytet og kjørt lengde, og når hvert sted sist ble brøytet. Uten førerens navn.
+- Delbar rodelenke til kommunen eller en annen oppdragsgiver (`/api/sesongdrift/ruter/{id}/delinger`): fast periode
+  eller løpende, virker opptil 400 dager, kan stoppes, viser når mottakeren sist åpnet den. Åpnes uten innlogging
+  på `/api/delt/rode/<token>`. Bare hash av lenken lagres.
 - Påminnelse om maskiner: fast fører, administrator og driftsleder får push når service nærmer seg eller
   EU-kontrollen er innen 30 dager. Høyst én gang i uka per maskin.
 - Maskiner og kjøretøy: register med teller (timer eller km), serviceintervall og EU-kontroll. Viser når service
