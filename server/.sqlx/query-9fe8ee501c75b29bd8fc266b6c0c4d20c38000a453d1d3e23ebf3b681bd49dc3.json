@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.filename, f.content_type, f.data\n             FROM files f JOIN sites s ON s.id = f.entity_id\n            WHERE f.id = $1 AND f.entity = 'site' AND f.kind = 'dokument' AND s.customer_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "filename",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "content_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "data",
+        "type_info": "Bytea"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9fe8ee501c75b29bd8fc266b6c0c4d20c38000a453d1d3e23ebf3b681bd49dc3"
+}

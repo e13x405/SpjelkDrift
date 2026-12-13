@@ -1761,6 +1761,76 @@
         }
       }
     },
+    "/api/kundeside/dokumenter/{id}": {
+      "get": {
+        "tags": [
+          "kundeside"
+        ],
+        "summary": "Last ned et FDV-dokument for et av kundens steder.",
+        "operationId": "kundeside_document",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kundeside/foresporsler": {
       "post": {
         "tags": [
@@ -8328,6 +8398,39 @@
           }
         }
       },
+      "CustomerDocument": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "site_name"
+        ],
+        "properties": {
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "CustomerInput": {
         "type": "object",
         "required": [
@@ -8386,6 +8489,47 @@
           "offentlig"
         ]
       },
+      "CustomerMaintenance": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "site_name",
+          "planned_year",
+          "priority",
+          "status"
+        ],
+        "properties": {
+          "estimated_cost_ore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planned_year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MaintenanceStatus"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "CustomerPage": {
         "type": "object",
         "required": [
@@ -8393,7 +8537,10 @@
           "customer_name",
           "sites",
           "visits",
-          "requests"
+          "requests",
+          "work",
+          "documents",
+          "maintenance"
         ],
         "properties": {
           "company": {
@@ -8402,6 +8549,20 @@
           },
           "customer_name": {
             "type": "string"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerDocument"
+            },
+            "description": "FDV-dokumenter for stedene."
+          },
+          "maintenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerMaintenance"
+            },
+            "description": "Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av)."
           },
           "requests": {
             "type": "array",
@@ -8422,6 +8583,13 @@
               "$ref": "#/components/schemas/CustomerVisit"
             },
             "description": "Siste besøk, nyeste først (høyst 30)."
+          },
+          "work": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerWork"
+            },
+            "description": "Utført arbeid og kontroller på stedene, nyeste først (høyst 30). Uten navn på hvem som gjorde det."
           }
         }
       },
@@ -8530,6 +8698,33 @@
             "format": "uuid"
           },
           "site_name": {
+            "type": "string"
+          }
+        }
+      },
+      "CustomerWork": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "completed_at"
+        ],
+        "properties": {
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
             "type": "string"
           }
         }

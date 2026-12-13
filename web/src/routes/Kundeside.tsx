@@ -15,6 +15,22 @@ const statusTekst: Record<string, { tekst: string; tone: "neutral" | "info" | "o
   avbrutt: { tekst: "Lukket", tone: "warn" },
 };
 
+const kroner = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 });
+
+/** Åpner dokumentet i en ny fane (PDF og bilder) eller laster det ned. */
+async function apneDokument(id: string) {
+  const fane = window.open("", "_blank");
+  const { data, response } = await api.GET("/api/kundeside/dokumenter/{id}", { params: { path: { id } }, parseAs: "blob" });
+  if (!response.ok || !data) {
+    fane?.close();
+    throw new Error(`Kunne ikke åpne dokumentet (${response.status})`);
+  }
+  const url = URL.createObjectURL(data as Blob);
+  if (fane) fane.location.href = url;
+  else window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+}
+
 const tid = (iso: string) => new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
 
 /** «I dag 06:40», «I går 22:15» eller «3. jan. 06:40». */
@@ -41,6 +57,7 @@ export function Kundeside() {
   const [sted, setSted] = useState("");
   const [melding, setMelding] = useState("");
   const [sendt, setSendt] = useState<string | null>(null);
+  const [dokFeil, setDokFeil] = useState<string | null>(null);
 
   const send = useMutation({
     mutationFn: () =>
@@ -183,6 +200,80 @@ export function Kundeside() {
                     </div>
                   );
                 })}
+              </section>
+            )}
+
+            {d.work.length > 0 && (
+              <section className="space-y-2">
+                <h2 className="text-lg font-extrabold">Utført arbeid</h2>
+                <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+                  {d.work.map((w) => (
+                    <li key={w.id} className="flex justify-between gap-3 px-4 py-3">
+                      <span className="min-w-0 break-words">
+                        {w.title}
+                        {w.site_name && d.sites.length > 1 && <span className="text-muted"> · {w.site_name}</span>}
+                      </span>
+                      <span className="whitespace-nowrap text-muted">{naar(w.completed_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {d.maintenance.length > 0 && (
+              <section className="space-y-2">
+                <h2 className="text-lg font-extrabold">Vedlikeholdsplan</h2>
+                {[...new Set(d.maintenance.map((m) => m.planned_year))].map((ar) => {
+                  const liste = d.maintenance.filter((m) => m.planned_year === ar);
+                  const sum = liste.filter((m) => m.status !== "utfort").reduce((s, m) => s + (m.estimated_cost_ore ?? 0), 0);
+                  return (
+                    <div key={ar} className="rounded-card border border-line bg-surface">
+                      <div className="flex justify-between px-4 pt-3 font-semibold">
+                        <span>{ar}</span>
+                        {sum > 0 && <span className="text-muted">{kroner.format(sum / 100)}</span>}
+                      </div>
+                      <ul className="divide-y divide-line">
+                        {liste.map((m) => (
+                          <li key={m.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                            <span className="min-w-0 break-words">
+                              {m.title}
+                              {d.sites.length > 1 && <span className="text-muted"> · {m.site_name}</span>}
+                            </span>
+                            {m.status === "utfort" ? (
+                              <Badge tone="ok">Utført</Badge>
+                            ) : m.status === "utsatt" ? (
+                              <Badge tone="warn">Utsatt</Badge>
+                            ) : m.estimated_cost_ore ? (
+                              <span className="whitespace-nowrap text-muted">{kroner.format(m.estimated_cost_ore / 100)}</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </section>
+            )}
+
+            {d.documents.length > 0 && (
+              <section className="space-y-2">
+                <h2 className="text-lg font-extrabold">Dokumenter</h2>
+                <ErrorText>{dokFeil}</ErrorText>
+                <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+                  {d.documents.map((doc) => (
+                    <li key={doc.id}>
+                      <button
+                        onClick={() => apneDokument(doc.id).catch((e: Error) => setDokFeil(e.message))}
+                        className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"
+                      >
+                        <span className="min-w-0 break-words font-semibold text-link underline">{doc.title}</span>
+                        <span className="whitespace-nowrap text-sm text-muted">
+                          {[doc.category, d.sites.length > 1 ? doc.site_name : null].filter(Boolean).join(" · ")}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 
