@@ -18,6 +18,7 @@ import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 import { Dokumenter } from "./Dokumenter";
 import { Rapport } from "./Rapport";
+import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
 import { Feilmelding } from "./Feilmelding";
 import { orgQuery } from "../../lib/queries";
 import { appRoute } from "../../router";
@@ -56,6 +57,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
   const kunder = useQuery(kunderQuery);
   const { orgId } = appRoute.useRouteContext();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const vedlikeholdPa = !!org.data?.modules.some((m) => m.module === "vedlikehold" && m.enabled);
   const feilmeldingPa = !!org.data?.modules.some((m) => m.module === "feilmelding" && m.enabled);
   const start = sted ? stedGeometri(sted) : null;
   const tegning = useTegning(start);
@@ -264,6 +266,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
           <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
           {sted && feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Dokumenter stedId={sted.id} />}
+          {sted && vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Rapport stedId={sted.id} stedNavn={sted.name} />}
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
           {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
