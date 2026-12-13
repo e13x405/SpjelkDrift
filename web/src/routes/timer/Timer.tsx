@@ -1,5 +1,6 @@
 // Timer: uka på én skjerm, gruppert per person. Driftsleder retter og godkjenner.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
@@ -197,9 +198,30 @@ function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; luk
     e.preventDefault();
     lagre.mutate();
   };
-  if (!kanRette) return <p className="px-4 pb-3 text-sm text-muted">Timen er godkjent og kan bare rettes av driftsleder.</p>;
+  const kilde = (time.trip_id || time.task_id) && (
+    <p className="text-sm text-muted sm:col-span-3">
+      {time.trip_id ? "Timen kom fra en brøytetur. " : "Timen kom fra oppgaven "}
+      {time.trip_id ? (
+        <Link to="/turlogg" search={{ id: time.trip_id }} className="font-semibold text-link underline-offset-2 hover:underline">
+          Se turen med spor
+        </Link>
+      ) : (
+        <Link to="/oppgaver" search={{ id: time.task_id! }} className="font-semibold text-link underline-offset-2 hover:underline">
+          {time.task_title ?? "oppgaven"}
+        </Link>
+      )}
+    </p>
+  );
+  if (!kanRette)
+    return (
+      <div className="space-y-1 px-4 pb-3">
+        {kilde}
+        <p className="text-sm text-muted">Timen er godkjent og kan bare rettes av driftsleder.</p>
+      </div>
+    );
   return (
     <form onSubmit={send} className="grid gap-3 border-t border-line bg-raised/40 px-4 py-4 sm:grid-cols-3">
+      {kilde}
       <Field label="Dato" type="date" value={dato} onChange={(e) => setDato(e.target.value)} required />
       <Field label="Fra" type="time" value={fra} onChange={(e) => setFra(e.target.value)} required />
       <Field label="Til" type="time" value={til} onChange={(e) => setTil(e.target.value)} required />
@@ -211,7 +233,7 @@ function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; luk
       </div>
       <ErrorText>{lagre.error?.message ?? angre.error?.message}</ErrorText>
       <div className="flex flex-wrap gap-3 sm:col-span-3">
-        <PrimaryButton type="submit" className="px-6" disabled={lagre.isPending}>
+        <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={lagre.isPending}>
           {lagre.isPending ? "Lagrer …" : "Lagre"}
         </PrimaryButton>
         <SecondaryButton type="button" onClick={lukk}>

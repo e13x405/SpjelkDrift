@@ -1,11 +1,18 @@
-// Det som venter på driftsleder: forfalte oppgaver, åpne avvik og timer som ikke er godkjent. Hver rute er en lenke.
+// Det som venter på driftsleder: forfalte oppgaver, åpne avvik, HMS-hendelser og timer som ikke er godkjent. Hver rute er en lenke.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { utloperQuery } from "../../lib/fdv";
-import { avvikQuery, forfalt, oppgaverQuery } from "../../lib/kjerne";
+import { avvikQuery, forfalt, hendelserQuery, oppgaverQuery } from "../../lib/kjerne";
+import { orgQuery } from "../../lib/queries";
+import { appRoute } from "../../router";
 import { isoDato, mandag, plussDager, timerQuery, varighet } from "../../lib/timer";
 
 export function Oppfolging({ timer }: { timer: boolean }) {
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const hms = !!org.data?.modules.some((m) => m.module === "hms" && m.enabled);
+  const hendelser = useQuery({ ...hendelserQuery("apen"), enabled: hms });
+  const utenTiltak = (hendelser.data ?? []).filter((h) => !h.measures).length;
   const oppgaver = useQuery(oppgaverQuery());
   const avvik = useQuery(avvikQuery());
   // Timer fra forrige og denne uka, så det som ble glemt sist uke også synes.
@@ -38,6 +45,15 @@ export function Oppfolging({ timer }: { timer: boolean }) {
         under={hoye ? `${hoye} med høy alvorlighet` : apneAvvik.length ? "Ingen høy" : "Alt i orden"}
         tone={hoye ? "crit" : undefined}
       />
+      {hms && !!hendelser.data?.length && (
+        <Rute
+          til="/hms"
+          navn="HMS-hendelser"
+          verdi={String(hendelser.data.length)}
+          under={utenTiltak ? `${utenTiltak} mangler tiltak` : "Tiltak er satt"}
+          tone={utenTiltak ? "warn" : undefined}
+        />
+      )}
       {timer && (
         <Rute
           til="/timer"
