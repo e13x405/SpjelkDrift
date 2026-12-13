@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
+  (filter på type, id og bruker, sider med `before`). Driftsleder ser hvilke felt som ble endret, administrator
+  ser også før- og etter-bildet.
 - Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
   SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
   får e-post når den er utført.
