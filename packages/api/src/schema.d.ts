@@ -368,6 +368,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kundeside/dokumenter/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Last ned et FDV-dokument for et av kundens steder. */
+        get: operations["kundeside_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kundeside/foresporsler": {
         parameters: {
             query?: never;
@@ -1751,6 +1768,15 @@ export interface components {
             name: string;
             phone?: string | null;
         };
+        CustomerDocument: {
+            category?: string | null;
+            /** Format: uuid */
+            id: string;
+            site_name: string;
+            title: string;
+            /** Format: date */
+            valid_until?: string | null;
+        };
         CustomerInput: {
             address?: string | null;
             archived?: boolean;
@@ -1767,15 +1793,34 @@ export interface components {
          * @enum {string}
          */
         CustomerKind: "privat" | "bedrift" | "offentlig";
+        CustomerMaintenance: {
+            /** Format: int64 */
+            estimated_cost_ore?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            planned_year: number;
+            /** Format: int32 */
+            priority: number;
+            site_name: string;
+            status: components["schemas"]["MaintenanceStatus"];
+            title: string;
+        };
         CustomerPage: {
             /** @description Bedriften som gjør jobben. */
             company: components["schemas"]["CustomerCompany"];
             customer_name: string;
+            /** @description FDV-dokumenter for stedene. */
+            documents: components["schemas"]["CustomerDocument"][];
+            /** @description Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av). */
+            maintenance: components["schemas"]["CustomerMaintenance"][];
             /** @description Forespørsler og meldinger, nyeste først (høyst 30). */
             requests: components["schemas"]["CustomerRequest"][];
             sites: components["schemas"]["CustomerSite"][];
             /** @description Siste besøk, nyeste først (høyst 30). */
             visits: components["schemas"]["CustomerVisit"][];
+            /** @description Utført arbeid og kontroller på stedene, nyeste først (høyst 30). Uten navn på hvem som gjorde det. */
+            work: components["schemas"]["CustomerWork"][];
         };
         CustomerRequest: {
             /** Format: date-time */
@@ -1810,6 +1855,14 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        CustomerWork: {
+            /** Format: date-time */
+            completed_at: string;
+            /** Format: uuid */
+            id: string;
+            site_name?: string | null;
+            title: string;
         };
         Deviation: {
             checklist_item_id?: string | null;
@@ -4034,6 +4087,46 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundeside_document: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

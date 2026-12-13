@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.title, s.name AS \"site_name?\", t.completed_at AS \"completed_at!\"\n             FROM tasks t JOIN sites s ON s.id = t.site_id\n            WHERE s.customer_id = $1 AND t.status = 'utfort' AND t.completed_at IS NOT NULL\n            ORDER BY t.completed_at DESC\n            LIMIT 30",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "completed_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "9bc860e19102b571a4cb3a54dd088b7c4aeed4973ecb4aa4ced5ff54b607e50d"
+}
