@@ -119,6 +119,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Nøkkeltall: timer, brøyteturer, utførte oppgaver og avvik for måneden, sesongen, året eller en valgt periode. Søyler per måned og tabeller per sted og objekt, og alt kan lastes ned som CSV.
 - Ruter: last ned brøyterapporten for en periode som PDF, og del den med en lenke (f.eks. til kommunen) som åpnes uten innlogging. Se hvem som har lenke og når den sist ble åpnet, og stopp den når som helst.
 - Maskiner og kjøretøy: legg inn traktorer, hjullastere og biler med teller, serviceintervall, EU-kontroll og fast sjåfør. Les av telleren, før utført service og se historikken. Lista viser hva som snart må på service eller kontroll, og oversikten varsler når en frist nærmer seg eller er passert.
 - Timer: en time fra en brøytetur eller oppgave lenker til turen (med spor) eller oppgaven.
