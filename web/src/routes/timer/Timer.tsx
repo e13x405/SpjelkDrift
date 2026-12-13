@@ -7,7 +7,7 @@ import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { orgQuery } from "../../lib/queries";
 import { godkjennTime, isoDato, lastNedTimerCsv, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
 import { appRoute } from "../../router";
-import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
+import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
 
 const dagTekst = (iso: string) => new Date(iso).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
@@ -165,6 +165,7 @@ export function Timer() {
           </ul>
         </section>
       ))}
+      {timer.isPending && <Laster />}
       {timer.isSuccess && grupper.length === 0 && <Empty>{bareApne ? "Alt er godkjent denne uka." : "Ingen timer denne uka."}</Empty>}
     </div>
   );

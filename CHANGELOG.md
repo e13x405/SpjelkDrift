@@ -94,6 +94,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Listene viser grå plassholderrader mens de lastes, i stedet for en tom flate.
 - Hurtigsøket (Ctrl+K) har handlinger: Ny oppgave, Meld avvik, Nytt sted, Ny kunde og Ny rute.
 - Esc lukker detaljruta på listesidene (oppgaver, avvik, objekter, årshjul, sjekklister, vedlikehold, brannvern).
 - Kundesiden viser kundens opplysninger som et kort sammendrag med «Endre», så avtaler og steder kommer høyere opp.

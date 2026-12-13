@@ -8,7 +8,7 @@ import { stederQuery } from "../../lib/drift";
 import { passer } from "../../Velger";
 import { stedMal, stedTypeNavn, stedTyper } from "../../lib/tekst";
 import type { StedType } from "../../lib/typer";
-import { Empty, ErrorText, PageHeader } from "../../ui";
+import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 import { useSnarvei } from "../../lib/snarvei";
 
@@ -95,6 +95,7 @@ export function Steder() {
               </li>
             ))}
           </ul>
+          {steder.isPending && <Laster ramme={false} />}
           {steder.isSuccess && synlige.length === 0 && (
             <Empty>{steder.data.length === 0 ? "Ingen steder ennå. Trykk «Nytt sted» for å tegne det første." : "Ingen treff."}</Empty>
           )}
