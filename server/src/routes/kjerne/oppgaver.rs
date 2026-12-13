@@ -599,6 +599,7 @@ pub async fn complete(
         record_time(&mut tx, &ctx, &after).await?;
     }
     crate::routes::vedlikehold::task_completed(&mut tx, id, completed_at.date_naive()).await?;
+    crate::routes::feilmelding::task_completed(&mut tx, ctx.org_id, id).await?;
     tx.commit().await?;
     Ok(Json(after))
 }
