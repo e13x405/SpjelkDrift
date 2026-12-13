@@ -22,6 +22,7 @@ import { Dokumenter } from "./Dokumenter";
 import { Rapport } from "./Rapport";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
 import { Feilmelding } from "./Feilmelding";
+import { SisteTurer } from "./SisteTurer";
 import { orgQuery } from "../../lib/queries";
 import { appRoute } from "../../router";
 
@@ -279,6 +280,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
             onChange={(e) => setRadius(e.target.value)}
           />
           <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
+          {sted && <SisteTurer stedId={sted.id} />}
           {sted && feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
           {sted && brannvernPa && <BrannvernPanel stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Dokumenter stedId={sted.id} />}

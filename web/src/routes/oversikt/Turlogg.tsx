@@ -1,0 +1,263 @@
+// Turlogg: tidligere brøyteturer med spor, steder og tider. Svarer på «når ble det brøytet hos …?».
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import type { Geometry } from "geojson";
+import { useMemo, useState } from "react";
+import { Ikon } from "../../ikoner";
+import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
+import { sporLag } from "../../kart/lag";
+import { Markor } from "../../kart/Markor";
+import { brukereQuery, brukerValg } from "../../lib/kjerne";
+import { heltSporQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
+import { visMeter } from "../../lib/geo";
+import { useRullTilValgt } from "../../lib/rull";
+import { useSnarvei } from "../../lib/snarvei";
+import { klokke, stedTypeNavn } from "../../lib/tekst";
+import type { Tur, TurOppsummering } from "../../lib/typer";
+import { Badge, Empty, ErrorText, Laster, PageHeader, Progress } from "../../ui";
+import { Segmenter, Velger } from "../../Velger";
+
+type Periode = "idag" | "uke" | "maned" | "sesong";
+const perioder: { verdi: Periode; navn: string }[] = [
+  { verdi: "idag", navn: "I dag" },
+  { verdi: "uke", navn: "Uke" },
+  { verdi: "maned", navn: "Måned" },
+  { verdi: "sesong", navn: "Sesong" },
+];
+
+/** YYYY-MM-DD i lokal tid. */
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+function fraDato(p: Periode): string {
+  const d = new Date();
+  if (p === "uke") d.setDate(d.getDate() - 6);
+  if (p === "maned") d.setDate(d.getDate() - 29);
+  // Sesongen starter 1. oktober.
+  if (p === "sesong") return `${d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1}-10-01`;
+  return iso(d);
+}
+
+const dagNavn = (d: string) => {
+  const dag = new Date(d);
+  const idag = new Date();
+  const igar = new Date();
+  igar.setDate(igar.getDate() - 1);
+  if (iso(dag) === iso(idag)) return "I dag";
+  if (iso(dag) === iso(igar)) return "I går";
+  return dag.toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
+};
+
+const visMinutter = (minutter: number) => {
+  const min = Math.max(0, Math.round(minutter));
+  const t = Math.floor(min / 60);
+  return t ? `${t} t ${min % 60} min` : `${min} min`;
+};
+
+const varighet = (fra: string, til: string | null | undefined) =>
+  visMinutter(((til ? new Date(til).getTime() : Date.now()) - new Date(fra).getTime()) / 60_000);
+
+export function Turlogg() {
+  const { id: valgtId, sted: stedFraAdresse } = useSearch({ strict: false }) as { id?: string; sted?: string };
+  const navigate = useNavigate();
+  const [periode, setPeriode] = useState<Periode>("uke");
+  const [sjafor, setSjafor] = useState("");
+  const [sted, settSted] = useState(stedFraAdresse ?? "");
+  const setValgt = (id: string | null) => navigate({ to: ".", search: { ...(id ? { id } : {}), ...(sted ? { sted } : {}) }, replace: true });
+  const setSted = (v: string) => {
+    settSted(v);
+    navigate({ to: ".", search: { ...(valgtId ? { id: valgtId } : {}), ...(v ? { sted: v } : {}) }, replace: true });
+  };
+  useSnarvei("escape", () => setValgt(null));
+  const detaljRef = useRullTilValgt<HTMLDivElement>(valgtId ?? null);
+
+  const turer = useQuery(turloggQuery(fraDato(periode), iso(new Date()), sjafor, sted));
+  const brukere = useQuery(brukereQuery);
+  const steder = useQuery(stederQuery);
+  const sjaforValg = useMemo(() => brukerValg(brukere.data), [brukere.data]);
+  const stedValg = useMemo(
+    () => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: [s.customer_name, s.address].filter(Boolean).join(" · ") })),
+    [steder.data],
+  );
+
+  // Grupper på dag (lokal tid).
+  const dager = useMemo(() => {
+    const m = new Map<string, TurOppsummering[]>();
+    for (const t of turer.data ?? []) {
+      const d = iso(new Date(t.started_at));
+      m.set(d, [...(m.get(d) ?? []), t]);
+    }
+    return [...m.entries()];
+  }, [turer.data]);
+  const sum = useMemo(() => {
+    const liste = turer.data ?? [];
+    return {
+      antall: liste.length,
+      km: liste.reduce((s, t) => s + (t.distance_m ?? 0), 0),
+      min: liste.reduce((s, t) => s + (t.ended_at ? (new Date(t.ended_at).getTime() - new Date(t.started_at).getTime()) / 60_000 : 0), 0),
+    };
+  }, [turer.data]);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Turlogg">
+        <p className="text-muted">Tidligere turer med spor og tider. Velg et sted for å se når det ble brøytet.</p>
+      </PageHeader>
+      <div className="flex flex-wrap items-end gap-3">
+        <Segmenter etikett="Periode" valg={perioder} verdi={periode} onVelg={setPeriode} />
+        <div className="w-full sm:w-60">
+          <Velger etikett="Sjåfør" tomValg="Alle" plassholder="Søk person" valg={sjaforValg} verdi={sjafor} onVelg={setSjafor} />
+        </div>
+        <div className="w-full sm:w-72">
+          <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted eller kunde" valg={stedValg} verdi={sted} onVelg={setSted} />
+        </div>
+      </div>
+      {turer.isSuccess && sum.antall > 0 && (
+        <p className="tall text-sm text-muted">
+          {sum.antall} {sum.antall === 1 ? "tur" : "turer"} · {visMinutter(sum.min)}
+          {sum.km > 0 && ` · ${visMeter(sum.km)}`}
+        </p>
+      )}
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="min-w-0 flex-[1_1_380px] space-y-4">
+          <ErrorText>{turer.error?.message}</ErrorText>
+          {turer.isPending ? (
+            <Laster />
+          ) : dager.length === 0 ? (
+            <Empty>{sted ? "Ingen turer innom dette stedet i perioden." : "Ingen turer i perioden."}</Empty>
+          ) : (
+            dager.map(([dag, liste]) => (
+              <section key={dag} className="space-y-2">
+                <h2 className="text-sm font-semibold text-muted">{dagNavn(dag)}</h2>
+                <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+                  {liste.map((t) => (
+                    <li key={t.id}>
+                      <button
+                        type="button"
+                        onClick={() => setValgt(t.id === valgtId ? null : t.id)}
+                        className={"flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left hover:bg-raised " + (t.id === valgtId ? "bg-raised" : "")}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-semibold">
+                            {t.user_name}
+                            <span className="font-normal text-muted"> · {t.route_name ?? "Uten rute"}</span>
+                          </div>
+                          <div className="tall truncate text-sm text-muted">
+                            {klokke(t.started_at)}–{t.ended_at ? klokke(t.ended_at) : "pågår"} · {varighet(t.started_at, t.ended_at)}
+                            {t.distance_m != null && ` · ${visMeter(t.distance_m)}`}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          {!t.ended_at && <Badge tone="info">Pågår</Badge>}
+                          {t.total > 0 && (
+                            <>
+                              <span className="hidden sm:block">
+                                <Progress verdi={t.visited / t.total} />
+                              </span>
+                              <span className="tall text-sm text-muted">
+                                {t.visited}/{t.total}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
+        </div>
+        {valgtId && (
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_420px] rounded-card border border-line bg-surface p-5 lg:max-w-2xl">
+            <TurDetalj key={valgtId} id={valgtId} lukk={() => setValgt(null)} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const stoppTone = { ferdig: "ok", besokt: "ok", hoppet_over: "warn", venter: "neutral" } as const;
+const stoppTekst = { ferdig: "Ferdig", besokt: "Besøkt", hoppet_over: "Hoppet over", venter: "Ikke besøkt" } as const;
+
+function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
+  const tur = useQuery(turQuery(id));
+  const spor = useQuery(heltSporQuery(id));
+  const geometri = spor.data?.geometry as Geometry | null | undefined;
+  const sporData = useMemo(
+    () => ({ type: "FeatureCollection" as const, features: geometri ? [{ type: "Feature" as const, properties: {}, geometry: geometri }] : [] }),
+    [geometri],
+  );
+  const t = tur.data;
+  const omfang = useMemo(
+    () =>
+      t && spor.isFetched
+        ? avgrensning([geometri, ...t.stops.map((s) => ({ type: "Point", coordinates: [s.lon, s.lat] }) as Geometry)])
+        : null,
+    [t, geometri, spor.isFetched],
+  );
+
+  if (tur.error) return <ErrorText>{tur.error.message}</ErrorText>;
+  if (!t) return <Laster ramme={false} />;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-lg font-bold">
+            {t.user_name} · {t.route_name ?? "Uten rute"}
+          </h2>
+          <p className="tall text-sm text-muted">
+            {dagNavn(iso(new Date(t.started_at)))} {klokke(t.started_at)}–{t.ended_at ? klokke(t.ended_at) : "pågår"} · {varighet(t.started_at, t.ended_at)}
+          </p>
+        </div>
+        <button type="button" aria-label="Lukk" onClick={lukk} className="grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised">
+          <Ikon navn="fjern" />
+        </button>
+      </div>
+      <Kart className="h-80 overflow-hidden rounded-card border border-line" avgrens={omfang} sok={false}>
+        <GeoJsonLag id="turspor" data={sporData} lag={sporLag("turspor")} />
+        {t.stops.map((s, i) => (
+          <Markor key={s.site_id} lon={s.lon} lat={s.lat}>
+            <span
+              title={s.name}
+              className={
+                "tall grid size-7 place-items-center rounded-full border-2 border-on-action text-sm font-bold " +
+                (s.status === "ferdig" || s.status === "besokt" ? "bg-ok-bg text-ok" : s.status === "hoppet_over" ? "bg-warn-bg text-warn" : "bg-surface text-muted")
+              }
+            >
+              {i + 1}
+            </span>
+          </Markor>
+        ))}
+      </Kart>
+      {spor.isFetched && !geometri && <p className="text-sm text-muted">Sporet finnes ikke lenger (GPS slettes etter 90 dager) eller ble aldri sendt inn.</p>}
+      <Stopp tur={t} />
+    </div>
+  );
+}
+
+function Stopp({ tur }: { tur: Tur }) {
+  if (tur.stops.length === 0) return <Empty>Turen hadde ingen steder.</Empty>;
+  return (
+    <ol className="divide-y divide-line overflow-hidden rounded-card border border-line">
+      {tur.stops.map((s, i) => (
+        <li key={s.site_id} className="flex min-h-12 items-center gap-3 px-4 py-2.5">
+          <span className="tall w-6 shrink-0 text-right text-sm text-muted">{i + 1}</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-semibold">{s.name}</div>
+            <div className="truncate text-sm text-muted">{[stedTypeNavn(s.kind), s.address].filter(Boolean).join(" · ")}</div>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <Badge tone={stoppTone[s.status]}>{stoppTekst[s.status]}</Badge>
+            {s.arrived_at && (
+              <span className="tall text-xs text-muted">
+                {klokke(s.arrived_at)}
+                {s.left_at && s.left_at !== s.arrived_at && `–${klokke(s.left_at)}`}
+              </span>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}

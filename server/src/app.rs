@@ -126,7 +126,10 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::sesongdrift::avtaler::create
         ))
         .routes(routes!(routes::sesongdrift::avtaler::update))
-        .routes(routes!(routes::sesongdrift::turer::start))
+        .routes(routes!(
+            routes::sesongdrift::turer::start,
+            routes::sesongdrift::turer::list
+        ))
         .routes(routes!(routes::sesongdrift::turer::active))
         .routes(routes!(routes::sesongdrift::turer::get))
         .routes(routes!(routes::sesongdrift::turer::points))

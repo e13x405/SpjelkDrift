@@ -1230,7 +1230,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Turer i en periode, nyeste først. Driftsleder ser alle, andre bare sine egne. Høyst 500. */
+        get: operations["tur_list"];
         put?: never;
         /**
          * Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
@@ -3272,6 +3273,35 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             user_name: string;
+        };
+        TripSummary: {
+            /**
+             * Format: double
+             * @description Kjørt distanse i meter, fra GPS. Null når punktene er slettet.
+             */
+            distance_m?: number | null;
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            route_id?: string | null;
+            route_name?: string | null;
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: int64
+             * @description Rutens steder pluss steder besøkt utenom ruten.
+             */
+            total: number;
+            /** Format: uuid */
+            user_id: string;
+            user_name: string;
+            /**
+             * Format: int64
+             * @description Steder markert ferdig eller sett av GPS.
+             */
+            visited: number;
         };
         UpdateLead: {
             /** Format: date */
@@ -6882,6 +6912,45 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_list: {
+        parameters: {
+            query?: {
+                /** @description Første dag (YYYY-MM-DD, norsk tid). Standard: 14 dager tilbake. */
+                fra?: string;
+                /** @description Siste dag (YYYY-MM-DD, norsk tid), tatt med. Standard: i dag. */
+                til?: string;
+                /** @description Bare turene til denne sjåføren. */
+                user_id?: string;
+                /** @description Bare turer som var innom dette stedet. */
+                site_id?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripSummary"][];
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

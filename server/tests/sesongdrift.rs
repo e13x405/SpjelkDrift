@@ -362,6 +362,50 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::NOT_FOUND, "andre sjåfører ser ikke sporet");
 
+    // Turlogg: driftsleder ser turen med teller og distanse, andre sjåfører ser den ikke.
+    let (s, logg) = call(&app, "GET", "/api/sesongdrift/turer", Some(&leder), o, None).await;
+    assert_eq!(s, StatusCode::OK, "{logg}");
+    assert_eq!(logg.as_array().unwrap().len(), 1, "{logg}");
+    assert_eq!(logg[0]["id"], json!(tur_id));
+    assert_eq!(logg[0]["route_name"], "Rute Nord");
+    assert_eq!(logg[0]["total"], 2);
+    assert_eq!(logg[0]["visited"], 2, "{logg}");
+    assert!(logg[0]["distance_m"].as_f64().unwrap() > 500.0, "{logg}");
+    let (_, egne) = call(&app, "GET", "/api/sesongdrift/turer", Some(&sjafor), o, None).await;
+    assert_eq!(egne.as_array().unwrap().len(), 1);
+    let (_, andres) = call(&app, "GET", "/api/sesongdrift/turer", Some(&annen), o, None).await;
+    assert_eq!(andres, json!([]), "feltarbeidere ser bare sine egne turer");
+    let (_, filtrert) = call(
+        &app,
+        "GET",
+        &format!("/api/sesongdrift/turer?site_id={}", a["id"].as_str().unwrap()),
+        Some(&leder),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(filtrert.as_array().unwrap().len(), 1);
+    let (_, gammelt) = call(
+        &app,
+        "GET",
+        "/api/sesongdrift/turer?fra=2020-01-01&til=2020-01-31",
+        Some(&leder),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(gammelt, json!([]));
+    let (s, _) = call(
+        &app,
+        "GET",
+        "/api/sesongdrift/turer?fra=2020-01-01&til=2026-01-31",
+        Some(&leder),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "for lang periode");
+
     // Timeforslag: A fra turstart til bilen forlot A, B resten av turen.
     let (s, forslag) = call(
         &app,

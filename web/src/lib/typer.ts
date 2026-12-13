@@ -24,3 +24,5 @@ export type Avtale = Svar<"/api/sesongdrift/avtaler", "get">[number];
 export type AvtaleInn = Body<"/api/sesongdrift/avtaler", "post">;
 export type Avtalelinje = AvtaleInn["lines"][number];
 export type LiveTur = Svar<"/api/sesongdrift/live", "get">[number];
+export type TurOppsummering = Svar<"/api/sesongdrift/turer", "get">[number];
+export type Tur = Svar<"/api/sesongdrift/turer/{id}", "get">;
