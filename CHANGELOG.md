@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Flere ferdige sjekklister: sikker jobbanalyse (SJA), vernerunde og daglig kontroll av maskin og kjøretøy (HMS),
+  og klargjøring av brøyteutstyr før sesongen.
 - `GET /api/sesongdrift/turer`: turer i en periode med antall besøkte steder og kjørt distanse. Feltarbeidere ser bare sine egne.
 - Demo-innlogging lokalt: `LOKAL_UTEN_TOFAKTOR=true` hopper over tofaktor (serveren nekter i drift), og
   `create-platform-admin --password` gir eget passord. Innloggingen godtar brukernavn uten @.
