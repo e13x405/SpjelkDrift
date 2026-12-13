@@ -105,6 +105,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Oversikten viser åpne HMS-hendelser og hvor mange som mangler tiltak, og hurtigsøket har «Meld HMS-hendelse».
 - HMS-siden: uønskede hendelser fra appen samlet på ett sted. Ledelsen setter årsak, tiltak, ansvarlig og frist, lukker hendelsen når tiltakene er gjort, og laster ned årsrapporten som PDF. Hendelser kan også meldes fra web.
 - Stedsrapporten (PDF) har en egen del for brøyting og strøing: dato, tid, sjåfør, rute og status for hvert besøk i perioden. Nyttig når en kunde lurer på om det ble brøytet.
 - Turlogg: tidligere brøyteturer per dag med sjåfør, rute, tid, distanse og hvor mange steder som ble besøkt. Velg en tur for å se sporet og stedene i kartet med ankomsttider. Filtrer på sjåfør og sted. Stedssiden viser de siste turene innom stedet, og oversikten lenker til turloggen.

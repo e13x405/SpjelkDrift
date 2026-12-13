@@ -55,6 +55,9 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
     () => [
       { id: "ny-oppgave", navn: "Ny oppgave", detalj: "Handling", ikon: "pluss", til: "/oppgaver", search: { id: "ny" } },
       { id: "nytt-avvik", navn: "Meld avvik", detalj: "Handling", ikon: "pluss", til: "/avvik", search: { id: "nytt" } },
+      ...(sider.some((s) => s.til === "/hms")
+        ? [{ id: "ny-hendelse", navn: "Meld HMS-hendelse", detalj: "Handling", ikon: "pluss" as const, til: "/hms", search: { id: "ny" } }]
+        : []),
       ...(sesongdrift
         ? [
             { id: "nytt-sted", navn: "Nytt sted", detalj: "Handling", ikon: "pluss" as const, til: "/steder/$id", params: { id: "ny" } },
@@ -63,7 +66,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
           ]
         : []),
     ],
-    [sesongdrift],
+    [sesongdrift, sider],
   );
   const alle = useMemo<Treff[]>(
     () => [
