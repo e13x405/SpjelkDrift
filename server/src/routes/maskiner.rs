@@ -545,7 +545,12 @@ pub async fn service(
     let mut tx = ctx.begin(&state.pool).await?;
     let before = fetch_one(&mut tx, id).await?;
     let meter = input.meter_value.or(before.meter_value);
-    let at = on.and_hms_opt(12, 0, 0).unwrap_or_default().and_utc();
+    // Service i dag føres nå, så den havner etter dagens avlesninger i historikken. Eldre service får midt på dagen.
+    let at = if on == today {
+        Utc::now()
+    } else {
+        on.and_hms_opt(12, 0, 0).unwrap_or_default().and_utc()
+    };
     if !log(
         &mut tx,
         &ctx,
