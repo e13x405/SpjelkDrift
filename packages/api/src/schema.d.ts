@@ -177,6 +177,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/delt/rode/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delt brøyterapport, uten innlogging. Lenken er det eneste som gir tilgang. */
+        get: operations["delt_rode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dokumenter/utloper": {
         parameters: {
             query?: never;
@@ -1303,6 +1320,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/delinger/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stopp en delt lenke. */
+        delete: operations["sesongdrift_route_share_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/fakturagrunnlag": {
         parameters: {
             query?: never;
@@ -1379,6 +1413,41 @@ export interface paths {
         };
         get?: never;
         put: operations["ruter_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/ruter/{id}/delinger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lenker som deler rodens rapport og fortsatt virker. */
+        get: operations["sesongdrift_route_shares"];
+        put?: never;
+        /** Del rodens rapport med en lenke, for eksempel med kommunen. */
+        post: operations["sesongdrift_route_share_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/ruter/{id}/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Brøyterapport for en rode som PDF. */
+        get: operations["sesongdrift_route_report"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3262,6 +3331,48 @@ export interface components {
             name: string;
             site_ids: string[];
         };
+        RouteShare: {
+            /** Format: date-time */
+            created_at: string;
+            created_by_name?: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date */
+            from_date: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_opened_at?: string | null;
+            recipient: string;
+            /** Format: uuid */
+            route_id: string;
+            /**
+             * Format: date
+             * @description Tom: løpende til og med dagen rapporten åpnes.
+             */
+            to_date?: string | null;
+        };
+        RouteShareCreated: {
+            path: string;
+            share: components["schemas"]["RouteShare"];
+            /** @description Vises bare nå. Bare en hash lagres. */
+            token: string;
+            /** @description Full lenke når serveren vet adressen sin (`APP_URL`). */
+            url?: string | null;
+        };
+        RouteShareInput: {
+            /**
+             * Format: int64
+             * @description Hvor mange dager lenken virker. Standard 200, høyst 400.
+             */
+            days?: number | null;
+            /** Format: date */
+            from_date: string;
+            /** @description Hvem lenken er til, for eksempel «Trondheim kommune, bydrift». */
+            recipient: string;
+            /** Format: date */
+            to_date?: string | null;
+        };
         SaveLine: {
             /** Format: date-time */
             end: string;
@@ -4166,6 +4277,35 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delt_rode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7587,6 +7727,44 @@ export interface operations {
             };
         };
     };
+    sesongdrift_route_share_revoke: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     fakturagrunnlag_get: {
         parameters: {
             query: {
@@ -7802,6 +7980,151 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Route"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sesongdrift_route_shares: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteShare"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sesongdrift_route_share_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteShareInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteShareCreated"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sesongdrift_route_report: {
+        parameters: {
+            query?: {
+                /** @description Første dag (YYYY-MM-DD). Standard: 1. oktober før `til`. */
+                fra?: string;
+                /** @description Siste dag. Standard: i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             403: {

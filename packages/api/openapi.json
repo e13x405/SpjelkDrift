@@ -731,6 +731,55 @@
         }
       }
     },
+    "/api/delt/rode/{token}": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Delt brøyterapport, uten innlogging. Lenken er det eneste som gir tilgang.",
+        "operationId": "delt_rode",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/dokumenter/utloper": {
       "get": {
         "tags": [
@@ -6225,6 +6274,64 @@
         }
       }
     },
+    "/api/sesongdrift/delinger/{id}": {
+      "delete": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Stopp en delt lenke.",
+        "operationId": "sesongdrift_route_share_revoke",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/fakturagrunnlag": {
       "get": {
         "tags": [
@@ -6593,6 +6700,257 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Route"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/ruter/{id}/delinger": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Lenker som deler rodens rapport og fortsatt virker.",
+        "operationId": "sesongdrift_route_shares",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RouteShare"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Del rodens rapport med en lenke, for eksempel med kommunen.",
+        "operationId": "sesongdrift_route_share_create",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteShareInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteShareCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/ruter/{id}/rapport": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Brøyterapport for en rode som PDF.",
+        "operationId": "sesongdrift_route_report",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Første dag (YYYY-MM-DD). Standard: 1. oktober før `til`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Siste dag. Standard: i dag.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -13930,6 +14288,122 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "RouteShare": {
+        "type": "object",
+        "required": [
+          "id",
+          "route_id",
+          "recipient",
+          "from_date",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_opened_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Tom: løpende til og med dagen rapporten åpnes."
+          }
+        }
+      },
+      "RouteShareCreated": {
+        "type": "object",
+        "required": [
+          "share",
+          "token",
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "share": {
+            "$ref": "#/components/schemas/RouteShare"
+          },
+          "token": {
+            "type": "string",
+            "description": "Vises bare nå. Bare en hash lagres."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Full lenke når serveren vet adressen sin (`APP_URL`)."
+          }
+        }
+      },
+      "RouteShareInput": {
+        "type": "object",
+        "required": [
+          "recipient",
+          "from_date"
+        ],
+        "properties": {
+          "days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Hvor mange dager lenken virker. Standard 200, høyst 400."
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "recipient": {
+            "type": "string",
+            "description": "Hvem lenken er til, for eksempel «Trondheim kommune, bydrift»."
+          },
+          "to_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },

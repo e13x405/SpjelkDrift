@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id,\n                  (t.started_at AT TIME ZONE 'Europe/Oslo')::date AS \"day!\",\n                  to_char(t.started_at AT TIME ZONE 'Europe/Oslo', 'HH24:MI') AS \"start!\",\n                  to_char(t.ended_at AT TIME ZONE 'Europe/Oslo', 'HH24:MI') AS \"end!\",\n                  (EXTRACT(EPOCH FROM t.ended_at - t.started_at) / 60)::bigint AS \"minutes!\",\n                  (SELECT count(*) FROM site_visits v\n                    WHERE v.trip_id = t.id AND v.status IS DISTINCT FROM 'hoppet_over'\n                      AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)\n                      AND v.site_id IN (SELECT site_id FROM route_sites WHERE route_id = $1)) AS \"done!\",\n                  (SELECT ST_Length(ST_MakeLine(p.position ORDER BY p.recorded_at)::geography)\n                     FROM trip_points p WHERE p.trip_id = t.id) AS length_m\n             FROM trips t\n            WHERE t.route_id = $1 AND t.ended_at IS NOT NULL\n              AND (t.started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $2 AND $3\n            ORDER BY t.started_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "day!",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 2,
+        "name": "start!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "end!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "minutes!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "done!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "length_m",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "9fca6fd3e2a2cbb9402a2f6b69b65e30a2dfa7cb0c4893a23a742563ae773f46"
+}
