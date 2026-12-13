@@ -51,12 +51,20 @@ export function Avvik() {
   const avvik = useQuery(avvikQuery(fane));
 
   // Alvorlige først, så eldste.
+  const [hvem, settHvem] = useState(() => localStorage.getItem("sd.avvik.hvem") ?? "");
+  const setHvem = (v: string) => {
+    settHvem(v);
+    localStorage.setItem("sd.avvik.hvem", v);
+  };
+  const brukereForFilter = useQuery(brukereQuery);
+  const hvemValg = useMemo(() => [{ id: "ingen", navn: "Uten ansvarlig" }, ...brukerValg(brukereForFilter.data)], [brukereForFilter.data]);
   const synlige = useMemo(
     () =>
       (avvik.data ?? [])
         .filter((a) => passer({ id: a.id, navn: a.title, detalj: `${a.site_name ?? ""} ${a.object_name ?? ""} ${a.responsible_name ?? ""}` }, sok))
+        .filter((a) => !hvem || (hvem === "ingen" ? !a.responsible_id : a.responsible_id === hvem))
         .sort((a, b) => rang[a.severity] - rang[b.severity] || a.reported_at.localeCompare(b.reported_at)),
-    [avvik.data, sok],
+    [avvik.data, sok, hvem],
   );
   const valgtAvvik = avvik.data?.find((a) => a.id === valgt);
 
@@ -74,6 +82,9 @@ export function Avvik() {
         <Valgknapper etikett="Vis" valg={faner} verdi={fane} onVelg={(f) => { setFane(f); setValgt(null); }} />
         <div className="min-w-56 flex-[1_1_240px]">
           <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Avvik, sted, objekt eller ansvarlig" />
+        </div>
+        <div className="w-full sm:w-60">
+          <Velger etikett="Ansvarlig" tomValg="Alle" plassholder="Søk person" valg={hvemValg} verdi={hvem} onVelg={setHvem} />
         </div>
       </div>
       <div className="flex flex-wrap items-start gap-5">

@@ -51,13 +51,22 @@ export function Oppgaver() {
   };
   useSnarvei("n", () => setValgt("ny"));
   const oppgaver = useQuery(oppgaverQuery(fane === "aktive" ? undefined : fane));
+  // Fordeling: alle, bare ufordelte eller én person. Huskes til neste gang.
+  const [hvem, settHvem] = useState(() => localStorage.getItem("sd.oppgaver.hvem") ?? "");
+  const setHvem = (v: string) => {
+    settHvem(v);
+    localStorage.setItem("sd.oppgaver.hvem", v);
+  };
+  const brukereForFilter = useQuery(brukereQuery);
+  const hvemValg = useMemo(() => [{ id: "ufordelt", navn: "Ikke fordelt" }, ...brukerValg(brukereForFilter.data)], [brukereForFilter.data]);
 
   const synlige = useMemo(
     () =>
       (oppgaver.data ?? [])
         .filter((o) => passer({ id: o.id, navn: o.title, detalj: `${o.site_name ?? ""} ${o.object_name ?? ""} ${o.assigned_name ?? ""}` }, sok))
+        .filter((o) => !hvem || (hvem === "ufordelt" ? !o.assigned_to : o.assigned_to === hvem))
         .sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999")),
-    [oppgaver.data, sok],
+    [oppgaver.data, sok, hvem],
   );
 
   return (
@@ -74,6 +83,9 @@ export function Oppgaver() {
         <Valgknapper etikett="Vis" valg={faner} verdi={fane} onVelg={setFane} />
         <div className="min-w-56 flex-[1_1_240px]">
           <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Oppgave, sted, objekt eller person" />
+        </div>
+        <div className="w-full sm:w-60">
+          <Velger etikett="Hvem" tomValg="Alle" plassholder="Søk person" valg={hvemValg} verdi={hvem} onVelg={setHvem} />
         </div>
       </div>
       <div className="flex flex-wrap items-start gap-5">
