@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- HMS (modul hms): uønskede hendelser (personskade, nestenulykke, materiellskade, miljø, annet). Alle ansatte
+  melder, ledelsen får push og følger opp med årsak, tiltak, ansvarlig og frist. Bare ledelsen ser alle hendelsene;
+  andre ser det de selv har meldt eller skal følge opp. Årsrapport som PDF per type og måned, uten navn.
 - Demo-innlogging lokalt: `LOKAL_UTEN_TOFAKTOR=true` hopper over tofaktor (serveren nekter i drift), og
   `create-platform-admin --password` gir eget passord. Innloggingen godtar brukernavn uten @.
 - Lenke for nytt passord: `POST /api/org/medlemmer/{id}/passordlenke` (administrator/driftsleder) og offentlig `GET/POST /api/nytt-passord/{token}`. Virker én gang i 48 timer, bare tokenets SHA-256 lagres, alle økter logges ut. Bare for kontoer som ikke har tilgang til andre bedrifter (`bare_medlem_her`), så en leder ikke kan overta en konto som brukes andre steder. Migrasjon `20261213090000_passordlenker` med RLS.
@@ -176,6 +179,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Meld uønsket hendelse fra telefonen: type, kort tekst, hva du gjorde, bilder. Virker uten dekning.
 - Før brannøvelse fra telefonen: velg bygg, type (evakuering, slukking, varsling, gjennomgang), dag, antall
   deltakere og hva som ikke fungerte. Vises for administrator, driftsleder og brannvernleder når brannvern er på.
 - Dokumentene for stedet (bruksanvisninger, tegninger, kontrollrapporter) vises i oppgaven og åpnes på telefonen.

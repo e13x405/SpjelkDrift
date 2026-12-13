@@ -90,6 +90,11 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::brannvern::delete_drill))
         .routes(routes!(routes::brannvern::overview))
         .routes(routes!(routes::brannvern::pdf))
+        .routes(routes!(routes::hms::list, routes::hms::create))
+        .routes(routes!(routes::hms::update))
+        .routes(routes!(routes::hms::close))
+        .routes(routes!(routes::hms::add_image))
+        .routes(routes!(routes::hms::report))
         .routes(routes!(
             routes::kjerne::oppgaver::list,
             routes::kjerne::oppgaver::create

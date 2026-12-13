@@ -335,6 +335,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hms/hendelser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hendelser brukeren ser: ledelsen ser alle, andre det de har meldt eller skal følge opp. */
+        get: operations["hms_list"];
+        put?: never;
+        /** Meld en uønsket hendelse. Trygt å sende flere ganger med samme id. */
+        post: operations["hms_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hms/hendelser/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Følg opp en hendelse: type, beskrivelse, årsak, tiltak, ansvarlig og frist. Bare ledelsen. */
+        put: operations["hms_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hms/hendelser/{id}/bilder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Legg et bilde på en hendelse. */
+        post: operations["hms_add_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hms/hendelser/{id}/lukk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lukk en hendelse når tiltakene er gjort. Ledelsen eller den som har ansvaret. */
+        post: operations["hms_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hms/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Årsrapport over uønskede hendelser som PDF: antall per type og måned, og alle hendelsene med
+         *     status. Uten navn, klar for verneombud, AMU og styret.
+         */
+        get: operations["hms_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invitasjon/{token}": {
         parameters: {
             query?: never;
@@ -2305,6 +2394,74 @@ export interface components {
             dry_run: boolean;
             errors: components["schemas"]["ImportError"][];
         };
+        Incident: {
+            /** @description Personskade med fravær ut over skadedagen. */
+            absence: boolean;
+            cause?: string | null;
+            /** Format: date-time */
+            closed_at?: string | null;
+            closing_note?: string | null;
+            description?: string | null;
+            /** Format: date */
+            due_date?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Bilder (hent med `/api/bilder/{id}`). */
+            image_ids: string[];
+            immediate_action?: string | null;
+            kind: components["schemas"]["IncidentKind"];
+            /** Format: double */
+            lat?: number | null;
+            location?: string | null;
+            /** Format: double */
+            lon?: number | null;
+            measures?: string | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /**
+             * Format: date
+             * @description Datoen det skjedde, i norsk tid.
+             */
+            occurred_on: string;
+            /** Format: date-time */
+            reported_at: string;
+            reported_by_name?: string | null;
+            /** Format: uuid */
+            responsible_id?: string | null;
+            responsible_name?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            site_name?: string | null;
+            status: components["schemas"]["DeviationStatus"];
+            title: string;
+        };
+        IncidentClose: {
+            /** @description Hva som ble gjort. */
+            note?: string | null;
+        };
+        /**
+         * @description Type uønsket hendelse (HMS).
+         * @enum {string}
+         */
+        IncidentKind: "personskade" | "nestenulykke" | "materiellskade" | "miljo" | "annet";
+        IncidentUpdate: {
+            absence: boolean;
+            cause?: string | null;
+            description?: string | null;
+            /** Format: date */
+            due_date?: string | null;
+            immediate_action?: string | null;
+            kind: components["schemas"]["IncidentKind"];
+            location?: string | null;
+            measures?: string | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: uuid */
+            responsible_id?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            title: string;
+        };
         /**
          * @description Enhet for hvor ofte en plan gjentas.
          * @enum {string}
@@ -2594,6 +2751,30 @@ export interface components {
             site_id?: string | null;
             /** Format: uuid */
             task_id?: string | null;
+            title: string;
+        };
+        NewIncident: {
+            absence?: boolean | null;
+            description?: string | null;
+            /**
+             * Format: uuid
+             * @description Lages av appen, så hendelsen kan sendes på nytt uten å bli dobbelt.
+             */
+            id: string;
+            immediate_action?: string | null;
+            kind: components["schemas"]["IncidentKind"];
+            /** Format: double */
+            lat?: number | null;
+            location?: string | null;
+            /** Format: double */
+            lon?: number | null;
+            /**
+             * Format: date-time
+             * @description Når det skjedde. Standard nå.
+             */
+            occurred_at?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
             title: string;
         };
         NewLead: {
@@ -4268,6 +4449,261 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    hms_list: {
+        parameters: {
+            query?: {
+                /** @description Uten: alle. */
+                status?: components["schemas"]["DeviationStatus"];
+                /** @description Fra og med dato (når det skjedde). */
+                fra?: string;
+                /** @description Til og med dato. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hms_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewIncident"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hms_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hms_add_image: {
+        parameters: {
+            query: {
+                /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
+                id: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hms_close: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentClose"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hms_report: {
+        parameters: {
+            query?: {
+                /** @description Året rapporten gjelder. Standard i år. */
+                ar?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

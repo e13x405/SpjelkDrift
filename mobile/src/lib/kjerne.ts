@@ -11,6 +11,8 @@ export type Oppgave = Schemas["Task"];
 export type Svar = Schemas["Answer"];
 export type Alvorlighet = Schemas["Severity"];
 export type NyttAvvik = Schemas["NewDeviation"];
+export type NyHendelse = Schemas["NewIncident"];
+export type Hendelsestype = Schemas["IncidentKind"];
 
 /** Lokale bilder som venter på å bli sendt. Ligger i dokumentmappen, så systemet ikke rydder dem bort. */
 const bildemappe = () => {
@@ -92,12 +94,19 @@ export async function meldAvvik(avvik: Omit<NyttAvvik, "id" | "reported_at">, bi
   for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "avvik", id }, fil);
 }
 
-async function lastOppBilde(mal: "oppgave" | "avvik", id: string, bildeId: string, fil: string) {
+/** Uønsket hendelse (HMS). Lagres på telefonen og sendes når det er dekning, med tidspunktet da den ble meldt. */
+export async function meldHendelse(h: Omit<NyHendelse, "id" | "occurred_at">, bilder: string[]) {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("hendelse", id, { ...h, id, occurred_at: new Date().toISOString() } satisfies NyHendelse);
+  for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "hendelse", id }, fil);
+}
+
+async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse", id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
   const file = new File(fil);
   if (!file.exists) return; // Slettet fra telefonen. Ikke noe å sende.
-  const sti = mal === "oppgave" ? "oppgaver" : "avvik";
+  const sti = mal === "oppgave" ? "oppgaver" : mal === "avvik" ? "avvik" : "hms/hendelser";
   const kontroll = new AbortController();
   const timer = setTimeout(() => kontroll.abort(), 60_000);
   let svar: Response;
@@ -130,6 +139,8 @@ async function sendOp(op: lager.OppgaveKoRad) {
       );
     } else if (op.kind === "avvik") {
       await hent(({ signal, header }) => api.POST("/api/avvik", { params: { header }, body, signal }));
+    } else if (op.kind === "hendelse") {
+      await hent(({ signal, header }) => api.POST("/api/hms/hendelser", { params: { header }, body, signal }));
     } else if (op.kind === "bilde" && op.fil) {
       await lastOppBilde(body.mal, body.id, op.ref, op.fil);
     }
