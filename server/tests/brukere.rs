@@ -399,3 +399,139 @@ async fn kundesiden(pool: PgPool) {
     let (s, _) = call(&app, "GET", "/api/kundeside", Some(&styret), Some(o2), None).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn kundesiden_viser_fdv(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    common::enable(&pool, o, &["vedlikehold"]).await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let (kunde, sted) = kunde_med_sted(&app, &admin, o).await;
+    let (_, annet) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "name": "Naboen", "kind": "privat", "lat": 59.9, "lon": 10.7 })),
+    )
+    .await;
+    let pdf = b"%PDF-1.4\n%%EOF".to_vec();
+    let sid = sted["id"].as_str().unwrap();
+    let aid = annet["id"].as_str().unwrap();
+    let (_, eget) = common::post_bytes(
+        &app,
+        &format!("/api/steder/{sid}/dokumenter?filnavn=Brannperm.pdf&kategori=Brannvern"),
+        &admin,
+        o,
+        "application/pdf",
+        pdf.clone(),
+    )
+    .await;
+    let (_, nabo) = common::post_bytes(
+        &app,
+        &format!("/api/steder/{aid}/dokumenter?filnavn=Hemmelig.pdf"),
+        &admin,
+        o,
+        "application/pdf",
+        pdf.clone(),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        "/api/vedlikehold",
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "site_id": sid, "title": "Bytt takrenner", "planned_year": 2030, "estimated_cost_ore": 4_500_000 }),
+        ),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        "/api/vedlikehold",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "site_id": aid, "title": "Naboens tak", "planned_year": 2030 })),
+    )
+    .await;
+    let (_, t) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "title": "Kontroll av slukkeutstyr", "site_id": sid })),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{}/ferdig", t["id"].as_str().unwrap()),
+        Some(&admin),
+        Some(o),
+        Some(json!({})),
+    )
+    .await;
+
+    let (_, inv) = call(
+        &app,
+        "POST",
+        "/api/org/invitasjoner",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "email": "styret@lia.no", "role": "kunde", "customer_id": kunde["id"] })),
+    )
+    .await;
+    let (_, svar) = call(
+        &app,
+        "POST",
+        &format!("/api/invitasjon/{}", inv["token"].as_str().unwrap()),
+        None,
+        None,
+        Some(json!({ "name": "Styret", "password": "et-langt-passord" })),
+    )
+    .await;
+    let styret = svar["token"].as_str().unwrap().to_string();
+
+    let (s, side) = call(&app, "GET", "/api/kundeside", Some(&styret), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK, "{side}");
+    assert_eq!(side["documents"].as_array().unwrap().len(), 1);
+    assert_eq!(side["documents"][0]["title"], "Brannperm");
+    assert_eq!(side["maintenance"].as_array().unwrap().len(), 1);
+    assert_eq!(side["maintenance"][0]["title"], "Bytt takrenner");
+    assert_eq!(side["work"][0]["title"], "Kontroll av slukkeutstyr");
+    assert!(
+        !side.to_string().contains("Test"),
+        "ingen navn på hvem som gjorde jobben"
+    );
+
+    let (s, _, _, data) = common::get_bytes(
+        &app,
+        &format!("/api/kundeside/dokumenter/{}", eget["id"].as_str().unwrap()),
+        &styret,
+        o,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(data, pdf);
+    let (s, _, _, _) = common::get_bytes(
+        &app,
+        &format!("/api/kundeside/dokumenter/{}", nabo["id"].as_str().unwrap()),
+        &styret,
+        o,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "ikke naboens dokumenter");
+    // Kunden kommer ikke til dokumentene via de ansattes endepunkt.
+    let (s, _, _, _) = common::get_bytes(
+        &app,
+        &format!("/api/dokumenter/{}", eget["id"].as_str().unwrap()),
+        &styret,
+        o,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}

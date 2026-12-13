@@ -39,6 +39,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kundeside::get))
         .routes(routes!(routes::kundeside::request))
         .routes(routes!(routes::kundeside::reply))
+        .routes(routes!(routes::kundeside::document))
         .routes(routes!(routes::profil::get, routes::profil::update))
         .routes(routes!(
             routes::profil::logo_get,

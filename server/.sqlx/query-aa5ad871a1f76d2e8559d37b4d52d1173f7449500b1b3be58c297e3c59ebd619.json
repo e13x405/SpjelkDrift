@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.title, s.name AS site_name, m.planned_year, m.priority, m.status, m.estimated_cost_ore\n                 FROM maintenance_items m JOIN sites s ON s.id = m.site_id\n                WHERE s.customer_id = $1 AND s.archived_at IS NULL\n                  AND (m.status <> 'utfort' OR m.done_on > current_date - 365)\n                ORDER BY m.planned_year, m.priority, m.title",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "planned_year",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "priority",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "estimated_cost_ore",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "aa5ad871a1f76d2e8559d37b4d52d1173f7449500b1b3be58c297e3c59ebd619"
+}

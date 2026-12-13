@@ -1,28 +1,13 @@
 # Endringslogg
 
-Eneste k- Når e-post er satt opp, kan invitasjoner sendes på e-post rett fra Brukere og kundekortet.
-- Dokumenter på stedsiden: last opp bruksanvisninger, el-kontroll, tegninger og annet, med kategori, objekt og utløpsdato. Oversikten sier fra om dokumenter som har gått ut eller går ut innen 60 dager.
-- Hurtigtast N lager noe nytt på listesidene (oppgave, avvik, objekt, sjekkliste, plan, sted, kunde, rute).
-- Timer fra oppgaver viser oppgaven i timelisten og i CSV-en.
-- Kundekortet viser hvem hos kunden som har tilgang til kundesiden, og «Gi tilgang» lager invitasjonen med kunden ferdig valgt.
-- Hurtigsøket finner også oppgaver og avvik, og åpner dem direkte. Avvik lenker til oppgaven de kom fra.
-- Timer kan lastes ned som CSV for hele måneden, klar for lønn eller regneark.
-- Oversikten viser det som venter: oppgaver (med forfalte), åpne avvik og timer å godkjenne. Trykk for å gå rett dit.
-- Kartlagvelgeren ligger nede til venstre, så den ikke havner under søkefeltet på smale skjermer.
-- Innstillinger > Brukere: inviter ansatte og kunder med en lenke, se hvem som venter på svar, endre rolle og fjern folk.
-- Oppgaver fra kunder viser kunden, og driftsleder kan svare kunden rett fra oppgaven.
-- Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søk etter sider, steder, kunder og ruter.
-- På telefon er menyen en skuff bak en menyknapp, så skjermene får hele bredden. Moduler uten egne sider vises ikke lenger som grå tekst i menyen.
-- Timer: uka på én skjerm per person, rett tid, sted og notat, og godkjenn én, alle for en person eller hele uka.
-- Ferdige sjekklister for brannvern og vedlikehold kan tas i bruk med ett trykk.
-- Import av objekter fra Excel (CSV): filen sjekkes først og viser feil per linje før noe lagres.
-- Rapport per sted som PDF for valgt periode.
-ilde for versjoner. Appene viser «Hva er nytt» herfra.
+Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
 ### Server og drift
 
+- Kundesiden viser utført arbeid (uten navn på ansatte), vedlikeholdsplanen med sum per år og stedets
+  FDV-dokumenter, som kunden kan åpne. Vedlikeholdsplanen vises bare når modulen er på.
 - Kjernen som alle modulene bygger på: objekter på steder (brannslukker, sluk, lekeplass), sjekklistemaler
   (OK/avvik, tekst og tall), oppgaver med ansvarlig og frist, og avvik som følges opp til de er lukket.
 - Feltarbeideren ser egne og ufordelte oppgaver, trykker «Start» og «Ferdig». Et sjekkpunkt som ikke er OK
@@ -99,6 +84,23 @@ ilde for versjoner. Appene viser «Hva er nytt» herfra.
   kall står i kundens endringslogg.
 
 ### Web for driftsleder
+- Når e-post er satt opp, kan invitasjoner sendes på e-post rett fra Brukere og kundekortet.
+- Dokumenter på stedsiden: last opp bruksanvisninger, el-kontroll, tegninger og annet, med kategori, objekt og utløpsdato. Oversikten sier fra om dokumenter som har gått ut eller går ut innen 60 dager.
+- Hurtigtast N lager noe nytt på listesidene (oppgave, avvik, objekt, sjekkliste, plan, sted, kunde, rute).
+- Timer fra oppgaver viser oppgaven i timelisten og i CSV-en.
+- Kundekortet viser hvem hos kunden som har tilgang til kundesiden, og «Gi tilgang» lager invitasjonen med kunden ferdig valgt.
+- Hurtigsøket finner også oppgaver og avvik, og åpner dem direkte. Avvik lenker til oppgaven de kom fra.
+- Timer kan lastes ned som CSV for hele måneden, klar for lønn eller regneark.
+- Oversikten viser det som venter: oppgaver (med forfalte), åpne avvik og timer å godkjenne. Trykk for å gå rett dit.
+- Kartlagvelgeren ligger nede til venstre, så den ikke havner under søkefeltet på smale skjermer.
+- Innstillinger > Brukere: inviter ansatte og kunder med en lenke, se hvem som venter på svar, endre rolle og fjern folk.
+- Oppgaver fra kunder viser kunden, og driftsleder kan svare kunden rett fra oppgaven.
+- Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søk etter sider, steder, kunder og ruter.
+- På telefon er menyen en skuff bak en menyknapp, så skjermene får hele bredden. Moduler uten egne sider vises ikke lenger som grå tekst i menyen.
+- Timer: uka på én skjerm per person, rett tid, sted og notat, og godkjenn én, alle for en person eller hele uka.
+- Ferdige sjekklister for brannvern og vedlikehold kan tas i bruk med ett trykk.
+- Import av objekter fra Excel (CSV): filen sjekkes først og viser feil per linje før noe lagres.
+- Rapport per sted som PDF for valgt periode.
 - Feilmelding på stedsiden: slå på, kopier lenken, last ned plakat med QR-kode og se hvem som meldte en oppgave.
 
 - Offentlige sider for feilmelding (/meld/…) og kvittering, laget for mobil.

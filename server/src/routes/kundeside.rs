@@ -21,7 +21,8 @@ use crate::{
     db::Tx,
     epost,
     error::{AppError, AppResult, ErrorBody},
-    kinds::TaskStatus,
+    kinds::{MaintenanceStatus, TaskStatus},
+    modules::Module,
     push,
     roles::Role,
 };
@@ -73,6 +74,40 @@ pub struct CustomerPage {
     pub visits: Vec<CustomerVisit>,
     /// Forespørsler og meldinger, nyeste først (høyst 30).
     pub requests: Vec<CustomerRequest>,
+    /// Utført arbeid og kontroller på stedene, nyeste først (høyst 30). Uten navn på hvem som gjorde det.
+    pub work: Vec<CustomerWork>,
+    /// FDV-dokumenter for stedene.
+    pub documents: Vec<CustomerDocument>,
+    /// Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av).
+    pub maintenance: Vec<CustomerMaintenance>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerWork {
+    pub id: Uuid,
+    pub title: String,
+    pub site_name: Option<String>,
+    pub completed_at: DateTime<Utc>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerDocument {
+    pub id: Uuid,
+    pub title: String,
+    pub category: Option<String>,
+    pub site_name: String,
+    pub valid_until: Option<chrono::NaiveDate>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CustomerMaintenance {
+    pub id: Uuid,
+    pub title: String,
+    pub site_name: String,
+    pub planned_year: i32,
+    pub priority: i32,
+    pub status: MaintenanceStatus,
+    pub estimated_cost_ore: Option<i64>,
 }
 
 #[derive(Deserialize, ToSchema, Clone, Copy, PartialEq, Eq)]
@@ -184,6 +219,69 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
     .fetch_all(&mut *tx)
     .await?;
     let reqs = requests(&mut tx, customer_id, None).await?;
+    let work = sqlx::query!(
+        r#"SELECT t.id, t.title, s.name AS "site_name?", t.completed_at AS "completed_at!"
+             FROM tasks t JOIN sites s ON s.id = t.site_id
+            WHERE s.customer_id = $1 AND t.status = 'utfort' AND t.completed_at IS NOT NULL
+            ORDER BY t.completed_at DESC
+            LIMIT 30"#,
+        customer_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|r| CustomerWork {
+        id: r.id,
+        title: r.title,
+        site_name: r.site_name,
+        completed_at: r.completed_at,
+    })
+    .collect();
+    let documents = sqlx::query!(
+        r#"SELECT f.id, COALESCE(f.title, f.filename) AS "title!", f.category, s.name AS site_name, f.valid_until
+             FROM files f JOIN sites s ON s.id = f.entity_id
+            WHERE f.entity = 'site' AND f.kind = 'dokument' AND s.customer_id = $1 AND s.archived_at IS NULL
+            ORDER BY s.name, f.category NULLS LAST, 2"#,
+        customer_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|r| CustomerDocument {
+        id: r.id,
+        title: r.title,
+        category: r.category,
+        site_name: r.site_name,
+        valid_until: r.valid_until,
+    })
+    .collect();
+    let maintenance = if ctx.has_module(Module::Vedlikehold) {
+        sqlx::query!(
+            r#"SELECT m.id, m.title, s.name AS site_name, m.planned_year, m.priority, m.status, m.estimated_cost_ore
+                 FROM maintenance_items m JOIN sites s ON s.id = m.site_id
+                WHERE s.customer_id = $1 AND s.archived_at IS NULL
+                  AND (m.status <> 'utfort' OR m.done_on > current_date - 365)
+                ORDER BY m.planned_year, m.priority, m.title"#,
+            customer_id,
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .map(|r| {
+            Ok(CustomerMaintenance {
+                id: r.id,
+                title: r.title,
+                site_name: r.site_name,
+                planned_year: r.planned_year,
+                priority: r.priority,
+                status: MaintenanceStatus::from_db(&r.status)?,
+                estimated_cost_ore: r.estimated_cost_ore,
+            })
+        })
+        .collect::<AppResult<Vec<_>>>()?
+    } else {
+        Vec::new()
+    };
     tx.commit().await?;
     Ok(Json(CustomerPage {
         company: CustomerCompany {
@@ -210,6 +308,9 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
             })
             .collect(),
         requests: reqs,
+        work,
+        documents,
+        maintenance,
     }))
 }
 
@@ -383,4 +484,40 @@ pub async fn reply(
     }
     tx.commit().await?;
     Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
+/// Last ned et FDV-dokument for et av kundens steder.
+#[utoipa::path(get, operation_id = "kundeside_document", path = "/api/kundeside/dokumenter/{id}", tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody)))]
+pub async fn document(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+) -> AppResult<impl axum::response::IntoResponse> {
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    let f = sqlx::query!(
+        r#"SELECT f.filename, f.content_type, f.data
+             FROM files f JOIN sites s ON s.id = f.entity_id
+            WHERE f.id = $1 AND f.entity = 'site' AND f.kind = 'dokument' AND s.customer_id = $2"#,
+        id,
+        customer_id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    tx.commit().await?;
+    Ok((
+        [
+            (axum::http::header::CONTENT_TYPE, f.content_type),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                crate::routes::filer::disposition(&f.filename),
+            ),
+            (axum::http::header::CACHE_CONTROL, "private, max-age=3600".to_string()),
+        ],
+        f.data,
+    ))
 }
