@@ -590,3 +590,52 @@ pub async fn brannperm(
     tx.commit().await?;
     Ok(crate::routes::brannvern::pdf_response(&title, data))
 }
+
+/// Kalles når en oppgave er utført. Var det en forespørsel fra kunden (ekstra tur, melding), får kundens
+/// brukere en e-post om at den er utført. Uten e-post satt opp på serveren skjer ingenting.
+pub(crate) async fn task_completed(tx: &mut Tx, org_id: Uuid, task_id: Uuid) -> AppResult<()> {
+    let Some(link) = epost::link("/kundeside") else {
+        return Ok(());
+    };
+    let Some(r) = sqlx::query!(
+        r#"SELECT t.title, t.customer_id, s.name AS "site_name?", o.name AS org_name
+             FROM tasks t JOIN organizations o ON o.id = t.organization_id
+             LEFT JOIN sites s ON s.id = t.site_id
+            WHERE t.id = $1 AND t.source = 'kunde'"#,
+        task_id
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    else {
+        return Ok(());
+    };
+    let Some(customer_id) = r.customer_id else {
+        return Ok(());
+    };
+    let mottakere = sqlx::query_scalar!(
+        r#"SELECT u.email::text AS "email!" FROM memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.organization_id = $1 AND m.role = 'kunde' AND m.customer_id = $2 AND u.disabled_at IS NULL"#,
+        org_id,
+        customer_id,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    let place = r.site_name.map(|s| format!(" ({s})")).unwrap_or_default();
+    for to in mottakere {
+        epost::enqueue(
+            tx,
+            Some(org_id),
+            &epost::Epost {
+                to,
+                subject: format!("Utført: {}", r.title),
+                body: format!(
+                    "{} har utført «{}»{place}.\n\nSe alle forespørslene dine: {link}\n",
+                    r.org_name, r.title
+                ),
+                from_name: Some(r.org_name.clone()),
+            },
+        )
+        .await?;
+    }
+    Ok(())
+}

@@ -7,7 +7,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
-  SMTP satt opp). Telefonnummer gir ingen melding.
+  SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
+  får e-post når den er utført.
 - Flere ferdige sjekklister for eiendom og sommerdrift: vaktmesterrunde, tak og fasade, varmeanlegg før
   fyringssesongen og gressklipp.
 - Retting: service ført i dag havnet før dagens avlesninger i maskinens historikk (ble ført kl. 12 UTC).

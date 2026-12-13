@@ -160,6 +160,25 @@ async fn invitasjon_og_svar_pa_epost(pool: PgPool) {
         assert!(sendt[1].contains("https://app.test/kundeside"));
     }
 
+    // Kundens forespørsel utføres: kunden får beskjed.
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{}/ferdig", req["id"].as_str().unwrap()),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "answers": [] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    run_jobs(&pool).await;
+    {
+        let sendt = mail.lock().unwrap();
+        assert_eq!(sendt.len(), 3);
+        assert!(sendt[2].contains("styret@lia.no"));
+        assert!(sendt[2].contains("Troas har utf"), "{}", sendt[2]);
+    }
+
     // En feilmelding med e-post: den som meldte får beskjed når saken er utført. Med telefonnummer: ingenting.
     let mut ider = vec![];
     for kontakt in ["beboer@lia.no", "99887766"] {
@@ -189,7 +208,7 @@ async fn invitasjon_og_svar_pa_epost(pool: PgPool) {
     }
     run_jobs(&pool).await;
     let sendt = mail.lock().unwrap();
-    assert_eq!(sendt.len(), 3, "bare den med e-post");
-    assert!(sendt[2].contains("beboer@lia.no"));
-    assert!(sendt[2].contains("Liaveien 4"));
+    assert_eq!(sendt.len(), 4, "bare den med e-post");
+    assert!(sendt[3].contains("beboer@lia.no"));
+    assert!(sendt[3].contains("Liaveien 4"));
 }

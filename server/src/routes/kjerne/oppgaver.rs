@@ -600,6 +600,7 @@ pub async fn complete(
     }
     crate::routes::vedlikehold::task_completed(&mut tx, id, completed_at.date_naive()).await?;
     crate::routes::feilmelding::task_completed(&mut tx, ctx.org_id, id).await?;
+    crate::routes::kundeside::task_completed(&mut tx, ctx.org_id, id).await?;
     tx.commit().await?;
     Ok(Json(after))
 }

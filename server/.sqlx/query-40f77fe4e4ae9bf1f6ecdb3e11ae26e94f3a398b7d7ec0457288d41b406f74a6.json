@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.title, t.customer_id, s.name AS \"site_name?\", o.name AS org_name\n             FROM tasks t JOIN organizations o ON o.id = t.organization_id\n             LEFT JOIN sites s ON s.id = t.site_id\n            WHERE t.id = $1 AND t.source = 'kunde'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "org_name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "40f77fe4e4ae9bf1f6ecdb3e11ae26e94f3a398b7d7ec0457288d41b406f74a6"
+}
