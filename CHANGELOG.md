@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Ukeoppsummering: mandag morgen får administrator og driftsleder én push med forrige ukes utførte oppgaver,
+  turer og nye avvik, og hva som er over fristen nå. Ingen push når det ikke er noe å si.
 - Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
   ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
   maskiner. Eksporten logges.
