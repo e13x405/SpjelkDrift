@@ -154,6 +154,11 @@ const maskinerRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/kjerne/Maskiner"), "Maskiner"),
   validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}),
 });
+const rapportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/rapport",
+  component: lazyRouteComponent(() => import("./routes/RapportSide"), "RapportSide"),
+});
 const hmsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/hms",
@@ -205,6 +210,7 @@ const routeTree = rootRoute.addChildren([
     oppgaverRoute,
     avvikRoute,
     hmsRoute,
+    rapportRoute,
     maskinerRoute,
     objekterRoute,
     sjekklisterRoute,
