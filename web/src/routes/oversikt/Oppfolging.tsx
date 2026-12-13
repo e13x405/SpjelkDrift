@@ -63,7 +63,7 @@ export function Oppfolging({ timer }: { timer: boolean }) {
 
 function Rute({ til, params, navn, verdi, under, tone }: { til: string; params?: Record<string, string>; navn: string; verdi: string; under: string; tone?: "crit" | "warn" }) {
   return (
-    <Link to={til} params={params as never} className="flex min-w-44 flex-1 flex-col gap-1 rounded-card border border-line bg-surface px-4.5 py-4 hover:bg-raised">
+    <Link to={til} params={params as never} className="flex min-w-36 flex-1 flex-col gap-1 rounded-card sm:min-w-44 border border-line bg-surface px-4.5 py-4 hover:bg-raised">
       <div className="text-[13px] text-muted">{navn}</div>
       <div className="tall text-[26px] font-extrabold">{verdi}</div>
       <div className={"truncate text-sm " + (tone === "crit" ? "font-semibold text-crit" : tone === "warn" ? "font-semibold text-warn" : "text-muted")}>{under}</div>

@@ -326,3 +326,43 @@ export function Valgknapper<T extends string>({
     </fieldset>
   );
 }
+
+/** Kompakt bryter for å bytte visning i lister. Får alltid plass på én linje. */
+export function Segmenter<T extends string>({
+  etikett,
+  valg,
+  verdi,
+  onVelg,
+}: {
+  etikett: string;
+  valg: { verdi: T; navn: string }[];
+  verdi: T;
+  onVelg: (v: T) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={etikett}
+      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-control border border-line bg-surface p-1 sm:w-auto"
+    >
+      {valg.map((v) => {
+        const pa = v.verdi === verdi;
+        return (
+          <button
+            key={v.verdi}
+            type="button"
+            role="radio"
+            aria-checked={pa}
+            onClick={() => onVelg(v.verdi)}
+            className={
+              "min-h-12 truncate rounded-control px-3 " +
+              (pa ? "bg-accent-bg font-semibold text-text" : "text-muted hover:bg-raised hover:text-text")
+            }
+          >
+            {v.navn}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

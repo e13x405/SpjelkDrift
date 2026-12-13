@@ -94,6 +94,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Mobil: kompakt bryter for Åpne/Utført på oppgaver og avvik, to fliser i bredden på oversikten og kundelisten som kort.
 - Oppgaver og avvik kan filtreres på person eller «ikke fordelt», og valget huskes.
 - «Kom i gang» på oversikten for nye bedrifter: profil og logo, første sted, kunde, sjekkliste og ansatte, krysset av etter hvert. Kan skjules.
 - Menyen er delt i grupper («Bygg og eiendom», «Steder og kunder»), så den er lettere å finne fram i.

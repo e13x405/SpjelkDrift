@@ -118,7 +118,7 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
 
 function Tall({ navn, verdi }: { navn: string; verdi: string }) {
   return (
-    <div className="flex min-w-44 flex-1 flex-col gap-1 rounded-card border border-line bg-surface px-4.5 py-4">
+    <div className="flex min-w-36 flex-1 flex-col gap-1 rounded-card sm:min-w-44 border border-line bg-surface px-4.5 py-4">
       <div className="text-[13px] text-muted">{navn}</div>
       <div className="tall text-[26px] font-extrabold">{verdi}</div>
     </div>

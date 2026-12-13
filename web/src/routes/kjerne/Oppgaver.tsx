@@ -22,13 +22,13 @@ import {
   type OppgaveStatus,
 } from "../../lib/kjerne";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
-import { passer, Valgknapper, Velger } from "../../Velger";
+import { passer, Segmenter, Velger } from "../../Velger";
 import { Bilder } from "./Bilder";
 import { useSnarvei } from "../../lib/snarvei";
 
 type Fane = "aktive" | "utfort" | "avbrutt";
 const faner: { verdi: Fane; navn: string }[] = [
-  { verdi: "aktive", navn: "Åpne og pågående" },
+  { verdi: "aktive", navn: "Åpne" },
   { verdi: "utfort", navn: "Utført" },
   { verdi: "avbrutt", navn: "Avbrutt" },
 ];
@@ -80,7 +80,7 @@ export function Oppgaver() {
         </PrimaryButton>
       </PageHeader>
       <div className="flex flex-wrap items-end gap-3">
-        <Valgknapper etikett="Vis" valg={faner} verdi={fane} onVelg={setFane} />
+        <Segmenter etikett="Vis" valg={faner} verdi={fane} onVelg={setFane} />
         <div className="min-w-56 flex-[1_1_240px]">
           <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Oppgave, sted, objekt eller person" />
         </div>

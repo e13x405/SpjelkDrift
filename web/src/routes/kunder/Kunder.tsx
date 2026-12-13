@@ -44,7 +44,7 @@ export function Kunder() {
       </PageHeader>
       <ErrorText>{kunder.error?.message}</ErrorText>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="relative block max-w-md flex-1">
+        <label className="relative block min-w-0 max-w-md flex-[1_1_220px]">
           <span className="sr-only">Søk</span>
           <Ikon navn="sok" className="absolute top-3.5 left-3 text-muted" />
           <input
@@ -60,7 +60,26 @@ export function Kunder() {
         </label>
       </div>
       <section className="overflow-x-auto rounded-card border border-line bg-surface">
-        <table className="w-full border-collapse">
+        <ul className="divide-y divide-line md:hidden">
+          {rader.map(({ kunde, steder, avtale }) => (
+            <li key={kunde.id}>
+              <Link to="/kunder/$id" params={{ id: kunde.id }} className="flex min-h-12 items-start gap-3 px-4 py-3 hover:bg-raised">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold">{kunde.name}</div>
+                  <div className="truncate text-sm text-muted">
+                    {[kundeTyper.find((t) => t.verdi === kunde.kind)?.navn, steder === 1 ? "1 sted" : `${steder} steder`, kunde.customer_number && `Kundenr. ${kunde.customer_number}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                  <div className="truncate text-sm text-muted">
+                    {avtale ? avtale.lines.map(linjeTekst).join(" + ") : <span className="text-warn">Mangler avtale</span>}
+                  </div>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <table className="hidden w-full border-collapse md:table">
           <thead>
             <tr className="text-left text-[13px] text-muted">
               <th className="px-4 py-3.5 font-semibold">Kunde</th>

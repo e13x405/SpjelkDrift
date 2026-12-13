@@ -22,7 +22,7 @@ import {
   type AvvikStatus,
 } from "../../lib/kjerne";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
-import { passer, Valgknapper, Velger } from "../../Velger";
+import { passer, Segmenter, Valgknapper, Velger } from "../../Velger";
 import { Bilder } from "./Bilder";
 import { useSnarvei } from "../../lib/snarvei";
 
@@ -79,7 +79,7 @@ export function Avvik() {
         </PrimaryButton>
       </PageHeader>
       <div className="flex flex-wrap items-end gap-3">
-        <Valgknapper etikett="Vis" valg={faner} verdi={fane} onVelg={(f) => { setFane(f); setValgt(null); }} />
+        <Segmenter etikett="Vis" valg={faner} verdi={fane} onVelg={(f) => { setFane(f); setValgt(null); }} />
         <div className="min-w-56 flex-[1_1_240px]">
           <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Avvik, sted, objekt eller ansvarlig" />
         </div>
