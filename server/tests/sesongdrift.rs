@@ -432,6 +432,17 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     let (s, _) = call(&app, "POST", &timer_url, Some(&sjafor), o, Some(lagre)).await;
     assert_eq!(s, StatusCode::CONFLICT, "kan ikke erstatte godkjente timer");
 
+    // Driftsleder kan angre godkjenningen; sjåføren kan ikke.
+    let godkjenn_url = format!("/api/timer/{id}/godkjenn");
+    let (s, _) = call(&app, "DELETE", &godkjenn_url, Some(&sjafor), o, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, angret) = call(&app, "DELETE", &godkjenn_url, Some(&leder), o, None).await;
+    assert_eq!(s, StatusCode::OK, "{angret}");
+    assert_eq!(angret["status"], "lagret");
+    assert_eq!(angret["approved_at"], Value::Null);
+    let (s, _) = call(&app, "POST", &godkjenn_url, Some(&leder), o, None).await;
+    assert_eq!(s, StatusCode::OK);
+
     // Alt er logget
     let handlinger: Vec<String> =
         sqlx::query_scalar("SELECT DISTINCT action FROM audit_log WHERE organization_id = $1 ORDER BY action")
@@ -446,6 +457,7 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
         "site.create",
         "time.approve",
         "time.save_trip",
+        "time.unapprove",
         "trip.end",
         "trip.points",
         "trip.start",

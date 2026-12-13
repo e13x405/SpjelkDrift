@@ -16,6 +16,7 @@ export const rettTime = (id: string, body: Schemas["TimeInput"]) =>
   krev(api.PUT("/api/timer/{id}", { params: { path: { id } }, body }));
 
 export const godkjennTime = (id: string) => krev(api.POST("/api/timer/{id}/godkjenn", { params: { path: { id } } }));
+export const angreGodkjenning = (id: string) => krev(api.DELETE("/api/timer/{id}/godkjenn", { params: { path: { id } } }));
 
 /** Lokal dato som YYYY-MM-DD. */
 export const isoDato = (d: Date) => d.toLocaleDateString("sv-SE");

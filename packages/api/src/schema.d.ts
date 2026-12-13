@@ -1704,7 +1704,8 @@ export interface paths {
         put?: never;
         /** Godkjenn en timeføring. Bare driftsleder og administrator. */
         post: operations["timer_approve"];
-        delete?: never;
+        /** Angrer en godkjenning, f.eks. når driftsleder godkjente ved en feil. Timen kan da rettes igjen. */
+        delete: operations["timer_unapprove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8208,6 +8209,46 @@ export interface operations {
         };
     };
     timer_approve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timer_unapprove: {
         parameters: {
             query?: never;
             header?: {
