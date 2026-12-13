@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
+import { useUlagret } from "../../lib/ulagret";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag } from "../../kart/lag";
@@ -34,6 +35,9 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const queryClient = useQueryClient();
   const [navn, setNavn] = useState(rute?.name ?? "");
   const [valgte, setValgte] = useState<string[]>(rute?.site_ids ?? []);
+  const bilde = JSON.stringify([navn, valgte]);
+  const [forste] = useState(bilde);
+  const ulagret = useUlagret(bilde !== forste);
 
   const iRuta = useMemo(() => valgte.map((id) => steder.find((s) => s.id === id)).filter((s): s is Sted => !!s), [valgte, steder]);
   const kunder = useQuery(kunderQuery);
@@ -75,6 +79,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     mutationFn: (archived: boolean) => lagreRute(rute?.id ?? null, { name: navn.trim(), site_ids: valgte, archived }),
     onSuccess: (lagret) => {
       leggIListe(queryClient, "ruter", lagret);
+      ulagret.slipp();
       navigate({ to: "/ruter" });
     },
   });
@@ -86,6 +91,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
 
   return (
     <form onSubmit={onSubmit} className="flex h-full flex-col gap-5">
+      {ulagret.dialog}
       <PageHeader over="Ruter" title={rute?.name ?? "Ny rute"}>
         <SecondaryButton onClick={() => navigate({ to: "/ruter" })}>Avbryt</SecondaryButton>
       </PageHeader>

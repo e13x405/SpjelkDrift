@@ -8,6 +8,7 @@ import { Adressesok } from "../../kart/Adressesok";
 import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
 import { stedLag, tegneLag } from "../../kart/lag";
 import { useTegning, type Verktoy } from "../../kart/tegning";
+import { useUlagret } from "../../lib/ulagret";
 import { kunderQuery, lagreKunde, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
 import { stedTyper } from "../../lib/tekst";
@@ -70,6 +71,9 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
   const [kunde, setKunde] = useState(sted?.customer_id ?? kundeId ?? "");
   const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
   const [notat, setNotat] = useState(sted?.note ?? "");
+  const bilde = JSON.stringify([navn, type, adresse, kunde, radius, notat, tegning.geometri]);
+  const [forste] = useState(bilde);
+  const ulagret = useUlagret(bilde !== forste);
   const [flyTil, setFlyTil] = useState<[number, number] | null>(null);
 
   // Ctrl/Cmd+Z angrer siste klikk når man ikke skriver i et felt.
@@ -136,6 +140,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
     },
     onSuccess: (lagret) => {
       leggIListe(queryClient, "steder", lagret);
+      ulagret.slipp();
       navigate({ to: "/steder" });
     },
   });
@@ -156,6 +161,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
       }),
     onSuccess: (lagret) => {
       leggIListe(queryClient, "steder", lagret);
+      ulagret.slipp();
       navigate({ to: "/steder" });
     },
   });
@@ -170,6 +176,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
 
   return (
     <form onSubmit={onSubmit} className="flex h-full flex-col gap-5">
+      {ulagret.dialog}
       <PageHeader over="Steder" title={sted ? sted.name : "Nytt sted"}>
         <SecondaryButton onClick={() => navigate({ to: "/steder" })}>Avbryt</SecondaryButton>
       </PageHeader>
