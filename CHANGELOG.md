@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
+  ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
+  maskiner. Eksporten logges.
 - Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
   SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
   får e-post når den er utført.
