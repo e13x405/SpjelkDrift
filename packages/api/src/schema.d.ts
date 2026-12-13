@@ -423,6 +423,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kundeside/brannperm/{site_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Last ned brannpermen for et av kundens steder. */
+        get: operations["kundeside_brannperm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kundeside/dokumenter/{id}": {
         parameters: {
             query?: never;
@@ -1870,6 +1887,19 @@ export interface components {
             /** Format: date */
             valid_until?: string | null;
         };
+        /** @description Brannvernet for ett av kundens steder. Brannpermen lastes ned fra /api/kundeside/brannperm/{site_id}. */
+        CustomerFire: {
+            /** Format: date */
+            last_drill?: string | null;
+            /** Format: date */
+            next_control?: string | null;
+            /** Format: int64 */
+            open_deviations: number;
+            responsible_name?: string | null;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+        };
         CustomerInput: {
             address?: string | null;
             archived?: boolean;
@@ -1905,6 +1935,8 @@ export interface components {
             customer_name: string;
             /** @description FDV-dokumenter for stedene. */
             documents: components["schemas"]["CustomerDocument"][];
+            /** @description Brannvern per sted (tom når modulen brannvern er av). */
+            fire: components["schemas"]["CustomerFire"][];
             /** @description Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av). */
             maintenance: components["schemas"]["CustomerMaintenance"][];
             /** @description Forespørsler og meldinger, nyeste først (høyst 30). */
@@ -4426,6 +4458,46 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundeside_brannperm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

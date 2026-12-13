@@ -1990,6 +1990,76 @@
         }
       }
     },
+    "/api/kundeside/brannperm/{site_id}": {
+      "get": {
+        "tags": [
+          "kundeside"
+        ],
+        "summary": "Last ned brannpermen for et av kundens steder.",
+        "operationId": "kundeside_brannperm",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kundeside/dokumenter/{id}": {
       "get": {
         "tags": [
@@ -8878,6 +8948,48 @@
           }
         }
       },
+      "CustomerFire": {
+        "type": "object",
+        "description": "Brannvernet for ett av kundens steder. Brannpermen lastes ned fra /api/kundeside/brannperm/{site_id}.",
+        "required": [
+          "site_id",
+          "site_name",
+          "open_deviations"
+        ],
+        "properties": {
+          "last_drill": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "next_control": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "open_deviations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "responsible_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
+          }
+        }
+      },
       "CustomerInput": {
         "type": "object",
         "required": [
@@ -8987,7 +9099,8 @@
           "requests",
           "work",
           "documents",
-          "maintenance"
+          "maintenance",
+          "fire"
         ],
         "properties": {
           "company": {
@@ -9003,6 +9116,13 @@
               "$ref": "#/components/schemas/CustomerDocument"
             },
             "description": "FDV-dokumenter for stedene."
+          },
+          "fire": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerFire"
+            },
+            "description": "Brannvern per sted (tom når modulen brannvern er av)."
           },
           "maintenance": {
             "type": "array",

@@ -18,9 +18,10 @@ const statusTekst: Record<string, { tekst: string; tone: "neutral" | "info" | "o
 const kroner = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 });
 
 /** Åpner dokumentet i en ny fane (PDF og bilder) eller laster det ned. */
-async function apneDokument(id: string) {
+/** Åpner en PDF eller fil fra API-et i en ny fane. Fanen åpnes før kallet, ellers stopper nettleseren den. */
+async function apneFil(hent: () => Promise<{ data?: unknown; response: Response }>) {
   const fane = window.open("", "_blank");
-  const { data, response } = await api.GET("/api/kundeside/dokumenter/{id}", { params: { path: { id } }, parseAs: "blob" });
+  const { data, response } = await hent();
   if (!response.ok || !data) {
     fane?.close();
     throw new Error(`Kunne ikke åpne dokumentet (${response.status})`);
@@ -30,6 +31,15 @@ async function apneDokument(id: string) {
   else window.location.href = url;
   setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 }
+
+const apneDokument = (id: string) =>
+  apneFil(() => api.GET("/api/kundeside/dokumenter/{id}", { params: { path: { id } }, parseAs: "blob" }));
+
+const apneBrannperm = (site_id: string) =>
+  apneFil(() => api.GET("/api/kundeside/brannperm/{site_id}", { params: { path: { site_id } }, parseAs: "blob" }));
+
+const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { dateStyle: "medium" });
+const overEttAr = (d: string) => Date.now() - new Date(d).getTime() > 365 * 86_400_000;
 
 const tid = (iso: string) => new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
 
@@ -58,6 +68,7 @@ export function Kundeside() {
   const [melding, setMelding] = useState("");
   const [sendt, setSendt] = useState<string | null>(null);
   const [dokFeil, setDokFeil] = useState<string | null>(null);
+  const [brannFeil, setBrannFeil] = useState<string | null>(null);
 
   const send = useMutation({
     mutationFn: () =>
@@ -252,6 +263,37 @@ export function Kundeside() {
                     </div>
                   );
                 })}
+              </section>
+            )}
+
+            {d.fire.length > 0 && (
+              <section className="space-y-2">
+                <h2 className="text-lg font-extrabold">Brannvern</h2>
+                <ErrorText>{brannFeil}</ErrorText>
+                {d.fire.map((f) => (
+                  <div key={f.site_id} className="space-y-3 rounded-card border border-line bg-surface p-4">
+                    {d.fire.length > 1 && <p className="font-semibold">{f.site_name}</p>}
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                      <dt className="text-muted">Brannansvarlig</dt>
+                      <dd>{f.responsible_name ?? "Ikke satt"}</dd>
+                      <dt className="text-muted">Siste øvelse</dt>
+                      <dd className={!f.last_drill || overEttAr(f.last_drill) ? "font-semibold text-warn" : undefined}>
+                        {f.last_drill ? dato(f.last_drill) : "Ingen ført"}
+                        {f.last_drill && overEttAr(f.last_drill) && " (over ett år siden)"}
+                      </dd>
+                      <dt className="text-muted">Neste kontroll</dt>
+                      <dd>{f.next_control ? dato(f.next_control) : "Ikke planlagt"}</dd>
+                      <dt className="text-muted">Åpne avvik</dt>
+                      <dd className={f.open_deviations > 0 ? "font-semibold text-warn" : undefined}>{f.open_deviations}</dd>
+                    </dl>
+                    <button
+                      onClick={() => apneBrannperm(f.site_id).catch((e: Error) => setBrannFeil(e.message))}
+                      className="min-h-12 w-full rounded-control border border-line bg-surface px-4 font-semibold hover:bg-raised"
+                    >
+                      Last ned brannperm (PDF)
+                    </button>
+                  </div>
+                ))}
               </section>
             )}
 

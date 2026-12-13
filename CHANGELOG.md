@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kundesiden viser brannvernet per bygg (brannansvarlig, siste øvelse, neste kontroll, åpne avvik), og kunden
+  kan laste ned brannpermen som PDF, klar for tilsyn.
 - Brannvern (modul brannvern): brannopplysninger per bygg (brannansvarlig, bruk, risikoklasse, rømningsveier,
   møteplass), logg over brannøvelser, oversikt per bygg (siste øvelse, åpne avvik, forfalte kontroller, neste
   kontroll) og brannperm som PDF med faste kontroller, utførte kontroller, åpne avvik, utstyr, øvelser og

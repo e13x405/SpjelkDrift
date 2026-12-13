@@ -471,16 +471,23 @@ fn drill_kind(k: DrillKind) -> &'static str {
               (status = 404, body = ErrorBody)))]
 pub async fn pdf(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<Uuid>) -> AppResult<impl IntoResponse> {
     can_read(&ctx)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let (title, data) = brannperm(&mut tx, ctx.org_id, id).await?;
+    tx.commit().await?;
+    Ok(pdf_response(&title, data))
+}
+
+/// Lager brannpermen for et sted. Brukes også av kundesiden.
+pub(crate) async fn brannperm(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(String, Vec<u8>)> {
     let today = Utc::now().date_naive();
     let year_ago = today - Duration::days(365);
-    let mut tx = ctx.begin(&state.pool).await?;
     let site = sqlx::query!("SELECT name, address FROM sites WHERE id = $1", id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut **tx)
         .await?
         .ok_or(AppError::NotFound)?;
-    let prof = fetch_profile(&mut tx, id).await?;
-    let org = profil::fetch(&mut tx, ctx.org_id).await?;
-    let logo = profil::logo(&mut tx, ctx.org_id).await?;
+    let prof = fetch_profile(tx, id).await?;
+    let org = profil::fetch(tx, org_id).await?;
+    let logo = profil::logo(tx, org_id).await?;
     let plans = sqlx::query!(
         r#"SELECT tp.title, tp.interval_unit, tp.interval_count, tp.next_due,
                   (SELECT max(t.completed_at) FROM tasks t WHERE t.plan_id = tp.id AND t.status = 'utfort') AS last_done
@@ -489,7 +496,7 @@ pub async fn pdf(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
             ORDER BY tp.next_due, tp.title"#,
         id
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?;
     let done = sqlx::query!(
         r#"SELECT t.title, t.completed_at AS "completed_at!", u.name AS "by_name?",
@@ -502,7 +509,7 @@ pub async fn pdf(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
         id,
         year_ago,
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?;
     let deviations = sqlx::query!(
         r#"SELECT v.title, v.severity, v.due_date, v.reported_at
@@ -511,7 +518,7 @@ pub async fn pdf(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
             ORDER BY v.due_date NULLS LAST, v.reported_at"#,
         id
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?;
     let objects = sqlx::query!(
         r#"SELECT name, category, location FROM objects
@@ -519,9 +526,9 @@ pub async fn pdf(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
             ORDER BY category NULLS LAST, name"#,
         id
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?;
-    let drills = fetch_drills(&mut tx, None, Some(id), Some(today - Duration::days(730))).await?;
+    let drills = fetch_drills(tx, None, Some(id), Some(today - Duration::days(730))).await?;
     let documents = sqlx::query!(
         r#"SELECT COALESCE(title, filename) AS "title!", category, valid_until
              FROM files
@@ -529,9 +536,8 @@ pub async fn pdf(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
             ORDER BY COALESCE(title, filename)"#,
         id
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?;
-    tx.commit().await?;
 
     let title = format!("Brannperm – {}", site.name);
     let mut pdf = Pdf::new(&title, format!("{} · laget med SpjelkDrift {}", org.name, date(today)));
@@ -761,15 +767,19 @@ pub async fn pdf(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
         );
     }
 
-    let data = pdf.render()?;
-    Ok((
+    Ok((title, pdf.render()?))
+}
+
+/// PDF-svar med filnavn fra tittelen.
+pub(crate) fn pdf_response(title: &str, data: Vec<u8>) -> impl IntoResponse + use<> {
+    (
         [
             (header::CONTENT_TYPE, "application/pdf".to_string()),
             (header::CONTENT_DISPOSITION, disposition(&format!("{title}.pdf"))),
             (header::CACHE_CONTROL, "private, no-store".to_string()),
         ],
         data,
-    ))
+    )
 }
 
 #[cfg(test)]
