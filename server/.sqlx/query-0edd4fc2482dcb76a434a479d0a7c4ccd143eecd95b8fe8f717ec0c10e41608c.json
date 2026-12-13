@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE incidents\n              SET kind = $2, title = $3, description = $4, occurred_at = $5, site_id = $6, location = $7,\n                  immediate_action = $8, absence = $9, responsible_id = $10, due_date = $11, cause = $12, measures = $13\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Date",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0edd4fc2482dcb76a434a479d0a7c4ccd143eecd95b8fe8f717ec0c10e41608c"
+}

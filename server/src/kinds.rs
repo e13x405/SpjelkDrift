@@ -172,6 +172,21 @@ text_enum!(
     }
 );
 
+text_enum!(
+    /// Type uønsket hendelse (HMS).
+    IncidentKind {
+        /// Noen ble skadet.
+        Personskade => "personskade",
+        /// Kunne gått galt, men gjorde det ikke.
+        Nestenulykke => "nestenulykke",
+        /// Skade på maskiner, biler, bygg eller utstyr.
+        Materiellskade => "materiellskade",
+        /// Utslipp eller annen skade på miljøet.
+        Miljo => "miljo",
+        Annet => "annet",
+    }
+);
+
 /// Fjerner mellomrom og gjør tom tekst om til None.
 pub fn clean(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())

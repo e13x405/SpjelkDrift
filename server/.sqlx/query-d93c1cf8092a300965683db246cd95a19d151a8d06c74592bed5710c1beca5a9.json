@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT entity, entity_id, content_type, data FROM files WHERE id = $1 AND entity IN ('task', 'deviation')",
+  "query": "SELECT entity, entity_id, content_type, data FROM files WHERE id = $1 AND entity IN ('task', 'deviation', 'incident')",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "3199cf7593c59272abffd96ddee2cab2ab4d62951777824c821b2670e414379b"
+  "hash": "d93c1cf8092a300965683db246cd95a19d151a8d06c74592bed5710c1beca5a9"
 }

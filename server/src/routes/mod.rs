@@ -4,6 +4,7 @@ pub mod brukere;
 pub mod feilmelding;
 pub mod filer;
 pub mod health;
+pub mod hms;
 pub mod kart;
 pub mod kjerne;
 pub mod kunder;

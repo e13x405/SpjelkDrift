@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- HMS (modul hms): uønskede hendelser (personskade, nestenulykke, materiellskade, miljø, annet). Alle ansatte
+  melder, ledelsen får push og følger opp med årsak, tiltak, ansvarlig og frist. Bare ledelsen ser alle hendelsene;
+  andre ser det de selv har meldt eller skal følge opp. Årsrapport som PDF per type og måned, uten navn.
 - Flere ferdige sjekklister: sikker jobbanalyse (SJA), vernerunde og daglig kontroll av maskin og kjøretøy (HMS),
   og klargjøring av brøyteutstyr før sesongen.
 - `GET /api/sesongdrift/turer`: turer i en periode med antall besøkte steder og kjørt distanse. Feltarbeidere ser bare sine egne.
@@ -181,6 +184,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Meld uønsket hendelse fra telefonen: type, kort tekst, hva du gjorde, bilder. Virker uten dekning.
 - Før brannøvelse fra telefonen: velg bygg, type (evakuering, slukking, varsling, gjennomgang), dag, antall
   deltakere og hva som ikke fungerte. Vises for administrator, driftsleder og brannvernleder når brannvern er på.
 - Dokumentene for stedet (bruksanvisninger, tegninger, kontrollrapporter) vises i oppgaven og åpnes på telefonen.
