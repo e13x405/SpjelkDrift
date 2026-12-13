@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Morgenpåminnelse: fra kl. 7 får hver ansatt én push om dagens oppgaver, oppgaver over fristen og avvik de
+  er ansvarlige for som har passert fristen. Bare når det er noe å gjøre, høyst én gang per dag.
 - Nøkkeltall i rapport-modulen (`GET /api/rapport/nokkeltall` og `.csv`): timer (og godkjente timer), turer,
   besøk, utførte oppgaver og avvik for en periode, per måned, per sted og per objekt, pluss åpne avvik og forfalte
   oppgaver nå. Timer per sted og objekt er grunnlaget for kostnad per bygg/anlegg. Ledelse, forvalter,
