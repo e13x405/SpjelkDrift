@@ -282,6 +282,21 @@ pub async fn create(
         ctx.audit("deviation.create", "deviation", input.id, None::<&()>, Some(&created)),
     )
     .await?;
+    // Alvorlige avvik varsles til ledelsen med en gang. De andre ser de i oversikten.
+    if created.severity == Severity::Hoy {
+        let to = crate::push::managers(&mut tx, ctx.org_id, Some(ctx.user.id)).await?;
+        crate::push::enqueue(
+            &mut tx,
+            ctx.org_id,
+            &crate::push::Push {
+                user_ids: to,
+                title: "Alvorlig avvik".into(),
+                body: with_place(&created.title, created.site_name.as_deref()),
+                path: Some("/apne-avvik".into()),
+            },
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(Json(created))
 }
@@ -323,8 +338,36 @@ pub async fn update(
         ctx.audit("deviation.update", "deviation", id, Some(&before), Some(&after)),
     )
     .await?;
+    // Ny ansvarlig får beskjed, med mindre de satte seg selv.
+    if let Some(r) = after
+        .responsible_id
+        .filter(|r| Some(*r) != before.responsible_id && *r != ctx.user.id)
+    {
+        let mut body = with_place(&after.title, after.site_name.as_deref());
+        if let Some(d) = after.due_date {
+            body.push_str(&format!(" · frist {}", d.format("%d.%m")));
+        }
+        crate::push::enqueue(
+            &mut tx,
+            ctx.org_id,
+            &crate::push::Push {
+                user_ids: vec![r],
+                title: "Avvik til deg".into(),
+                body,
+                path: Some("/apne-avvik".into()),
+            },
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(Json(after))
+}
+
+fn with_place(title: &str, site: Option<&str>) -> String {
+    match site {
+        Some(s) => format!("{title} · {s}"),
+        None => title.to_string(),
+    }
 }
 
 /// Lukk et avvik når det er rettet. Driftsleder eller den ansvarlige.

@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Push ved avvik: alvorlige avvik varsles til administrator og driftsleder med en gang, og den som blir satt
+  som ansvarlig for et avvik får beskjed (med frist).
 - Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
   SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
   får e-post når den er utført.
