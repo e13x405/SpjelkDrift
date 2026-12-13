@@ -1821,6 +1821,28 @@ export interface components {
             code: string;
             message: string;
         };
+        FdvDocument: {
+            /** @description Fri kategori, for eksempel «Bruksanvisning», «El-kontroll» eller «Tegning». */
+            category?: string | null;
+            content_type: string;
+            /** Format: date-time */
+            created_at: string;
+            created_by_name?: string | null;
+            filename: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            object_id?: string | null;
+            object_name?: string | null;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+            /** Format: int32 */
+            size_bytes: number;
+            title: string;
+            /** Format: date */
+            valid_until?: string | null;
+        };
         GpsPoint: {
             /** Format: float */
             accuracy_m?: number | null;
@@ -3105,7 +3127,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"][];
+                    "application/json": components["schemas"]["FdvDocument"][];
                 };
             };
             403: {
@@ -3173,7 +3195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["FdvDocument"];
                 };
             };
             400: {
@@ -6948,7 +6970,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"][];
+                    "application/json": components["schemas"]["FdvDocument"][];
                 };
             };
             403: {
@@ -6992,7 +7014,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["FdvDocument"];
                 };
             };
             400: {

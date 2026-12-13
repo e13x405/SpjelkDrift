@@ -1,6 +1,7 @@
 // Det som venter på driftsleder: forfalte oppgaver, åpne avvik og timer som ikke er godkjent. Hver rute er en lenke.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { utloperQuery } from "../../lib/fdv";
 import { avvikQuery, forfalt, oppgaverQuery } from "../../lib/kjerne";
 import { isoDato, mandag, plussDager, timerQuery, varighet } from "../../lib/timer";
 
@@ -17,6 +18,9 @@ export function Oppfolging({ timer }: { timer: boolean }) {
   const apneAvvik = avvik.data ?? [];
   const hoye = apneAvvik.filter((a) => a.severity === "hoy").length;
   const venter = (timene.data ?? []).filter((t) => t.status !== "godkjent");
+  const utloper = useQuery(utloperQuery(60));
+  const forst = [...(utloper.data ?? [])].sort((a, b) => (a.valid_until ?? "").localeCompare(b.valid_until ?? ""))[0];
+  const utlopte = (utloper.data ?? []).filter((d) => d.valid_until && d.valid_until < new Date().toLocaleDateString("sv-SE")).length;
 
   return (
     <>
@@ -43,16 +47,26 @@ export function Oppfolging({ timer }: { timer: boolean }) {
           tone={venter.length ? "warn" : undefined}
         />
       )}
+      {forst && (
+        <Rute
+          til="/steder/$id"
+          params={{ id: forst.site_id }}
+          navn="Dokumenter som går ut"
+          verdi={String(utloper.data!.length)}
+          under={utlopte ? `${utlopte} har gått ut` : `Først: ${forst.title}, ${forst.site_name}`}
+          tone={utlopte ? "crit" : "warn"}
+        />
+      )}
     </>
   );
 }
 
-function Rute({ til, navn, verdi, under, tone }: { til: string; navn: string; verdi: string; under: string; tone?: "crit" | "warn" }) {
+function Rute({ til, params, navn, verdi, under, tone }: { til: string; params?: Record<string, string>; navn: string; verdi: string; under: string; tone?: "crit" | "warn" }) {
   return (
-    <Link to={til} className="flex min-w-44 flex-1 flex-col gap-1 rounded-card border border-line bg-surface px-4.5 py-4 hover:bg-raised">
+    <Link to={til} params={params as never} className="flex min-w-44 flex-1 flex-col gap-1 rounded-card border border-line bg-surface px-4.5 py-4 hover:bg-raised">
       <div className="text-[13px] text-muted">{navn}</div>
       <div className="tall text-[26px] font-extrabold">{verdi}</div>
-      <div className={"text-sm " + (tone === "crit" ? "font-semibold text-crit" : tone === "warn" ? "font-semibold text-warn" : "text-muted")}>{under}</div>
+      <div className={"truncate text-sm " + (tone === "crit" ? "font-semibold text-crit" : tone === "warn" ? "font-semibold text-warn" : "text-muted")}>{under}</div>
     </Link>
   );
 }
