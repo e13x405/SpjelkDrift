@@ -12,7 +12,7 @@ use axum::{
     http::header,
     response::IntoResponse,
 };
-use chrono::{Datelike, NaiveDate, Utc};
+use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -144,7 +144,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
     if !matches!(scope(ctx.role)?, Scope::All) {
         return Err(AppError::Forbidden);
     }
-    let today = Utc::now().date_naive();
+    let today = super::sesongdrift::signering::oslo_today();
     let to = q.til.unwrap_or(today);
     let from = q
         .fra

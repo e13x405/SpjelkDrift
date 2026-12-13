@@ -9,6 +9,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
   SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
   får e-post når den er utført.
+- Retting: nøkkeltall og brøyterapport brukte UTC-dato som «i dag», så det som skjedde mellom midnatt og kl. 1
+  norsk tid falt utenfor perioden.
+- Påminnelse om timegodkjenning: de fem første dagene i måneden får administrator og driftsleder én push hvis
+  timeføringer fra forrige måned ikke er godkjent (bare med timer-modulen på).
 - Flere ferdige sjekklister for eiendom og sommerdrift: vaktmesterrunde, tak og fasade, varmeanlegg før
   fyringssesongen og gressklipp.
 - Retting: service ført i dag havnet før dagens avlesninger i maskinens historikk (ble ført kl. 12 UTC).
