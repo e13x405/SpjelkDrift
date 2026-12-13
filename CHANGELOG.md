@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Påminnelse om brannøvelse: er det over ett år siden siste øvelse i et bygg, får brannansvarlig et push-varsel
+  (eller administrator og driftsleder hvis ingen er satt). Høyst én gang i måneden per bygg.
 - Kundesiden viser brannvernet per bygg (brannansvarlig, siste øvelse, neste kontroll, åpne avvik), og kunden
   kan laste ned brannpermen som PDF, klar for tilsyn.
 - Brannvern (modul brannvern): brannopplysninger per bygg (brannansvarlig, bruk, risikoklasse, rømningsveier,
