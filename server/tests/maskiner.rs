@@ -147,3 +147,40 @@ async fn maskiner(pool: PgPool) {
     let (_, liste) = call(&app, "GET", "/api/maskiner", Some(&admin), Some(o), None).await;
     assert!(liste.as_array().unwrap().is_empty());
 }
+
+#[sqlx::test]
+async fn paminnelse_om_service_og_eu_kontroll(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    let kari_id = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let today = Utc::now().date_naive();
+    for m in [
+        json!({ "name": "Volvo L60", "meter_unit": "timer", "meter_value": 4480.0, "service_interval": 500,
+                "last_service_meter": 4000.0, "driver_id": kari_id }),
+        json!({ "name": "Pickup", "eu_control_due": today + Duration::days(10) }),
+        json!({ "name": "Traktor", "meter_unit": "timer", "meter_value": 100.0, "service_interval": 500 }),
+    ] {
+        let (s, _) = call(&app, "POST", "/api/maskiner", Some(&admin), Some(o), Some(m)).await;
+        assert_eq!(s, StatusCode::OK);
+    }
+    let n: i64 = sqlx::query_scalar("SELECT maskin_paminnelser()")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 2, "Volvo (service) og Pickup (EU), ikke traktoren");
+    let volvo: serde_json::Value =
+        sqlx::query_scalar("SELECT payload FROM jobs WHERE kind = 'push' AND payload->>'body' LIKE 'Volvo%'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let mottakere = volvo["user_ids"].as_array().unwrap();
+    assert_eq!(mottakere.len(), 2, "admin og fast fører");
+    assert!(mottakere.contains(&json!(kari_id)));
+    // Ikke igjen samme uke.
+    let n: i64 = sqlx::query_scalar("SELECT maskin_paminnelser()")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
