@@ -136,6 +136,80 @@ const LIBRARY: &[Ready] = &[
             ("Huskeoppheng og kjettinger er hele", Sjekk),
         ],
     },
+    Ready {
+        key: "sja",
+        name: "Sikker jobbanalyse (SJA)",
+        module: Module::Hms,
+        interval: "Før arbeid med særlig risiko",
+        items: &[
+            ("Hva skal gjøres, og hvem deltar", Tekst),
+            (
+                "Hva kan gå galt (fall, klem, trafikk, strøm, kabler i grunnen, ras, vær)",
+                Tekst,
+            ),
+            ("Tiltak for hver fare, og hvem som har ansvaret", Tekst),
+            ("Nødvendig verneutstyr er på plass og i orden", Sjekk),
+            ("Arbeidsvarsling og sperring er satt opp etter planen", Sjekk),
+            ("Ledningskart er sjekket og påvisning er gjort", Sjekk),
+            ("Alle deltakere har gått gjennom analysen og er enige", Sjekk),
+            ("Arbeidet kan starte trygt", Sjekk),
+        ],
+    },
+    Ready {
+        key: "vernerunde",
+        name: "Vernerunde",
+        module: Module::Hms,
+        interval: "Hvert halvår",
+        items: &[
+            ("Orden og ryddighet, ingen snublefeller", Sjekk),
+            ("Rømningsveier og nødutganger er frie", Sjekk),
+            (
+                "Førstehjelpsutstyr og øyeskylling er komplett og ikke gått ut på dato",
+                Sjekk,
+            ),
+            ("Brannslukkere er på plass og kontrollert", Sjekk),
+            ("Verneutstyr er tilgjengelig og brukes", Sjekk),
+            (
+                "Stoffkartoteket er oppdatert, og kjemikalier er merket og lagret riktig",
+                Sjekk,
+            ),
+            ("Maskiner og verktøy har vern og er kontrollert", Sjekk),
+            ("Belysning, støy og inneklima er greit", Sjekk),
+            ("Ansatte har fått opplæring i det de bruker", Sjekk),
+            ("Andre funn og forslag", Tekst),
+        ],
+    },
+    Ready {
+        key: "maskin_daglig",
+        name: "Maskin og kjøretøy – daglig kontroll",
+        module: Module::Hms,
+        interval: "Hver dag maskinen brukes",
+        items: &[
+            ("Ingen lekkasjer av olje, diesel eller hydraulikk", Sjekk),
+            ("Lys, blinklys og varsellys virker", Sjekk),
+            ("Dekk eller belter og hjulmuttere er i orden", Sjekk),
+            ("Speil, ruter og kamera er rene og hele", Sjekk),
+            ("Bremser og styring virker", Sjekk),
+            ("Redskap og hurtigkobling er låst", Sjekk),
+            ("Brannslukker og førstehjelpsskrin i førerhuset", Sjekk),
+            ("Timeteller eller kilometerstand", Tall),
+        ],
+    },
+    Ready {
+        key: "broyteutstyr",
+        name: "Brøyteutstyr – klargjøring før sesong",
+        module: Module::Sesongdrift,
+        interval: "Hvert år før sesongen",
+        items: &[
+            ("Skjær, slitestål og gummilist er hele og har nok igjen", Sjekk),
+            ("Hydraulikk, slanger og koblinger uten lekkasje", Sjekk),
+            ("Strøkasse og spreder virker, og er tømt for gammel sand", Sjekk),
+            ("Varsellys, arbeidslys og skilt virker", Sjekk),
+            ("Vinterdekk og kjetting er i orden", Sjekk),
+            ("Brøytestikker er satt ut på stedene", Sjekk),
+            ("Appen er installert og innlogget på telefonen i bilen", Sjekk),
+        ],
+    },
 ];
 
 #[derive(Serialize, ToSchema)]
@@ -224,6 +298,11 @@ mod tests {
     #[test]
     fn nokler_er_unike_og_alle_maler_har_punkter() {
         let mut keys: Vec<_> = super::LIBRARY.iter().map(|r| r.key).collect();
+        // Nøkkelen står i adressen.
+        assert!(
+            keys.iter()
+                .all(|k| k.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+        );
         keys.sort();
         keys.dedup();
         assert_eq!(keys.len(), super::LIBRARY.len());
