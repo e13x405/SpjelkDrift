@@ -94,6 +94,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- På telefon blar siden ned til skjemaet når du åpner en oppgave, et avvik, et objekt eller en fast oppgave.
 - Kort bekreftelse nederst på skjermen når noe er lagret, arkivert, godkjent eller lukket.
 - Sidebytte starter alltid øverst på siden.
 - Går du fra et sted eller en rute med endringer som ikke er lagret, spør appen først.

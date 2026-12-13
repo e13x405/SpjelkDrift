@@ -1,6 +1,7 @@
 // Årshjul: faste oppgaver som kommer igjen (hver måned, hvert år …). Oppgavene lages av seg selv før forfall.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
+import { useRullTilValgt } from "../../lib/rull";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import {
@@ -35,6 +36,7 @@ function forfallAret(p: Plan): string[] {
 export function Arshjul() {
   const planer = useQuery(planerQuery);
   const [redigerer, setRedigerer] = useState<Plan | "ny" | null>(null);
+  const detaljRef = useRullTilValgt<HTMLDivElement>(redigerer);
   useSnarvei("n", () => setRedigerer("ny"));
   const [maned, setManed] = useState<number | null>(null);
 
@@ -126,7 +128,7 @@ export function Arshjul() {
           )}
         </div>
         {redigerer && (
-          <div className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
             <PlanSkjema key={redigerer === "ny" ? "ny" : redigerer.id} plan={redigerer === "ny" ? null : redigerer} ferdig={() => setRedigerer(null)} />
           </div>
         )}
