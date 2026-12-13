@@ -50,6 +50,7 @@ export function Avvik() {
     if (valgtId && v !== valgtId) navigate({ to: ".", search: {}, replace: true });
   };
   useSnarvei("n", () => setValgt("nytt"));
+  useSnarvei("escape", () => setValgt(null));
   const avvik = useQuery(avvikQuery(fane));
 
   // Alvorlige først, så eldste.

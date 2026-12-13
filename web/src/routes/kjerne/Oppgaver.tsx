@@ -52,6 +52,7 @@ export function Oppgaver() {
     if (valgtId && v !== valgtId) navigate({ to: ".", search: {}, replace: true });
   };
   useSnarvei("n", () => setValgt("ny"));
+  useSnarvei("escape", () => setValgt(null));
   const oppgaver = useQuery(oppgaverQuery(fane === "aktive" ? undefined : fane));
   // Fordeling: alle, bare ufordelte eller én person. Huskes til neste gang.
   const [hvem, settHvem] = useState(() => localStorage.getItem("sd.oppgaver.hvem") ?? "");

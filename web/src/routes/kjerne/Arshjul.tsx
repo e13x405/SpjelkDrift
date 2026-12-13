@@ -38,6 +38,7 @@ export function Arshjul() {
   const [redigerer, setRedigerer] = useState<Plan | "ny" | null>(null);
   const detaljRef = useRullTilValgt<HTMLDivElement>(redigerer);
   useSnarvei("n", () => setRedigerer("ny"));
+  useSnarvei("escape", () => setRedigerer(null));
   const [maned, setManed] = useState<number | null>(null);
 
   // Tolv måneder fra denne, med alle forfall i hver.

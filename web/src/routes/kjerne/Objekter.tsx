@@ -15,6 +15,7 @@ export function Objekter() {
   const [redigerer, setRedigerer] = useState<Objekt | "ny" | "import" | null>(null);
   const detaljRef = useRullTilValgt<HTMLDivElement>(redigerer);
   useSnarvei("n", () => setRedigerer("ny"));
+  useSnarvei("escape", () => setRedigerer(null));
 
   // Gruppert per sted, i stedenes rekkefølge fra serveren.
   const grupper = useMemo(() => {

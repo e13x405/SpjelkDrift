@@ -1,4 +1,4 @@
-// Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søkefelt for sider, oppgaver, avvik, steder, kunder og ruter.
+// Hurtigsøk: Ctrl+K (⌘K på Mac) eller / åpner ett søkefelt for handlinger («Ny oppgave»), sider, oppgaver, avvik, steder, kunder og ruter.
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -51,8 +51,23 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
   const oppgaver = useQuery(oppgaverQuery());
   const avvik = useQuery(avvikQuery());
 
+  const handlinger = useMemo<Treff[]>(
+    () => [
+      { id: "ny-oppgave", navn: "Ny oppgave", detalj: "Handling", ikon: "pluss", til: "/oppgaver", search: { id: "ny" } },
+      { id: "nytt-avvik", navn: "Meld avvik", detalj: "Handling", ikon: "pluss", til: "/avvik", search: { id: "nytt" } },
+      ...(sesongdrift
+        ? [
+            { id: "nytt-sted", navn: "Nytt sted", detalj: "Handling", ikon: "pluss" as const, til: "/steder/$id", params: { id: "ny" } },
+            { id: "ny-kunde", navn: "Ny kunde", detalj: "Handling", ikon: "pluss" as const, til: "/kunder/$id", params: { id: "ny" } },
+            { id: "ny-rute", navn: "Ny rute", detalj: "Handling", ikon: "pluss" as const, til: "/ruter/$id", params: { id: "ny" } },
+          ]
+        : []),
+    ],
+    [sesongdrift],
+  );
   const alle = useMemo<Treff[]>(
     () => [
+      ...handlinger,
       ...sider.map((s) => ({ id: s.til, navn: s.navn, ikon: s.ikon, til: s.til, detalj: "Side" })),
       ...(steder.data ?? []).filter((s) => !s.archived).map((s) => ({ id: s.id, navn: s.name, detalj: [s.customer_name, s.address].filter(Boolean).join(" · ") || "Sted", ikon: "punkt" as const, til: "/steder/$id", params: { id: s.id } })),
       ...(kunder.data ?? []).filter((k) => !k.archived).map((k) => ({ id: k.id, navn: k.name, detalj: [k.customer_number && `kundenr. ${k.customer_number}`, k.address].filter(Boolean).join(" · ") || "Kunde", ikon: "kunder" as const, til: "/kunder/$id", params: { id: k.id } })),
@@ -60,9 +75,12 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
       ...(avvik.data ?? []).map((a) => ({ id: a.id, navn: a.title, detalj: ["Avvik", a.site_name].filter(Boolean).join(" · "), ikon: "avvik" as const, til: "/avvik", search: { id: a.id } })),
       ...(ruter.data ?? []).filter((r) => !r.archived).map((r) => ({ id: r.id, navn: r.name, detalj: `Rute · ${r.site_ids.length} steder`, ikon: "rute" as const, til: "/ruter/$id", params: { id: r.id } })),
     ],
-    [sider, steder.data, kunder.data, ruter.data, oppgaver.data, avvik.data],
+    [handlinger, sider, steder.data, kunder.data, ruter.data, oppgaver.data, avvik.data],
   );
-  const treff = useMemo(() => (sok.trim() ? alle.filter((t) => passer(t, sok)) : sider.map((s) => ({ id: s.til, navn: s.navn, ikon: s.ikon, til: s.til, detalj: "Side" }))).slice(0, 30), [alle, sok, sider]);
+  const treff = useMemo(
+    () => (sok.trim() ? alle.filter((t) => passer(t, sok)) : [...handlinger.slice(0, 2), ...sider.map((s) => ({ id: s.til, navn: s.navn, ikon: s.ikon, til: s.til, detalj: "Side" }))]).slice(0, 30),
+    [alle, sok, sider, handlinger],
+  );
 
   const ga = (t: Treff | undefined) => {
     if (!t) return;
@@ -127,7 +145,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
           ))}
           {treff.length === 0 && <li className="px-3 py-6 text-center text-muted">Ingen treff.</li>}
         </ul>
-        <div className="border-t border-line px-4 py-2 text-xs text-muted">↑↓ for å velge, Enter for å åpne. På listesidene lager N noe nytt.</div>
+        <div className="border-t border-line px-4 py-2 text-xs text-muted">↑↓ for å velge, Enter for å åpne. På listesidene lager N noe nytt, og Esc lukker ruta til høyre.</div>
       </div>
     </div>
   );

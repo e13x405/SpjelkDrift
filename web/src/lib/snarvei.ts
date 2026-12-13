@@ -1,4 +1,4 @@
-// Hurtigtaster på listesidene: N lager nytt. Virker ikke mens man skriver i et felt eller har en dialog åpen.
+// Hurtigtaster på listesidene: N lager nytt, Esc lukker ruta til høyre. Virker ikke mens man skriver i et felt eller har en dialog åpen.
 import { useEffect, useRef } from "react";
 
 export function useSnarvei(tast: string, handling: () => void) {

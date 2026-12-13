@@ -12,6 +12,7 @@ export function Sjekklister() {
   const maler = useQuery(sjekklisterQuery);
   const [redigerer, setRedigerer] = useState<Sjekkliste | "ny" | null>(null);
   useSnarvei("n", () => setRedigerer("ny"));
+  useSnarvei("escape", () => setRedigerer(null));
 
   return (
     <div className="space-y-5">
