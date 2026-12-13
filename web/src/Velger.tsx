@@ -355,7 +355,7 @@ export function Segmenter<T extends string>({
             aria-checked={pa}
             onClick={() => onVelg(v.verdi)}
             className={
-              "min-h-12 truncate rounded-control px-3 " +
+              "min-h-12 truncate rounded-control px-2 sm:px-4 " +
               (pa ? "bg-accent-bg font-semibold text-text" : "text-muted hover:bg-raised hover:text-text")
             }
           >

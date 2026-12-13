@@ -56,7 +56,35 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
 
       <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
         <section className="min-w-0 flex-[2_1_560px] self-start overflow-x-auto rounded-card border border-line bg-surface">
-          <table className="w-full border-collapse">
+          <ul className="divide-y divide-line md:hidden">
+            {turer.map((t) => (
+              <li key={t.trip_id}>
+                <button
+                  type="button"
+                  onClick={() => setValgt(t.trip_id === valgt ? null : t.trip_id)}
+                  className={"flex min-h-12 w-full flex-col gap-1.5 px-4 py-3 text-left " + (t.trip_id === valgt ? "bg-accent-bg" : "hover:bg-raised")}
+                >
+                  <div className="flex w-full items-baseline justify-between gap-3">
+                    <span className="truncate font-semibold">{t.user_name}</span>
+                    <span className="tall shrink-0 text-sm text-muted">{t.position_at ? klokke(t.position_at) : "Venter på GPS"}</span>
+                  </div>
+                  <div className="flex w-full flex-wrap items-center gap-2 text-sm">
+                    <span className="text-muted">{t.route_name ?? "Uten rute"}</span>
+                    <Status tur={t} />
+                    {t.total > 0 && (
+                      <span className="flex items-center gap-2">
+                        <Progress verdi={t.done / t.total} />
+                        <span className="tall text-muted">
+                          {t.done}/{t.total}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden w-full border-collapse md:table">
             <thead>
               <tr className="text-left text-[13px] whitespace-nowrap text-muted">
                 <th className="px-3 py-3.5 font-semibold">Sjåfør</th>
