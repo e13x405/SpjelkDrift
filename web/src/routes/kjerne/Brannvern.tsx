@@ -9,6 +9,7 @@ import { dato, idag } from "../../lib/kjerne";
 import { useSnarvei } from "../../lib/snarvei";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
+import { bekreft } from "../../lib/bekreft";
 
 /** Antall ting som må følges opp i et bygg; de med mest står øverst. */
 const problemer = (b: Byggstatus) => (b.drill_overdue ? 1 : 0) + Number(b.open_deviations) + Number(b.overdue_tasks) + (b.responsible_name ? 0 : 1);
@@ -97,7 +98,7 @@ export function Brannvern() {
                   {o.findings && <p className="mt-1 text-sm whitespace-pre-wrap">Funn: {o.findings}</p>}
                   {o.notes && <p className="mt-1 text-sm whitespace-pre-wrap text-muted">{o.notes}</p>}
                 </div>
-                <TextButton disabled={slett.isPending} onClick={() => window.confirm("Slette øvelsen fra loggen?") && slett.mutate(o.id)} aria-label="Slett øvelsen">
+                <TextButton disabled={slett.isPending} onClick={async () => (await bekreft({ tekst: "Slette øvelsen fra loggen?", ja: "Slett" })) && slett.mutate(o.id)} aria-label="Slett øvelsen">
                   <Ikon navn="slett" />
                 </TextButton>
               </li>

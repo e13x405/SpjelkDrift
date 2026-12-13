@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { Bekreftelser } from "../lib/bekreft";
 import { Meldinger } from "../lib/melding";
 import { Hurtigsok, type Side } from "../Hurtigsok";
 import { Ikon, type IkonNavn } from "../ikoner";
@@ -220,6 +221,7 @@ export function AppShell() {
           <Outlet />
         </main>
         <Meldinger />
+        <Bekreftelser />
       </div>
     </div>
   );

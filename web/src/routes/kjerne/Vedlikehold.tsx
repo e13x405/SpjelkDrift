@@ -22,6 +22,7 @@ import {
 } from "../../lib/vedlikehold";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
+import { bekreft } from "../../lib/bekreft";
 
 const iAr = new Date().getFullYear();
 const PERIODE = 10;
@@ -259,7 +260,7 @@ function TiltakSkjema({ tiltak, stedForslag, ferdig }: { tiltak: Tiltak | null; 
       </PrimaryButton>
       {tiltak && <TilOppgave tiltak={tiltak} />}
       {tiltak && (
-        <TextButton className="!text-crit" disabled={slett.isPending} onClick={() => window.confirm(`Slette «${tiltak.title}» fra planen?`) && slett.mutate()}>
+        <TextButton className="!text-crit" disabled={slett.isPending} onClick={async () => (await bekreft({ tekst: `Slette «${tiltak.title}» fra planen?`, ja: "Slett" })) && slett.mutate()}>
           <Ikon navn="slett" />
           Slett tiltaket
         </TextButton>

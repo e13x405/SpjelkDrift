@@ -95,6 +95,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Sletting og andre handlinger som ikke kan angres, spør i en egen dialog i appens stil i stedet for nettleserens varselboks. Å fjerne logoen og trekke tilbake en invitasjon spør nå også først.
 - Ny side «Min konto» (Innstillinger, eller trykk på navnet ditt i menyen) der du kan bytte passord.
 - Listene viser grå plassholderrader mens de lastes, i stedet for en tom flate.
 - Hurtigsøket (Ctrl+K) har handlinger: Ny oppgave, Meld avvik, Nytt sted, Ny kunde og Ny rute.

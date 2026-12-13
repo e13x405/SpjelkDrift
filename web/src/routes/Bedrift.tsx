@@ -19,6 +19,7 @@ import {
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
 import { Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../ui";
+import { bekreft } from "../lib/bekreft";
 
 export function Bedrift() {
   const { orgId } = appRoute.useRouteContext();
@@ -128,7 +129,7 @@ function Logo({ profil, admin }: { profil: Profil; admin: boolean }) {
               {lastOpp.isPending ? "Laster opp …" : profil.has_logo ? "Bytt logo" : "Last opp logo"}
             </SecondaryButton>
             {profil.has_logo && (
-              <TextButton onClick={() => fjern.mutate()} disabled={fjern.isPending}>
+              <TextButton onClick={async () => (await bekreft({ tekst: "Fjerne logoen?", detalj: "Nye avtaler lages uten logo til du laster opp en ny.", ja: "Fjern" })) && fjern.mutate()} disabled={fjern.isPending}>
                 Fjern
               </TextButton>
             )}
@@ -199,7 +200,7 @@ function Maler() {
                 aria-label={`Slett ${m.name}`}
                 title="Slett"
                 disabled={slett.isPending}
-                onClick={() => window.confirm(`Slette malen «${m.name}»?`) && slett.mutate(m.id)}
+                onClick={async () => (await bekreft({ tekst: `Slette malen «${m.name}»?`, ja: "Slett" })) && slett.mutate(m.id)}
                 className="grid size-12 place-items-center rounded-control text-muted hover:bg-raised disabled:opacity-30"
               >
                 <Ikon navn="slett" />

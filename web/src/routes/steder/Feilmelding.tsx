@@ -5,6 +5,7 @@ import { Ikon } from "../../ikoner";
 import { api } from "../../lib/api";
 import { krev } from "../../lib/drift";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
+import { bekreft } from "../../lib/bekreft";
 
 const lenkeQuery = (stedId: string) => ({
   queryKey: ["feilmelding", stedId],
@@ -67,7 +68,7 @@ export function Feilmelding({ stedId, stedNavn }: { stedId: string; stedNavn: st
               <Ikon navn="dokument" />
               {plakat.isPending ? "Lager plakat …" : "Last ned plakat (PDF)"}
             </TextButton>
-            <TextButton onClick={() => window.confirm("Slå av feilmelding? Koden på plakaten slutter å virke.") && slaAv.mutate()} disabled={slaAv.isPending}>
+            <TextButton onClick={async () => (await bekreft({ tekst: "Slå av feilmelding?", detalj: "Koden på plakaten slutter å virke.", ja: "Slå av" })) && slaAv.mutate()} disabled={slaAv.isPending}>
               Slå av
             </TextButton>
           </div>

@@ -5,6 +5,7 @@ import { Ikon } from "../../ikoner";
 import { dokumenterQuery, hentFil, lagAvtaleDokument, lastOppDokument, slettFil } from "../../lib/drift";
 import { Badge, ErrorText, TextButton } from "../../ui";
 import { Signering } from "./Signering";
+import { bekreft } from "../../lib/bekreft";
 
 const MAKS = 10 * 1024 * 1024;
 const storrelse = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.ceil(b / 1024)} kB`);
@@ -88,7 +89,7 @@ export function AvtaleDokumenter({ avtaleId }: { avtaleId: string }) {
                 title="Slett"
                 disabled={slett.isPending}
                 onClick={() => {
-                  if (window.confirm(`Slette «${d.filename}»?`)) slett.mutate(d.id);
+                  void bekreft({ tekst: `Slette «${d.filename}»?`, ja: "Slett" }).then((ok) => ok && slett.mutate(d.id));
                 }}
                 className="grid size-12 place-items-center rounded-control text-muted hover:bg-raised disabled:opacity-30"
               >
