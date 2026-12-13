@@ -293,7 +293,7 @@ pub async fn report(
 ) -> AppResult<impl IntoResponse> {
     ctx.require_module(crate::modules::Module::Sesongdrift)?;
     ctx.require_manager()?;
-    let to = q.til.unwrap_or_else(|| super::signering::oslo_today());
+    let to = q.til.unwrap_or_else(super::signering::oslo_today);
     let from = q.fra.unwrap_or_else(|| default_from(to));
     check_period(from, to)?;
     let mut tx = ctx.begin(&state.pool).await?;
