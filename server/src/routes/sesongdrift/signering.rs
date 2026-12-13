@@ -348,11 +348,22 @@ fn last_sunday_1utc(year: i32, month: u32) -> DateTime<Utc> {
     day
 }
 
+fn oslo_offset(t: DateTime<Utc>) -> chrono::FixedOffset {
+    let summer = t >= last_sunday_1utc(t.year(), 3) && t < last_sunday_1utc(t.year(), 10);
+    chrono::FixedOffset::east_opt(if summer { 7200 } else { 3600 }).expect("gyldig")
+}
+
 /// Tidspunkt i norsk tid, f.eks. «12.12.2026 kl. 11.58».
 pub fn oslo(t: DateTime<Utc>) -> String {
-    let summer = t >= last_sunday_1utc(t.year(), 3) && t < last_sunday_1utc(t.year(), 10);
-    let offset = chrono::FixedOffset::east_opt(if summer { 7200 } else { 3600 }).expect("gyldig");
-    t.with_timezone(&offset).format("%d.%m.%Y kl. %H.%M").to_string()
+    t.with_timezone(&oslo_offset(t))
+        .format("%d.%m.%Y kl. %H.%M")
+        .to_string()
+}
+
+/// Datoen i Norge akkurat nå. Mellom midnatt og kl. 1 (2 om sommeren) er den en dag foran UTC.
+pub fn oslo_today() -> chrono::NaiveDate {
+    let now = Utc::now();
+    now.with_timezone(&oslo_offset(now)).date_naive()
 }
 
 pub struct Certificate<'a> {

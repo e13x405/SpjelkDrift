@@ -82,3 +82,57 @@ async fn morgenpaminnelse(pool: PgPool) {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[sqlx::test]
+async fn timer_til_godkjenning(pool: PgPool) {
+    let (o, admin_id) = org(&pool, "Troas", "admin@test.no").await;
+    let kari = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    sqlx::query(
+        "INSERT INTO organization_modules (organization_id, module, enabled) VALUES ($1, 'timer', true)
+         ON CONFLICT (organization_id, module) DO UPDATE SET enabled = true",
+    )
+    .bind(o)
+    .execute(&pool)
+    .await
+    .unwrap();
+    // Tre timeføringer i november: to venter, én er godkjent. Én i desember teller ikke.
+    for (dag, status) in [
+        ("2026-11-10", "lagret"),
+        ("2026-11-20", "lagret"),
+        ("2026-11-21", "godkjent"),
+        ("2026-12-01", "lagret"),
+    ] {
+        sqlx::query(
+            "INSERT INTO time_entries (organization_id, user_id, started_at, ended_at, status)
+             VALUES ($1, $2, ($3::date + time '08:00') AT TIME ZONE 'Europe/Oslo',
+                     ($3::date + time '10:00') AT TIME ZONE 'Europe/Oslo', $4)",
+        )
+        .bind(o)
+        .bind(kari)
+        .bind(dag)
+        .bind(status)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    // Midt i måneden: ingenting.
+    let n: i64 = sqlx::query_scalar("SELECT timer_paminnelser(0, '2026-12-15')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+    let n: i64 = sqlx::query_scalar("SELECT timer_paminnelser(0, '2026-12-02')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    let a = push_til(&pool, admin_id).await;
+    assert_eq!(a[0]["body"], "2 timeføringer fra november venter på godkjenning.");
+    assert!(push_til(&pool, kari).await.is_empty(), "feltarbeideren godkjenner ikke");
+    // Én gang per måned.
+    let n: i64 = sqlx::query_scalar("SELECT timer_paminnelser(0, '2026-12-03')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}
