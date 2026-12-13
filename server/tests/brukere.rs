@@ -403,7 +403,7 @@ async fn kundesiden(pool: PgPool) {
 #[sqlx::test]
 async fn kundesiden_viser_fdv(pool: PgPool) {
     let (o, _) = org(&pool, "Troas", "admin@test.no").await;
-    common::enable(&pool, o, &["vedlikehold"]).await;
+    common::enable(&pool, o, &["vedlikehold", "brannvern"]).await;
     let app = app(pool.clone());
     let admin = login(&app, "admin@test.no").await;
     let (kunde, sted) = kunde_med_sted(&app, &admin, o).await;
@@ -476,6 +476,16 @@ async fn kundesiden_viser_fdv(pool: PgPool) {
     )
     .await;
 
+    call(
+        &app,
+        "PUT",
+        &format!("/api/steder/{sid}/brannvern"),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "responsible_name": "Brannsjef Hansen", "risk_class": 4 })),
+    )
+    .await;
+
     let (_, inv) = call(
         &app,
         "POST",
@@ -507,6 +517,14 @@ async fn kundesiden_viser_fdv(pool: PgPool) {
         !side.to_string().contains("Test"),
         "ingen navn på hvem som gjorde jobben"
     );
+    assert_eq!(side["fire"].as_array().unwrap().len(), 1, "bare kundens eget sted");
+    assert_eq!(side["fire"][0]["responsible_name"], "Brannsjef Hansen");
+    let (s, ct, _, data) = common::get_bytes(&app, &format!("/api/kundeside/brannperm/{sid}"), &styret, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(ct, "application/pdf");
+    assert!(data.starts_with(b"%PDF"));
+    let (s, _, _, _) = common::get_bytes(&app, &format!("/api/kundeside/brannperm/{aid}"), &styret, o).await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "ikke naboens brannperm");
 
     let (s, _, _, data) = common::get_bytes(
         &app,

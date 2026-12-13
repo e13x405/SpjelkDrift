@@ -80,6 +80,19 @@ pub struct CustomerPage {
     pub documents: Vec<CustomerDocument>,
     /// Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av).
     pub maintenance: Vec<CustomerMaintenance>,
+    /// Brannvern per sted (tom når modulen brannvern er av).
+    pub fire: Vec<CustomerFire>,
+}
+
+/// Brannvernet for ett av kundens steder. Brannpermen lastes ned fra /api/kundeside/brannperm/{site_id}.
+#[derive(Serialize, ToSchema)]
+pub struct CustomerFire {
+    pub site_id: Uuid,
+    pub site_name: String,
+    pub responsible_name: Option<String>,
+    pub last_drill: Option<chrono::NaiveDate>,
+    pub next_control: Option<chrono::NaiveDate>,
+    pub open_deviations: i64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -282,6 +295,35 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
     } else {
         Vec::new()
     };
+    let fire = if ctx.has_module(Module::Brannvern) {
+        sqlx::query!(
+            r#"SELECT s.id, s.name, COALESCE(u.name, p.responsible_name) AS responsible_name,
+                      (SELECT max(d.held_on) FROM fire_drills d WHERE d.site_id = s.id) AS last_drill,
+                      (SELECT min(tp.next_due) FROM task_plans tp
+                        WHERE tp.site_id = s.id AND tp.module = 'brannvern' AND tp.active) AS next_control,
+                      (SELECT count(*) FROM deviations v WHERE v.site_id = s.id AND v.status = 'apen') AS "open_deviations!"
+                 FROM sites s
+                 LEFT JOIN fire_profiles p ON p.site_id = s.id
+                 LEFT JOIN users u ON u.id = p.responsible_user_id
+                WHERE s.customer_id = $1 AND s.archived_at IS NULL
+                ORDER BY s.name"#,
+            customer_id,
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .map(|r| CustomerFire {
+            site_id: r.id,
+            site_name: r.name,
+            responsible_name: r.responsible_name,
+            last_drill: r.last_drill,
+            next_control: r.next_control,
+            open_deviations: r.open_deviations,
+        })
+        .collect()
+    } else {
+        Vec::new()
+    };
     tx.commit().await?;
     Ok(Json(CustomerPage {
         company: CustomerCompany {
@@ -311,6 +353,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
         work,
         documents,
         maintenance,
+        fire,
     }))
 }
 
@@ -520,4 +563,30 @@ pub async fn document(
         ],
         f.data,
     ))
+}
+
+/// Last ned brannpermen for et av kundens steder.
+#[utoipa::path(get, operation_id = "kundeside_brannperm", path = "/api/kundeside/brannperm/{site_id}", tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("site_id" = Uuid, Path)),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody)))]
+pub async fn brannperm(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(site_id): Path<Uuid>,
+) -> AppResult<impl axum::response::IntoResponse> {
+    ctx.require_module(Module::Brannvern)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    sqlx::query_scalar!(
+        "SELECT id FROM sites WHERE id = $1 AND customer_id = $2 AND archived_at IS NULL",
+        site_id,
+        customer_id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    let (title, data) = crate::routes::brannvern::brannperm(&mut tx, ctx.org_id, site_id).await?;
+    tx.commit().await?;
+    Ok(crate::routes::brannvern::pdf_response(&title, data))
 }
