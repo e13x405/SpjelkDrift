@@ -124,6 +124,12 @@ const vedlikeholdRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/kjerne/Vedlikehold"), "Vedlikehold"),
   validateSearch: (s: Record<string, unknown>): { sted?: string } => (typeof s.sted === "string" ? { sted: s.sted } : {}),
 });
+const brannvernRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/brannvern",
+  component: lazyRouteComponent(() => import("./routes/kjerne/Brannvern"), "Brannvern"),
+  validateSearch: (s: Record<string, unknown>): { sted?: string } => (typeof s.sted === "string" ? { sted: s.sted } : {}),
+});
 const timerRoute = createRoute({ getParentRoute: () => appRoute, path: "/timer", component: lazyRouteComponent(() => import("./routes/timer/Timer"), "Timer") });
 const arshjulRoute = createRoute({ getParentRoute: () => appRoute, path: "/arshjul", component: lazyRouteComponent(() => import("./routes/kjerne/Arshjul"), "Arshjul") });
 const sjekklisterRoute = createRoute({ getParentRoute: () => appRoute, path: "/sjekklister", component: lazyRouteComponent(() => import("./routes/kjerne/Sjekklister"), "Sjekklister") });
@@ -167,6 +173,7 @@ const routeTree = rootRoute.addChildren([
     sjekklisterRoute,
     arshjulRoute,
     timerRoute,
+    brannvernRoute,
     vedlikeholdRoute,
     brukereRoute,
     supportSettingsRoute,
