@@ -1,4 +1,4 @@
-// Rapport for et sted som PDF: oppgaver, sjekklister og avvik i perioden. Fin å sende til eier eller tilsyn.
+// Rapport for et sted som PDF: brøyting, oppgaver, sjekklister og avvik i perioden. Fin å sende til eier eller tilsyn.
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Ikon } from "../../ikoner";
@@ -22,7 +22,7 @@ export function Rapport({ stedId, stedNavn }: { stedId: string; stedNavn: string
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT" && e.preventDefault()}
     >
       <div className="font-semibold">Rapport</div>
-      <p className="text-sm text-muted">Utført arbeid, sjekklister og avvik for stedet som PDF, klar til å sende til eier eller tilsyn.</p>
+      <p className="text-sm text-muted">Brøyting, utført arbeid, sjekklister og avvik for stedet som PDF, klar til å sende til eier eller tilsyn.</p>
       <div className="grid grid-cols-2 gap-2">
         <Field label="Fra" type="date" value={fra} onChange={(e) => setFra(e.target.value)} />
         <Field label="Til" type="date" value={til} onChange={(e) => setTil(e.target.value)} />

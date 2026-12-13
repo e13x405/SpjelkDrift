@@ -102,6 +102,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Stedsrapporten (PDF) har en egen del for brøyting og strøing: dato, tid, sjåfør, rute og status for hvert besøk i perioden. Nyttig når en kunde lurer på om det ble brøytet.
 - Turlogg: tidligere brøyteturer per dag med sjåfør, rute, tid, distanse og hvor mange steder som ble besøkt. Velg en tur for å se sporet og stedene i kartet med ankomsttider. Filtrer på sjåfør og sted. Stedssiden viser de siste turene innom stedet, og oversikten lenker til turloggen.
 - Glemt passord: under Brukere > Endre kan leder lage en lenke for nytt passord og sende den selv. Personen velger nytt passord på lenken og er inne. Innloggingen forteller hva man gjør hvis man har glemt passordet.
 - Timer: «Angre godkjenning» når du åpner en godkjent time.
