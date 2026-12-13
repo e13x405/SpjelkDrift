@@ -9,6 +9,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
   ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
   maskiner. Eksporten logges.
+- Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
+  SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
+  får e-post når den er utført.
 - Retting: nøkkeltall og brøyterapport brukte UTC-dato som «i dag», så det som skjedde mellom midnatt og kl. 1
   norsk tid falt utenfor perioden.
 - Påminnelse om timegodkjenning: de fem første dagene i måneden får administrator og driftsleder én push hvis
@@ -216,6 +219,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Bytt passord i appen (lenke nederst på startskjermen). Andre innlogginger logges ut, telefonen beholdes.
 - Startskjermen uten brøyting: når sesongdrift er av, eller rollen ikke kjører turer (forvalter, brannvernleder,
   leser), er «Oppgaver» hovedknappen i stedet for en grå «Start tur» og rutelisten.
 - Brannøvelser føres også uten dekning: de lagres på telefonen og sendes når det er nett. Serveren tar imot
