@@ -94,6 +94,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Stedsredigering: kart og skjema står side om side på vanlig skjerm, og kartet blir stående når du blar ned i skjemaet. Tegneverktøyene ligger to og to på telefon.
 - Fakturagrunnlag har snarveier for forrige måned, denne måneden og hele sesongen.
 - Mobil: turer i gang vises som kort på oversikten.
 - Mobil: kompakt bryter for Åpne/Utført på oppgaver og avvik, to fliser i bredden på oversikten og kundelisten som kort.

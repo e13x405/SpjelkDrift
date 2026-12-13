@@ -174,8 +174,9 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
         <SecondaryButton onClick={() => navigate({ to: "/steder" })}>Avbryt</SecondaryButton>
       </PageHeader>
       <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
-        <div className="flex flex-[0_0_220px] flex-col gap-1 self-start rounded-card border border-line bg-surface p-3">
+        <div className="flex w-full flex-col gap-1 self-start rounded-card border border-line bg-surface p-3 sm:w-[220px] sm:flex-none">
           <div className="px-1.5 pt-1 pb-2 text-xs font-bold tracking-wider text-muted uppercase">Tegn</div>
+          <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-col">
           {verktoyListe.map((v) => (
             <button
               key={v.id}
@@ -202,6 +203,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
             <Ikon navn="angre" className="text-muted" />
             Angre
           </button>
+          </div>
           <p className="mx-1.5 mt-2 text-[13px] leading-5 text-muted">{aktivt.hjelp}</p>
           {tegning.verktoy === "vei" && tegning.snapperIkke && (
             <p className="mt-2 rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
@@ -215,12 +217,14 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
           )}
         </div>
 
-        <Kart className="min-h-[520px] flex-[999_1_520px]" avgrens={omfang} markor="crosshair">
+        <div className="flex h-[min(75vh,720px)] min-h-[420px] flex-[999_1_380px] flex-col self-start sm:sticky sm:top-0">
+        <Kart className="flex-1" avgrens={omfang} markor="crosshair">
           <GeoJsonLag id="andre" data={andreGeo} lag={stedLag("andre")} />
           <GeoJsonLag id="tegning" data={tegning.visning} lag={tegneLag()} />
           <Klikk onKlikk={(p) => tegning.klikk(p)} />
           <FlyTil mal={flyTil} />
         </Kart>
+        </div>
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card border border-line bg-surface p-4 lg:max-w-sm">
           <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!sted} />
