@@ -34,6 +34,7 @@ export function Vedlikehold() {
   const [visUtforte, setVisUtforte] = useState(false);
   const [redigerer, setRedigerer] = useState<Tiltak | "ny" | null>(null);
   useSnarvei("n", () => setRedigerer("ny"));
+  useSnarvei("escape", () => setRedigerer(null));
   const tilAr = fraAr + PERIODE - 1;
   const tiltak = useQuery(tiltakQuery(fraAr, tilAr, sted || undefined));
   const steder = useQuery(stederQuery);

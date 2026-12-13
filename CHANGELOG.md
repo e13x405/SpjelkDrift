@@ -94,6 +94,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Esc lukker detaljruta på listesidene (oppgaver, avvik, objekter, årshjul, sjekklister, vedlikehold, brannvern).
 - Kundesiden viser kundens opplysninger som et kort sammendrag med «Endre», så avtaler og steder kommer høyere opp.
 - På telefon blar siden ned til skjemaet når du åpner en oppgave, et avvik, et objekt eller en fast oppgave.
 - Kort bekreftelse nederst på skjermen når noe er lagret, arkivert, godkjent eller lukket.

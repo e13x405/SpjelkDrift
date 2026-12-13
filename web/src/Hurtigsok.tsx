@@ -127,7 +127,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
           ))}
           {treff.length === 0 && <li className="px-3 py-6 text-center text-muted">Ingen treff.</li>}
         </ul>
-        <div className="border-t border-line px-4 py-2 text-xs text-muted">↑↓ for å velge, Enter for å åpne. På listesidene lager N noe nytt.</div>
+        <div className="border-t border-line px-4 py-2 text-xs text-muted">↑↓ for å velge, Enter for å åpne. På listesidene lager N noe nytt, og Esc lukker ruta til høyre.</div>
       </div>
     </div>
   );

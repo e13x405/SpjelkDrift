@@ -19,6 +19,7 @@ export function Brannvern() {
   const ovelser = useQuery(ovelserQuery());
   const [registrerer, setRegistrerer] = useState(!!stedFraAdresse);
   useSnarvei("n", () => setRegistrerer(true));
+  useSnarvei("escape", () => setRegistrerer(false));
   const qc = useQueryClient();
   const slett = useMutation({ mutationFn: slettOvelse, onSuccess: () => qc.invalidateQueries({ queryKey: ["brannvern"] }) });
 
