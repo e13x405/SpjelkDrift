@@ -32,6 +32,7 @@ export function AppShell() {
   const enabled = org.data?.modules.filter((m) => m.enabled) ?? [];
   const sesongdrift = enabled.some((m) => m.module === "sesongdrift");
   const timer = enabled.some((m) => m.module === "timer");
+  const vedlikehold = enabled.some((m) => m.module === "vedlikehold");
   const isAdmin = org.data?.role === "administrator" && !support;
   const [sokApen, setSokApen] = useState(false);
   const sider: Side[] = [
@@ -43,6 +44,7 @@ export function AppShell() {
           { til: "/arshjul", navn: "Årshjul", ikon: "arshjul" },
         ] as const)
       : []),
+    ...(vedlikehold ? [{ til: "/vedlikehold", navn: "Vedlikeholdsplan", ikon: "bygg" } as const] : []),
     ...(timer ? [{ til: "/timer", navn: "Timer", ikon: "klokke" } as const] : []),
     ...(sesongdrift
       ? ([
@@ -135,6 +137,11 @@ export function AppShell() {
                 Årshjul
               </NavLink>
             </>
+          )}
+          {vedlikehold && (
+            <NavLink to="/vedlikehold" ikon="bygg">
+              Vedlikeholdsplan
+            </NavLink>
           )}
           {timer && (
             <NavLink to="/timer" ikon="klokke">
