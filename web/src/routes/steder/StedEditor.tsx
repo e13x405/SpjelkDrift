@@ -16,6 +16,7 @@ import { stedEditorRoute } from "../../router";
 import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "./felles";
+import { BrannvernPanel } from "./BrannvernPanel";
 import { Dokumenter } from "./Dokumenter";
 import { Rapport } from "./Rapport";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
@@ -57,6 +58,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
   const kunder = useQuery(kunderQuery);
   const { orgId } = appRoute.useRouteContext();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const brannvernPa = !!org.data?.modules.some((m) => m.module === "brannvern" && m.enabled);
   const vedlikeholdPa = !!org.data?.modules.some((m) => m.module === "vedlikehold" && m.enabled);
   const feilmeldingPa = !!org.data?.modules.some((m) => m.module === "feilmelding" && m.enabled);
   const start = sted ? stedGeometri(sted) : null;
@@ -265,6 +267,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
           />
           <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
           {sted && feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
+          {sted && brannvernPa && <BrannvernPanel stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Dokumenter stedId={sted.id} />}
           {sted && vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Rapport stedId={sted.id} stedNavn={sted.name} />}
