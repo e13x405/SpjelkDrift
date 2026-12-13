@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { utloperQuery } from "../../lib/fdv";
 import { avvikQuery, forfalt, hendelserQuery, oppgaverQuery } from "../../lib/kjerne";
+import { maskinerQuery } from "../../lib/maskiner";
 import { orgQuery } from "../../lib/queries";
 import { appRoute } from "../../router";
 import { isoDato, mandag, plussDager, timerQuery, varighet } from "../../lib/timer";
@@ -13,6 +14,9 @@ export function Oppfolging({ timer }: { timer: boolean }) {
   const hms = !!org.data?.modules.some((m) => m.module === "hms" && m.enabled);
   const hendelser = useQuery({ ...hendelserQuery("apen"), enabled: hms });
   const utenTiltak = (hendelser.data ?? []).filter((h) => !h.measures).length;
+  const maskiner = useQuery(maskinerQuery);
+  const maskinFrist = (maskiner.data ?? []).filter((m) => m.service_status !== "ok" || m.eu_status !== "ok");
+  const maskinForfalt = maskinFrist.filter((m) => m.service_status === "forfalt" || m.eu_status === "forfalt").length;
   const oppgaver = useQuery(oppgaverQuery());
   const avvik = useQuery(avvikQuery());
   // Timer fra forrige og denne uka, så det som ble glemt sist uke også synes.
@@ -52,6 +56,15 @@ export function Oppfolging({ timer }: { timer: boolean }) {
           verdi={String(hendelser.data.length)}
           under={utenTiltak ? `${utenTiltak} mangler tiltak` : "Tiltak er satt"}
           tone={utenTiltak ? "warn" : undefined}
+        />
+      )}
+      {maskinFrist.length > 0 && (
+        <Rute
+          til="/maskiner"
+          navn="Maskiner"
+          verdi={String(maskinFrist.length)}
+          under={maskinForfalt ? `${maskinForfalt} har passert service eller EU-kontroll` : "Snart service eller EU-kontroll"}
+          tone={maskinForfalt ? "crit" : "warn"}
         />
       )}
       {timer && (

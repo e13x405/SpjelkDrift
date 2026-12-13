@@ -58,6 +58,7 @@ export function AppShell() {
     ...(brannvern ? [{ til: "/brannvern", navn: "Brannvern", ikon: "brann" } as const] : []),
     ...(vedlikehold ? [{ til: "/vedlikehold", navn: "Vedlikeholdsplan", ikon: "verktoy" } as const] : []),
     ...(timer ? [{ til: "/timer", navn: "Timer", ikon: "klokke" } as const] : []),
+    ...(orgId ? [{ til: "/maskiner", navn: "Maskiner og kjøretøy", ikon: "verktoy" } as const] : []),
     ...(sesongdrift
       ? ([
           { til: "/turlogg", navn: "Turlogg (tidligere turer)", ikon: "rute" },
@@ -157,6 +158,9 @@ export function AppShell() {
                   Timer
                 </NavLink>
               )}
+              <NavLink to="/maskiner" ikon="verktoy">
+                Maskiner
+              </NavLink>
               <Gruppe>Bygg og eiendom</Gruppe>
               <NavLink to="/arshjul" ikon="arshjul">
                 Årshjul
