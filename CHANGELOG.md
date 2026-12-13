@@ -94,6 +94,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Oppgaver og avvik kan filtreres på person eller «ikke fordelt», og valget huskes.
+- «Kom i gang» på oversikten for nye bedrifter: profil og logo, første sted, kunde, sjekkliste og ansatte, krysset av etter hvert. Kan skjules.
 - Menyen er delt i grupper («Bygg og eiendom», «Steder og kunder»), så den er lettere å finne fram i.
 - Brannvern: status for hvert bygg (øvelse siste år, neste kontroll, avvik, forfalte oppgaver, brannansvarlig) og øvelseslogg. På stedsiden: brannansvarlig, bruk, risikoklasse, rømningsveier og møteplass, og brannperm som PDF.
 - Sidene lastes først når de trengs, så appen åpner mye raskere (første nedlasting gikk fra 1,7 MB til 0,4 MB).
