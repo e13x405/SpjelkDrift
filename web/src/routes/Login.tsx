@@ -57,7 +57,7 @@ export function Login() {
           <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />
           <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-10 dark:block" />
         </h1>
-        <Field label="E-post" name="email" type="email" autoComplete="username" required />
+        <Field label="E-post" name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" required />
         <Field label="Passord" name="password" type="password" autoComplete="current-password" required />
         {needsCode && (
           <Field

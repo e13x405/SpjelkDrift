@@ -4,6 +4,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+- Demo-innlogging lokalt: `LOKAL_UTEN_TOFAKTOR=true` hopper over tofaktor (serveren nekter i drift), og
+  `create-platform-admin --password` gir eget passord. Innloggingen godtar brukernavn uten @.
 ### Server og drift
 
 - Lenke for nytt passord: `POST /api/org/medlemmer/{id}/passordlenke` (administrator/driftsleder) og offentlig `GET/POST /api/nytt-passord/{token}`. Virker én gang i 48 timer, bare tokenets SHA-256 lagres, alle økter logges ut. Bare for kontoer som ikke har tilgang til andre bedrifter (`bare_medlem_her`), så en leder ikke kan overta en konto som brukes andre steder. Migrasjon `20261213090000_passordlenker` med RLS.

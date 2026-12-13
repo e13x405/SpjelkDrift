@@ -83,7 +83,9 @@ pub async fn login(
         }
     };
 
-    if let Some(secret) = user.totp_secret.as_deref() {
+    if let Some(secret) = user.totp_secret.as_deref()
+        && !state.cfg.lokal_uten_tofaktor
+    {
         check_totp(&state, user.id, secret, user.totp_last_step, req.totp.as_deref()).await?;
     }
     let lifetime = if user.platform_admin {
