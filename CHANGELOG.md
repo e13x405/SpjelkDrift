@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
+  ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
+  maskiner. Eksporten logges.
 - Retting: nøkkeltall og brøyterapport brukte UTC-dato som «i dag», så det som skjedde mellom midnatt og kl. 1
   norsk tid falt utenfor perioden.
 - Påminnelse om timegodkjenning: de fem første dagene i måneden får administrator og driftsleder én push hvis
