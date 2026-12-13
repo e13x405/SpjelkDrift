@@ -20,6 +20,7 @@ pub mod push;
 pub mod rapport;
 pub mod sesongdrift;
 pub mod steder;
+pub mod stedsimport;
 pub mod support;
 pub mod timer;
 pub mod vedlikehold;

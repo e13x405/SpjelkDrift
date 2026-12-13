@@ -1849,6 +1849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer steder og kunder fra CSV (Excel: «Lagre som» → CSV). Alt eller ingenting: er det feil,
+         *     lagres ingenting.
+         */
+        post: operations["steder_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}": {
         parameters: {
             query?: never;
@@ -3606,6 +3626,17 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        SiteImportResult: {
+            /** @description Kunder som er (eller blir) laget. */
+            created_customers: number;
+            /** @description Steder som er (eller blir) laget. */
+            created_sites: number;
+            /** @description Sant når ingenting ble lagret (prøvekjøring, eller feil i filen). */
+            dry_run: boolean;
+            errors: components["schemas"]["ImportError"][];
+            /** @description Steder som fantes fra før og ble hoppet over. */
+            skipped: number;
         };
         SiteInput: {
             address?: string | null;
@@ -9319,6 +9350,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Site"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_import: {
+        parameters: {
+            query?: {
+                /** @description Bare sjekk filen, lagre ingenting. */
+                prov?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteImportResult"];
                 };
             };
             400: {

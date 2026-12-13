@@ -8781,6 +8781,81 @@
         }
       }
     },
+    "/api/steder/import": {
+      "post": {
+        "tags": [
+          "steder"
+        ],
+        "summary": "Importer steder og kunder fra CSV (Excel: «Lagre som» → CSV). Alt eller ingenting: er det feil,\nlagres ingenting.",
+        "operationId": "steder_import",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "prov",
+            "in": "query",
+            "description": "Bare sjekk filen, lagre ingenting.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steder/{id}": {
       "put": {
         "tags": [
@@ -15111,6 +15186,43 @@
             }
           }
         ]
+      },
+      "SiteImportResult": {
+        "type": "object",
+        "required": [
+          "created_sites",
+          "created_customers",
+          "skipped",
+          "errors",
+          "dry_run"
+        ],
+        "properties": {
+          "created_customers": {
+            "type": "integer",
+            "description": "Kunder som er (eller blir) laget.",
+            "minimum": 0
+          },
+          "created_sites": {
+            "type": "integer",
+            "description": "Steder som er (eller blir) laget.",
+            "minimum": 0
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Sant når ingenting ble lagret (prøvekjøring, eller feil i filen)."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportError"
+            }
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Steder som fantes fra før og ble hoppet over.",
+            "minimum": 0
+          }
+        }
       },
       "SiteInput": {
         "type": "object",
