@@ -1,7 +1,7 @@
 // Én kunde: kontaktinfo, kundens steder og prisavtaler.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Ikon } from "../../ikoner";
 import { avtalerQuery, kunderQuery, lagreKunde, leggIListe, stederQuery } from "../../lib/drift";
 import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
@@ -33,6 +33,8 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const avtaler = useQuery(avtalerQuery);
   const [redigerer, setRedigerer] = useState<Avtale | "ny" | null>(null);
   const [type, setType] = useState<KundeT["kind"]>(kunde?.kind ?? "privat");
+  // Kjente kunder vises som et kort sammendrag; skjemaet åpnes med «Endre».
+  const [endrer, setEndrer] = useState(!kunde);
 
   const lagre = useMutation({
     meta: { melding: "Kunden er lagret" },
@@ -40,6 +42,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
     onSuccess: (lagret) => {
       leggIListe(queryClient, "kunder", lagret);
       if (!kunde) navigate({ to: "/kunder/$id", params: { id: lagret.id } });
+      else setEndrer(false);
     },
   });
 
@@ -66,6 +69,9 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
     <div className="space-y-5">
       <PageHeader over="Kunder og avtaler" title={kunde?.name ?? "Ny kunde"} />
       <div className="flex flex-wrap items-start gap-5">
+        {kunde && !endrer ? (
+          <Opplysninger kunde={kunde} endre={() => setEndrer(true)} />
+        ) : (
         <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card border border-line bg-surface p-5 lg:max-w-md">
           <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
           <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
@@ -98,7 +104,13 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
               {kunde.archived ? "Hent fra arkivet" : "Arkiver kunden"}
             </SecondaryButton>
           )}
+          {kunde && (
+            <SecondaryButton className="w-full" onClick={() => setEndrer(false)}>
+              Avbryt
+            </SecondaryButton>
+          )}
         </form>
+        )}
 
         {kunde && (
           <div className="min-w-0 flex-[2_1_420px] space-y-5">
@@ -245,3 +257,33 @@ function periode(a: Avtale) {
 /** Avtalen som startet sist, til utgangspunkt for neste. */
 const sisteAvtale = (avtaler: Avtale[]) =>
   avtaler.reduce<Avtale | undefined>((siste, a) => (!siste || (a.valid_from ?? "") >= (siste.valid_from ?? "") ? a : siste), undefined);
+
+function Opplysninger({ kunde, endre }: { kunde: KundeT; endre: () => void }) {
+  const rader: [string, ReactNode][] = [
+    ["Type", kundeTyper.find((t) => t.verdi === kunde.kind)?.navn],
+    ["Kundenr.", kunde.customer_number ?? <span className="text-warn">Mangler</span>],
+    ["E-post", kunde.email && <a className="text-link hover:underline" href={`mailto:${kunde.email}`}>{kunde.email}</a>],
+    ["Telefon", kunde.phone && <a className="text-link hover:underline" href={`tel:${kunde.phone.replace(/\s/g, "")}`}>{kunde.phone}</a>],
+    ["Adresse", kunde.address],
+  ];
+  return (
+    <section className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Opplysninger</h2>
+        <TextButton onClick={endre}>Endre</TextButton>
+      </div>
+      {kunde.archived && <p className="mb-2 rounded-control bg-warn-bg px-3 py-2 text-sm text-warn">Kunden er arkivert.</p>}
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+        {rader
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <Fragment key={k}>
+              <dt className="text-muted">{k}</dt>
+              <dd className="min-w-0 break-words">{v}</dd>
+            </Fragment>
+          ))}
+      </dl>
+      {kunde.note && <p className="mt-3 text-sm whitespace-pre-line text-muted">{kunde.note}</p>}
+    </section>
+  );
+}
