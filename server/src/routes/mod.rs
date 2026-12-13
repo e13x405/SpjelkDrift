@@ -16,3 +16,4 @@ pub mod sesongdrift;
 pub mod steder;
 pub mod support;
 pub mod timer;
+pub mod vedlikehold;
