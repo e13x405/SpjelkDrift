@@ -26,6 +26,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::auth::login))
         .routes(routes!(routes::auth::logout))
         .routes(routes!(routes::auth::me))
+        .routes(routes!(routes::auth::change_password))
         .routes(routes!(routes::push::register))
         .routes(routes!(routes::push::unregister))
         .routes(routes!(routes::org::get_org))

@@ -222,3 +222,64 @@ pub async fn me(State(state): State<AppState>, user: CurrentUser) -> AppResult<J
             .collect(),
     }))
 }
+
+#[derive(Deserialize, ToSchema)]
+pub struct PasswordChange {
+    /// Passordet brukeren har nå.
+    pub current: String,
+    /// Det nye passordet, minst 10 tegn.
+    pub new: String,
+}
+
+/// Minst like langt som ved invitasjon.
+const MIN_PASSORD: usize = 10;
+
+/// Bytter eget passord. Alle andre økter for brukeren logges ut; denne beholdes.
+#[utoipa::path(put, operation_id = "auth_password", path = "/api/me/passord", tag = "innlogging",
+    request_body = PasswordChange,
+    responses((status = 204), (status = 400, body = ErrorBody), (status = 401, body = ErrorBody)))]
+pub async fn change_password(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(req): Json<PasswordChange>,
+) -> AppResult<StatusCode> {
+    if req.new.chars().count() < MIN_PASSORD {
+        return Err(AppError::BadRequest(format!(
+            "Det nye passordet må ha minst {MIN_PASSORD} tegn"
+        )));
+    }
+    if req.new.chars().count() > 200 {
+        return Err(AppError::BadRequest("Passordet er for langt".into()));
+    }
+    let mut tx = scoped_tx(&state.pool, user.id, None).await?;
+    let hash = sqlx::query_scalar!("SELECT password_hash FROM users WHERE id = $1", user.id)
+        .fetch_one(&mut *tx)
+        .await?;
+    if !verify_password(&req.current, hash.as_deref().unwrap_or(DUMMY_HASH.as_str())) {
+        return Err(AppError::BadRequest("Passordet du har nå, er feil".into()));
+    }
+    let ny = auth::hash_password(&req.new)?;
+    sqlx::query!("UPDATE users SET password_hash = $2 WHERE id = $1", user.id, ny)
+        .execute(&mut *tx)
+        .await?;
+    let utlogget = sqlx::query!(
+        "DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2",
+        user.id,
+        auth::hash_token(&user.session_token),
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    crate::audit::record_platform(
+        &mut tx,
+        Some(user.id),
+        "user.password",
+        "user",
+        &user.id.to_string(),
+        None,
+        Some(serde_json::json!({ "andre_okter_logget_ut": utlogget })),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}

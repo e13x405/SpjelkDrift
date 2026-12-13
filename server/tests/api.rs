@@ -185,3 +185,69 @@ async fn jobbkoen_kjorer_og_rydder_okter(pool: PgPool) {
         .unwrap();
     assert!(done);
 }
+
+#[sqlx::test]
+async fn bytte_passord_logger_ut_andre_okter(pool: PgPool) {
+    let app = app(pool.clone());
+    let _ = org(&pool, "A", "a@test.no").await;
+    let denne = login(&app, "a@test.no").await;
+    let annen = login(&app, "a@test.no").await;
+
+    let (s, _) = call(
+        &app,
+        "PUT",
+        "/api/me/passord",
+        Some(&denne),
+        None,
+        Some(json!({ "current": "feil-passord", "new": "nytt-passord-123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "feil nåværende passord skal avvises");
+    let (s, _) = call(
+        &app,
+        "PUT",
+        "/api/me/passord",
+        Some(&denne),
+        None,
+        Some(json!({ "current": "passord123", "new": "kort" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "for kort passord skal avvises");
+
+    let (s, b) = call(
+        &app,
+        "PUT",
+        "/api/me/passord",
+        Some(&denne),
+        None,
+        Some(json!({ "current": "passord123", "new": "nytt-passord-123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{b}");
+
+    let (s, _) = call(&app, "GET", "/api/me", Some(&denne), None, None).await;
+    assert_eq!(s, StatusCode::OK, "økta som byttet passord beholdes");
+    let (s, _) = call(&app, "GET", "/api/me", Some(&annen), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "andre økter logges ut");
+
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/auth/login",
+        None,
+        None,
+        Some(json!({ "email": "a@test.no", "password": "passord123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "det gamle passordet virker ikke lenger");
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/auth/login",
+        None,
+        None,
+        Some(json!({ "email": "a@test.no", "password": "nytt-passord-123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+}
