@@ -88,7 +88,8 @@ export function Meld() {
                 className="absolute -left-[9999px] h-0 w-0 opacity-0"
               />
               <p className="text-sm text-muted">
-                Navn og kontaktinfo brukes bare til å følge opp denne meldingen.
+                Skriv e-post hvis du vil ha beskjed når saken er utført. Navn og kontaktinfo brukes bare til å følge
+                opp denne meldingen.
               </p>
               <ErrorText>{send.error?.message}</ErrorText>
               <PrimaryButton type="submit" disabled={send.isPending || beskrivelse.trim().length < 3}>

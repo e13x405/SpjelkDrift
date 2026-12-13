@@ -7,6 +7,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - `POST /api/kunder/import` (CSV, `?prov=true` for prøvekjøring). Kunder som finnes fra før (samme kundenummer eller navn) hoppes over.
+- Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
+  ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
+  maskiner. Eksporten logges.
 - Feilmelding: har den som meldte skrevet e-post i kontaktfeltet, får de beskjed når saken er utført (krever
   SMTP satt opp). Telefonnummer gir ingen melding. Det samme gjelder kundens forespørsler fra kundesiden: kunden
   får e-post når den er utført.
@@ -132,6 +135,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Last ned alle data» under Innstillinger > Bedriften (administrator): ZIP med CSV av alt bedriften har lagt inn.
+- Meld feil-siden sier at e-post i kontaktfeltet gir beskjed når saken er utført.
 - Importer kunder fra regnskapssystemet (CSV) under Kunder: prøvekjøring viser nye og eksisterende kunder, og et sted kan lages for hver ny kunde fra adressen.
 - Nøkkeltall: timer, brøyteturer, utførte oppgaver og avvik for måneden, sesongen, året eller en valgt periode. Søyler per måned og tabeller per sted og objekt, og alt kan lastes ned som CSV.
 - Ruter: last ned brøyterapporten for en periode som PDF, og del den med en lenke (f.eks. til kommunen) som åpnes uten innlogging. Se hvem som har lenke og når den sist ble åpnet, og stopp den når som helst.
