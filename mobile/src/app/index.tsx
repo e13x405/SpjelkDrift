@@ -11,6 +11,7 @@ import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { useAvvik } from "../lib/useAvvik";
+import { useMaskiner } from "../lib/useMaskiner";
 import { useOppgaver } from "../lib/useOppgaver";
 
 export default function Hjem() {
@@ -28,6 +29,8 @@ export default function Hjem() {
   const aktiveOppgaver = oppgaver.filter((o) => o.status === "apen" || o.status === "pagar");
   const { avvik } = useAvvik();
   const avvikARette = avvik.filter((a) => a.can_close).length;
+  const { maskiner } = useMaskiner();
+  const maskinerMedVarsel = maskiner.filter((m) => m.service_status !== "ok" || m.eu_status !== "ok").length;
 
   // Ruten man kjørte sist er valgt på forhånd og står øverst, så det vanlige er ett trykk på «Start tur».
   useEffect(() => {
@@ -119,6 +122,13 @@ export default function Hjem() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/apne-avvik")} style={[rad(false), { marginTop: 8 }]}>
             <Text style={[styles.radTekst, { color: c.text }]}>Avvik å rette</Text>
             <Text style={{ color: c.muted, fontSize: 15 }}>{avvikARette}</Text>
+          </Pressable>
+        )}
+
+        {maskiner.length > 0 && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/maskiner")} style={[rad(false), { marginTop: 8 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Maskiner</Text>
+            {maskinerMedVarsel > 0 && <Text style={{ color: c.muted, fontSize: 15 }}>{maskinerMedVarsel} trenger oppfølging</Text>}
           </Pressable>
         )}
 

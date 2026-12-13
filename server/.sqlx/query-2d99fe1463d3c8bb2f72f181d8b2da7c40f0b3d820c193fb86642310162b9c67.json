@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE equipment SET meter_value = $2, meter_read_at = $3\n            WHERE id = $1 AND (meter_read_at IS NULL OR meter_read_at <= $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d99fe1463d3c8bb2f72f181d8b2da7c40f0b3d820c193fb86642310162b9c67"
+}

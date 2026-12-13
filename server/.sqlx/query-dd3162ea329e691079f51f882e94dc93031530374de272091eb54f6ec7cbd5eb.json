@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO equipment (organization_id, name, category, reg_number, model_year, meter_unit, meter_value,\n                                  meter_read_at, service_interval, last_service_meter, last_service_on, next_service_on,\n                                  eu_control_due, driver_id, notes)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Float8",
+        "Timestamptz",
+        "Int4",
+        "Float8",
+        "Date",
+        "Date",
+        "Date",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dd3162ea329e691079f51f882e94dc93031530374de272091eb54f6ec7cbd5eb"
+}

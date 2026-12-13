@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE equipment\n              SET name = $2, category = $3, reg_number = $4, model_year = $5, meter_unit = $6, meter_value = $7,\n                  meter_read_at = CASE WHEN $8 THEN now() ELSE meter_read_at END, service_interval = $9,\n                  last_service_meter = $10, last_service_on = $11, next_service_on = $12, eu_control_due = $13,\n                  driver_id = $14, notes = $15\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Float8",
+        "Bool",
+        "Int4",
+        "Float8",
+        "Date",
+        "Date",
+        "Date",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ed31cf1d7571947e312772387d9a148726fb02e3884e04a506cf72a11ef230ed"
+}
