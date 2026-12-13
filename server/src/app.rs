@@ -41,6 +41,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::passord::public_get, routes::passord::public_use))
         .routes(routes!(routes::brukere::public_get, routes::brukere::public_accept))
         .routes(routes!(routes::kundeside::get))
+        .routes(routes!(routes::kundeside::set_notice))
         .routes(routes!(routes::kundeside::request))
         .routes(routes!(routes::kundeside::reply))
         .routes(routes!(routes::kundeside::document))

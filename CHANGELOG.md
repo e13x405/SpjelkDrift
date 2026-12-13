@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
+  med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
+  turen, høyst én gang per besøk.
 - Push ved avvik: alvorlige avvik varsles til administrator og driftsleder med en gang, og den som blir satt
   som ansvarlig for et avvik får beskjed (med frist).
 - Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,

@@ -69,6 +69,8 @@ pub struct CustomerPage {
     /// Bedriften som gjør jobben.
     pub company: CustomerCompany,
     pub customer_name: String,
+    /// Varsel (push og e-post) når stedene er brøytet.
+    pub notify_visits: bool,
     pub sites: Vec<CustomerSite>,
     /// Siste besøk, nyeste først (høyst 30).
     pub visits: Vec<CustomerVisit>,
@@ -201,10 +203,11 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
     let company = sqlx::query!("SELECT name, phone, email FROM organizations WHERE id = $1", ctx.org_id)
         .fetch_one(&mut *tx)
         .await?;
-    let customer_name = sqlx::query_scalar!("SELECT name FROM customers WHERE id = $1", customer_id)
+    let customer = sqlx::query!("SELECT name, notify_visits FROM customers WHERE id = $1", customer_id)
         .fetch_optional(&mut *tx)
         .await?
         .ok_or(AppError::Forbidden)?;
+    let customer_name = customer.name;
     // Et besøk teller som ferdig når føreren har markert det, eller når bilen har vært innom og kjørt
     // videre uten at stedet ble hoppet over.
     let sites = sqlx::query!(
@@ -332,6 +335,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
             email: company.email,
         },
         customer_name,
+        notify_visits: customer.notify_visits,
         sites: sites
             .into_iter()
             .map(|s| CustomerSite {
@@ -593,6 +597,48 @@ pub async fn brannperm(
 
 /// Kalles når en oppgave er utført. Var det en forespørsel fra kunden (ekstra tur, melding), får kundens
 /// brukere en e-post om at den er utført. Uten e-post satt opp på serveren skjer ingenting.
+#[derive(Deserialize, ToSchema)]
+pub struct VisitNoticeInput {
+    pub notify_visits: bool,
+}
+
+/// Slå varsel om brøyting av eller på for kunden.
+#[utoipa::path(put, operation_id = "kundeside_notice", path = "/api/kundeside/varsel", tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = VisitNoticeInput,
+    responses((status = 204), (status = 403, body = ErrorBody)))]
+pub async fn set_notice(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<VisitNoticeInput>,
+) -> AppResult<axum::http::StatusCode> {
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    let before = sqlx::query_scalar!("SELECT notify_visits FROM customers WHERE id = $1", customer_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    sqlx::query!(
+        "UPDATE customers SET notify_visits = $2 WHERE id = $1",
+        customer_id,
+        input.notify_visits
+    )
+    .execute(&mut *tx)
+    .await?;
+    audit::record(
+        &mut tx,
+        ctx.audit(
+            "customer.notice",
+            "customer",
+            customer_id,
+            Some(&json!({ "notify_visits": before })),
+            Some(&json!({ "notify_visits": input.notify_visits })),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
 pub(crate) async fn task_completed(tx: &mut Tx, org_id: Uuid, task_id: Uuid) -> AppResult<()> {
     let Some(link) = epost::link("/kundeside") else {
         return Ok(());

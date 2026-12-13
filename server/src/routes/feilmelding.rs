@@ -427,7 +427,7 @@ pub async fn public_status(
 }
 
 /// En enkel sjekk av om kontaktfeltet er en e-postadresse (det kan også være et telefonnummer).
-fn looks_like_email(s: &str) -> bool {
+pub(crate) fn looks_like_email(s: &str) -> bool {
     let s = s.trim();
     match s.split_once('@') {
         Some((local, domain)) => {
