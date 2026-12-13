@@ -46,6 +46,7 @@ export function Bedrift() {
 function Opplysninger({ profil, admin }: { profil: Profil; admin: boolean }) {
   const queryClient = useQueryClient();
   const lagre = useMutation({
+    meta: { melding: "Opplysningene er lagret" },
     mutationFn: lagreProfil,
     onSuccess: (p) => queryClient.setQueryData(profilQuery.queryKey, p),
   });
@@ -82,7 +83,6 @@ function Opplysninger({ profil, admin }: { profil: Profil; admin: boolean }) {
             <PrimaryButton type="submit" disabled={lagre.isPending} className="sm:w-auto">
               {lagre.isPending ? "Lagrer …" : "Lagre"}
             </PrimaryButton>
-            {lagre.isSuccess && <span className="text-sm text-ok">Lagret.</span>}
           </div>
         ) : (
           <p className="text-sm text-muted">Bare administrator kan endre opplysningene.</p>

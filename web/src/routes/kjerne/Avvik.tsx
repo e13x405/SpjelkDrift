@@ -21,7 +21,7 @@ import {
   type Avvik as AvvikT,
   type AvvikStatus,
 } from "../../lib/kjerne";
-import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
+import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { passer, Segmenter, Valgknapper, Velger } from "../../Velger";
 import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
@@ -93,7 +93,9 @@ export function Avvik() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[1_1_380px]">
           <ErrorText>{avvik.error?.message}</ErrorText>
-          {synlige.length === 0 && avvik.isSuccess ? (
+          {avvik.isPending ? (
+            <Laster />
+          ) : synlige.length === 0 && avvik.isSuccess ? (
             <Empty>{fane === "apen" ? "Ingen åpne avvik." : "Ingen lukkede avvik."}</Empty>
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { avtalerQuery, kunderQuery, stederQuery } from "../../lib/drift";
 import { linjeTekst } from "../../lib/tekst";
-import { Empty, ErrorText, PageHeader } from "../../ui";
+import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
 import { passer } from "../../Velger";
 import { kundeTyper } from "./felles";
 import { useSnarvei } from "../../lib/snarvei";
@@ -108,6 +108,7 @@ export function Kunder() {
             ))}
           </tbody>
         </table>
+        {kunder.isPending && <Laster ramme={false} />}
         {kunder.isSuccess && rader.length === 0 && (
           <Empty>{kunder.data.length === 0 ? "Ingen kunder ennå." : "Ingen treff."}</Empty>
         )}

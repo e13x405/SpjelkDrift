@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Ikon } from "../../ikoner";
 import { ruterQuery, stederQuery } from "../../lib/drift";
-import { Empty, ErrorText, PageHeader } from "../../ui";
+import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
 import { useSnarvei } from "../../lib/snarvei";
 
 export function Ruter() {
@@ -48,6 +48,7 @@ export function Ruter() {
             );
           })}
         </ul>
+        {ruter.isPending && <Laster ramme={false} />}
         {ruter.isSuccess && aktive.length === 0 && <Empty>Ingen ruter ennå.</Empty>}
       </section>
     </div>

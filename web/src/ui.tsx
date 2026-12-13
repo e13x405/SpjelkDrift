@@ -115,6 +115,20 @@ export function Progress({ verdi }: { verdi: number }) {
   );
 }
 
+/** Grå plassholderrader mens en liste lastes. `ramme={false}` når lista alt står i et kort. */
+export function Laster({ rader = 3, ramme = true }: { rader?: number; ramme?: boolean }) {
+  return (
+    <div role="status" aria-label="Laster" className={ramme ? "divide-y divide-line overflow-hidden rounded-card border border-line bg-surface" : "divide-y divide-line"}>
+      {Array.from({ length: rader }, (_, i) => (
+        <div key={i} className="space-y-2 px-4 py-3.5 motion-safe:animate-pulse">
+          <div className="h-4 rounded bg-raised" style={{ width: `${55 - i * 8}%` }} />
+          <div className="h-3 rounded bg-raised" style={{ width: `${35 + i * 6}%` }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="px-1 py-6 text-center text-muted">{children}</p>;
 }

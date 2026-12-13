@@ -5,7 +5,7 @@ import { useRullTilValgt } from "../../lib/rull";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import { importerObjekter, lagreObjekt, objekterQuery, type Objekt } from "../../lib/kjerne";
-import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { passer, sistBrukt, Velger } from "../../Velger";
 import { useSnarvei } from "../../lib/snarvei";
 
@@ -45,6 +45,7 @@ export function Objekter() {
         <div className="min-w-0 flex-[1_1_380px] space-y-4">
           <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Objekt, sted, kategori eller plassering" />
           <ErrorText>{objekter.error?.message}</ErrorText>
+          {objekter.isPending && <Laster />}
           {grupper.length === 0 && objekter.isSuccess && <Empty>{sok ? "Ingen treff." : "Ingen objekter ennå."}</Empty>}
           {grupper.map((g) => (
             <section key={g.id} className="overflow-hidden rounded-card border border-line bg-surface">
