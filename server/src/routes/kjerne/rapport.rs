@@ -1,4 +1,4 @@
-//! Rapport per sted (PDF): objekter, faste kontroller, utførte oppgaver og avvik i en periode.
+//! Rapport per sted (PDF): brøyting, objekter, faste kontroller, utførte oppgaver og avvik i en periode.
 //! Det man legger fram når brannvesenet kommer på tilsyn, eller sender til styret i borettslaget.
 
 use axum::{
@@ -129,6 +129,23 @@ pub async fn site_report(
     )
     .fetch_all(&mut *tx)
     .await?;
+    // Brøyting/sesongdrift: besøk på stedet registrert av GPS eller markert av sjåføren.
+    let visits = sqlx::query!(
+        r#"SELECT COALESCE(v.arrived_at, v.status_at, t.started_at) AS "at!", v.left_at, v.status,
+                  u.name AS driver, r.name AS "route_name?"
+             FROM site_visits v
+             JOIN trips t ON t.id = v.trip_id
+             JOIN users u ON u.id = t.user_id
+             LEFT JOIN routes r ON r.id = t.route_id
+            WHERE v.site_id = $1 AND (v.arrived_at IS NOT NULL OR v.status IS NOT NULL)
+              AND (COALESCE(v.arrived_at, v.status_at, t.started_at) AT TIME ZONE 'Europe/Oslo')::date BETWEEN $2 AND $3
+            ORDER BY 1 DESC"#,
+        id,
+        fra,
+        til,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
     let documents = sqlx::query!(
         r#"SELECT COALESCE(f.title, f.filename) AS "title!", f.category, o.name AS "object_name?", f.valid_until
              FROM files f LEFT JOIN objects o ON o.id = f.object_id
@@ -150,7 +167,12 @@ pub async fn site_report(
     .flatten()
     .collect();
     pdf.letterhead(logo, &org.name, &info);
-    pdf.text("Egenkontroll og vedlikehold", Weight::Bold, 22.0, color::TEXT);
+    let overskrift = if visits.is_empty() {
+        "Egenkontroll og vedlikehold"
+    } else {
+        "Drift, egenkontroll og vedlikehold"
+    };
+    pdf.text(overskrift, Weight::Bold, 22.0, color::TEXT);
     pdf.space(4.0);
     let mut facts = vec![("Sted", site.name.clone())];
     if let Some(a) = site.address {
@@ -161,7 +183,12 @@ pub async fn site_report(
     facts.push((
         "Sammendrag",
         format!(
-            "{} utførte kontroller og oppgaver, {} åpne avvik, {} objekter, {} faste kontroller",
+            "{}{} utførte kontroller og oppgaver, {} åpne avvik, {} objekter, {} faste kontroller",
+            if visits.is_empty() {
+                String::new()
+            } else {
+                format!("{} besøk med brøytebil, ", visits.len())
+            },
             tasks.len(),
             open,
             objects.len(),
@@ -169,6 +196,45 @@ pub async fn site_report(
         ),
     ));
     pdf.facts(&facts);
+
+    if !visits.is_empty() {
+        pdf.heading("Brøyting og strøing");
+        let oslo = |t: chrono::DateTime<Utc>| t.with_timezone(&chrono::FixedOffset::east_opt(3600).expect("gyldig"));
+        let rows: Vec<Vec<String>> = visits
+            .iter()
+            .map(|v| {
+                let fra = oslo(v.at);
+                let tid = match v.left_at.map(oslo) {
+                    Some(l) if l.format("%H:%M").to_string() != fra.format("%H:%M").to_string() => {
+                        format!("{}–{}", fra.format("%H:%M"), l.format("%H:%M"))
+                    }
+                    _ => fra.format("%H:%M").to_string(),
+                };
+                let status = match v.status.as_deref() {
+                    Some("ferdig") => "Ferdig",
+                    Some("hoppet_over") => "Hoppet over",
+                    _ => "Besøkt (GPS)",
+                };
+                vec![
+                    dato(fra.date_naive()),
+                    tid,
+                    v.driver.clone(),
+                    v.route_name.clone().unwrap_or_default(),
+                    status.to_string(),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Dato", 0.14),
+                col("Tid", 0.16),
+                col("Sjåfør", 0.26),
+                col("Rute", 0.24),
+                col("Status", 0.20),
+            ],
+            &rows,
+        );
+    }
 
     pdf.heading("Åpne og lukkede avvik");
     if deviations.is_empty() {
