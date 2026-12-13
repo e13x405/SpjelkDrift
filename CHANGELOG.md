@@ -213,6 +213,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Bytt passord i appen (lenke nederst på startskjermen). Andre innlogginger logges ut, telefonen beholdes.
 - Startskjermen uten brøyting: når sesongdrift er av, eller rollen ikke kjører turer (forvalter, brannvernleder,
   leser), er «Oppgaver» hovedknappen i stedet for en grå «Start tur» og rutelisten.
 - Brannøvelser føres også uten dekning: de lagres på telefonen og sendes når det er nett. Serveren tar imot

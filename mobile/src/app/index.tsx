@@ -213,11 +213,16 @@ export default function Hjem() {
             </Text>
           </Pressable>
         )}
-        <Pressable onPress={loggUt} disabled={ventende > 0} style={[styles.sekundar, { minHeight: size.touchTarget }]}>
-          <Text style={{ color: ventende > 0 ? c.muted : c.link, fontSize: 15 }}>
-            {ventende > 0 ? "Logg ut (venter på sending)" : "Logg ut"}
-          </Text>
-        </Pressable>
+        <View style={{ flexDirection: "row", justifyContent: "center", gap: 24 }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/konto")} style={[styles.sekundar, { minHeight: size.touchTarget }]}>
+            <Text style={{ color: c.link, fontSize: 15 }}>Bytt passord</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={loggUt} disabled={ventende > 0} style={[styles.sekundar, { minHeight: size.touchTarget }]}>
+            <Text style={{ color: ventende > 0 ? c.muted : c.link, fontSize: 15 }}>
+              {ventende > 0 ? "Logg ut (venter på sending)" : "Logg ut"}
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
