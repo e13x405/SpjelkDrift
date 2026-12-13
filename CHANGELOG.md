@@ -206,6 +206,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Startskjermen uten brøyting: når sesongdrift er av, eller rollen ikke kjører turer (forvalter, brannvernleder,
+  leser), er «Oppgaver» hovedknappen i stedet for en grå «Start tur» og rutelisten.
 - Brannøvelser føres også uten dekning: de lagres på telefonen og sendes når det er nett. Serveren tar imot
   appens id, så samme øvelse aldri blir dobbel.
 - Maskiner: les av telleren eller før service med ett trykk, også uten dekning. Startskjermen viser hvor mange

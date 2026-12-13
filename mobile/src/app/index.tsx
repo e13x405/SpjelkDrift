@@ -1,4 +1,5 @@
-// Startskjermen for sjåføren: velg rute (valgfritt) og start turen med ett trykk.
+// Startskjermen: velg rute (valgfritt) og start turen med ett trykk. Uten brøyting (modulen av, eller en
+// rolle som ikke kjører) er oppgavene hovedhandlingen i stedet.
 import type { Schemas } from "@spjelkdrift/api";
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -63,6 +64,9 @@ export default function Hjem() {
   const timerPa = !!org?.modules.find((m) => m.module === "timer")?.enabled;
   const rolle = me?.organizations.find((o) => o.organization_id === orgId)?.role;
   const hmsPa = !!org?.modules.find((m) => m.module === "hms")?.enabled && rolle !== "leser" && rolle !== "kunde";
+  // Til organisasjon og rolle er hentet, vises tur-knappen som før (offline-start skal virke).
+  const kanKjore =
+    !avslatt && (!rolle || rolle === "administrator" || rolle === "driftsleder" || rolle === "feltarbeider" || rolle === "leverandor");
   const kanForeOvelse =
     !!org?.modules.find((m) => m.module === "brannvern")?.enabled &&
     (rolle === "administrator" || rolle === "driftsleder" || rolle === "brannvernleder");
@@ -107,16 +111,19 @@ export default function Hjem() {
           </Text>
         )}
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/oppgaver")}
-          style={[rad(false), { marginTop: 16 }]}
-        >
-          <Text style={[styles.radTekst, { color: c.text }]}>Oppgaver</Text>
-          <Text style={{ color: c.muted, fontSize: 15 }}>
-            {aktiveOppgaver.length === 0 ? "Ingen nå" : `${aktiveOppgaver.length} å gjøre`}
-          </Text>
-        </Pressable>
+        {kanKjore && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/oppgaver")}
+            style={[rad(false), { marginTop: 16 }]}
+          >
+            <Text style={[styles.radTekst, { color: c.text }]}>Oppgaver</Text>
+            <Text style={{ color: c.muted, fontSize: 15 }}>
+              {aktiveOppgaver.length === 0 ? "Ingen nå" : `${aktiveOppgaver.length} å gjøre`}
+            </Text>
+          </Pressable>
+        )}
+        {!kanKjore && <View style={{ height: 8 }} />}
 
         {avvikARette > 0 && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/apne-avvik")} style={[rad(false), { marginTop: 8 }]}>
@@ -150,11 +157,7 @@ export default function Hjem() {
           </Pressable>
         )}
 
-        {avslatt ? (
-          <Text style={[styles.merknad, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>
-            Brøyting er ikke slått på for {org?.name}. Be en administrator slå på modulen.
-          </Text>
-        ) : (
+        {kanKjore && (
           <View style={{ gap: 8, marginTop: 16 }}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Rute</Text>
             <Pressable accessibilityRole="radio" accessibilityState={{ selected: valgtRute === null || !valgtFinnes }} onPress={() => setValgtRute(null)} style={rad(valgtRute === null || !valgtFinnes)}>
@@ -189,15 +192,27 @@ export default function Hjem() {
 
       <View style={[styles.bunn, { borderColor: c.line }]}>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
-        <Pressable
-          accessibilityRole="button"
-          onPress={startTur}
-          disabled={starter || !klar || !!avslatt}
-          style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: starter || avslatt ? 0.5 : 1 }]}
-        >
-          <Ikon navn="spill" farge={c.onAction} str={20} />
-          <Text style={[styles.knappTekst, { color: c.onAction }]}>{starter ? "Starter …" : "Start tur"}</Text>
-        </Pressable>
+        {kanKjore ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={startTur}
+            disabled={starter || !klar}
+            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: starter ? 0.5 : 1 }]}
+          >
+            <Ikon navn="spill" farge={c.onAction} str={20} />
+            <Text style={[styles.knappTekst, { color: c.onAction }]}>{starter ? "Starter …" : "Start tur"}</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/oppgaver")}
+            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4 }]}
+          >
+            <Text style={[styles.knappTekst, { color: c.onAction }]}>
+              {aktiveOppgaver.length === 0 ? "Oppgaver" : `Oppgaver (${aktiveOppgaver.length} å gjøre)`}
+            </Text>
+          </Pressable>
+        )}
         <Pressable onPress={loggUt} disabled={ventende > 0} style={[styles.sekundar, { minHeight: size.touchTarget }]}>
           <Text style={{ color: ventende > 0 ? c.muted : c.link, fontSize: 15 }}>
             {ventende > 0 ? "Logg ut (venter på sending)" : "Logg ut"}
