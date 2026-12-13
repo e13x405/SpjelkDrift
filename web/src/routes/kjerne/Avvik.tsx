@@ -148,6 +148,7 @@ function AvvikDetalj({ avvik: a, lukk }: { avvik: AvvikT; lukk: () => void }) {
   const endret = tittel !== a.title || alvor !== a.severity || frist !== (a.due_date ?? "") || beskrivelse !== (a.description ?? "") || ansvarlig !== (a.responsible_id ?? "");
 
   const lagre = useMutation({
+    meta: { melding: "Avviket er lagret" },
     mutationFn: () =>
       endreAvvik(a.id, {
         title: tittel.trim(),
@@ -158,7 +159,8 @@ function AvvikDetalj({ avvik: a, lukk }: { avvik: AvvikT; lukk: () => void }) {
       }),
     onSuccess: oppdater,
   });
-  const lukkMut = useMutation({ mutationFn: () => lukkAvvik(a.id, notat), onSuccess: oppdater });
+  const lukkMut = useMutation({
+    meta: { melding: "Avviket er lukket" }, mutationFn: () => lukkAvvik(a.id, notat), onSuccess: oppdater });
   const apen = a.status === "apen";
 
   return (
@@ -248,6 +250,7 @@ function NyttAvvik({ ferdig, avbryt }: { ferdig: (id: string) => void; avbryt: (
   );
 
   const lag = useMutation({
+    meta: { melding: "Avviket er meldt" },
     mutationFn: () =>
       lagAvvik({ title: tittel.trim(), site_id: sted || null, object_id: objekt || null, severity: alvor, description: beskrivelse.trim() || null }),
     onSuccess: (a) => {

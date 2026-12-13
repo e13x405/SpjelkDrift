@@ -185,6 +185,7 @@ function TiltakSkjema({ tiltak, stedForslag, ferdig }: { tiltak: Tiltak | null; 
   const ugyldig = Number.isNaN(estimert) || Number.isNaN(faktiskOre) || !/^\d{4}$/.test(ar);
 
   const lagre = useMutation({
+    meta: { melding: "Tiltaket er lagret" },
     mutationFn: () =>
       lagreTiltak(tiltak?.id ?? null, {
         site_id: sted,

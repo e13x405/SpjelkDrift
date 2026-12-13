@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, Outlet, useNavigate, useRouterState, type LinkProps } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Meldinger } from "../lib/melding";
 import { Hurtigsok, type Side } from "../Hurtigsok";
 import { Ikon, type IkonNavn } from "../ikoner";
 import { api, orgStore, supportStore } from "../lib/api";
@@ -13,6 +14,12 @@ export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const support = me.platform_admin ? supportStore.get() : null;
+  // Innholdet blar i <main>, ikke i vinduet, så vi starter øverst selv ved sidebytte.
+  const hoved = useRef<HTMLElement>(null);
+  const sti = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    hoved.current?.scrollTo(0, 0);
+  }, [sti]);
   // Menyen er en skuff på telefon og fast til venstre på større skjermer.
   const [meny, setMeny] = useState(false);
 
@@ -203,9 +210,10 @@ export function AppShell() {
             </button>
           </div>
         </nav>
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main ref={hoved} className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
+        <Meldinger />
       </div>
     </div>
   );

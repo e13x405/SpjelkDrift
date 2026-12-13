@@ -28,6 +28,7 @@ export function Timer() {
   const qc = useQueryClient();
 
   const godkjenn = useMutation({
+    meta: { melding: "Godkjent" },
     mutationFn: async (ider: string[]) => {
       for (const id of ider) await godkjennTime(id);
     },
@@ -179,6 +180,7 @@ function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; luk
   const [notat, setNotat] = useState(time.note ?? "");
   const stedvalg = useMemo(() => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: s.customer_name ?? undefined })), [steder.data]);
   const lagre = useMutation({
+    meta: { melding: "Timen er rettet" },
     mutationFn: () => rettTime(time.id, { ...tilIso(dato, fra, til), site_id: sted || null, note: notat.trim() || null }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["timer"] });

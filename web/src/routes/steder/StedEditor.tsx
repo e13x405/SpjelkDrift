@@ -123,6 +123,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
   const omfang = useMemo(() => avgrensning(start ? [start] : andre.map(stedGeometri)), [start, andre]);
 
   const lagre = useMutation({
+    meta: { melding: "Stedet er lagret" },
     mutationFn: () => {
       const g = tegning.geometri as Geometry;
       const punkt = g.type === "Point" ? g.coordinates : null;
@@ -146,6 +147,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
   });
 
   const arkiver = useMutation({
+    meta: { melding: "Stedet er arkivert" },
     mutationFn: () =>
       lagreSted(sted!.id, {
         name: sted!.name,
