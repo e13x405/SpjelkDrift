@@ -242,6 +242,15 @@ async fn oppgave_med_sjekkliste_avvik_og_bilde(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::OK);
+    // Appen viser «Lukk» bare når brukeren kan lukke.
+    let (_, liste) = call(&app, "GET", "/api/avvik", Some(&kari), Some(o), None).await;
+    let mitt = liste
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == json!(avvik_id))
+        .unwrap();
+    assert_eq!(mitt["can_close"], true);
     let (s, lukket) = call(
         &app,
         "POST",
@@ -254,6 +263,7 @@ async fn oppgave_med_sjekkliste_avvik_og_bilde(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{lukket}");
     assert_eq!(lukket["status"], "lukket");
     assert_eq!(lukket["closed_by_name"], "Kari");
+    assert_eq!(lukket["can_close"], false, "lukket avvik kan ikke lukkes igjen");
 
     // Bildet kan hentes.
     let bilde = lukket["image_ids"][0].as_str().unwrap();

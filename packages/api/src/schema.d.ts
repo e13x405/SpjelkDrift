@@ -2139,6 +2139,8 @@ export interface components {
             title: string;
         };
         Deviation: {
+            /** @description Innlogget bruker kan lukke avviket (driftsleder eller ansvarlig, og det er åpent). */
+            can_close: boolean;
             checklist_item_id?: string | null;
             /** Format: date-time */
             closed_at?: string | null;
