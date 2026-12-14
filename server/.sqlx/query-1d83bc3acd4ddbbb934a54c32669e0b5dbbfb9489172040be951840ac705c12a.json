@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM wage_types",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "1d83bc3acd4ddbbb934a54c32669e0b5dbbfb9489172040be951840ac705c12a"
+}

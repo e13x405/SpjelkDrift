@@ -223,6 +223,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::utkall::answer))
         .routes(routes!(routes::timer::update))
         .routes(routes!(routes::timer::approve, routes::timer::unapprove))
+        .routes(routes!(routes::lonn::wage_types, routes::lonn::wage_types_set))
+        .routes(routes!(routes::lonn::work_time, routes::lonn::work_time_set))
         .routes(routes!(
             routes::support::get_support,
             routes::support::grant_support,

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM wage_types WHERE code = $1) AS \"finnes!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "finnes!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6c03ebe3d63506dfee13368a82892d093b0f0f237ad9aef690c7280a7bb8fe4f"
+}

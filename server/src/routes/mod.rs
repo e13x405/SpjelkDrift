@@ -16,6 +16,7 @@ pub mod kunde_import;
 pub mod kunder;
 pub mod kundeside;
 pub mod leads;
+pub mod lonn;
 pub mod maskiner;
 pub mod org;
 pub mod passord;

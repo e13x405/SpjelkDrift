@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Lønnsarter og normal arbeidsdag (modul timer): `GET/PUT /api/org/lonnsarter` (kode, navn, type normal/overtid50/overtid100/tillegg) og `GET/PUT /api/org/arbeidstid` (standard 7,5 t). Timeføringer har `wage_type_code`; ukjent kode avvises, og gamle føringer beholder koden om lønnsarten tas bort.
 - Fravær (modul timer): `GET/POST /api/fravaer`, `PUT/DELETE /api/fravaer/{id}`, `POST/DELETE /api/fravaer/{id}/godkjenn`. Ferie, sykdom, egenmelding, avspasering og permisjon per periode, med antall hverdager. Ansatte fører eget fravær (ledelsen får varsel) og kan endre det til det er godkjent; ledelsen fører for alle og godkjenner.
 - Utkall (modul sesongdrift): `GET/POST /api/utkall`, `POST /api/utkall/{id}/svar`. Push til mottakerne og til avsenderen når noen svarer. Tabellene callouts og callout_answers med RLS.
 - Ny test krever radnivåsikkerhet med policy på hver tabell med `organization_id` (unntak: jobbkøen), og at app-rollen ikke kan gå forbi RLS.

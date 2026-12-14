@@ -1247,6 +1247,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/arbeidstid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Normal arbeidsdag. Alle ansatte kan lese den. */
+        get: operations["lonn_work_time"];
+        /** Sett normal arbeidsdag. Bare administrator. */
+        put: operations["lonn_work_time_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org/brukere": {
         parameters: {
             query?: never;
@@ -1370,6 +1388,27 @@ export interface paths {
         post?: never;
         /** Fjern logoen. Avtaler får da bedriftsnavnet øverst i stedet. */
         delete: operations["profil_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/lonnsarter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bedriftens lønnsarter. Alle ansatte kan lese dem, så appen kan tilby dem ved timeføring. */
+        get: operations["lonn_wage_types"];
+        /**
+         * Erstatt lista med lønnsarter (rekkefølgen beholdes). Bare administrator. Gamle timeføringer beholder
+         *     koden selv om lønnsarten tas bort.
+         */
+        put: operations["lonn_wage_types_set"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3870,6 +3909,8 @@ export interface components {
             site_id?: string | null;
             /** Format: date-time */
             start: string;
+            /** @description Lønnsart (kode fra `/api/org/lonnsarter`). Utelatt = ordinær tid. */
+            wage_type_code?: string | null;
         };
         Notification: {
             body: string;
@@ -4664,6 +4705,8 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             user_name: string;
+            /** @description Lønnsart (kode fra `/api/org/lonnsarter`). Tom = ordinær tid. */
+            wage_type_code?: string | null;
         };
         TimeInput: {
             /** Format: date-time */
@@ -4673,6 +4716,8 @@ export interface components {
             site_id?: string | null;
             /** Format: date-time */
             start: string;
+            /** @description Lønnsart. Utelatt = uendret, tom tekst = ordinær tid. */
+            wage_type_code?: string | null;
         };
         TimeLine: {
             customer_name?: string | null;
@@ -4784,6 +4829,21 @@ export interface components {
          */
         VisitNoticeInput: {
             notify_visits: boolean;
+        };
+        /** @enum {string} */
+        WageKind: "normal" | "overtid50" | "overtid100" | "tillegg";
+        WageType: {
+            /** @description Lønnsartnummeret i lønnssystemet, f.eks. «100» eller «OT50». */
+            code: string;
+            kind: components["schemas"]["WageKind"];
+            name: string;
+        };
+        WorkTime: {
+            /**
+             * Format: int32
+             * @description Normal arbeidsdag i minutter (standard 450 = 7,5 t). Tid utover dette per dag regnes som overtid.
+             */
+            normal_day_minutes: number;
         };
     };
     responses: never;
@@ -8434,6 +8494,78 @@ export interface operations {
             };
         };
     };
+    lonn_work_time: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkTime"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    lonn_work_time_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkTime"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkTime"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     org_users: {
         parameters: {
             query?: never;
@@ -8770,6 +8902,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    lonn_wage_types: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageType"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    lonn_wage_types_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WageType"][];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageType"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
             403: {
                 headers: {

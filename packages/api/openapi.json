@@ -6005,6 +6005,116 @@
         }
       }
     },
+    "/api/org/arbeidstid": {
+      "get": {
+        "tags": [
+          "timer"
+        ],
+        "summary": "Normal arbeidsdag. Alle ansatte kan lese den.",
+        "operationId": "lonn_work_time",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkTime"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "timer"
+        ],
+        "summary": "Sett normal arbeidsdag. Bare administrator.",
+        "operationId": "lonn_work_time_set",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkTime"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkTime"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/org/brukere": {
       "get": {
         "tags": [
@@ -6567,6 +6677,125 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/org/lonnsarter": {
+      "get": {
+        "tags": [
+          "timer"
+        ],
+        "summary": "Bedriftens lønnsarter. Alle ansatte kan lese dem, så appen kan tilby dem ved timeføring.",
+        "operationId": "lonn_wage_types",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WageType"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "timer"
+        ],
+        "summary": "Erstatt lista med lønnsarter (rekkefølgen beholdes). Bare administrator. Gamle timeføringer beholder\nkoden selv om lønnsarten tas bort.",
+        "operationId": "lonn_wage_types_set",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WageType"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WageType"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           },
           "403": {
             "description": "",
@@ -16744,6 +16973,13 @@
           "start": {
             "type": "string",
             "format": "date-time"
+          },
+          "wage_type_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lønnsart (kode fra `/api/org/lonnsarter`). Utelatt = ordinær tid."
           }
         }
       },
@@ -19234,6 +19470,13 @@
           },
           "user_name": {
             "type": "string"
+          },
+          "wage_type_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lønnsart (kode fra `/api/org/lonnsarter`). Tom = ordinær tid."
           }
         }
       },
@@ -19264,6 +19507,13 @@
           "start": {
             "type": "string",
             "format": "date-time"
+          },
+          "wage_type_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lønnsart. Utelatt = uendret, tom tekst = ordinær tid."
           }
         }
       },
@@ -19573,6 +19823,48 @@
         "properties": {
           "notify_visits": {
             "type": "boolean"
+          }
+        }
+      },
+      "WageKind": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "overtid50",
+          "overtid100",
+          "tillegg"
+        ]
+      },
+      "WageType": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Lønnsartnummeret i lønnssystemet, f.eks. «100» eller «OT50»."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WageKind"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkTime": {
+        "type": "object",
+        "required": [
+          "normal_day_minutes"
+        ],
+        "properties": {
+          "normal_day_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Normal arbeidsdag i minutter (standard 450 = 7,5 t). Tid utover dette per dag regnes som overtid."
           }
         }
       }
