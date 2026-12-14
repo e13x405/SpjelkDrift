@@ -445,9 +445,39 @@ pub async fn task_report(
 ) -> AppResult<impl IntoResponse> {
     let all = scope(ctx.role)? == Scope::All;
     let mut tx = ctx.begin(&state.pool).await?;
+    let t = sqlx::query!("SELECT assigned_to, completed_by FROM tasks WHERE id = $1", id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if !all && t.assigned_to != Some(ctx.user.id) && t.completed_by != Some(ctx.user.id) {
+        return Err(AppError::NotFound);
+    }
+    let (title, data) = build_task_report(&mut tx, ctx.org_id, id, true).await?;
+    tx.commit().await?;
+    Ok(pdf_file(&title, data))
+}
+
+fn pdf_file(title: &str, data: Vec<u8>) -> impl IntoResponse + use<> {
+    (
+        [
+            (header::CONTENT_TYPE, "application/pdf".to_string()),
+            (header::CONTENT_DISPOSITION, disposition(&format!("{title}.pdf"))),
+            (header::CACHE_CONTROL, "private, no-store".to_string()),
+        ],
+        data,
+    )
+}
+
+/// Bygger arbeidsrapporten. Uten `names` er ingen ansattnavn med (kundens versjon).
+pub(crate) async fn build_task_report(
+    tx: &mut crate::db::Tx,
+    org_id: Uuid,
+    id: Uuid,
+    names: bool,
+) -> AppResult<(String, Vec<u8>)> {
     let t = sqlx::query!(
         r#"SELECT t.title, t.description, t.note, t.status, t.checklist, t.answers, t.started_at, t.completed_at,
-                  t.due_date, t.assigned_to, t.completed_by,
+                  t.due_date,
                   s.name AS "site_name?", s.address AS "site_address?", o.name AS "object_name?",
                   o.location AS "object_location?", u.name AS "done_by?"
              FROM tasks t
@@ -457,31 +487,27 @@ pub async fn task_report(
             WHERE t.id = $1"#,
         id
     )
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut **tx)
     .await?
     .ok_or(AppError::NotFound)?;
-    if !all && t.assigned_to != Some(ctx.user.id) && t.completed_by != Some(ctx.user.id) {
-        return Err(AppError::NotFound);
-    }
-    let org = profil::fetch(&mut tx, ctx.org_id).await?;
-    let logo = profil::logo(&mut tx, ctx.org_id).await?;
+    let org = profil::fetch(tx, org_id).await?;
+    let logo = profil::logo(tx, org_id).await?;
     let deviations = sqlx::query!(
         "SELECT title, severity, status, due_date, closing_note FROM deviations WHERE task_id = $1 ORDER BY reported_at",
         id
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?;
     let photos: Vec<(String, Vec<u8>)> = sqlx::query!(
         "SELECT content_type, data FROM files WHERE entity = 'task' AND entity_id = $1 AND kind = 'bilde'
           ORDER BY created_at LIMIT 12",
         id
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut **tx)
     .await?
     .into_iter()
     .map(|f| (f.content_type, f.data))
     .collect();
-    tx.commit().await?;
 
     let today = crate::routes::sesongdrift::signering::oslo_today();
     let title = format!("Arbeidsrapport – {}", t.title);
@@ -522,7 +548,7 @@ pub async fn task_report(
     } else if let Some(d) = t.due_date {
         facts.push(("Frist", dato(d)));
     }
-    if let Some(n) = t.done_by {
+    if let Some(n) = t.done_by.filter(|_| names) {
         facts.push(("Utført av", n));
     }
     pdf.facts(&facts);
@@ -588,15 +614,7 @@ pub async fn task_report(
         pdf.photos(&photos);
     }
 
-    let data = pdf.render()?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, "application/pdf".to_string()),
-            (header::CONTENT_DISPOSITION, disposition(&format!("{title}.pdf"))),
-            (header::CACHE_CONTROL, "private, no-store".to_string()),
-        ],
-        data,
-    ))
+    Ok((title, pdf.render()?))
 }
 
 fn oslo_dag(t: chrono::DateTime<Utc>) -> NaiveDate {

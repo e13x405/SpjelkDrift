@@ -2930,6 +2930,76 @@
         }
       }
     },
+    "/api/kundeside/arbeid/{id}/rapport": {
+      "get": {
+        "tags": [
+          "kundeside"
+        ],
+        "summary": "Arbeidsrapport (PDF) for utført arbeid på et av stedene dine: sjekkliste, avvik og bilder, uten\nnavn på de ansatte.",
+        "operationId": "kundeside_work_report",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kundeside/brannperm/{site_id}": {
       "get": {
         "tags": [
@@ -11992,7 +12062,8 @@
         "required": [
           "id",
           "title",
-          "site_name"
+          "site_name",
+          "filename"
         ],
         "properties": {
           "category": {
@@ -12000,6 +12071,10 @@
               "string",
               "null"
             ]
+          },
+          "filename": {
+            "type": "string",
+            "description": "Filnavnet, så appen vet hvilken type fil det er."
           },
           "id": {
             "type": "string",

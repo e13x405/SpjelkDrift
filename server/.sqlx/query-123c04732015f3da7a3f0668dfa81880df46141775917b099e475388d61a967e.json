@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id FROM tasks t JOIN sites s ON s.id = t.site_id\n            WHERE t.id = $1 AND s.customer_id = $2 AND t.status = 'utfort' AND t.completed_at IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "123c04732015f3da7a3f0668dfa81880df46141775917b099e475388d61a967e"
+}

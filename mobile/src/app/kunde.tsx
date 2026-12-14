@@ -1,5 +1,5 @@
-// Kundens skjerm i appen: når stedene sist ble brøytet, varsel når det er brøytet, og melding eller
-// bestilling av ekstra tur. Kunder (rollen «kunde») kommer hit i stedet for førerens startskjerm.
+// Kundens skjerm i appen («eiendomssiden»): når stedene sist ble brøytet, varsel når det er brøytet,
+// utført arbeid, brannvern, vedlikeholdsplan og dokumenter, og melding eller bestilling av ekstra tur.
 import type { Schemas } from "@spjelkdrift/api";
 import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
@@ -10,7 +10,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text,
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
 import { tomAlt } from "../lib/lager";
-import { apnePdf } from "../lib/pdf";
+import { apneFil, apnePdf } from "../lib/pdf";
 import { api, baseUrl, hentLegitimasjon, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
@@ -25,6 +25,14 @@ function naar(iso: string): string {
   if (d.toDateString() === idag.toDateString()) return `i dag kl. ${klokke}`;
   if (d.toDateString() === igaar.toDateString()) return `i går kl. ${klokke}`;
   return `${d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${klokke}`;
+}
+
+function dato(iso: string): string {
+  return new Date(iso).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function kroner(ore: number): string {
+  return `${Math.round(ore / 100).toLocaleString("nb-NO")} kr`;
 }
 
 const STATUS: Record<string, string> = { apen: "Mottatt", pagar: "Under arbeid", utfort: "Utført", avbrutt: "Avbrutt" };
@@ -104,6 +112,14 @@ export default function Kunde() {
     }
   }
 
+  async function apneTrygt(sti: string, filnavn: string) {
+    try {
+      await apneFil(sti, filnavn);
+    } catch {
+      Alert.alert("Kunne ikke åpne filen", "Sjekk dekningen og prøv igjen.");
+    }
+  }
+
   // Bildene sendes etter forespørselen. Gikk noe galt, er forespørselen likevel sendt.
   async function lastOppBilder(id: string, filer: string[]): Promise<boolean> {
     const leg = await hentLegitimasjon();
@@ -145,7 +161,7 @@ export default function Kunde() {
         refreshControl={<RefreshControl refreshing={laster} onRefresh={hent} />}
       >
         <Text style={[styles.tittel, { color: c.text }]}>{side?.customer_name ?? " "}</Text>
-        <Text style={{ color: c.muted, fontSize: 15 }}>{side ? `Brøyting fra ${side.company.name}` : " "}</Text>
+        <Text style={{ color: c.muted, fontSize: 15 }}>{side ? side.visits.length > 0 ? `Brøyting fra ${side.company.name}` : side.company.name : " "}</Text>
 
         {side?.sites.map((s) => (
           <View key={s.id} style={[styles.kort, kort]}>
@@ -217,6 +233,85 @@ export default function Kunde() {
                 {r.message && <Text style={{ color: c.text, fontSize: 15 }}>{r.message}</Text>}
                 {r.reply && <Text style={{ color: c.text, fontSize: 15 }}>Svar: {r.reply}</Text>}
               </View>
+            ))}
+          </>
+        )}
+
+        {side && side.work.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Utført arbeid</Text>
+            {side.work.slice(0, 10).map((w) => (
+              <Pressable
+                key={w.id}
+                accessibilityRole="button"
+                onPress={() => apneTrygt(`/api/kundeside/arbeid/${w.id}/rapport`, `arbeidsrapport-${w.id.slice(0, 8)}.pdf`)}
+                style={[styles.kort, kort, { minHeight: size.touchTarget }]}
+              >
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{w.title}</Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>{[w.site_name, naar(w.completed_at)].filter(Boolean).join(" · ")}</Text>
+                <Text style={{ color: c.link, fontSize: 15 }}>Arbeidsrapport (PDF)</Text>
+              </Pressable>
+            ))}
+          </>
+        )}
+
+        {side && side.fire.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Brannvern</Text>
+            {side.fire.map((f) => (
+              <Pressable
+                key={f.site_id}
+                accessibilityRole="button"
+                onPress={() => apneTrygt(`/api/kundeside/brannperm/${f.site_id}`, "brannperm.pdf")}
+                style={[styles.kort, kort, { minHeight: size.touchTarget }]}
+              >
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{f.site_name}</Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>
+                  {[
+                    f.last_drill ? `Siste øvelse ${dato(f.last_drill)}` : "Ingen øvelse registrert",
+                    f.next_control ? `neste kontroll ${dato(f.next_control)}` : null,
+                    f.open_deviations > 0 ? `${f.open_deviations} åpne avvik` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+                <Text style={{ color: c.link, fontSize: 15 }}>Brannperm (PDF)</Text>
+              </Pressable>
+            ))}
+          </>
+        )}
+
+        {side && side.maintenance.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Vedlikeholdsplan</Text>
+            {side.maintenance.slice(0, 10).map((m) => (
+              <View key={m.id} style={[styles.kort, kort]}>
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{m.title}</Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>
+                  {[m.site_name, String(m.planned_year), m.estimated_cost_ore != null ? kroner(m.estimated_cost_ore) : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+              </View>
+            ))}
+          </>
+        )}
+
+        {side && side.documents.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Dokumenter</Text>
+            {side.documents.map((d) => (
+              <Pressable
+                key={d.id}
+                accessibilityRole="button"
+                onPress={() => apneTrygt(`/api/kundeside/dokumenter/${d.id}`, `${d.id.slice(0, 8)}-${d.filename}`)}
+                style={[styles.kort, kort, { minHeight: size.touchTarget }]}
+              >
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{d.title}</Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>
+                  {[d.site_name, d.category, d.valid_until ? `gyldig til ${dato(d.valid_until)}` : null].filter(Boolean).join(" · ")}
+                </Text>
+              </Pressable>
             ))}
           </>
         )}

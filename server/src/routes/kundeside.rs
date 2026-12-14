@@ -114,6 +114,8 @@ pub struct CustomerDocument {
     pub category: Option<String>,
     pub site_name: String,
     pub valid_until: Option<chrono::NaiveDate>,
+    /// Filnavnet, så appen vet hvilken type fil det er.
+    pub filename: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -263,7 +265,8 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
     })
     .collect();
     let documents = sqlx::query!(
-        r#"SELECT f.id, COALESCE(f.title, f.filename) AS "title!", f.category, s.name AS site_name, f.valid_until
+        r#"SELECT f.id, COALESCE(f.title, f.filename) AS "title!", f.category, s.name AS site_name, f.valid_until,
+                  f.filename
              FROM files f JOIN sites s ON s.id = f.entity_id
             WHERE f.entity = 'site' AND f.kind = 'dokument' AND s.customer_id = $1 AND s.archived_at IS NULL
             ORDER BY s.name, f.category NULLS LAST, 2"#,
@@ -278,6 +281,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
         category: r.category,
         site_name: r.site_name,
         valid_until: r.valid_until,
+        filename: r.filename,
     })
     .collect();
     let maintenance = if ctx.has_module(Module::Vedlikehold) {
@@ -509,6 +513,36 @@ pub async fn request_image(
     let image = crate::routes::kjerne::bilder::store(&mut tx, &ctx, "task", id, q.id, body).await?;
     tx.commit().await?;
     Ok(Json(image))
+}
+
+/// Arbeidsrapport (PDF) for utført arbeid på et av stedene dine: sjekkliste, avvik og bilder, uten
+/// navn på de ansatte.
+#[utoipa::path(get, operation_id = "kundeside_work_report", path = "/api/kundeside/arbeid/{id}/rapport",
+    tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+           ("id" = Uuid, Path)),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody)))]
+pub async fn work_report(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+) -> AppResult<impl axum::response::IntoResponse> {
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    // Samme utvalg som «Utført arbeid» på kundesiden.
+    sqlx::query_scalar!(
+        r#"SELECT t.id FROM tasks t JOIN sites s ON s.id = t.site_id
+            WHERE t.id = $1 AND s.customer_id = $2 AND t.status = 'utfort' AND t.completed_at IS NOT NULL"#,
+        id,
+        customer_id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    let (title, data) = crate::routes::kjerne::rapport::build_task_report(&mut tx, ctx.org_id, id, false).await?;
+    tx.commit().await?;
+    Ok(crate::routes::brannvern::pdf_response(&title, data))
 }
 
 /// Svar kunden på en oppgave. Svaret vises på kundesiden.
