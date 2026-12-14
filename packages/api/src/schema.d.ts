@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/auth/glemt-passord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * «Glemt passord?»: sender en lenke for nytt passord på e-post hvis kontoen finnes. Svaret er det
+         *     samme uansett, så ingen kan finne ut hvilke e-poster som har konto.
+         */
+        post: operations["passord_forgot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -3137,6 +3157,13 @@ export interface components {
             site_id: string;
             site_name: string;
         };
+        ForgotInput: {
+            email: string;
+        };
+        ForgotResponse: {
+            /** @description Usann når serveren ikke kan sende e-post. Da må en leder lage lenken. */
+            email_enabled: boolean;
+        };
         GpsPoint: {
             /** Format: float */
             accuracy_m?: number | null;
@@ -4557,6 +4584,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    passord_forgot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgotResponse"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;

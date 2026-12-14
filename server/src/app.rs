@@ -42,6 +42,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::brukere::invitations, routes::brukere::invite))
         .routes(routes!(routes::brukere::revoke))
         .routes(routes!(routes::passord::create))
+        .routes(routes!(routes::passord::forgot))
         .routes(routes!(routes::passord::public_get, routes::passord::public_use))
         .routes(routes!(routes::brukere::public_get, routes::brukere::public_accept))
         .routes(routes!(routes::kundeside::get))

@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- `POST /api/auth/glemt-passord`: lenke for nytt passord på e-post (1 time, høyst 3 i timen per konto, samme svar uansett om kontoen finnes). Virker også for kontoer i flere bedrifter, siden e-posten beviser eierskapet.
 - `POST /api/oppgaver` tar valgfri `id` fra appen, så en oppgave sendt flere ganger fra køen bare lagres én gang.
 - `POST /api/timer`: før timer for hånd (egen bruker, id fra appen gjør den idempotent, høyst 24 t, ikke fram i tid).
 - Kostnad per objekt: administrator setter en intern timepris (`PUT /api/org/timepris`), og nøkkeltallene viser
@@ -295,6 +296,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Glemt passord?» på innloggingen sender lenke for nytt passord på e-post.
 - «Ny oppgave» for driftsleder under Oppgaver: hva, sted, hvem, frist, sjekkliste og bilder. Virker uten dekning.
 - «Før timer» under Mine timer: dag, fra–til, hva og valgfritt sted. Lagres på telefonen og sendes når det er dekning.
 - «Godkjenn timer» for driftsleder: ugodkjente timer de siste fire ukene per ansatt, godkjenn én og én eller alle.

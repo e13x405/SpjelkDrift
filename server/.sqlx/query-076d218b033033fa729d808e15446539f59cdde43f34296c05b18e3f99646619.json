@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT glemt_passord_org($1) AS \"org?\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "org?",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "076d218b033033fa729d808e15446539f59cdde43f34296c05b18e3f99646619"
+}
