@@ -4388,6 +4388,11 @@ export interface components {
             description?: string | null;
             /** Format: date */
             due_date?: string | null;
+            /**
+             * Format: uuid
+             * @description Bare ved opprettelse: id fra appen, så samme oppgave kan sendes flere ganger fra køen.
+             */
+            id?: string | null;
             module?: null | components["schemas"]["Module"];
             /** Format: uuid */
             object_id?: string | null;

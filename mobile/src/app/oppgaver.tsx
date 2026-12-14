@@ -1,8 +1,12 @@
 // Oppgavelisten: egne og ufordelte oppgaver, de med kortest frist øverst. Virker uten dekning.
+import type { Schemas } from "@spjelkdrift/api";
 import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
+import { lesNokkel } from "../lib/lager";
+import { useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { frist, useOppgaver } from "../lib/useOppgaver";
 
@@ -10,6 +14,16 @@ export default function Oppgaver() {
   const { c, radius, size } = useTheme();
   const { oppgaver, laster, oppfrisk } = useOppgaver();
   const aktive = oppgaver.filter((o) => o.status === "apen" || o.status === "pagar");
+  const { orgId } = useSession();
+  const [leder, setLeder] = useState(false);
+
+  // Rollen fra sist startskjermen hadde kontakt, så knappen vises også uten dekning.
+  useEffect(() => {
+    void lesNokkel<Schemas["MeResponse"]>("meg").then((me) => {
+      const rolle = me?.organizations.find((o) => o.organization_id === orgId)?.role;
+      setLeder(rolle === "administrator" || rolle === "driftsleder");
+    });
+  }, [orgId]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
@@ -55,6 +69,15 @@ export default function Oppgaver() {
         }}
       />
       <View style={[styles.bunn, { borderColor: c.line }]}>
+        {leder && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/ny-oppgave")}
+            style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+          >
+            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Ny oppgave</Text>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/avvik")}
@@ -74,6 +97,6 @@ const styles = StyleSheet.create({
   rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   radTittel: { fontSize: 17, fontWeight: "600" },
   merke: { fontSize: 13, fontWeight: "600", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: "hidden" },
-  bunn: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  bunn: { padding: 16, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

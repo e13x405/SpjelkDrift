@@ -18054,6 +18054,14 @@
             ],
             "format": "date"
           },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Bare ved opprettelse: id fra appen, så samme oppgave kan sendes flere ganger fra køen."
+          },
           "module": {
             "oneOf": [
               {

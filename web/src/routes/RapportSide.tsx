@@ -22,6 +22,7 @@ function periode(p: Periode): [string, string] {
 }
 
 const fmt = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 1 });
+const kr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 });
 const maler: { verdi: Mal; navn: string; kort: string; vis: (t: Tall) => string }[] = [
   { verdi: "hours", navn: "Timer", kort: "Timer", vis: (t) => fmt.format(t.hours) },
   { verdi: "trips", navn: "Turer", kort: "Turer", vis: (t) => String(t.trips) },
@@ -98,6 +99,9 @@ export function RapportSide() {
             <Flis navn="Brøyteturer" verdi={String(n.totals.trips)} under={`${n.totals.visits} besøk på steder`} />
             <Flis navn="Utførte oppgaver" verdi={String(n.totals.tasks_done)} under={n.tasks_overdue ? `${n.tasks_overdue} forfalt nå` : "Ingen forfalt nå"} til="/oppgaver" />
             <Flis navn="Meldte avvik" verdi={String(n.totals.deviations_reported)} under={`${n.deviations_open} åpne nå`} til="/avvik" />
+            {n.totals.labor_cost_kr != null && (
+              <Flis navn="Arbeidskostnad" verdi={kr.format(n.totals.labor_cost_kr)} under="Timer × intern timepris" til="/innstillinger/bedrift" />
+            )}
           </div>
 
           <section className="space-y-3 rounded-card border border-line bg-surface p-4">
@@ -185,6 +189,7 @@ function Soyler({ maneder, mal }: { maneder: (Tall & { month: string })[]; mal: 
 
 function Tabell({ tittel, tom, rader }: { tittel: string; tom: string; rader: { id: string; navn: string; detalj: string | null; tall: Tall; apne: number; til: string }[] }) {
   const sortert = rader;
+  const medKost = rader.some((r) => r.tall.labor_cost_kr != null);
   return (
     <section className="space-y-2">
       <h2 className="font-bold">{tittel}</h2>
@@ -201,6 +206,7 @@ function Tabell({ tittel, tom, rader }: { tittel: string; tom: string; rader: { 
                 <th className="px-3 py-3 text-right font-semibold">Oppgaver</th>
                 <th className="px-3 py-3 text-right font-semibold">Avvik</th>
                 <th className="px-3 py-3 text-right font-semibold">Åpne avvik</th>
+                {medKost && <th className="px-3 py-3 text-right font-semibold">Kostnad</th>}
               </tr>
             </thead>
             <tbody>
@@ -217,6 +223,7 @@ function Tabell({ tittel, tom, rader }: { tittel: string; tom: string; rader: { 
                   <td className="tall px-3 py-2.5 text-right">{r.tall.tasks_done}</td>
                   <td className="tall px-3 py-2.5 text-right">{r.tall.deviations_reported}</td>
                   <td className={"tall px-3 py-2.5 text-right " + (r.apne ? "font-semibold text-crit" : "")}>{r.apne}</td>
+                  {medKost && <td className="tall px-3 py-2.5 text-right whitespace-nowrap">{r.tall.labor_cost_kr != null ? kr.format(r.tall.labor_cost_kr) : "–"}</td>}
                 </tr>
               ))}
             </tbody>

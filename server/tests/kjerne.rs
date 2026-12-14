@@ -887,3 +887,27 @@ async fn objekt_med_historikk_og_qr_etiketter(pool: PgPool) {
     let (st, _, _, _) = get_bytes(&app, "/api/objekter/etiketter?base=javascript:x", &admin, o).await;
     assert_eq!(st, StatusCode::BAD_REQUEST);
 }
+
+#[sqlx::test]
+async fn oppgave_med_id_fra_appen_er_idempotent(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    let (annen, _) = org(&pool, "Andre", "annen@test.no").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let fremmed = login(&app, "annen@test.no").await;
+    let id = Uuid::new_v4();
+    let body = json!({ "id": id, "title": "Skift lyspære i oppgang B" });
+    let (s, t) = call(&app, "POST", "/api/oppgaver", Some(&admin), Some(o), Some(body.clone())).await;
+    assert_eq!(s, StatusCode::OK, "{t}");
+    assert_eq!(t["id"], id.to_string());
+    let (s, _) = call(&app, "POST", "/api/oppgaver", Some(&admin), Some(o), Some(body.clone())).await;
+    assert_eq!(s, StatusCode::OK);
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM tasks")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    // Samme id i en annen bedrift gir ikke tilgang til oppgaven.
+    let (s, _) = call(&app, "POST", "/api/oppgaver", Some(&fremmed), Some(annen), Some(body)).await;
+    assert_ne!(s, StatusCode::OK);
+}
