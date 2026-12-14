@@ -155,6 +155,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Avviksrapport som PDF: «Rapport» på Avvik (siste år) og «Bare avvik (PDF)» i rapportboksen på stedet.
 - «Varsle når det er brøytet» på kundekortet, og «Gi meg beskjed når det er brøytet» på kundesiden. Historikk på kundekortet.
 - «Arbeidsrapport (PDF)» på utførte oppgaver.
 - «Importer» på Steder: steder og kundene deres fra et regneark (CSV), med mal å laste ned, prøvekjøring og feilliste før noe lagres.
