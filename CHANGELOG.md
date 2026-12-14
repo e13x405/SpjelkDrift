@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
+  med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
+  turen, høyst én gang per besøk.
 - Import av steder og kunder fra Excel/CSV (`POST /api/steder/import`, med prøvekjøring): kolonner i fri
   rekkefølge (sted, adresse, kunde, kundenummer, type, koordinater m.m.). Kunder lages når de ikke finnes,
   steder som finnes hoppes over, og adresser uten koordinater slås opp i Kartverkets adresseregister.

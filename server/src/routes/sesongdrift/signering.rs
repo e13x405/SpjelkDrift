@@ -348,7 +348,7 @@ fn last_sunday_1utc(year: i32, month: u32) -> DateTime<Utc> {
     day
 }
 
-fn oslo_offset(t: DateTime<Utc>) -> chrono::FixedOffset {
+pub fn oslo_offset(t: DateTime<Utc>) -> chrono::FixedOffset {
     let summer = t >= last_sunday_1utc(t.year(), 3) && t < last_sunday_1utc(t.year(), 10);
     chrono::FixedOffset::east_opt(if summer { 7200 } else { 3600 }).expect("gyldig")
 }

@@ -28,6 +28,8 @@ pub struct Customer {
     pub phone: Option<String>,
     pub address: Option<String>,
     pub note: Option<String>,
+    /// Kunden får push og e-post når stedene er brøytet.
+    pub notify_visits: bool,
     pub archived: bool,
 }
 
@@ -41,6 +43,8 @@ pub struct CustomerInput {
     pub phone: Option<String>,
     pub address: Option<String>,
     pub note: Option<String>,
+    /// Varsel til kunden når stedene er brøytet. Utelatt: uendret (av for nye kunder).
+    pub notify_visits: Option<bool>,
     #[serde(default)]
     pub archived: bool,
 }
@@ -64,7 +68,7 @@ fn duplicate_number(e: sqlx::Error) -> AppError {
 
 async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResult<Vec<Customer>> {
     let rows = sqlx::query!(
-        r#"SELECT id, name, kind, customer_number, email, phone, address, note, archived_at IS NOT NULL AS "archived!"
+        r#"SELECT id, name, kind, customer_number, email, phone, address, note, notify_visits, archived_at IS NOT NULL AS "archived!"
              FROM customers
             WHERE ($1::uuid IS NULL OR id = $1)
               AND ($2 OR archived_at IS NULL)
@@ -85,6 +89,7 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
                 phone: r.phone,
                 address: r.address,
                 note: r.note,
+                notify_visits: r.notify_visits,
                 archived: r.archived,
             })
         })
@@ -125,8 +130,9 @@ pub async fn create(
     let number = clean(input.customer_number.clone());
     let mut tx = ctx.begin(&state.pool).await?;
     let id = sqlx::query_scalar!(
-        r#"INSERT INTO customers (organization_id, name, kind, email, phone, address, note, archived_at, customer_number)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END, $9)
+        r#"INSERT INTO customers (organization_id, name, kind, email, phone, address, note, archived_at, customer_number,
+                                  notify_visits)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END, $9, COALESCE($10, false))
            RETURNING id"#,
         ctx.org_id,
         name,
@@ -137,6 +143,7 @@ pub async fn create(
         clean(input.note),
         input.archived,
         number,
+        input.notify_visits,
     )
     .fetch_one(&mut *tx)
     .await
@@ -169,7 +176,8 @@ pub async fn update(
     sqlx::query!(
         r#"UPDATE customers
               SET name = $2, kind = $3, email = $4, phone = $5, address = $6, note = $7,
-                  archived_at = CASE WHEN $8 THEN COALESCE(archived_at, now()) END, customer_number = $9
+                  archived_at = CASE WHEN $8 THEN COALESCE(archived_at, now()) END, customer_number = $9,
+                  notify_visits = COALESCE($10, notify_visits)
             WHERE id = $1"#,
         id,
         name,
@@ -180,6 +188,7 @@ pub async fn update(
         clean(input.note),
         input.archived,
         number,
+        input.notify_visits,
     )
     .execute(&mut *tx)
     .await
