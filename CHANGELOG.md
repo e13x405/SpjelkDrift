@@ -189,6 +189,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Før timer» på Timer: før arbeid som ikke er en oppgave eller tur, med dato, tid, sted og notat.
 - Intern timepris under Innstillinger > Bedriften. Når den er satt, viser Nøkkeltall arbeidskostnad totalt og per sted og objekt.
 - «Kom i gang» på oversikten henter stegene fra serveren, så web og mobil viser det samme (nå også ruter, første tur og årshjul).
 - Kommentarer på oppgaver: korte beskjeder mellom driftsleder og den som utfører, i oppgavens detaljrute (Ctrl/⌘+Enter sender).

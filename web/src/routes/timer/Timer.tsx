@@ -6,7 +6,7 @@ import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { orgQuery } from "../../lib/queries";
-import { angreGodkjenning, godkjennTime, isoDato, lastNedTimerCsv, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
+import { angreGodkjenning, forTime, godkjennTime, isoDato, lastNedTimerCsv, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
 import { appRoute } from "../../router";
 import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
@@ -22,6 +22,7 @@ export function Timer() {
   const [person, setPerson] = useState("");
   const [bareApne, setBareApne] = useState(false);
   const [apen, setApen] = useState<string | null>(null);
+  const [ny, setNy] = useState(false);
   const fra = isoDato(uke);
   const til = isoDato(plussDager(uke, 6));
   const timer = useQuery(timerQuery(fra, til, person || undefined));
@@ -67,7 +68,19 @@ export function Timer() {
 
   return (
     <div className="max-w-5xl space-y-5">
-      <PageHeader title="Timer" />
+      <PageHeader title="Timer">
+        {!ny && (
+          <PrimaryButton className="px-6 sm:w-auto" onClick={() => setNy(true)}>
+            <Ikon navn="pluss" /> Før timer
+          </PrimaryButton>
+        )}
+      </PageHeader>
+      {ny && (
+        <section className="overflow-hidden rounded-card border border-line bg-surface">
+          <h2 className="border-b border-line px-4 py-3 font-bold">Før timer for deg selv</h2>
+          <TimeSkjema lukk={() => setNy(false)} />
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center rounded-control border border-line bg-surface">
           <button className="grid h-12 w-12 place-items-center text-muted hover:text-text" aria-label="Forrige uke" onClick={() => setUke(plussDager(uke, -7))}>
@@ -160,7 +173,7 @@ export function Timer() {
                     <Badge>Venter</Badge>
                   )}
                 </div>
-                {apen === t.id && <RettTime time={t} kanRette={leder || t.status !== "godkjent"} lukk={() => setApen(null)} />}
+                {apen === t.id && <TimeSkjema time={t} kanRette={leder || t.status !== "godkjent"} lukk={() => setApen(null)} />}
               </li>
             ))}
           </ul>
@@ -172,18 +185,23 @@ export function Timer() {
   );
 }
 
-function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; lukk: () => void }) {
+// Retter en time, eller fører en ny (uten `time`) for den innloggede.
+function TimeSkjema({ time, kanRette = true, lukk }: { time?: Time; kanRette?: boolean; lukk: () => void }) {
   const qc = useQueryClient();
   const steder = useQuery(stederQuery);
-  const [dato, setDato] = useState(isoDato(new Date(time.start)));
-  const [fra, setFra] = useState(klokke(time.start));
-  const [til, setTil] = useState(klokke(time.end));
-  const [sted, setSted] = useState(time.site_id ?? "");
-  const [notat, setNotat] = useState(time.note ?? "");
+  const [dato, setDato] = useState(time ? isoDato(new Date(time.start)) : isoDato(new Date()));
+  const [fra, setFra] = useState(time ? klokke(time.start) : "07:00");
+  const [til, setTil] = useState(time ? klokke(time.end) : "15:00");
+  const [sted, setSted] = useState(time?.site_id ?? "");
+  const [notat, setNotat] = useState(time?.note ?? "");
+  const [nyId] = useState(() => crypto.randomUUID());
   const stedvalg = useMemo(() => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: s.customer_name ?? undefined })), [steder.data]);
   const lagre = useMutation({
-    meta: { melding: "Timen er rettet" },
-    mutationFn: () => rettTime(time.id, { ...tilIso(dato, fra, til), site_id: sted || null, note: notat.trim() || null }),
+    meta: { melding: time ? "Timen er rettet" : "Timen er ført" },
+    mutationFn: () => {
+      const body = { ...tilIso(dato, fra, til), site_id: sted || null, note: notat.trim() || null };
+      return time ? rettTime(time.id, body) : forTime({ ...body, id: nyId });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["timer"] });
       lukk();
@@ -191,14 +209,14 @@ function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; luk
   });
   const angre = useMutation({
     meta: { melding: "Godkjenningen er angret" },
-    mutationFn: () => angreGodkjenning(time.id),
+    mutationFn: () => angreGodkjenning(time!.id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["timer"] }),
   });
   const send = (e: FormEvent) => {
     e.preventDefault();
     lagre.mutate();
   };
-  const kilde = (time.trip_id || time.task_id) && (
+  const kilde = time && (time.trip_id || time.task_id) && (
     <p className="text-sm text-muted sm:col-span-3">
       {time.trip_id ? "Timen kom fra en brøytetur. " : "Timen kom fra oppgaven "}
       {time.trip_id ? (
@@ -239,7 +257,7 @@ function RettTime({ time, kanRette, lukk }: { time: Time; kanRette: boolean; luk
         <SecondaryButton type="button" onClick={lukk}>
           <Ikon navn="angre" /> Avbryt
         </SecondaryButton>
-        {time.status === "godkjent" && (
+        {time?.status === "godkjent" && (
           <TextButton className="sm:ml-auto" disabled={angre.isPending} onClick={() => angre.mutate()}>
             Angre godkjenning
           </TextButton>
