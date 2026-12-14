@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kunden kan legge ved bilder (høyst fem) på en forespørsel samme dag den er sendt
+  (`POST /api/kundeside/foresporsler/{id}/bilder`). Bildene ligger på oppgaven hos bedriften.
 - Eksempelfil for import av steder (`GET /api/steder/import/mal.csv`), klar til å fylle ut i Excel.
 - Påminnelse om utløp: administrator og driftsleder får push når en prisavtale eller et FDV-dokument (servicerapport,
   sertifikat) har 30 dager eller mindre igjen. Én gang per avtale/dokument, og på nytt hvis datoen flyttes.
@@ -257,6 +259,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kundens skjerm: legg ved bilder (kamera eller album) når du ber om ekstra tur eller sender en melding.
 - Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
   bestiller ekstra tur eller sender melding, og ser svarene fra bedriften. Viser «Brøyting pågår nå» når en tur
   er i gang på ruta deres.
