@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kundesiden viser «brøyting pågår» per sted (`in_progress`): en tur er i gang på en rode med stedet, og stedet
+  er ikke brøytet på turen ennå. Uten posisjon eller navn på føreren.
 - Arbeidsrapport per oppgave som PDF (`GET /api/oppgaver/{id}/rapport`): sted, objekt, hvem og når, sjekklisten
   med svar og merknader, notat, avvik fra oppgaven og bildene. For ledelsen og den som gjorde jobben.
 - Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
