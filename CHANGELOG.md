@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Brøyterapport per kunde som PDF: hver gang kundens steder ble brøytet i perioden, og per sted antall ganger og
+  sist brøytet. Bedriften henter den med `GET /api/kunder/{id}/broyterapport`, kunden selv med
+  `GET /api/kundeside/broyterapport`. Uten førerens navn.
 - Avviksrapport som PDF (`GET /api/avvik/rapport`, valgfritt per sted og periode): tall for perioden, åpne avvik
   med ansvarlig og frist (passerte frister merket) og lukkede avvik med tiltak. For internkontroll, styret og tilsyn.
 - Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
