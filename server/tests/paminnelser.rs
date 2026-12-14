@@ -136,3 +136,57 @@ async fn timer_til_godkjenning(pool: PgPool) {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[sqlx::test]
+async fn ukeoppsummering(pool: PgPool) {
+    let (o, admin_id) = org(&pool, "Troas", "admin@test.no").await;
+    let kari = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    // To oppgaver utført i uke 50 (7.–13. desember), én uka før. Ett avvik over fristen nå.
+    for dag in ["2026-12-07", "2026-12-13", "2026-12-04"] {
+        sqlx::query(
+            "INSERT INTO tasks (organization_id, title, status, completed_at)
+             VALUES ($1, 'Måk trapp', 'utfort', ($2::date + time '12:00') AT TIME ZONE 'Europe/Oslo')",
+        )
+        .bind(o)
+        .bind(dag)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO deviations (id, organization_id, title, due_date, created_at)
+         VALUES (gen_random_uuid(), $1, 'Knust lampe', '2026-12-10', '2026-11-30')",
+    )
+    .bind(o)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    // Ikke mandag: ingenting.
+    let n: i64 = sqlx::query_scalar("SELECT ukeoppsummering(0, '2026-12-15')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+    let n: i64 = sqlx::query_scalar("SELECT ukeoppsummering(0, '2026-12-14')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    let a = push_til(&pool, admin_id).await;
+    assert_eq!(a[0]["title"], "Uka som gikk");
+    assert_eq!(
+        a[0]["body"],
+        "Forrige uke: 2 oppgaver utført. Over fristen nå: 1 avvik."
+    );
+    assert!(
+        push_til(&pool, kari).await.is_empty(),
+        "bare ledelsen får oppsummeringen"
+    );
+    // Én gang per uke.
+    let n: i64 = sqlx::query_scalar("SELECT ukeoppsummering(0, '2026-12-14')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}

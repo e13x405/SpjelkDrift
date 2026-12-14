@@ -7,6 +7,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - `POST /api/kunder/import` (CSV, `?prov=true` for prøvekjøring). Kunder som finnes fra før (samme kundenummer eller navn) hoppes over.
+- Ukeoppsummering: mandag morgen får administrator og driftsleder én push med forrige ukes utførte oppgaver,
+  turer og nye avvik, og hva som er over fristen nå. Ingen push når det ikke er noe å si.
 - Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
   (filter på type, id og bruker, sider med `before`). Driftsleder ser hvilke felt som ble endret, administrator
   ser også før- og etter-bildet.
