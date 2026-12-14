@@ -2304,6 +2304,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/varsler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine varsler i denne organisasjonen. */
+        get: operations["varsler_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/varsler/lest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merk varsler som lest. Endrer ingen kundedata, så det logges ikke i endringsloggen. */
+        post: operations["varsler_mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vedlikehold": {
         parameters: {
             query?: never;
@@ -3381,6 +3415,10 @@ export interface components {
             /** Format: date */
             due_date?: string | null;
         };
+        MarkReadInput: {
+            /** @description Bare disse. Uten: alle. */
+            ids?: string[] | null;
+        };
         MeResponse: {
             organizations: components["schemas"]["MembershipDto"][];
             /** @description Driver SpjelkDrift (driftsdashbordet). Ikke medlem av kundene. */
@@ -3503,6 +3541,23 @@ export interface components {
         NewPasswordInput: {
             client?: components["schemas"]["Client"];
             password: string;
+        };
+        Notification: {
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Skjermen i mobilappen som åpnes, for eksempel `/oppgave/<id>`. */
+            path?: string | null;
+            read: boolean;
+            title: string;
+        };
+        NotificationList: {
+            /** @description De siste 50, nyeste først. */
+            items: components["schemas"]["Notification"][];
+            /** Format: int64 */
+            unread: number;
         };
         ObjectFigures: components["schemas"]["Figures"] & {
             /** Format: int64 */
@@ -11012,6 +11067,68 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    varsler_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    varsler_mark_read: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

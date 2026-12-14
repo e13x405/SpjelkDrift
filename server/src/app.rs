@@ -29,6 +29,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::auth::change_password))
         .routes(routes!(routes::push::register))
         .routes(routes!(routes::push::unregister))
+        .routes(routes!(routes::varsler::list))
+        .routes(routes!(routes::varsler::mark_read))
         .routes(routes!(routes::org::get_org))
         .routes(routes!(routes::org::set_module))
         .routes(routes!(routes::endringslogg::list))
