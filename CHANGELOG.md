@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Oppgaver i kalenderen: hver ansatt kan lage en personlig lenke (`POST /api/kalender`) som kalenderen på
+  telefonen abonnerer på (iCal). Åpne oppgaver med frist vises som heldagshendelser, med de samme reglene for
+  hvem som ser hva som i appen. En ny lenke stopper den gamle, og den som slutter mister strømmen.
 - Påminnelse om utløp: administrator og driftsleder får push når en prisavtale eller et FDV-dokument (servicerapport,
   sertifikat) har 30 dager eller mindre igjen. Én gang per avtale/dokument, og på nytt hvis datoen flyttes.
 - Kundesiden viser «brøyting pågår» per sted (`in_progress`): en tur er i gang på en rode med stedet, og stedet
@@ -255,6 +258,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Konto og kalender» på startskjermen: legg oppgavene inn i kalenderen på telefonen med ett trykk (åpner
+  kalenderappen med abonnementet), se når den sist hentet, og stopp lenken.
 - Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
   bestiller ekstra tur eller sender melding, og ser svarene fra bedriften. Viser «Brøyting pågår nå» når en tur
   er i gang på ruta deres.

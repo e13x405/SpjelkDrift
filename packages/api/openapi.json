@@ -812,6 +812,51 @@
         }
       }
     },
+    "/api/delt/kalender/{token}": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Kalenderstrømmen (iCal), uten innlogging. Lenken er det eneste som gir tilgang.",
+        "operationId": "delt_kalender",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Lenken, gjerne med .ics på slutten.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/delt/rode/{token}": {
       "get": {
         "tags": [
@@ -2264,6 +2309,143 @@
         "security": [
           {}
         ]
+      }
+    },
+    "/api/kalender": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Om jeg har et kalenderabonnement.",
+        "operationId": "kalender_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Lag en ny kalenderlenke. En lenke jeg hadde fra før slutter å virke.",
+        "operationId": "kalender_create",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedCreated"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Stopp kalenderlenken min.",
+        "operationId": "kalender_delete",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/kart/snap": {
@@ -11214,6 +11396,59 @@
             ],
             "format": "int64",
             "description": "Send som `before` for å hente neste side. Tom når det ikke er flere."
+          }
+        }
+      },
+      "CalendarFeed": {
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Om brukeren har en aktiv lenke."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_opened_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Sist kalenderen hentet strømmen."
+          }
+        }
+      },
+      "CalendarFeedCreated": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Stien til strømmen. Vises bare nå."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hele adressen, når serveren kjenner sin egen adresse (APP_URL)."
+          },
+          "webcal_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Samme adresse med webcal://, som åpner kalenderappen direkte."
           }
         }
       },
