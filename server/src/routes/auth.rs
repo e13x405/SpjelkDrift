@@ -59,7 +59,7 @@ pub struct MeResponse {
 static DUMMY_HASH: std::sync::LazyLock<String> =
     std::sync::LazyLock::new(|| auth::hash_password("ikke-et-ekte-passord").expect("argon2"));
 
-#[utoipa::path(post, path = "/api/auth/login", tag = "innlogging",
+#[utoipa::path(post, path = "/api/auth/login", tag = "innlogging", security(()),
     request_body = LoginRequest,
     responses((status = 200, body = LoginResponse), (status = 401, body = ErrorBody), (status = 429, body = ErrorBody)))]
 pub async fn login(
