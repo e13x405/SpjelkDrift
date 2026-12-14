@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { meQuery } from "../lib/queries";
@@ -7,6 +7,8 @@ import { ErrorText, Field, PrimaryButton } from "../ui";
 
 export function Login() {
   const navigate = useNavigate();
+  const router = useRouter();
+  const { til } = useSearch({ from: "/logg-inn" });
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,8 @@ export function Login() {
         "Innloggingen ble ikke lagret i nettleseren. Over vanlig http må serveren ha COOKIE_SECURE=false.",
       );
     }
-    navigate({ to: "/" });
+    if (til) router.history.push(til);
+    else navigate({ to: "/" });
   }
 
   return (

@@ -1,10 +1,11 @@
 // Objekter: ting på et sted som skal kontrolleres eller vedlikeholdes (brannslukker, sluk, lekeplass).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRullTilValgt } from "../../lib/rull";
 import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
-import { importerObjekter, lagreObjekt, objekterQuery, type Objekt } from "../../lib/kjerne";
+import { importerObjekter, lagreObjekt, objektEtiketter, objekterQuery, objektQuery, type Objekt } from "../../lib/kjerne";
 import { Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { passer, sistBrukt, Velger } from "../../Velger";
 import { useSnarvei } from "../../lib/snarvei";
@@ -16,6 +17,18 @@ export function Objekter() {
   const detaljRef = useRullTilValgt<HTMLDivElement>(redigerer);
   useSnarvei("n", () => setRedigerer("ny"));
   useSnarvei("escape", () => setRedigerer(null));
+  // ?id= kommer fra QR-etiketten (/o/<id>) eller en lenke: åpne objektet.
+  const { id: valgtId } = useSearch({ strict: false }) as { id?: string };
+  const navigate = useNavigate();
+  const valgt = useQuery({ ...objektQuery(valgtId ?? ""), enabled: !!valgtId });
+  useEffect(() => {
+    if (valgt.data) setRedigerer(valgt.data.object);
+  }, [valgt.data]);
+  const lukk = () => {
+    setRedigerer(null);
+    if (valgtId) void navigate({ to: "/objekter", search: {}, replace: true });
+  };
+  const etiketter = useMutation({ meta: { melding: "Etikettene er lastet ned" }, mutationFn: objektEtiketter });
 
   // Gruppert per sted, i stedenes rekkefølge fra serveren.
   const grupper = useMemo(() => {
@@ -32,6 +45,9 @@ export function Objekter() {
   return (
     <div className="space-y-5">
       <PageHeader title="Objekter">
+        <SecondaryButton disabled={etiketter.isPending || !objekter.data?.length} onClick={() => etiketter.mutate({})}>
+          <Ikon navn="dokument" /> QR-etiketter
+        </SecondaryButton>
         <SecondaryButton onClick={() => setRedigerer("import")}>Importer fra Excel</SecondaryButton>
         <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
           <span className="inline-flex items-center gap-2">
@@ -44,12 +60,17 @@ export function Objekter() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[1_1_380px] space-y-4">
           <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Objekt, sted, kategori eller plassering" />
-          <ErrorText>{objekter.error?.message}</ErrorText>
+          <ErrorText>{objekter.error?.message ?? etiketter.error?.message ?? valgt.error?.message}</ErrorText>
           {objekter.isPending && <Laster />}
           {grupper.length === 0 && objekter.isSuccess && <Empty>{sok ? "Ingen treff." : "Ingen objekter ennå."}</Empty>}
           {grupper.map((g) => (
             <section key={g.id} className="overflow-hidden rounded-card border border-line bg-surface">
-              <h2 className="border-b border-line px-4 py-2 text-sm font-semibold text-muted">{g.sted}</h2>
+              <div className="flex items-center justify-between gap-3 border-b border-line pl-4 pr-1">
+                <h2 className="py-2 text-sm font-semibold text-muted">{g.sted}</h2>
+                <TextButton disabled={etiketter.isPending} onClick={() => etiketter.mutate({ site_id: g.id, navn: g.sted })}>
+                  QR-etiketter
+                </TextButton>
+              </div>
               <ul className="divide-y divide-line">
                 {g.objekter.map((o) => (
                   <li key={o.id}>
@@ -67,12 +88,12 @@ export function Objekter() {
         </div>
         {redigerer === "import" && (
           <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
-            <Import ferdig={() => setRedigerer(null)} />
+            <Import ferdig={lukk} />
           </div>
         )}
         {redigerer && redigerer !== "import" && (
           <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
-            <ObjektSkjema key={redigerer === "ny" ? "ny" : redigerer.id} objekt={redigerer === "ny" ? null : redigerer} ferdig={() => setRedigerer(null)} />
+            <ObjektSkjema key={redigerer === "ny" ? "ny" : redigerer.id} objekt={redigerer === "ny" ? null : redigerer} ferdig={lukk} />
           </div>
         )}
       </div>
@@ -153,6 +174,7 @@ function ObjektSkjema({ objekt, ferdig }: { objekt: Objekt | null; ferdig: () =>
   const [kategori, setKategori] = useState(objekt?.category ?? "");
   const [plassering, setPlassering] = useState(objekt?.location ?? "");
   const [notat, setNotat] = useState(objekt?.note ?? "");
+  const detalj = useQuery({ ...objektQuery(objekt?.id ?? ""), enabled: !!objekt });
 
   const lagre = useMutation({
     meta: { melding: (arkiv) => (arkiv ? "Objektet er arkivert" : "Objektet er lagret") },
@@ -172,6 +194,14 @@ function ObjektSkjema({ objekt, ferdig }: { objekt: Objekt | null; ferdig: () =>
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <h2 className="text-xl font-bold">{objekt ? "Endre objekt" : "Nytt objekt"}</h2>
+      {detalj.data && (
+        <dl className="grid gap-x-4 gap-y-1 rounded-control bg-raised px-4 py-3 text-sm sm:grid-cols-[auto_1fr]">
+          <dt className="text-muted">Sist utført</dt>
+          <dd>{detalj.data.last_completed_at ? `${new Date(detalj.data.last_completed_at).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" })} · ${detalj.data.last_completed_title ?? ""}` : "Aldri"}</dd>
+          <dt className="text-muted">Neste forfall</dt>
+          <dd>{detalj.data.next_due ? `${new Date(detalj.data.next_due).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" })} · ${detalj.data.next_due_title ?? ""}` : "Ikke planlagt"}</dd>
+        </dl>
+      )}
       <Velger etikett="Sted" husk="sted" plassholder="Søk sted" valg={stedvalg} verdi={sted} onVelg={setSted} />
       <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!objekt} placeholder="For eksempel Brannslukker 2. etasje" />
       <Field label="Kategori (valgfritt)" value={kategori} onChange={(e) => setKategori(e.target.value)} placeholder="Brannslukker, sluk, lekeplass …" />

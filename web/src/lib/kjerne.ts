@@ -18,6 +18,17 @@ export const objekterQuery = queryOptions({
   queryFn: () => krev(api.GET("/api/objekter")),
 });
 
+/** Sist utført og neste forfall for ett objekt. */
+export const objektQuery = (id: string) =>
+  queryOptions({ queryKey: ["objekter", id], queryFn: () => krev(api.GET("/api/objekter/{id}", { params: { path: { id } } })) });
+
+/** QR-etiketter (A4-PDF) for objektene, alle eller på ett sted. Lenken i QR-koden går til denne web-appen. */
+export async function objektEtiketter(opt: { site_id?: string; navn?: string } = {}) {
+  const { data, response } = await api.GET("/api/objekter/etiketter", { params: { query: { base: window.location.origin, site_id: opt.site_id } }, parseAs: "blob" });
+  if (!response.ok || !data) throw new Error(`Kunne ikke lage etikettene (${response.status})`);
+  lagreFil(data as Blob, `qr-etiketter${opt.navn ? "-" + filnavn(opt.navn) : ""}.pdf`);
+}
+
 export const lagreObjekt = (id: string | null, body: Schemas["ObjectInput"]) =>
   id
     ? krev(api.PUT("/api/objekter/{id}", { params: { path: { id } }, body }))
