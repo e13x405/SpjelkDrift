@@ -7,7 +7,10 @@ import { avtalerQuery, kunderQuery, lagreKunde, leggIListe, stederQuery } from "
 import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT } from "../../lib/typer";
 import { kundeRoute } from "../../router";
-import { Badge, Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Badge, Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
+import { orgQuery } from "../../lib/queries";
+import { appRoute } from "../../router";
+import { Historikk } from "../Historikk";
 import { invitasjonerQuery, medlemmerQuery } from "../../lib/brukere";
 import { Inviter } from "../Brukere";
 import { Valgknapper } from "../../Velger";
@@ -284,6 +287,47 @@ function Opplysninger({ kunde, endre }: { kunde: KundeT; endre: () => void }) {
           ))}
       </dl>
       {kunde.note && <p className="mt-3 text-sm whitespace-pre-line text-muted">{kunde.note}</p>}
+      <Varsel kunde={kunde} />
+      <div className="mt-4">
+        <Historikk entity="customer" id={kunde.id} />
+      </div>
     </section>
+  );
+}
+
+/** Varsel til kunden (push og e-post) når føreren har vært innom stedene. Bare med sesongdrift. */
+function Varsel({ kunde }: { kunde: KundeT }) {
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const queryClient = useQueryClient();
+  const lagre = useMutation({
+    meta: { melding: (pa) => (pa ? "Kunden får beskjed når det er brøytet" : "Varselet er slått av") },
+    mutationFn: (pa: boolean) =>
+      lagreKunde(kunde.id, {
+        name: kunde.name,
+        kind: kunde.kind,
+        customer_number: kunde.customer_number,
+        email: kunde.email,
+        phone: kunde.phone,
+        address: kunde.address,
+        note: kunde.note,
+        archived: kunde.archived,
+        notify_visits: pa,
+      }),
+    onSuccess: (lagret) => leggIListe(queryClient, "kunder", lagret),
+  });
+  if (!org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled)) return null;
+  const pa = lagre.isPending ? !!lagre.variables : kunde.notify_visits;
+  return (
+    <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+      <div className="min-w-0">
+        <div className="font-semibold">Varsle når det er brøytet</div>
+        <div className="text-sm text-muted">
+          Push til kundens brukere og e-post{kunde.email ? ` til ${kunde.email}` : ""} når føreren har vært innom stedene.
+        </div>
+        <ErrorText>{lagre.error?.message}</ErrorText>
+      </div>
+      <Switch checked={pa} onChange={(v) => lagre.mutate(v)} label="Varsle når det er brøytet" disabled={lagre.isPending} />
+    </div>
   );
 }

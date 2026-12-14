@@ -266,3 +266,23 @@ export async function hmsRapport(ar: number) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/** Lagrer en blob som fil i nettleseren. */
+export function lagreFil(blob: Blob, navn: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = navn;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+
+const filnavn = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase();
+
+/** Arbeidsrapport for en utført oppgave (PDF med sjekkliste og bilder), til kunden eller tilsynet. */
+export async function oppgaveRapport(id: string, tittel: string) {
+  const { data, response } = await api.GET("/api/oppgaver/{id}/rapport", { params: { path: { id } }, parseAs: "blob" });
+  if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
+  lagreFil(data as Blob, `arbeidsrapport-${filnavn(tittel)}.pdf`);
+}
