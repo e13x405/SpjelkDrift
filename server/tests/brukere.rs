@@ -386,6 +386,42 @@ async fn kundesiden(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{req}");
     assert_eq!(req["title"], "Ekstra tur: Liaveien 4");
 
+    // Kunden legger ved bilder, høyst fem. Samme id to ganger lagres én gang.
+    let jpeg = b"\xFF\xD8\xFF\xE0kundebilde".to_vec();
+    let bilde_uri = |bilde: Uuid| {
+        format!(
+            "/api/kundeside/foresporsler/{}/bilder?id={bilde}",
+            req["id"].as_str().unwrap()
+        )
+    };
+    let forste = Uuid::new_v4();
+    for _ in 0..2 {
+        let (s, b) = common::post_bytes(&app, &bilde_uri(forste), &styret, o, "image/jpeg", jpeg.clone()).await;
+        assert_eq!(s, StatusCode::OK, "{b}");
+    }
+    for _ in 0..4 {
+        let (s, _) = common::post_bytes(&app, &bilde_uri(Uuid::new_v4()), &styret, o, "image/jpeg", jpeg.clone()).await;
+        assert_eq!(s, StatusCode::OK);
+    }
+    let (s, _) = common::post_bytes(&app, &bilde_uri(Uuid::new_v4()), &styret, o, "image/jpeg", jpeg.clone()).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "høyst fem bilder");
+    let (s, _) = common::post_bytes(&app, &bilde_uri(Uuid::new_v4()), &kari, o, "image/jpeg", jpeg.clone()).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "bare kunden selv");
+    let (s, _) = common::post_bytes(
+        &app,
+        &format!(
+            "/api/kundeside/foresporsler/{}/bilder?id={}",
+            Uuid::new_v4(),
+            Uuid::new_v4()
+        ),
+        &styret,
+        o,
+        "image/jpeg",
+        jpeg.clone(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
     // Driftsleder ser oppgaven og svarer.
     let (_, oppgaver) = call(&app, "GET", "/api/oppgaver", Some(&admin), Some(o), None).await;
     let oppgave = oppgaver
@@ -398,6 +434,11 @@ async fn kundesiden(pool: PgPool) {
     assert_eq!(oppgave["source"], "kunde");
     assert_eq!(oppgave["customer_name"], "Lia borettslag");
     assert_eq!(oppgave["reporter_name"], "Styret");
+    assert_eq!(
+        oppgave["image_ids"].as_array().unwrap().len(),
+        5,
+        "lederen ser kundens bilder"
+    );
     let (s, _) = call(
         &app,
         "PUT",
