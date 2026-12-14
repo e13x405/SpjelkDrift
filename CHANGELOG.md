@@ -191,6 +191,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Glemt passord?» på innloggingen sender en lenke for nytt passord på e-post.
 - QR-etiketter for objekter: last ned A4-PDF for alle eller per sted under Objekter. QR-koden åpner objektet med sist utført og neste forfall, også etter innlogging.
 - «Før timer» på Timer: før arbeid som ikke er en oppgave eller tur, med dato, tid, sted og notat.
 - Intern timepris under Innstillinger > Bedriften. Når den er satt, viser Nøkkeltall arbeidskostnad totalt og per sted og objekt.
