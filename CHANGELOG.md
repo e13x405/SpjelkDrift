@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kostnad per objekt: administrator setter en intern timepris (`PUT /api/org/timepris`), og nøkkeltallene viser
+  arbeidskostnad (`labor_cost_kr`) i alt, per måned, sted og objekt. Også i CSV-en.
 - «Kom i gang» for nye bedrifter (`GET /api/org/kom-i-gang`): stegene som gjenstår (firmaopplysninger og logo,
   kunder, steder, ansatte, og ruter/avtaler/første tur eller årshjul etter modulene), med lenke til siden der
   steget gjøres.
