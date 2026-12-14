@@ -8,6 +8,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Kundesiden viser «brøyting pågår» per sted (`in_progress`): en tur er i gang på en rode med stedet, og stedet
   er ikke brøytet på turen ennå. Uten posisjon eller navn på føreren.
+- Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
+  med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
+  turen, høyst én gang per besøk.
 - Arbeidsrapport per oppgave som PDF (`GET /api/oppgaver/{id}/rapport`): sted, objekt, hvem og når, sjekklisten
   med svar og merknader, notat, avvik fra oppgaven og bildene. For ledelsen og den som gjorde jobben.
 - Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
@@ -242,6 +245,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
+  bestiller ekstra tur eller sender melding, og ser svarene fra bedriften.
 - Bytt passord i appen (lenke nederst på startskjermen). Andre innlogginger logges ut, telefonen beholdes.
 - Startskjermen uten brøyting: når sesongdrift er av, eller rollen ikke kjører turer (forvalter, brannvernleder,
   leser), er «Oppgaver» hovedknappen i stedet for en grå «Start tur» og rutelisten.
