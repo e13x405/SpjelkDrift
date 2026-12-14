@@ -1,0 +1,125 @@
+// Ett sted utenfor tur: adresse og merknad, veibeskrivelse, objekter og åpne oppgaver, og «Meld avvik».
+// Stedet kommer fra mellomlageret; objektene hentes og huskes til neste gang det ikke er dekning.
+import type { Schemas } from "@spjelkdrift/api";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ikon } from "../../components/Ikon";
+import * as lager from "../../lib/lager";
+import { hent } from "../../lib/sesongdrift";
+import { api } from "../../lib/session";
+import { useTheme } from "../../lib/theme";
+import { useTur } from "../../lib/tur";
+import { frist, useOppgaver } from "../../lib/useOppgaver";
+
+type Objekt = Schemas["Objekt"];
+
+export default function Sted() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { c, radius, size } = useTheme();
+  const { steder } = useTur();
+  const { oppgaver } = useOppgaver();
+  const [objekter, setObjekter] = useState<Objekt[] | null>(null);
+  const sted = steder.find((s) => s.id === id);
+  const nokkel = `sted_objekter_${id}`;
+
+  useEffect(() => {
+    hent(({ signal, header }) => api.GET("/api/objekter", { params: { header, query: { site_id: id } }, signal }))
+      .then((svar) => {
+        setObjekter(svar);
+        void lager.skrivMellomlager(nokkel, svar);
+      })
+      .catch(async () => setObjekter((await lager.lesNokkel<Objekt[]>(nokkel)) ?? []));
+  }, [id]);
+
+  const apne = oppgaver.filter((o) => o.site_id === id && (o.status === "apen" || o.status === "pagar"));
+
+  function veibeskrivelse() {
+    if (!sted) return;
+    const navn = encodeURIComponent(sted.name);
+    const url =
+      Platform.OS === "ios"
+        ? `maps:?q=${navn}&ll=${sted.lat},${sted.lon}`
+        : `geo:${sted.lat},${sted.lon}?q=${sted.lat},${sted.lon}(${navn})`;
+    void Linking.openURL(url).catch(() => {});
+  }
+
+  const kort = [styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }];
+  const rad = [styles.rad, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card, minHeight: size.touchTarget }];
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentContainerStyle={styles.innhold}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
+        </Pressable>
+        <Text style={[styles.tittel, { color: c.text }]}>{sted?.name ?? "Sted"}</Text>
+        {!sted && <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke stedet på telefonen. Prøv igjen med dekning.</Text>}
+        {sted && (
+          <View style={kort}>
+            {!!sted.customer_name && <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{sted.customer_name}</Text>}
+            {!!sted.address && <Text style={{ color: c.text, fontSize: 16 }}>{sted.address}</Text>}
+            {!!sted.note && <Text style={{ color: c.muted, fontSize: 15, marginTop: 6 }}>{sted.note}</Text>}
+            <Pressable accessibilityRole="button" onPress={veibeskrivelse} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+              <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Veibeskrivelse i kartappen</Text>
+            </Pressable>
+          </View>
+        )}
+
+        <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Åpne oppgaver</Text>
+        {apne.length === 0 && <Text style={{ color: c.muted, fontSize: 16 }}>Ingen åpne oppgaver her.</Text>}
+        {apne.map((t) => {
+          const f = frist(t.due_date);
+          return (
+            <Pressable key={t.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/oppgave/[id]", params: { id: t.id } })} style={rad}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{t.title}</Text>
+                {f && <Text style={{ color: f.over ? c.crit : c.muted, fontSize: 14 }}>{f.tekst}</Text>}
+              </View>
+              <Ikon navn="hopp" farge={c.muted} str={18} />
+            </Pressable>
+          );
+        })}
+
+        {objekter && objekter.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Objekter</Text>
+            {objekter.map((o) => (
+              <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/objekt/[id]", params: { id: o.id } })} style={rad}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{o.name}</Text>
+                  {(o.location || o.category) && (
+                    <Text style={{ color: c.muted, fontSize: 14 }}>{[o.location, o.category].filter(Boolean).join(" · ")}</Text>
+                  )}
+                </View>
+                <Ikon navn="hopp" farge={c.muted} str={18} />
+              </Pressable>
+            ))}
+          </>
+        )}
+      </ScrollView>
+
+      <View style={[styles.bunn, { borderColor: c.line }]}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })}
+          style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+        >
+          <Ikon navn="avvik" farge={c.text} str={20} />
+          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld avvik her</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  innhold: { padding: 16, paddingTop: 4, gap: 8 },
+  tittel: { fontSize: 26, fontWeight: "700" },
+  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
+  kort: { borderWidth: 1, padding: 14, gap: 2, marginTop: 8 },
+  rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  bunn: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+});

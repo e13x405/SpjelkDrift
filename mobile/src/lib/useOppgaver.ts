@@ -2,8 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { hentOppgaver, lokaleOppgaver, type Oppgave } from "./kjerne";
 import { vedEndring } from "./lager";
+import { useSession } from "./session";
 
 export function useOppgaver() {
+  // Hentes på nytt når brukeren bytter bedrift.
+  const { orgId } = useSession();
   const [oppgaver, setOppgaver] = useState<Oppgave[]>([]);
   const [laster, setLaster] = useState(false);
 
@@ -25,7 +28,7 @@ export function useOppgaver() {
     les();
     void oppfrisk();
     return vedEndring(les);
-  }, [les, oppfrisk]);
+  }, [les, oppfrisk, orgId]);
 
   return { oppgaver, laster, oppfrisk };
 }

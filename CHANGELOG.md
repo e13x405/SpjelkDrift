@@ -305,6 +305,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Steder» på startskjermen: søk blant stedene uten å starte tur, nærmeste først når posisjonen er kjent. Stedet viser adresse, merknad, veibeskrivelse i kartappen, åpne oppgaver, objekter og «Meld avvik her». Virker uten dekning.
+- Bytt bedrift fra startskjermen for brukere som er med i flere bedrifter. Krever at alt er sendt først, og tømmer lister fra forrige bedrift.
 - Utkall: driftsleder kaller ut sjåfører fra appen («Kall ut sjåfører»), sjåføren får push og svarer «Ja, jeg drar» eller «Kan ikke» (svaret går i køen). Ubesvarte utkall vises øverst på startskjermen.
 - Oppgaver startes med en egen «Start»-knapp. Før startet de av seg selv når de ble åpnet, så det å se på en ufordelt oppgave tok den og startet tidtakingen.
 - Det serveren avviser fra køen (f.eks. timer fram i tid) vises på startskjermen med grunnen, i stedet for å forsvinne stille.
