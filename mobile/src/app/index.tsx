@@ -7,7 +7,7 @@ import * as SecureStore from "expo-secure-store";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
-import { tomAlt } from "../lib/lager";
+import { skrivMellomlager, tomAlt } from "../lib/lager";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -47,6 +47,8 @@ export default function Hjem() {
       if (response.status === 401) return signOut();
       if (!data) return;
       setMe(data);
+      // Huskes så andre skjermer vet rollen uten dekning (f.eks. «Ny oppgave» for ledere).
+      void skrivMellomlager("meg", data);
       const first = data.organizations[0]?.organization_id;
       if (!orgId && first) setOrg(first);
     }).catch(() => {});

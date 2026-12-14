@@ -182,6 +182,13 @@ export async function forOvelse(o: Omit<Schemas["FireDrillInput"], "id">) {
   await lager.leggIOppgaveKo("ovelse", id, { ...o, id } satisfies Schemas["FireDrillInput"]);
 }
 
+/** Ny oppgave fra driftsleder i felt. Lagres på telefonen og sendes når det er dekning, bildene etterpå. */
+export async function nyOppgave(o: Omit<Schemas["TaskInput"], "id">, bilder: string[]) {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("ny_oppgave", id, { ...o, id } satisfies Schemas["TaskInput"]);
+  for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "oppgave", id }, fil);
+}
+
 /** Timer ført for hånd. Lagres på telefonen og sendes når det er dekning. */
 export async function forTime(t: Omit<Schemas["NewTimeEntry"], "id">) {
   const id = Crypto.randomUUID();
@@ -240,6 +247,8 @@ async function sendOp(op: lager.OppgaveKoRad) {
       );
     } else if (op.kind === "ovelse") {
       await hent(({ signal, header }) => api.POST("/api/brannvern/ovelser", { params: { header }, body, signal }));
+    } else if (op.kind === "ny_oppgave") {
+      await hent(({ signal, header }) => api.POST("/api/oppgaver", { params: { header }, body, signal }));
     } else if (op.kind === "time") {
       await hent(({ signal, header }) => api.POST("/api/timer", { params: { header }, body, signal }));
     } else if (op.kind === "hendelse") {
