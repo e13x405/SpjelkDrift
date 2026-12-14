@@ -7,6 +7,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - `POST /api/kunder/import` (CSV, `?prov=true` for prøvekjøring). Kunder som finnes fra før (samme kundenummer eller navn) hoppes over.
+- Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
+  (filter på type, id og bruker, sider med `before`). Driftsleder ser hvilke felt som ble endret, administrator
+  ser også før- og etter-bildet.
 - Push ved avvik: alvorlige avvik varsles til administrator og driftsleder med en gang, og den som blir satt
   som ansvarlig for et avvik får beskjed (med frist).
 - Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,

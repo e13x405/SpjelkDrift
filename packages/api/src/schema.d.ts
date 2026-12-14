@@ -984,6 +984,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/endringslogg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Endringsloggen, nyeste først. */
+        get: operations["org_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org/invitasjoner": {
         parameters: {
             query?: never;
@@ -2185,6 +2202,33 @@ export interface components {
             ok?: boolean | null;
             /** @description For tekst- og tallpunkter. */
             value?: string | null;
+        };
+        AuditEntry: {
+            action: string;
+            /** @description Bare for administrator. */
+            after?: unknown;
+            /** Format: date-time */
+            at: string;
+            /** @description Bare for administrator. */
+            before?: unknown;
+            /** @description Feltene som er ulike i før- og etter-bildet. */
+            changed_fields: string[];
+            entity: string;
+            entity_id: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: uuid */
+            user_id?: string | null;
+            /** @description Tom når endringen ble gjort uten innlogging (offentlig skjema, lenke) eller av systemet. */
+            user_name?: string | null;
+        };
+        AuditPage: {
+            entries: components["schemas"]["AuditEntry"][];
+            /**
+             * Format: int64
+             * @description Send som `before` for å hente neste side. Tom når det ikke er flere.
+             */
+            next_before?: number | null;
         };
         ChecklistItem: {
             /** @description Stabil id for punktet (lages av klienten, for eksempel «p1»). Svar og avvik peker hit. */
@@ -6778,6 +6822,45 @@ export interface operations {
                 };
                 content: {
                     "application/zip": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    org_audit: {
+        parameters: {
+            query?: {
+                /** @description For eksempel «deviation», «task», «site». */
+                entity?: string;
+                entity_id?: string;
+                user_id?: string;
+                /** @description Bare rader med lavere id enn denne (neste side). */
+                before?: number;
+                /** @description Antall rader, høyst 200. Standard 50. */
+                limit?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
                 };
             };
             403: {
