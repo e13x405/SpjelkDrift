@@ -9,6 +9,50 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/auth/glemt-passord": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "«Glemt passord?»: sender en lenke for nytt passord på e-post hvis kontoen finnes. Svaret er det\nsamme uansett, så ingen kan finne ut hvilke e-poster som har konto.",
+        "operationId": "passord_forgot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -14209,6 +14253,29 @@
           },
           "site_name": {
             "type": "string"
+          }
+        }
+      },
+      "ForgotInput": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "ForgotResponse": {
+        "type": "object",
+        "required": [
+          "email_enabled"
+        ],
+        "properties": {
+          "email_enabled": {
+            "type": "boolean",
+            "description": "Usann når serveren ikke kan sende e-post. Da må en leder lage lenken."
           }
         }
       },
