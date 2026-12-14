@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- «Kom i gang» for nye bedrifter (`GET /api/org/kom-i-gang`): stegene som gjenstår (firmaopplysninger og logo,
+  kunder, steder, ansatte, og ruter/avtaler/første tur eller årshjul etter modulene), med lenke til siden der
+  steget gjøres.
 - Slett kontoen min (`POST /api/me/slett` med passord): navn, e-post og passord fjernes, brukeren tas ut av alle
   bedrifter og logges ut. Det som er registrert blir stående som «Slettet bruker», og bedriftene ser det i
   endringsloggen. Eneste administrator må gi rollen videre først. Krav for App Store.

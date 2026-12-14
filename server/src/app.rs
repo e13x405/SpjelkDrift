@@ -53,6 +53,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kundeside::document))
         .routes(routes!(routes::kundeside::brannperm))
         .routes(routes!(routes::profil::get, routes::profil::update))
+        .routes(routes!(routes::kom_i_gang::status))
         .routes(routes!(
             routes::profil::logo_get,
             routes::profil::logo_put,

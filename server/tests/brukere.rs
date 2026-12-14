@@ -769,3 +769,38 @@ async fn passordlenke_fra_leder(pool: PgPool) {
         .unwrap();
     assert_eq!(antall, 0);
 }
+
+#[sqlx::test]
+async fn kom_i_gang(pool: PgPool) {
+    let (o, _) = org(&pool, "Ny bedrift", "admin@test.no").await;
+    member(&pool, o, "ole@test.no", "Ole", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let ole = login(&app, "ole@test.no").await;
+    let (s, k) = call(&app, "GET", "/api/org/kom-i-gang", Some(&admin), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK, "{k}");
+    let ferdig = |k: &Value, key: &str| {
+        k["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["key"] == key)
+            .map(|s| s["done"].clone())
+    };
+    assert_eq!(ferdig(&k, "kunder"), Some(json!(false)));
+    assert_eq!(ferdig(&k, "ansatte"), Some(json!(true)), "Ole er med");
+    assert_eq!(k["done"], 1);
+    let total = k["total"].as_u64().unwrap();
+    kunde_med_sted(&app, &admin, o).await;
+    let (_, k) = call(&app, "GET", "/api/org/kom-i-gang", Some(&admin), Some(o), None).await;
+    assert_eq!(ferdig(&k, "kunder"), Some(json!(true)));
+    assert_eq!(ferdig(&k, "steder"), Some(json!(true)));
+    assert_eq!(k["done"], 3);
+    // Med brøyting kommer ruter, avtaler og første tur i tillegg.
+    common::enable(&pool, o, &["sesongdrift"]).await;
+    let (_, k) = call(&app, "GET", "/api/org/kom-i-gang", Some(&admin), Some(o), None).await;
+    assert!(k["total"].as_u64().unwrap() > total);
+    assert_eq!(ferdig(&k, "ruter"), Some(json!(false)));
+    let (s, _) = call(&app, "GET", "/api/org/kom-i-gang", Some(&ole), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}
