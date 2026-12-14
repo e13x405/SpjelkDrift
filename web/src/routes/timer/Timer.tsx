@@ -10,6 +10,8 @@ import { angreGodkjenning, forTime, godkjennTime, isoDato, lastNedTimerCsv, klok
 import { appRoute } from "../../router";
 import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
+import { FravaerListe, FravaerSkjema } from "./Fravaer";
+import { fravaerQuery } from "../../lib/fravaer";
 
 const dagTekst = (iso: string) => new Date(iso).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 const kort = (d: Date) => d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
@@ -23,6 +25,7 @@ export function Timer() {
   const [bareApne, setBareApne] = useState(false);
   const [apen, setApen] = useState<string | null>(null);
   const [ny, setNy] = useState(false);
+  const [nyttFravaer, setNyttFravaer] = useState(false);
   const fra = isoDato(uke);
   const til = isoDato(plussDager(uke, 6));
   const timer = useQuery(timerQuery(fra, til, person || undefined));
@@ -42,9 +45,9 @@ export function Timer() {
     mutationFn: async () => {
       const mFra = isoDato(new Date(uke.getFullYear(), uke.getMonth(), 1));
       const mTil = isoDato(new Date(uke.getFullYear(), uke.getMonth() + 1, 0));
-      const liste = await qc.fetchQuery(timerQuery(mFra, mTil, person || undefined));
-      if (!liste.length) throw new Error("Ingen timer den måneden.");
-      lastNedTimerCsv(liste, mFra, mTil);
+      const [liste, fravaer] = await Promise.all([qc.fetchQuery(timerQuery(mFra, mTil, person || undefined)), qc.fetchQuery(fravaerQuery(mFra, mTil, person || undefined))]);
+      if (!liste.length && !fravaer.length) throw new Error("Ingen timer eller fravær den måneden.");
+      lastNedTimerCsv(liste, mFra, mTil, fravaer);
     },
   });
 
@@ -69,6 +72,7 @@ export function Timer() {
   return (
     <div className="max-w-5xl space-y-5">
       <PageHeader title="Timer">
+        {!nyttFravaer && <SecondaryButton onClick={() => setNyttFravaer(true)}>Registrer fravær</SecondaryButton>}
         {!ny && (
           <PrimaryButton className="px-6 sm:w-auto" onClick={() => setNy(true)}>
             <span className="inline-flex items-center gap-2">
@@ -78,6 +82,14 @@ export function Timer() {
           </PrimaryButton>
         )}
       </PageHeader>
+      {nyttFravaer && (
+        <section className="overflow-hidden rounded-card border border-line bg-surface">
+          <h2 className="border-b border-line px-4 py-3 font-bold">Registrer fravær</h2>
+          <div className="px-4 py-4">
+            <FravaerSkjema leder={leder} lukk={() => setNyttFravaer(false)} />
+          </div>
+        </section>
+      )}
       {ny && (
         <section className="overflow-hidden rounded-card border border-line bg-surface">
           <h2 className="border-b border-line px-4 py-3 font-bold">Før timer for deg selv</h2>
@@ -182,6 +194,7 @@ export function Timer() {
           </ul>
         </section>
       ))}
+      <FravaerListe fra={fra} til={til} person={person} leder={leder} bareApne={bareApne} />
       {timer.isPending && <Laster />}
       {timer.isSuccess && grupper.length === 0 && <Empty>{bareApne ? "Alt er godkjent denne uka." : "Ingen timer denne uka."}</Empty>}
     </div>

@@ -2,6 +2,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
+import { fravaerNavn, type Fravaer } from "./fravaer";
 import { krev } from "./drift";
 
 export type Time = Schemas["TimeEntry"];
@@ -61,7 +62,7 @@ export function tilIso(dato: string, fra: string, til: string): { start: string;
 }
 
 /** CSV for lønn/regneark: semikolon, desimalkomma og BOM, som Excel i Norge forventer. */
-export function lastNedTimerCsv(timer: Time[], fra: string, til: string) {
+export function lastNedTimerCsv(timer: Time[], fra: string, til: string, fravaer: Fravaer[] = []) {
   const felt = (v: string | null | undefined) => {
     const s = (v ?? "").replace(/\r?\n/g, " ");
     return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -85,6 +86,26 @@ export function lastNedTimerCsv(timer: Time[], fra: string, til: string) {
         ].join(";"),
       ),
   ];
+  // Fravær i egen del under timene, med hverdager i perioden (avgrenset til måneden av serveren).
+  if (fravaer.length)
+    linjer.push(
+      "",
+      ["Person", "Fravær", "Fra og med", "Til og med", "Hverdager", "Timer per dag", "Status", "Notat"].join(";"),
+      ...[...fravaer]
+        .sort((a, b) => a.user_name.localeCompare(b.user_name, "nb") || a.from.localeCompare(b.from))
+        .map((f) =>
+          [
+            felt(f.user_name),
+            fravaerNavn(f.kind),
+            f.from,
+            f.to,
+            String(f.weekdays),
+            f.hours_per_day ? String(f.hours_per_day).replace(".", ",") : "",
+            f.status === "godkjent" ? "Godkjent" : "Ikke godkjent",
+            felt(f.note),
+          ].join(";"),
+        ),
+    );
   const blob = new Blob(["﻿" + linjer.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
