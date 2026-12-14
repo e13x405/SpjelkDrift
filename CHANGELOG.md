@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kunden kan legge ved bilder (høyst fem) på en forespørsel samme dag den er sendt
+  (`POST /api/kundeside/foresporsler/{id}/bilder`). Bildene ligger på oppgaven hos bedriften.
 - Driftsstatus for plattform-administratoren (`GET /api/plattform/drift`): jobber som venter, eldste klare jobb,
   feilede jobber med feilmelding, ferdige jobber siste døgn per type og databasens størrelse. Ferdige jobber
   eldre enn 30 dager ryddes bort.
@@ -261,6 +263,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kundens skjerm: legg ved bilder (kamera eller album) når du ber om ekstra tur eller sender en melding.
 - PDF-er på telefonen: utførte oppgaver har «Arbeidsrapport (PDF)», og kunden har «Brøyterapport for sesongen».
   Åpnes i telefonens forhåndsvisning og kan deles videre derfra.
 - Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),

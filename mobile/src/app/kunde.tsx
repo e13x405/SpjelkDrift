@@ -1,14 +1,17 @@
 // Kundens skjerm i appen: når stedene sist ble brøytet, varsel når det er brøytet, og melding eller
 // bestilling av ekstra tur. Kunder (rollen «kunde») kommer hit i stedet for førerens startskjerm.
 import type { Schemas } from "@spjelkdrift/api";
+import * as Crypto from "expo-crypto";
+import { File } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Bilder } from "../components/Bilder";
 import { tomAlt } from "../lib/lager";
 import { apnePdf } from "../lib/pdf";
-import { api, useSession } from "../lib/session";
+import { api, baseUrl, hentLegitimasjon, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
 type Side = Schemas["CustomerPage"];
@@ -39,6 +42,8 @@ export default function Kunde() {
   const [tekst, setTekst] = useState("");
   const [sender, setSender] = useState(false);
   const [sendt, setSendt] = useState(false);
+  const [bilder, setBilder] = useState<string[]>([]);
+  const [bildeFeil, setBildeFeil] = useState(false);
 
   const hode = orgId ? { "x-org-id": orgId } : undefined;
 
@@ -80,11 +85,13 @@ export default function Kunde() {
     setSender(true);
     setFeil(null);
     try {
-      const { response, error } = await api.POST("/api/kundeside/foresporsler", {
+      const { data, response, error } = await api.POST("/api/kundeside/foresporsler", {
         params: { header: hode },
         body: { site_id: sted, kind: type, message: tekst.trim() || null },
       });
-      if (!response.ok) return setFeil(error?.message ?? `Feil fra serveren (${response.status})`);
+      if (!data) return setFeil(error?.message ?? `Feil fra serveren (${response.status})`);
+      setBildeFeil(!(await lastOppBilder(data.id, bilder)));
+      setBilder([]);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setTekst("");
       setSkriver(false);
@@ -95,6 +102,28 @@ export default function Kunde() {
     } finally {
       setSender(false);
     }
+  }
+
+  // Bildene sendes etter forespørselen. Gikk noe galt, er forespørselen likevel sendt.
+  async function lastOppBilder(id: string, filer: string[]): Promise<boolean> {
+    const leg = await hentLegitimasjon();
+    if (!leg) return filer.length === 0;
+    let alleSendt = true;
+    for (const sti of filer) {
+      const fil = new File(sti);
+      try {
+        const svar = await fetch(`${baseUrl}/api/kundeside/foresporsler/${id}/bilder?id=${Crypto.randomUUID()}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${leg.token}`, "x-org-id": leg.orgId, "Content-Type": "image/jpeg" },
+          body: fil,
+        });
+        if (!svar.ok) alleSendt = false;
+      } catch {
+        alleSendt = false;
+      }
+      if (fil.exists) fil.delete();
+    }
+    return alleSendt;
   }
 
   async function loggUt() {
@@ -142,6 +171,11 @@ export default function Kunde() {
             Sendt. {side?.company.name ?? "Bedriften"} får beskjed med en gang.
           </Text>
         )}
+        {sendt && !skriver && bildeFeil && (
+          <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>
+            Ett eller flere bilder kom ikke fram. Meldingen er sendt.
+          </Text>
+        )}
 
         {skriver && side && (
           <View style={{ gap: 8 }}>
@@ -167,6 +201,7 @@ export default function Kunde() {
               multiline
               style={[styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control }]}
             />
+            <Bilder bilder={bilder} endre={setBilder} />
           </View>
         )}
 
