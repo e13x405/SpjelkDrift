@@ -1244,6 +1244,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/kom-i-gang": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hva bedriften har satt opp. Bare for administrator og driftsleder. */
+        get: operations["org_setup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org/logo": {
         parameters: {
             query?: never;
@@ -4025,6 +4042,20 @@ export interface components {
         };
         SetModuleRequest: {
             enabled: boolean;
+        };
+        SetupStatus: {
+            done: number;
+            steps: components["schemas"]["SetupStep"][];
+            total: number;
+        };
+        SetupStep: {
+            done: boolean;
+            /** @description Kort forklaring av hvorfor steget trengs. */
+            hint: string;
+            key: string;
+            /** @description Siden i web-appen der steget gjøres. */
+            path: string;
+            title: string;
         };
         /**
          * @description Hvor alvorlig et avvik er.
@@ -7992,6 +8023,36 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    org_setup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupStatus"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

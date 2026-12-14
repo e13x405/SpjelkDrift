@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             (o.org_number IS NOT NULL AND o.address IS NOT NULL) AS \"profile!\",\n             EXISTS (SELECT 1 FROM files f WHERE f.entity = 'organization' AND f.entity_id = o.id) AS \"logo!\",\n             EXISTS (SELECT 1 FROM customers WHERE archived_at IS NULL) AS \"customers!\",\n             EXISTS (SELECT 1 FROM sites WHERE archived_at IS NULL) AS \"sites!\",\n             ((SELECT count(*) FROM memberships WHERE organization_id = o.id) > 1\n               OR EXISTS (SELECT 1 FROM invitations WHERE accepted_at IS NULL AND revoked_at IS NULL)) AS \"people!\",\n             EXISTS (SELECT 1 FROM routes WHERE archived_at IS NULL) AS \"routes!\",\n             EXISTS (SELECT 1 FROM agreements WHERE archived_at IS NULL) AS \"agreements!\",\n             EXISTS (SELECT 1 FROM trips) AS \"trips!\",\n             EXISTS (SELECT 1 FROM task_plans WHERE active) AS \"plans!\",\n             EXISTS (SELECT 1 FROM tasks) AS \"tasks!\"\n           FROM organizations o WHERE o.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "profile!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 1,
+        "name": "logo!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 2,
+        "name": "customers!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "sites!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 4,
+        "name": "people!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "routes!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "agreements!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 7,
+        "name": "trips!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 8,
+        "name": "plans!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "tasks!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "e015e02c1feb1ff7145ecc99ef9093964917653af5a74f9affa90e680268265a"
+}

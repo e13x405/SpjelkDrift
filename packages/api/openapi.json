@@ -5774,6 +5774,52 @@
         }
       }
     },
+    "/api/org/kom-i-gang": {
+      "get": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Hva bedriften har satt opp. Bare for administrator og driftsleder.",
+        "operationId": "org_setup",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/org/logo": {
       "get": {
         "tags": [
@@ -16787,6 +16833,59 @@
         "properties": {
           "enabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "SetupStatus": {
+        "type": "object",
+        "required": [
+          "done",
+          "total",
+          "steps"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetupStep"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SetupStep": {
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "hint",
+          "done",
+          "path"
+        ],
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "hint": {
+            "type": "string",
+            "description": "Kort forklaring av hvorfor steget trengs."
+          },
+          "key": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Siden i web-appen der steget gjøres."
+          },
+          "title": {
+            "type": "string"
           }
         }
       },

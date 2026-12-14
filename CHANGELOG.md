@@ -8,6 +8,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Kostnad per objekt: administrator setter en intern timepris (`PUT /api/org/timepris`), og nøkkeltallene viser
   arbeidskostnad (`labor_cost_kr`) i alt, per måned, sted og objekt. Også i CSV-en.
+- «Kom i gang» for nye bedrifter (`GET /api/org/kom-i-gang`): stegene som gjenstår (firmaopplysninger og logo,
+  kunder, steder, ansatte, og ruter/avtaler/første tur eller årshjul etter modulene), med lenke til siden der
+  steget gjøres.
 - Kommentarer på oppgaver (`GET/POST /api/oppgaver/{id}/kommentarer`): korte beskjeder mellom driftsleder og
   den som gjør jobben. Den som har oppgaven og ledelsen får varsel. Kunden ser dem ikke.
 - Slett kontoen min (`POST /api/me/slett` med passord): navn, e-post og passord fjernes, brukeren tas ut av alle
@@ -184,6 +187,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Slett kontoen min» nederst under Min konto (krever passord og bekreftelse).
 - Innlogging: for mange feil passord gir en forklaring på hva man gjør (vent et kvarter eller be om lenke til nytt passord).
 - Varsler: bjelle med antall uleste i menyen (og toppfeltet på mobil). Viser det samme som kom som push, og et trykk åpner oppgaven, avviket eller turen.
 - Kundesiden: trykk på en utført jobb for å åpne arbeidsrapporten (PDF).
