@@ -194,12 +194,13 @@ function TimeSkjema({ time, kanRette = true, lukk }: { time?: Time; kanRette?: b
   const [til, setTil] = useState(time ? klokke(time.end) : "15:00");
   const [sted, setSted] = useState(time?.site_id ?? "");
   const [notat, setNotat] = useState(time?.note ?? "");
+  const [nyId] = useState(() => crypto.randomUUID());
   const stedvalg = useMemo(() => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: s.customer_name ?? undefined })), [steder.data]);
   const lagre = useMutation({
     meta: { melding: time ? "Timen er rettet" : "Timen er ført" },
     mutationFn: () => {
       const body = { ...tilIso(dato, fra, til), site_id: sted || null, note: notat.trim() || null };
-      return time ? rettTime(time.id, body) : forTime({ ...body, id: crypto.randomUUID() });
+      return time ? rettTime(time.id, body) : forTime({ ...body, id: nyId });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["timer"] });
