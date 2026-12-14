@@ -428,6 +428,177 @@ mod tests {
     }
 }
 
+fn tid(t: chrono::DateTime<Utc>) -> String {
+    crate::routes::sesongdrift::signering::oslo(t)
+}
+
+/// Rapport for én utført oppgave (PDF): sjekklisten med svar, notat, avvik og bilder. Til kunden, styret
+/// eller tilsynet som dokumentasjon på at jobben er gjort.
+#[utoipa::path(get, operation_id = "oppgaver_report", path = "/api/oppgaver/{id}/rapport", tag = "kjerne",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody)))]
+pub async fn task_report(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+) -> AppResult<impl IntoResponse> {
+    let all = scope(ctx.role)? == Scope::All;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let t = sqlx::query!(
+        r#"SELECT t.title, t.description, t.note, t.status, t.checklist, t.answers, t.started_at, t.completed_at,
+                  t.due_date, t.assigned_to, t.completed_by,
+                  s.name AS "site_name?", s.address AS "site_address?", o.name AS "object_name?",
+                  o.location AS "object_location?", u.name AS "done_by?"
+             FROM tasks t
+             LEFT JOIN sites s ON s.id = t.site_id
+             LEFT JOIN objects o ON o.id = t.object_id
+             LEFT JOIN users u ON u.id = t.completed_by
+            WHERE t.id = $1"#,
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    if !all && t.assigned_to != Some(ctx.user.id) && t.completed_by != Some(ctx.user.id) {
+        return Err(AppError::NotFound);
+    }
+    let org = profil::fetch(&mut tx, ctx.org_id).await?;
+    let logo = profil::logo(&mut tx, ctx.org_id).await?;
+    let deviations = sqlx::query!(
+        "SELECT title, severity, status, due_date, closing_note FROM deviations WHERE task_id = $1 ORDER BY reported_at",
+        id
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let photos: Vec<(String, Vec<u8>)> = sqlx::query!(
+        "SELECT content_type, data FROM files WHERE entity = 'task' AND entity_id = $1 AND kind = 'bilde'
+          ORDER BY created_at LIMIT 12",
+        id
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|f| (f.content_type, f.data))
+    .collect();
+    tx.commit().await?;
+
+    let today = crate::routes::sesongdrift::signering::oslo_today();
+    let title = format!("Arbeidsrapport – {}", t.title);
+    let mut pdf = Pdf::new(&title, format!("{} · laget med SpjelkDrift {}", org.name, dato(today)));
+    let info: Vec<String> = [
+        org.org_number.as_ref().map(|n| format!("Org.nr. {n}")),
+        org.address.clone(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    pdf.letterhead(logo, &org.name, &info);
+    pdf.text(&t.title, Weight::Bold, 22.0, color::TEXT);
+    pdf.space(4.0);
+    let mut facts = Vec::new();
+    if let Some(s) = t.site_name {
+        facts.push(("Sted", s));
+    }
+    if let Some(a) = t.site_address {
+        facts.push(("Adresse", a));
+    }
+    if let Some(o) = t.object_name {
+        let o = match t.object_location {
+            Some(l) => format!("{o} ({l})"),
+            None => o,
+        };
+        facts.push(("Objekt", o));
+    }
+    let status = match t.status.as_str() {
+        "utfort" => "Utført",
+        "pagar" => "Pågår",
+        "avbrutt" => "Avbrutt",
+        _ => "Ikke startet",
+    };
+    facts.push(("Status", status.to_string()));
+    if let Some(c) = t.completed_at {
+        facts.push(("Utført", tid(c)));
+    } else if let Some(d) = t.due_date {
+        facts.push(("Frist", dato(d)));
+    }
+    if let Some(n) = t.done_by {
+        facts.push(("Utført av", n));
+    }
+    pdf.facts(&facts);
+    if let Some(d) = t.description.filter(|d| !d.trim().is_empty()) {
+        pdf.space(6.0);
+        pdf.rich_text(&d);
+    }
+
+    // Sjekklisten med svar.
+    let items = t.checklist.as_array().cloned().unwrap_or_default();
+    if !items.is_empty() {
+        let answers = t.answers.as_array().cloned().unwrap_or_default();
+        let answer = |item_id: &str| answers.iter().find(|a| a["item_id"] == item_id);
+        let rows: Vec<Vec<String>> = items
+            .iter()
+            .map(|it| {
+                let a = answer(it["id"].as_str().unwrap_or_default());
+                let svar = match (it["kind"].as_str(), a) {
+                    (_, None) => "–".to_string(),
+                    (Some("sjekk") | None, Some(a)) => match a["ok"].as_bool() {
+                        Some(true) => "OK".into(),
+                        Some(false) => "Ikke OK".into(),
+                        None => "–".into(),
+                    },
+                    (_, Some(a)) => a["value"].as_str().unwrap_or("–").to_string(),
+                };
+                let note = a.and_then(|a| a["note"].as_str()).unwrap_or_default().to_string();
+                vec![it["text"].as_str().unwrap_or_default().to_string(), svar, note]
+            })
+            .collect();
+        pdf.heading("Sjekkliste");
+        pdf.table(&[col("Punkt", 0.5), col("Svar", 0.15), col("Merknad", 0.35)], &rows);
+    }
+    if let Some(n) = t.note.filter(|n| !n.trim().is_empty()) {
+        pdf.heading("Notat");
+        pdf.rich_text(&n);
+    }
+    if !deviations.is_empty() {
+        pdf.heading("Avvik");
+        let rows: Vec<Vec<String>> = deviations
+            .into_iter()
+            .map(|d| {
+                let alvor = match d.severity.as_str() {
+                    "hoy" => "Høy",
+                    "lav" => "Lav",
+                    _ => "Middels",
+                };
+                let status = if d.status == "lukket" {
+                    format!("Lukket{}", d.closing_note.map(|n| format!(": {n}")).unwrap_or_default())
+                } else {
+                    format!(
+                        "Åpen{}",
+                        d.due_date.map(|f| format!(", frist {}", dato(f))).unwrap_or_default()
+                    )
+                };
+                vec![d.title, alvor.to_string(), status]
+            })
+            .collect();
+        pdf.table(&[col("Avvik", 0.45), col("Alvor", 0.15), col("Status", 0.4)], &rows);
+    }
+    if !photos.is_empty() {
+        pdf.heading("Bilder");
+        pdf.photos(&photos);
+    }
+
+    let data = pdf.render()?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/pdf".to_string()),
+            (header::CONTENT_DISPOSITION, disposition(&format!("{title}.pdf"))),
+            (header::CACHE_CONTROL, "private, no-store".to_string()),
+        ],
+        data,
+    ))
+}
+
 fn oslo_dag(t: chrono::DateTime<Utc>) -> NaiveDate {
     t.with_timezone(&crate::routes::sesongdrift::signering::oslo_offset(t))
         .date_naive()

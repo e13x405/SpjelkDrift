@@ -25,6 +25,7 @@ import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, Seco
 import { passer, Segmenter, Velger } from "../../Velger";
 import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
+import { Historikk } from "../Historikk";
 import { useSnarvei } from "../../lib/snarvei";
 import { bekreft } from "../../lib/bekreft";
 
@@ -258,6 +259,7 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
           </TextButton>
         </div>
       )}
+      <Historikk entity="task" id={o.id} />
     </div>
   );
 }

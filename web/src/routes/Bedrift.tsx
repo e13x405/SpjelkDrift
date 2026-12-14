@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import { colors } from "@spjelkdrift/theme";
 import { Ikon } from "../ikoner";
+import { api } from "../lib/api";
 import {
   forslagQuery,
   lagreMal,
@@ -40,6 +41,7 @@ export function Bedrift() {
         </>
       )}
       {sesongdrift && <Maler />}
+      {admin && <Eksport navn={org.data?.name ?? "bedriften"} />}
     </div>
   );
 }
@@ -247,6 +249,37 @@ function MalEditor({ mal, ferdig }: { mal: Vilkarsmal | { name: string; body: st
         <SecondaryButton onClick={ferdig}>Avbryt</SecondaryButton>
       </div>
     </form>
+  );
+}
+
+/** Alle bedriftens data som én ZIP med CSV-filer. Henter med X-Org-Id, så ikke vanlig lenke. */
+function Eksport({ navn }: { navn: string }) {
+  const hent = useMutation({
+    mutationFn: async () => {
+      const { data, response } = await api.GET("/api/org/eksport", { parseAs: "blob" });
+      if (!response.ok || !data) throw new Error(`Kunne ikke lage filen (${response.status})`);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(data as Blob);
+      a.download = `${navn} - alle data ${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    },
+  });
+  return (
+    <Card>
+      <h2 className="mb-1 text-lg font-bold">Last ned alle data</h2>
+      <p className="mb-3 text-sm text-muted">
+        En ZIP-fil med regneark (CSV) av kunder, steder, oppgaver, avvik, timer og resten av det dere har lagt inn.
+        Opplastede filer og rå GPS-spor er ikke med.
+      </p>
+      <SecondaryButton onClick={() => hent.mutate()} disabled={hent.isPending}>
+        <Ikon navn="dokument" />
+        {hent.isPending ? "Lager filen …" : "Last ned alle data"}
+      </SecondaryButton>
+      <ErrorText>{hent.error?.message}</ErrorText>
+    </Card>
   );
 }
 

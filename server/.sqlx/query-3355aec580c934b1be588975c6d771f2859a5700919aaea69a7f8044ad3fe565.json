@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_visits v SET notified_at = now()\n             FROM sites s JOIN customers c ON c.id = s.customer_id\n            WHERE v.trip_id = $1 AND s.id = v.site_id\n              AND ($2::uuid IS NULL OR v.site_id = $2)\n              AND v.notified_at IS NULL AND c.notify_visits AND c.archived_at IS NULL\n              AND (v.status = 'ferdig' OR (v.status IS NULL AND v.left_at IS NOT NULL))\n        RETURNING c.id AS customer_id, c.email, s.name AS site_name,\n                  COALESCE(v.status_at, v.left_at) AS \"done_at!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "done_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "3355aec580c934b1be588975c6d771f2859a5700919aaea69a7f8044ad3fe565"
+}

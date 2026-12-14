@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO customers (organization_id, name, kind, email, phone, address, note, archived_at, customer_number)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END, $9)\n           RETURNING id",
+  "query": "INSERT INTO customers (organization_id, name, kind, customer_number, email, phone, address)\n                   VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
   "describe": {
     "columns": [
       {
@@ -17,8 +17,6 @@
         "Text",
         "Text",
         "Text",
-        "Text",
-        "Bool",
         "Text"
       ]
     },
@@ -26,5 +24,5 @@
       false
     ]
   },
-  "hash": "7c22c73eaa9b2c7962f951751bdf8dd1222f1467d7a38aff85b98626229e0c4c"
+  "hash": "eef94267f33d4cee21c368773c621a2fb3856d142894347f5a98048f8cf7497f"
 }

@@ -9,6 +9,13 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 const JPEG: &[u8] = &[0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, b'J', b'F', b'I', b'F', 0, 1];
+/// 2 x 1 piksler.
+const PNG: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0xd, 0xa, 0x1a, 0xa, 0x0, 0x0, 0x0, 0xd, 0x49, 0x48, 0x44, 0x52, 0x0, 0x0, 0x0, 0x2, 0x0,
+    0x0, 0x0, 0x1, 0x8, 0x2, 0x0, 0x0, 0x0, 0x7b, 0x40, 0xe8, 0xdd, 0x0, 0x0, 0x0, 0xd, 0x49, 0x44, 0x41, 0x54, 0x78,
+    0x9c, 0x63, 0xe0, 0x5a, 0x74, 0x1, 0x88, 0x0, 0x8, 0xdf, 0x2, 0xf9, 0x1b, 0xc5, 0x68, 0x9d, 0x0, 0x0, 0x0, 0x0,
+    0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+];
 
 async fn sted(app: &axum::Router, token: &str, org: Uuid) -> Value {
     let (s, sted) = call(
@@ -650,6 +657,36 @@ async fn ferdige_maler_og_rapport_per_sted(pool: PgPool) {
         o,
     )
     .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    // Arbeidsrapport for oppgaven: ledelsen og den som gjorde jobben, ikke andre feltarbeidere.
+    // Et ekte bilde (PNG) og et som ikke kan leses; rapporten lages likevel.
+    for (ct, data) in [("image/png", PNG.to_vec()), ("image/jpeg", JPEG.to_vec())] {
+        sqlx::query(
+            "INSERT INTO files (organization_id, entity, entity_id, kind, filename, content_type, size_bytes, sha256, data)
+             VALUES ($1, 'task', $2::uuid, 'bilde', 'bilde', $3, $4, sha256($5), $5)",
+        )
+        .bind(o)
+        .bind(oid)
+        .bind(ct)
+        .bind(data.len() as i32)
+        .bind(data)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let (s, ct, _, pdf) = get_bytes(&app, &format!("/api/oppgaver/{oid}/rapport"), &admin, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(ct, "application/pdf");
+    assert!(pdf.starts_with(b"%PDF-"));
+    if let Ok(sti) = std::env::var("OPPGAVE_PDF") {
+        std::fs::write(sti, &pdf).unwrap();
+    }
+    let (s, _, _, _) = get_bytes(&app, &format!("/api/oppgaver/{oid}/rapport"), &kari, o).await;
+    assert_eq!(s, StatusCode::OK);
+    member(&pool, o, "per@test.no", "Per", "feltarbeider").await;
+    let per = login(&app, "per@test.no").await;
+    let (s, _, _, _) = get_bytes(&app, &format!("/api/oppgaver/{oid}/rapport"), &per, o).await;
     assert_eq!(s, StatusCode::NOT_FOUND);
 }
 

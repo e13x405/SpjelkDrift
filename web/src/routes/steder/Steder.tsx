@@ -8,9 +8,10 @@ import { stederQuery } from "../../lib/drift";
 import { passer } from "../../Velger";
 import { stedMal, stedTypeNavn, stedTyper } from "../../lib/tekst";
 import type { StedType } from "../../lib/typer";
-import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
+import { Empty, ErrorText, Laster, PageHeader, SecondaryButton } from "../../ui";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 import { useSnarvei } from "../../lib/snarvei";
+import { StedImport } from "./StedImport";
 
 export function Steder() {
   const tilNy = useNavigate();
@@ -20,6 +21,7 @@ export function Steder() {
   const [sok, setSok] = useState("");
   const [type, setType] = useState<StedType | "">("");
   const [pekt, setPekt] = useState<string | null>(null);
+  const [importerer, setImporterer] = useState(false);
 
   const synlige = useMemo(() => {
     const s = sok.trim();
@@ -35,6 +37,10 @@ export function Steder() {
   return (
     <div className="flex h-full flex-col gap-5">
       <PageHeader title="Steder">
+        <SecondaryButton className="h-14" onClick={() => setImporterer(true)}>
+          <Ikon navn="dokument" />
+          Importer
+        </SecondaryButton>
         <Link
           to="/steder/$id"
           params={{ id: "ny" }}
@@ -45,6 +51,7 @@ export function Steder() {
         </Link>
       </PageHeader>
       <ErrorText>{steder.error?.message}</ErrorText>
+      {importerer && <StedImport ferdig={() => setImporterer(false)} />}
       <div className="flex min-h-0 flex-1 flex-wrap gap-5">
         <section className="flex max-h-full min-w-0 flex-[1_1_320px] flex-col rounded-card border border-line bg-surface lg:max-w-sm">
           <div className="space-y-2 border-b border-line p-3">
@@ -97,7 +104,7 @@ export function Steder() {
           </ul>
           {steder.isPending && <Laster ramme={false} />}
           {steder.isSuccess && synlige.length === 0 && (
-            <Empty>{steder.data.length === 0 ? "Ingen steder ennå. Trykk «Nytt sted» for å tegne det første." : "Ingen treff."}</Empty>
+            <Empty>{steder.data.length === 0 ? "Ingen steder ennå. Trykk «Nytt sted» for å tegne det første, eller «Importer» for å hente dem fra et regneark." : "Ingen treff."}</Empty>
           )}
         </section>
         <Kart className="min-h-[480px] flex-[999_1_520px]" avgrens={omfang}>
