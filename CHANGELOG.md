@@ -171,6 +171,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Oppgaver i kalenderen» under Min konto: abonnér på oppgavene dine i Kalender, Outlook eller Google.
 - Kundesiden viser «Brøyteren er på vei» på steder som ligger på en tur som pågår.
 - Brøyterapport for sesongen som PDF på kundekortet, og for kunden selv på kundesiden.
 - Avviksrapport som PDF: «Rapport» på Avvik (siste år) og «Bare avvik (PDF)» i rapportboksen på stedet.
