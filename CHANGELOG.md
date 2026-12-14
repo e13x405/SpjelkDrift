@@ -187,6 +187,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Kom i gang» på oversikten henter stegene fra serveren, så web og mobil viser det samme (nå også ruter, første tur og årshjul).
 - Kommentarer på oppgaver: korte beskjeder mellom driftsleder og den som utfører, i oppgavens detaljrute (Ctrl/⌘+Enter sender).
 - «Slett kontoen min» nederst under Min konto (krever passord og bekreftelse).
 - Innlogging: for mange feil passord gir en forklaring på hva man gjør (vent et kvarter eller be om lenke til nytt passord).
