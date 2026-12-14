@@ -27,6 +27,14 @@ pub struct Config {
     #[arg(long, env = "OSRM_URL")]
     pub osrm_url: Option<String>,
 
+    /// Adressesøk for import av steder uten koordinater (Kartverkets åpne adresse-API).
+    #[arg(
+        long,
+        env = "ADRESSE_SOK_URL",
+        default_value = "https://ws.geonorge.no/adresser/v1/sok"
+    )]
+    pub adresse_sok_url: String,
+
     /// Varsler til plattform-administratoren (ny demoforespørsel) som push via ntfy, for eksempel
     /// https://ntfy.sh/spjelkdrift-<langt-tilfeldig-navn>. Uten den logges varslene bare.
     #[arg(long, env = "VARSEL_NTFY_URL")]
