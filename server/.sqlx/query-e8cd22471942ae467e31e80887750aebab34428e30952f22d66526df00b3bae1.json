@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.name AS site_name,\n                  to_char(COALESCE(v.status_at, v.left_at) AT TIME ZONE 'Europe/Oslo', 'DD.MM.YYYY') AS \"day!\",\n                  to_char(COALESCE(v.arrived_at, v.status_at) AT TIME ZONE 'Europe/Oslo', 'HH24:MI') AS \"from!\",\n                  to_char(COALESCE(v.status_at, v.left_at) AT TIME ZONE 'Europe/Oslo', 'HH24:MI') AS \"to!\",\n                  v.site_id\n             FROM site_visits v JOIN sites s ON s.id = v.site_id\n            WHERE s.customer_id = $1 AND v.status IS DISTINCT FROM 'hoppet_over'\n              AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)\n              AND COALESCE(v.status_at, v.left_at) IS NOT NULL\n              AND (COALESCE(v.status_at, v.left_at) AT TIME ZONE 'Europe/Oslo')::date BETWEEN $2 AND $3\n            ORDER BY COALESCE(v.status_at, v.left_at)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "day!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "from!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "to!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "site_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "e8cd22471942ae467e31e80887750aebab34428e30952f22d66526df00b3bae1"
+}

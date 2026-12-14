@@ -20,6 +20,7 @@ import {
   type Alvor,
   type Avvik as AvvikT,
   type AvvikStatus,
+  avvikRapport,
 } from "../../lib/kjerne";
 import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { passer, Segmenter, Valgknapper, Velger } from "../../Velger";
@@ -71,10 +72,15 @@ export function Avvik() {
     [avvik.data, sok, hvem],
   );
   const valgtAvvik = avvik.data?.find((a) => a.id === valgt);
+  const rapport = useMutation({ mutationFn: () => avvikRapport({}) });
 
   return (
     <div className="space-y-5">
       <PageHeader title="Avvik">
+        <SecondaryButton className="h-14" onClick={() => rapport.mutate()} disabled={rapport.isPending} title="Alle avvik meldt det siste året, som PDF">
+          <Ikon navn="dokument" />
+          {rapport.isPending ? "Lager …" : "Rapport"}
+        </SecondaryButton>
         <PrimaryButton className="sm:w-auto" onClick={() => setValgt("nytt")}>
           <span className="inline-flex items-center gap-2">
             <Ikon navn="pluss" />
@@ -82,6 +88,7 @@ export function Avvik() {
           </span>
         </PrimaryButton>
       </PageHeader>
+      <ErrorText>{rapport.error?.message}</ErrorText>
       <div className="flex flex-wrap items-end gap-3">
         <Segmenter etikett="Vis" valg={faner} verdi={fane} onVelg={(f) => { setFane(f); setValgt(null); }} />
         <div className="min-w-56 flex-[1_1_240px]">

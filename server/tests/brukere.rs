@@ -304,6 +304,45 @@ async fn kundesiden(pool: PgPool) {
     assert!(side["sites"][0]["last_done_at"].is_string());
     assert_eq!(side["visits"].as_array().unwrap().len(), 1);
     assert!(!side.to_string().contains("Test"), "kunden ser ikke hvem som kjørte");
+    assert_eq!(side["sites"][0]["in_progress"], false);
+
+    // En tur pågår på en rode med stedet: «brøyting pågår» til stedet er brøytet på turen.
+    let sid = Uuid::parse_str(sted["id"].as_str().unwrap()).unwrap();
+    let rute: Uuid =
+        sqlx::query_scalar("INSERT INTO routes (organization_id, name) VALUES ($1, 'Rode 1') RETURNING id")
+            .bind(o)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    sqlx::query("INSERT INTO route_sites (organization_id, route_id, site_id, position) VALUES ($1, $2, $3, 0)")
+        .bind(o)
+        .bind(rute)
+        .bind(sid)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let pagaar = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO trips (id, organization_id, user_id, route_id, started_at) VALUES ($1, $2, $3, $4, now() - interval '10 minutes')",
+    )
+    .bind(pagaar)
+    .bind(o)
+    .bind(admin_id)
+    .bind(rute)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (_, side) = call(&app, "GET", "/api/kundeside", Some(&styret), Some(o), None).await;
+    assert_eq!(side["sites"][0]["in_progress"], true);
+    sqlx::query("INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at) VALUES ($1, $2, $3, 'ferdig', now())")
+        .bind(o)
+        .bind(pagaar)
+        .bind(sid)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (_, side) = call(&app, "GET", "/api/kundeside", Some(&styret), Some(o), None).await;
+    assert_eq!(side["sites"][0]["in_progress"], false);
 
     // Kunden kommer ikke inn i resten av appen.
     let (s, _) = call(&app, "GET", "/api/steder", Some(&styret), Some(o), None).await;

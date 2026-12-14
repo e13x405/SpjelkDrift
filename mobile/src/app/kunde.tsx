@@ -122,6 +122,9 @@ export default function Kunde() {
             <Text style={{ color: c.muted, fontSize: 15 }}>
               {s.last_done_at ? `Sist brøytet ${naar(s.last_done_at)}` : "Ikke brøytet ennå"}
             </Text>
+            {s.in_progress && (
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>Brøyting pågår nå, dere står på ruta</Text>
+            )}
           </View>
         ))}
 
