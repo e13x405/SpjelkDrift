@@ -297,6 +297,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Det serveren avviser fra køen (f.eks. timer fram i tid) vises på startskjermen med grunnen, i stedet for å forsvinne stille.
 - «Skann etikett» på startskjermen: les QR-etiketten på et objekt og se sist utført, neste forfall, åpne oppgaver og meld avvik på objektet (expo-camera, virker i Expo Go).
 - «Ny oppgave» for driftsleder under Oppgaver: hva, sted, hvem, frist, sjekkliste og bilder. Virker uten dekning.
 - «Før timer» under Mine timer: dag, fra–til, hva og valgfritt sted. Lagres på telefonen og sendes når det er dekning.

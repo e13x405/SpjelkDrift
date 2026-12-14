@@ -220,6 +220,32 @@ async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse", id: string, b
   file.delete();
 }
 
+const NAVN: Record<lager.OppgaveKoRad["kind"], string> = {
+  start: "Start av oppgave",
+  ferdig: "Ferdigmelding",
+  avvik: "Avvik",
+  lukk_avvik: "Lukking av avvik",
+  hendelse: "Uønsket hendelse",
+  ovelse: "Brannøvelse",
+  avlesning: "Avlesning",
+  service: "Service",
+  ny_oppgave: "Ny oppgave",
+  time: "Timeføring",
+  bilde: "Bilde",
+};
+
+/** Kort tekst om hva som ikke ble lagret, så personen kjenner det igjen. */
+async function beskriv(op: lager.OppgaveKoRad, body: Record<string, unknown>): Promise<string> {
+  const navn = NAVN[op.kind];
+  if (typeof body.title === "string" && body.title) return `${navn}: ${body.title}`;
+  if (op.kind === "time" && typeof body.start === "string" && typeof body.end === "string") {
+    const k = (s: string) => new Date(s).toLocaleString("nb-NO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return `${navn} ${k(body.start)}–${new Date(body.end).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  const oppgave = ((await lager.lesNokkel<Oppgave[]>(OPPGAVER)) ?? []).find((o) => o.id === op.ref);
+  return oppgave ? `${navn}: ${oppgave.title}` : navn;
+}
+
 async function sendOp(op: lager.OppgaveKoRad) {
   const body = JSON.parse(op.body);
   try {
@@ -260,6 +286,7 @@ async function sendOp(op: lager.OppgaveKoRad) {
     // 4xx (unntatt 401/429) blir ikke bedre av nye forsøk. Hopp over så køen ikke låser seg.
     if (e instanceof ApiFeil && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
       console.warn(`Forkastet ${op.kind} ${op.ref}: ${e.message}`);
+      await lager.leggTilAvvist(await beskriv(op, body), e.message);
       return;
     }
     throw e;

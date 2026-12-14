@@ -7,7 +7,7 @@ import * as SecureStore from "expo-secure-store";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
-import { skrivMellomlager, tomAlt } from "../lib/lager";
+import { avviste as lesAvviste, glemAvviste, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../lib/lager";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -27,6 +27,14 @@ export default function Hjem() {
   const [sok, setSok] = useState("");
   const [sistRute, setSistRute] = useState<string | null>(null);
   const [uleste, setUleste] = useState(0);
+  const [avviste, setAvviste] = useState<Avvist[]>([]);
+
+  // Det serveren avviste fra køen, så ingen tror at noe er lagret når det ikke er det.
+  useEffect(() => {
+    const les = () => void lesAvviste().then(setAvviste);
+    les();
+    return vedEndring(les);
+  }, []);
   const { oppgaver } = useOppgaver();
   const aktiveOppgaver = oppgaver.filter((o) => o.status === "apen" || o.status === "pagar");
   const { avvik } = useAvvik();
@@ -217,6 +225,23 @@ export default function Hjem() {
           </View>
         )}
 
+        {avviste.length > 0 && (
+          <View style={[styles.avvist, { backgroundColor: c.critBg, borderRadius: radius.card }]}>
+            <Text style={{ color: c.crit, fontSize: 16, fontWeight: "700" }}>
+              {avviste.length === 1 ? "Dette ble ikke lagret" : `${avviste.length} ting ble ikke lagret`}
+            </Text>
+            {avviste.slice(0, 5).map((a) => (
+              <Text key={a.tid + a.hva} style={{ color: c.text, fontSize: 15 }}>
+                {a.hva}: {a.melding}
+              </Text>
+            ))}
+            <Text style={{ color: c.text, fontSize: 15 }}>Før det inn på nytt, eller si fra til driftsleder.</Text>
+            <Pressable accessibilityRole="button" onPress={() => void glemAvviste().then(() => setAvviste([]))} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+              <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Skjul</Text>
+            </Pressable>
+          </View>
+        )}
+
         {ventende > 0 && (
           <Text style={{ color: c.muted, fontSize: 15, marginTop: 8 }}>{ventende} punkter fra forrige tur venter på å bli sendt.</Text>
         )}
@@ -266,6 +291,7 @@ export default function Hjem() {
 const SIST_RUTE = "sd.sist.rute";
 
 const styles = StyleSheet.create({
+  avvist: { padding: 14, gap: 4, marginTop: 12 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   innhold: { padding: 24, gap: 4 },
   tittel: { fontSize: 28, fontWeight: "700" },

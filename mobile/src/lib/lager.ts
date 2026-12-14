@@ -214,6 +214,23 @@ export async function skrivMellomlager(nokkel: string, verdi: unknown) {
   );
 }
 
+/** Noe telefonen sendte som serveren avviste (f.eks. timer fram i tid). Vises på startskjermen. */
+export type Avvist = { tid: string; hva: string; melding: string };
+const AVVISTE = "avviste";
+
+export async function leggTilAvvist(hva: string, melding: string) {
+  const liste = (await lesNokkel<Avvist[]>(AVVISTE)) ?? [];
+  await skrivMellomlager(AVVISTE, [{ tid: new Date().toISOString(), hva, melding }, ...liste].slice(0, 20));
+}
+
+export async function avviste(): Promise<Avvist[]> {
+  return (await lesNokkel<Avvist[]>(AVVISTE)) ?? [];
+}
+
+export async function glemAvviste() {
+  await slettNokkel(AVVISTE);
+}
+
 /** Ved utlogging: ingen tur eller GPS-data skal ligge igjen for neste bruker. */
 export async function tomAlt() {
   await (await db()).execAsync("DELETE FROM punkt; DELETE FROM ko; DELETE FROM tur; DELETE FROM mellomlager; DELETE FROM oppgave_ko;");
