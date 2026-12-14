@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Slett kontoen min (`POST /api/me/slett` med passord): navn, e-post og passord fjernes, brukeren tas ut av alle
+  bedrifter og logges ut. Det som er registrert blir stående som «Slettet bruker», og bedriftene ser det i
+  endringsloggen. Eneste administrator må gi rollen videre først. Krav for App Store.
 - Innlogging sperres i et kvarter etter 10 feil passord på samme e-post eller 30 fra samme IP-adresse
   (svar 429), så passord ikke kan gjettes. Riktig innlogging nullstiller tellingen for e-posten.
 - Varsler i appen: alt som sendes som push lagres også per bruker (`GET /api/varsler`, `POST /api/varsler/lest`),
@@ -278,6 +281,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Slett kontoen min» under Konto og kalender, med passord og bekreftelse.
 - Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
   gjelder. Kunden har det samme på sin skjerm.
 - Eiendomssiden på telefonen: kundens skjerm viser også utført arbeid (med arbeidsrapport som PDF), brannvern per bygg (med brannperm som

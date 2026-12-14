@@ -285,3 +285,106 @@ async fn innlogging_sperres_etter_mange_feil(pool: PgPool) {
         StatusCode::UNAUTHORIZED
     );
 }
+
+#[sqlx::test]
+async fn slett_egen_konto(pool: PgPool) {
+    let (o, admin_id) = org(&pool, "Slett", "sjef@test.no").await;
+    let ole_id = common::member(&pool, o, "ole-slett@test.no", "Ole", "feltarbeider").await;
+    let app = app(pool.clone());
+    let sjef = login(&app, "sjef@test.no").await;
+    let ole = login(&app, "ole-slett@test.no").await;
+    // Noe Ole har registrert, som skal bli stående.
+    let (s, oppgave) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&sjef),
+        Some(o),
+        Some(json!({ "title": "Sjekk sluk", "assigned_to": ole_id })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/me/slett",
+        Some(&ole),
+        None,
+        Some(json!({ "password": "feil" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    // Eneste administrator kan ikke slette seg.
+    let (s, b) = call(
+        &app,
+        "POST",
+        "/api/me/slett",
+        Some(&sjef),
+        None,
+        Some(json!({ "password": "passord123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    assert!(
+        b["message"].as_str().unwrap_or_default().contains("administrator"),
+        "{b}"
+    );
+
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/me/slett",
+        Some(&ole),
+        None,
+        Some(json!({ "password": "passord123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, _) = call(&app, "GET", "/api/me", Some(&ole), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "økten er borte");
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/auth/login",
+        None,
+        None,
+        Some(json!({ "email": "ole-slett@test.no", "password": "passord123" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    let (navn, epost): (String, String) = sqlx::query_as("SELECT name, email::text FROM users WHERE id = $1")
+        .bind(ole_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(navn, "Slettet bruker");
+    assert!(!epost.contains("ole"));
+    let medlem: i64 = sqlx::query_scalar("SELECT count(*) FROM memberships WHERE user_id = $1")
+        .bind(ole_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(medlem, 0);
+    // Oppgaven står, og hendelsen er i bedriftens endringslogg.
+    let (s, _) = call(
+        &app,
+        "GET",
+        &format!("/api/oppgaver/{}", oppgave["id"].as_str().unwrap()),
+        Some(&sjef),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let logget: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE organization_id = $1 AND action = 'user.delete_self' AND user_id = $2",
+    )
+    .bind(o)
+    .bind(ole_id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(logget, 1);
+    let _ = admin_id;
+}
