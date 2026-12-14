@@ -64,6 +64,7 @@ export function AppShell() {
     ...(orgId ? [{ til: "/maskiner", navn: "Maskiner og kjøretøy", ikon: "verktoy" } as const] : []),
     ...(sesongdrift
       ? ([
+          { til: "/utkall", navn: "Utkall (kall ut sjåfører)", ikon: "bjelle" },
           { til: "/turlogg", navn: "Turlogg (tidligere turer)", ikon: "rute" },
           { til: "/steder", navn: "Steder", ikon: "punkt" },
           { til: "/ruter", navn: "Ruter", ikon: "rute" },
@@ -201,6 +202,9 @@ export function AppShell() {
           {sesongdrift && (
             <>
               <Gruppe>Steder og kunder</Gruppe>
+              <NavLink to="/utkall" ikon="bjelle">
+                Utkall
+              </NavLink>
               <NavLink to="/turlogg" ikon="rute">
                 Turlogg
               </NavLink>

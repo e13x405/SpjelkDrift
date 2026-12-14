@@ -20,6 +20,7 @@ function tilWeb(sti: string | null | undefined): { to: string; search?: Record<s
   if (skjerm === "tur") return { to: "/turlogg", search: { id } };
   if (skjerm === "maskin") return { to: "/maskiner" };
   if (skjerm === "hendelse") return { to: "/hms" };
+  if (skjerm === "utkall") return { to: "/utkall", search: { id } };
   return null;
 }
 

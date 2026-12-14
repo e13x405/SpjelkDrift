@@ -195,6 +195,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Utkall: kall ut sjåfører med en ferdig melding («Brøyting nå» o.l.), valgfri rute eller sted, og se hvem som drar. Svarene oppdateres av seg selv, og den som er kalt ut kan svare fra web også.
 - «Glemt passord?» på innloggingen sender en lenke for nytt passord på e-post.
 - QR-etiketter for objekter: last ned A4-PDF for alle eller per sted under Objekter. QR-koden åpner objektet med sist utført og neste forfall, også etter innlogging.
 - «Før timer» på Timer: før arbeid som ikke er en oppgave eller tur, med dato, tid, sted og notat.
