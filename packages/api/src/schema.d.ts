@@ -888,6 +888,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/slett": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Slett kontoen min. Navn, e-post og passord fjernes, og jeg tas ut av alle bedrifter. Det jeg har
+         *     registrert (timer, turer, oppgaver) blir stående hos bedriftene, merket «Slettet bruker».
+         */
+        post: operations["auth_delete_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nytt-passord/{token}": {
         parameters: {
             query?: never;
@@ -2737,6 +2757,10 @@ export interface components {
             id: string;
             site_name?: string | null;
             title: string;
+        };
+        DeleteAccount: {
+            /** @description Passordet, som bekreftelse. */
+            password: string;
         };
         Deviation: {
             /** @description Innlogget bruker kan lukke avviket (driftsleder eller ansvarlig, og det er åpent). */
@@ -6879,6 +6903,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    auth_delete_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccount"];
             };
         };
         responses: {

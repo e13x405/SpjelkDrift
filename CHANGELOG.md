@@ -8,6 +8,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Kommentarer på oppgaver (`GET/POST /api/oppgaver/{id}/kommentarer`): korte beskjeder mellom driftsleder og
   den som gjør jobben. Den som har oppgaven og ledelsen får varsel. Kunden ser dem ikke.
+- Slett kontoen min (`POST /api/me/slett` med passord): navn, e-post og passord fjernes, brukeren tas ut av alle
+  bedrifter og logges ut. Det som er registrert blir stående som «Slettet bruker», og bedriftene ser det i
+  endringsloggen. Eneste administrator må gi rollen videre først. Krav for App Store.
 - Innlogging sperres i et kvarter etter 10 feil passord på samme e-post eller 30 fra samme IP-adresse
   (svar 429), så passord ikke kan gjettes. Riktig innlogging nullstiller tellingen for e-posten.
 - Varsler i appen: alt som sendes som push lagres også per bruker (`GET /api/varsler`, `POST /api/varsler/lest`),
@@ -179,6 +182,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Varsler: bjelle med antall uleste i menyen (og toppfeltet på mobil). Viser det samme som kom som push, og et trykk åpner oppgaven, avviket eller turen.
+- Kundesiden: trykk på en utført jobb for å åpne arbeidsrapporten (PDF).
 - Driftsdashbordet viser jobbkøen (i kø, ferdige siste døgn, jobber som feiler med feilmelding) og databasens størrelse, og varsler hvis arbeideren ser ut til å henge.
 - Kundesiden: kunden kan legge ved opptil fem bilder når de ber om ekstra tur eller sender melding.
 - Fakturagrunnlag viser like advarsler bare én gang.
@@ -279,6 +284,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Sjåførappen (mobil)
 
 - Kommentarer nederst på oppgaven: les og skriv beskjeder til driftsleder (krever dekning).
+- «Slett kontoen min» under Konto og kalender, med passord og bekreftelse.
 - Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
   gjelder. Kunden har det samme på sin skjerm.
 - Eiendomssiden på telefonen: kundens skjerm viser også utført arbeid (med arbeidsrapport som PDF), brannvern per bygg (med brannperm som

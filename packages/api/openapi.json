@@ -4027,6 +4027,50 @@
         }
       }
     },
+    "/api/me/slett": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Slett kontoen min. Navn, e-post og passord fjernes, og jeg tas ut av alle bedrifter. Det jeg har\nregistrert (timer, turer, oppgaver) blir stående hos bedriftene, merket «Slettet bruker».",
+        "operationId": "auth_delete_account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/nytt-passord/{token}": {
       "get": {
         "tags": [
@@ -12714,6 +12758,18 @@
           },
           "title": {
             "type": "string"
+          }
+        }
+      },
+      "DeleteAccount": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Passordet, som bekreftelse."
           }
         }
       },

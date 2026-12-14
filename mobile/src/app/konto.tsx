@@ -3,9 +3,10 @@
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, baseUrl } from "../lib/session";
+import { tomAlt } from "../lib/lager";
+import { api, baseUrl, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
 const MIN = 10;
@@ -20,6 +21,35 @@ export default function Konto() {
   const [ferdig, setFerdig] = useState(false);
   const [kalender, setKalender] = useState<{ active: boolean; last_opened_at?: string | null } | null>(null);
   const [utenKalender, setUtenKalender] = useState(false);
+  const { signOut } = useSession();
+  const [sletter, setSletter] = useState(false);
+  const [slettPassord, setSlettPassord] = useState("");
+  const [slettFeil, setSlettFeil] = useState<string | null>(null);
+
+  function slettKonto() {
+    if (!slettPassord) return setSlettFeil("Skriv passordet ditt for å bekrefte");
+    Alert.alert("Slette kontoen?", "Navn, e-post og passord fjernes, og du kan ikke logge inn igjen. Det du har registrert blir stående hos bedriften.", [
+      { text: "Avbryt", style: "cancel" },
+      {
+        text: "Slett",
+        style: "destructive",
+        onPress: async () => {
+          setSletter(true);
+          setSlettFeil(null);
+          try {
+            const { response, error } = await api.POST("/api/me/slett", { body: { password: slettPassord } });
+            if (!response.ok) return setSlettFeil(error?.message ?? `Feil fra serveren (${response.status})`);
+            await tomAlt();
+            await signOut();
+          } catch {
+            setSlettFeil("Ingen kontakt med serveren. Prøv igjen når du har dekning.");
+          } finally {
+            setSletter(false);
+          }
+        },
+      },
+    ]);
+  }
   const [kalenderFeil, setKalenderFeil] = useState<string | null>(null);
 
   const hentKalender = useCallback(async () => {
@@ -177,6 +207,32 @@ export default function Konto() {
             Passordet er byttet.
           </Text>
         )}
+
+        <Text style={[styles.tittel, { color: c.text, marginTop: 24 }]}>Slett kontoen</Text>
+        <Text style={{ color: c.muted, fontSize: 15 }}>
+          Fjerner navn, e-post og passord og tar deg ut av alle bedrifter. Timer og oppgaver du har registrert blir stående hos bedriften.
+        </Text>
+        <TextInput
+          value={slettPassord}
+          onChangeText={setSlettPassord}
+          placeholder="Passordet ditt"
+          placeholderTextColor={c.muted}
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          style={felt}
+        />
+        {slettFeil && (
+          <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{slettFeil}</Text>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={slettKonto}
+          disabled={sletter}
+          style={{ minHeight: size.touchTarget, justifyContent: "center" }}
+        >
+          <Text style={{ color: c.crit, fontSize: 16, fontWeight: "600" }}>{sletter ? "Sletter …" : "Slett kontoen min"}</Text>
+        </Pressable>
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line }]}>
