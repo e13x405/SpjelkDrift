@@ -6,10 +6,11 @@ import { File } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
 import { tomAlt } from "../lib/lager";
+import { apnePdf } from "../lib/pdf";
 import { api, baseUrl, hentLegitimasjon, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
@@ -33,6 +34,7 @@ export default function Kunde() {
   const { c, radius, size } = useTheme();
   const [side, setSide] = useState<Side | null>(null);
   const [laster, setLaster] = useState(false);
+  const [henterRapport, setHenterRapport] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
   const [skriver, setSkriver] = useState(false);
   const [type, setType] = useState<Type>("ekstra_tur");
@@ -217,6 +219,29 @@ export default function Kunde() {
               </View>
             ))}
           </>
+        )}
+
+        {side && side.visits.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={henterRapport}
+            onPress={async () => {
+              setHenterRapport(true);
+              try {
+                await apnePdf("/api/kundeside/broyterapport", "broyterapport.pdf");
+              } catch {
+                Alert.alert("Kunne ikke hente rapporten", "Sjekk dekningen og prøv igjen.");
+              } finally {
+                setHenterRapport(false);
+              }
+            }}
+            style={[styles.kort, kort, { minHeight: size.touchTarget, justifyContent: "center", marginTop: 16 }]}
+          >
+            <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
+              {henterRapport ? "Henter rapport …" : "Brøyterapport for sesongen (PDF)"}
+            </Text>
+            <Text style={{ color: c.muted, fontSize: 14 }}>Hver gang stedene deres ble brøytet. Kan deles videre.</Text>
+          </Pressable>
         )}
 
         <View style={[styles.rad, { marginTop: 16 }]}>

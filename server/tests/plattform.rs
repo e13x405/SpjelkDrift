@@ -123,7 +123,11 @@ async fn plattform_admin_krever_tofaktor(pool: PgPool) {
     let kunde = login(&app, "a@test.no").await;
     let (_, me) = call(&app, "GET", "/api/me", Some(&kunde), None, None).await;
     assert_eq!(me["platform_admin"], false);
-    for uri in ["/api/plattform/leads", "/api/plattform/organisasjoner"] {
+    for uri in [
+        "/api/plattform/leads",
+        "/api/plattform/organisasjoner",
+        "/api/plattform/drift",
+    ] {
         let (status, _) = call(&app, "GET", uri, Some(&kunde), None, None).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{uri}");
     }
@@ -396,4 +400,29 @@ async fn demo_uten_tofaktor_bare_lokalt(pool: PgPool) {
     let token = res["token"].as_str().unwrap();
     let (status, _) = call(&lokal, "GET", "/api/plattform/leads", Some(token), None, None).await;
     assert_eq!(status, StatusCode::OK);
+}
+
+#[sqlx::test]
+async fn driftsstatus_viser_jobbkoen(pool: PgPool) {
+    let app = app(pool.clone());
+    let (_, token) = platform_login(&app, &pool).await;
+    sqlx::query(
+        "INSERT INTO jobs (kind, payload, attempts, max_attempts, last_error) VALUES
+            ('push', '{}', 5, 5, 'Expo svarte 500'), ('epost', '{}', 0, 5, NULL)",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO jobs (kind, done_at) VALUES ('push', now() - interval '1 hour')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (s, drift) = call(&app, "GET", "/api/plattform/drift", Some(&token), None, None).await;
+    assert_eq!(s, StatusCode::OK, "{drift}");
+    assert_eq!(drift["jobs_waiting"], 1, "{drift}");
+    assert!(drift["oldest_ready_at"].is_string());
+    assert_eq!(drift["failed"][0]["dead"], true);
+    assert_eq!(drift["failed"][0]["last_error"], "Expo svarte 500");
+    assert_eq!(drift["done_24h"][0]["kind"], "push");
+    assert!(drift["database_bytes"].as_i64().unwrap() > 0);
 }

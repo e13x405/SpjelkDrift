@@ -138,6 +138,11 @@ export function Kundeside() {
                 <div key={s.id} className="rounded-card border border-line bg-surface p-4">
                   <div className="font-semibold break-words">{s.name}</div>
                   {s.address && <div className="text-sm text-muted break-words">{s.address}</div>}
+                  {s.in_progress && (
+                    <div className="mt-2">
+                      <Badge tone="info">Brøyteren er på vei</Badge>
+                    </div>
+                  )}
                   <div className="mt-2 text-sm">
                     <span className="text-muted">Sist brøytet: </span>
                     <span className="font-semibold">{s.last_done_at ? naar(s.last_done_at) : "Ikke registrert ennå"}</span>

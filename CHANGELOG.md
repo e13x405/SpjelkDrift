@@ -8,6 +8,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Kunden kan legge ved bilder (høyst fem) på en forespørsel samme dag den er sendt
   (`POST /api/kundeside/foresporsler/{id}/bilder`). Bildene ligger på oppgaven hos bedriften.
+- Driftsstatus for plattform-administratoren (`GET /api/plattform/drift`): jobber som venter, eldste klare jobb,
+  feilede jobber med feilmelding, ferdige jobber siste døgn per type og databasens størrelse. Ferdige jobber
+  eldre enn 30 dager ryddes bort.
 - Eksempelfil for import av steder (`GET /api/steder/import/mal.csv`), klar til å fylle ut i Excel.
 - Påminnelse om utløp: administrator og driftsleder får push når en prisavtale eller et FDV-dokument (servicerapport,
   sertifikat) har 30 dager eller mindre igjen. Én gang per avtale/dokument, og på nytt hvis datoen flyttes.
@@ -165,6 +168,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Kundesiden viser «Brøyteren er på vei» på steder som ligger på en tur som pågår.
 - Brøyterapport for sesongen som PDF på kundekortet, og for kunden selv på kundesiden.
 - Avviksrapport som PDF: «Rapport» på Avvik (siste år) og «Bare avvik (PDF)» i rapportboksen på stedet.
 - «Varsle når det er brøytet» på kundekortet, og «Gi meg beskjed når det er brøytet» på kundesiden. Historikk på kundekortet.
@@ -260,6 +264,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Sjåførappen (mobil)
 
 - Kundens skjerm: legg ved bilder (kamera eller album) når du ber om ekstra tur eller sender en melding.
+- PDF-er på telefonen: utførte oppgaver har «Arbeidsrapport (PDF)», og kunden har «Brøyterapport for sesongen».
+  Åpnes i telefonens forhåndsvisning og kan deles videre derfra.
 - Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
   bestiller ekstra tur eller sender melding, og ser svarene fra bedriften. Viser «Brøyting pågår nå» når en tur
   er i gang på ruta deres.

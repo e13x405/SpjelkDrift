@@ -327,3 +327,76 @@ pub async fn update_org(
     tx.commit().await?;
     Ok(axum::http::StatusCode::NO_CONTENT)
 }
+
+#[derive(Serialize, ToSchema)]
+pub struct FailedJob {
+    pub id: i64,
+    pub kind: String,
+    pub organization_id: Option<Uuid>,
+    pub attempts: i32,
+    /// Sant når jobben har brukt opp forsøkene og ikke prøves igjen.
+    pub dead: bool,
+    pub last_error: Option<String>,
+    pub run_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct JobKindCount {
+    pub kind: String,
+    pub done: i64,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct OpsStatus {
+    /// Jobber som venter (klare eller planlagt senere).
+    pub jobs_waiting: i64,
+    /// Den eldste klare jobben som ikke er kjørt. Mer enn noen minutter gammel betyr at arbeideren henger.
+    pub oldest_ready_at: Option<DateTime<Utc>>,
+    /// Jobber som har feilet minst én gang og ikke er ferdige, nyeste først (høyst 20).
+    pub failed: Vec<FailedJob>,
+    /// Ferdige jobber siste døgn per type.
+    pub done_24h: Vec<JobKindCount>,
+    pub database_bytes: i64,
+}
+
+/// Driftsstatus for plattform-administratoren: jobbkøen (push, e-post, påminnelser) og databasens størrelse.
+#[utoipa::path(get, path = "/api/plattform/drift", tag = "plattform",
+    responses((status = 200, body = OpsStatus), (status = 403, body = ErrorBody)))]
+pub async fn ops(State(state): State<AppState>, admin: PlatformAdmin) -> AppResult<Json<OpsStatus>> {
+    let mut tx = admin.begin(&state.pool).await?;
+    let waiting = sqlx::query!(
+        r#"SELECT count(*) AS "n!",
+                  min(run_at) FILTER (WHERE run_at <= now() AND attempts < max_attempts) AS oldest
+             FROM jobs WHERE done_at IS NULL AND attempts < max_attempts"#
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let failed = sqlx::query_as!(
+        FailedJob,
+        r#"SELECT id, kind, organization_id, attempts, attempts >= max_attempts AS "dead!", last_error, run_at,
+                  created_at
+             FROM jobs WHERE done_at IS NULL AND last_error IS NOT NULL
+            ORDER BY id DESC LIMIT 20"#
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let done_24h = sqlx::query_as!(
+        JobKindCount,
+        r#"SELECT kind, count(*) AS "done!" FROM jobs WHERE done_at > now() - interval '24 hours'
+            GROUP BY kind ORDER BY 2 DESC"#
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let database_bytes = sqlx::query_scalar!(r#"SELECT pg_database_size(current_database()) AS "n!""#)
+        .fetch_one(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(Json(OpsStatus {
+        jobs_waiting: waiting.n,
+        oldest_ready_at: waiting.oldest,
+        failed,
+        done_24h,
+        database_bytes,
+    }))
+}

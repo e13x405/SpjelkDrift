@@ -6277,6 +6277,37 @@
         }
       }
     },
+    "/api/plattform/drift": {
+      "get": {
+        "tags": [
+          "plattform"
+        ],
+        "summary": "Driftsstatus for plattform-administratoren: jobbkøen (push, e-post, påminnelser) og databasens størrelse.",
+        "operationId": "ops",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plattform/leads": {
       "get": {
         "tags": [
@@ -12697,6 +12728,55 @@
           }
         }
       },
+      "FailedJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "attempts",
+          "dead",
+          "run_at",
+          "created_at"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dead": {
+            "type": "boolean",
+            "description": "Sant når jobben har brukt opp forsøkene og ikke prøves igjen."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "run_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "FdvDocument": {
         "type": "object",
         "required": [
@@ -13725,6 +13805,22 @@
           }
         }
       },
+      "JobKindCount": {
+        "type": "object",
+        "required": [
+          "kind",
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
       "KeyFigures": {
         "type": "object",
         "required": [
@@ -14735,6 +14831,48 @@
           },
           "site_name": {
             "type": "string"
+          }
+        }
+      },
+      "OpsStatus": {
+        "type": "object",
+        "required": [
+          "jobs_waiting",
+          "failed",
+          "done_24h",
+          "database_bytes"
+        ],
+        "properties": {
+          "database_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "done_24h": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobKindCount"
+            },
+            "description": "Ferdige jobber siste døgn per type."
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedJob"
+            },
+            "description": "Jobber som har feilet minst én gang og ikke er ferdige, nyeste først (høyst 20)."
+          },
+          "jobs_waiting": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Jobber som venter (klare eller planlagt senere)."
+          },
+          "oldest_ready_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Den eldste klare jobben som ikke er kjørt. Mer enn noen minutter gammel betyr at arbeideren henger."
           }
         }
       },
