@@ -25,6 +25,7 @@ import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, Seco
 import { passer, Segmenter, Valgknapper, Velger } from "../../Velger";
 import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
+import { Historikk } from "../Historikk";
 import { useSnarvei } from "../../lib/snarvei";
 
 const faner: { verdi: AvvikStatus; navn: string }[] = [
@@ -231,6 +232,7 @@ function AvvikDetalj({ avvik: a, lukk }: { avvik: AvvikT; lukk: () => void }) {
         </SecondaryButton>
       )}
       <ErrorText>{lagre.error?.message ?? lukkMut.error?.message}</ErrorText>
+      <Historikk entity="deviation" id={a.id} />
     </div>
   );
 }

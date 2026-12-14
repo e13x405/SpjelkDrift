@@ -78,6 +78,7 @@ export function AppShell() {
       : []),
     ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/bedrift", navn: "Bedriften", ikon: "bygg" } as const] : []),
     ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/brukere", navn: "Brukere", ikon: "kunder" } as const] : []),
+    ...(isAdmin || org.data?.role === "driftsleder" ? [{ til: "/innstillinger/endringslogg", navn: "Endringslogg", ikon: "klokke" } as const] : []),
     ...(isAdmin ? [{ til: "/innstillinger/moduler", navn: "Moduler", ikon: "innstillinger" } as const] : []),
     { til: "/innstillinger/konto", navn: "Min konto (bytt passord)", ikon: "innstillinger" } as const,
   ];
