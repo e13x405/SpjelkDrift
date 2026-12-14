@@ -219,6 +219,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::fravaer::list, routes::fravaer::create))
         .routes(routes!(routes::fravaer::update, routes::fravaer::delete))
         .routes(routes!(routes::fravaer::approve, routes::fravaer::unapprove))
+        .routes(routes!(routes::utkall::list, routes::utkall::create))
+        .routes(routes!(routes::utkall::answer))
         .routes(routes!(routes::timer::update))
         .routes(routes!(routes::timer::approve, routes::timer::unapprove))
         .routes(routes!(

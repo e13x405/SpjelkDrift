@@ -28,5 +28,6 @@ pub mod steder;
 pub mod stedsimport;
 pub mod support;
 pub mod timer;
+pub mod utkall;
 pub mod varsler;
 pub mod vedlikehold;
