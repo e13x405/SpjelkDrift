@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Påminnelse om utløp: administrator og driftsleder får push når en prisavtale eller et FDV-dokument (servicerapport,
+  sertifikat) har 30 dager eller mindre igjen. Én gang per avtale/dokument, og på nytt hvis datoen flyttes.
 - Kundesiden viser «brøyting pågår» per sted (`in_progress`): en tur er i gang på en rode med stedet, og stedet
   er ikke brøytet på turen ennå. Uten posisjon eller navn på føreren.
 - Brøyterapport per kunde som PDF: hver gang kundens steder ble brøytet i perioden, og per sted antall ganger og
