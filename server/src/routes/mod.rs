@@ -5,6 +5,7 @@ pub mod eksport;
 pub mod endringslogg;
 pub mod feilmelding;
 pub mod filer;
+pub mod fravaer;
 pub mod health;
 pub mod hms;
 pub mod kalender;

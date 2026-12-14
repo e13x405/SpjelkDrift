@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Fravær (modul timer): `GET/POST /api/fravaer`, `PUT/DELETE /api/fravaer/{id}`, `POST/DELETE /api/fravaer/{id}/godkjenn`. Ferie, sykdom, egenmelding, avspasering og permisjon per periode, med antall hverdager. Ansatte fører eget fravær (ledelsen får varsel) og kan endre det til det er godkjent; ledelsen fører for alle og godkjenner.
 - Ny test krever radnivåsikkerhet med policy på hver tabell med `organization_id` (unntak: jobbkøen), og at app-rollen ikke kan gå forbi RLS.
 - Ny test går gjennom hele API-et og krever 401 uten innlogging for alt som ikke er merket offentlig. Innlogging og helsesjekk er nå merket offentlige i OpenAPI.
 - `POST /api/auth/glemt-passord`: lenke for nytt passord på e-post (1 time, høyst 3 i timen per konto, samme svar uansett om kontoen finnes). Virker også for kontoer i flere bedrifter, siden e-posten beviser eierskapet.

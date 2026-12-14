@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO absences (id, organization_id, user_id, kind, from_date, to_date, hours_per_day, note)\n           VALUES ($1, $2, $3, $4, $5, $6, $7::float8::numeric, $8)\n           ON CONFLICT (id) DO NOTHING RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Date",
+        "Date",
+        "Float8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f85d61f9acaeabe4f90af0f73ff5980c2ef8f0076ed97999b502692dd7f22f5d"
+}
