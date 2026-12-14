@@ -177,6 +177,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Varsler: bjelle med antall uleste i menyen (og toppfeltet på mobil). Viser det samme som kom som push, og et trykk åpner oppgaven, avviket eller turen.
+- Kundesiden: trykk på en utført jobb for å åpne arbeidsrapporten (PDF).
 - Driftsdashbordet viser jobbkøen (i kø, ferdige siste døgn, jobber som feiler med feilmelding) og databasens størrelse, og varsler hvis arbeideren ser ut til å henge.
 - Kundesiden: kunden kan legge ved opptil fem bilder når de ber om ekstra tur eller sender melding.
 - Fakturagrunnlag viser like advarsler bare én gang.

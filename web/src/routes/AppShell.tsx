@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bekreftelser } from "../lib/bekreft";
 import { Meldinger } from "../lib/melding";
 import { Hurtigsok, type Side } from "../Hurtigsok";
+import { Varsler } from "../Varsler";
 import { Ikon, type IkonNavn } from "../ikoner";
 import { api, orgStore, supportStore } from "../lib/api";
 import { orgQuery } from "../lib/queries";
@@ -102,7 +103,8 @@ export function AppShell() {
         </button>
         <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-6 dark:hidden" />
         <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-6 dark:block" />
-        <button onClick={() => setSokApen(true)} aria-label="Søk" className="ml-auto grid h-12 w-12 place-items-center rounded-control hover:bg-raised">
+        <div className="ml-auto">{orgId && <Varsler variant="topp" />}</div>
+        <button onClick={() => setSokApen(true)} aria-label="Søk" className="grid h-12 w-12 place-items-center rounded-control hover:bg-raised">
           <Ikon navn="sok" />
         </button>
       </div>
@@ -135,6 +137,11 @@ export function AppShell() {
             <span className="flex-1">Søk</span>
             <kbd className="hidden rounded border border-line px-1.5 text-xs md:inline">{navigator.platform.startsWith("Mac") ? "⌘K" : "Ctrl K"}</kbd>
           </button>
+          {orgId && (
+            <div className="hidden md:block">
+              <Varsler variant="meny" />
+            </div>
+          )}
           {me.platform_admin && (
             <NavLink to="/plattform" ikon="rapport">
               Driftsdashbord
