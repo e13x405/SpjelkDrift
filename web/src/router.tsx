@@ -20,6 +20,8 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/logg-inn",
   component: Login,
+  // `til`: siden brukeren skulle til, f.eks. fra en QR-etikett. Bare stier i appen.
+  validateSearch: (s: Record<string, unknown>): { til?: string } => (typeof s.til === "string" && s.til.startsWith("/") && !s.til.startsWith("//") ? { til: s.til } : {}),
 });
 
 // Offentlig: kunden signerer en avtale fra en lenke, uten innlogging.
@@ -76,9 +78,9 @@ const kundesideRoute = createRoute({
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     const me = await context.queryClient.ensureQueryData(meQuery);
-    if (!me) throw redirect({ to: "/logg-inn" });
+    if (!me) throw redirect({ to: "/logg-inn", search: location.href === "/" ? {} : { til: location.href } });
     // Support-modus: plattform-administratoren er inne hos en kunde som har gitt tilgang.
     const support = me.platform_admin ? supportStore.get() : null;
     if (support) return { me, orgId: support.orgId };
@@ -123,7 +125,15 @@ const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/faktu
 // Kjernen: oppgaver, avvik, objekter og sjekklister.
 const oppgaverRoute = createRoute({ getParentRoute: () => appRoute, path: "/oppgaver", component: lazyRouteComponent(() => import("./routes/kjerne/Oppgaver"), "Oppgaver"), validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
 const avvikRoute = createRoute({ getParentRoute: () => appRoute, path: "/avvik", component: lazyRouteComponent(() => import("./routes/kjerne/Avvik"), "Avvik"), validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
-const objekterRoute = createRoute({ getParentRoute: () => appRoute, path: "/objekter", component: lazyRouteComponent(() => import("./routes/kjerne/Objekter"), "Objekter") });
+const objekterRoute = createRoute({ getParentRoute: () => appRoute, path: "/objekter", component: lazyRouteComponent(() => import("./routes/kjerne/Objekter"), "Objekter"), validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
+// QR-etiketten på et objekt peker hit: {base}/o/{id}.
+const objektLenkeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/o/$id",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/objekter", search: { id: params.id } });
+  },
+});
 const brukereRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/brukere", component: lazyRouteComponent(() => import("./routes/Brukere"), "Brukere") });
 const vedlikeholdRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -219,6 +229,7 @@ const routeTree = rootRoute.addChildren([
     rapportRoute,
     maskinerRoute,
     objekterRoute,
+    objektLenkeRoute,
     sjekklisterRoute,
     arshjulRoute,
     timerRoute,
