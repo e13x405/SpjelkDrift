@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absences SET status = 'godkjent', approved_by = $2, approved_at = now() WHERE id = $1 AND status <> 'godkjent'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cb37d71fb6ab5115fdbdfaef261aa7238896a6c146654336aa7e6d7a548094dd"
+}

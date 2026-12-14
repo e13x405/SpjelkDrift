@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.user_id, u.name AS user_name, a.kind, a.from_date, a.to_date,\n                  a.hours_per_day::float8 AS hours_per_day, a.note, a.status,\n                  g.name AS \"approved_by_name?\", a.approved_at,\n                  (SELECT count(*) FROM generate_series(a.from_date, a.to_date, interval '1 day') d\n                    WHERE extract(isodow FROM d) < 6) AS \"weekdays!\"\n             FROM absences a\n             JOIN users u ON u.id = a.user_id\n             LEFT JOIN users g ON g.id = a.approved_by\n            WHERE ($1::uuid IS NULL OR a.id = $1)\n              AND ($2::uuid IS NULL OR a.user_id = $2)\n              AND ($3::date IS NULL OR a.to_date >= $3)\n              AND ($4::date IS NULL OR a.from_date <= $4)\n            ORDER BY a.from_date DESC, u.name\n            LIMIT 1000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "user_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "from_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 5,
+        "name": "to_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 6,
+        "name": "hours_per_day",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 7,
+        "name": "note",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "approved_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "approved_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 11,
+        "name": "weekdays!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      true,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "78ee7bdf80271214410255e4dd56ae0ece3df75ab772d7ef03a5136531701c98"
+}

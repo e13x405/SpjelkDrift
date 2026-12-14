@@ -7,6 +7,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - Lønnsarter og normal arbeidsdag (modul timer): `GET/PUT /api/org/lonnsarter` (kode, navn, type normal/overtid50/overtid100/tillegg) og `GET/PUT /api/org/arbeidstid` (standard 7,5 t). Timeføringer har `wage_type_code`; ukjent kode avvises, og gamle føringer beholder koden om lønnsarten tas bort.
+- Fravær (modul timer): `GET/POST /api/fravaer`, `PUT/DELETE /api/fravaer/{id}`, `POST/DELETE /api/fravaer/{id}/godkjenn`. Ferie, sykdom, egenmelding, avspasering og permisjon per periode, med antall hverdager. Ansatte fører eget fravær (ledelsen får varsel) og kan endre det til det er godkjent; ledelsen fører for alle og godkjenner.
+- Utkall (modul sesongdrift): `GET/POST /api/utkall`, `POST /api/utkall/{id}/svar`. Push til mottakerne og til avsenderen når noen svarer. Tabellene callouts og callout_answers med RLS.
 - Ny test krever radnivåsikkerhet med policy på hver tabell med `organization_id` (unntak: jobbkøen), og at app-rollen ikke kan gå forbi RLS.
 - Ny test går gjennom hele API-et og krever 401 uten innlogging for alt som ikke er merket offentlig. Innlogging og helsesjekk er nå merket offentlige i OpenAPI.
 - `POST /api/auth/glemt-passord`: lenke for nytt passord på e-post (1 time, høyst 3 i timen per konto, samme svar uansett om kontoen finnes). Virker også for kontoer i flere bedrifter, siden e-posten beviser eierskapet.
@@ -303,6 +305,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Utkall: driftsleder kaller ut sjåfører fra appen («Kall ut sjåfører»), sjåføren får push og svarer «Ja, jeg drar» eller «Kan ikke» (svaret går i køen). Ubesvarte utkall vises øverst på startskjermen.
 - Oppgaver startes med en egen «Start»-knapp. Før startet de av seg selv når de ble åpnet, så det å se på en ufordelt oppgave tok den og startet tidtakingen.
 - Det serveren avviser fra køen (f.eks. timer fram i tid) vises på startskjermen med grunnen, i stedet for å forsvinne stille.
 - «Glemt passord?» på innloggingen sender lenke for nytt passord på e-post.
