@@ -8,6 +8,15 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Arbeidsrapport per oppgave som PDF (`GET /api/oppgaver/{id}/rapport`): sted, objekt, hvem og når, sjekklisten
   med svar og merknader, notat, avvik fra oppgaven og bildene. For ledelsen og den som gjorde jobben.
+- Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
+  med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
+  turen, høyst én gang per besøk.
+- Import av steder og kunder fra Excel/CSV (`POST /api/steder/import`, med prøvekjøring): kolonner i fri
+  rekkefølge (sted, adresse, kunde, kundenummer, type, koordinater m.m.). Kunder lages når de ikke finnes,
+  steder som finnes hoppes over, og adresser uten koordinater slås opp i Kartverkets adresseregister.
+- `POST /api/kunder/import` (CSV, `?prov=true` for prøvekjøring). Kunder som finnes fra før (samme kundenummer eller navn) hoppes over.
+- Ukeoppsummering: mandag morgen får administrator og driftsleder én push med forrige ukes utførte oppgaver,
+  turer og nye avvik, og hva som er over fristen nå. Ingen push når det ikke er noe å si.
 - Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
   (filter på type, id og bruker, sider med `before`). Driftsleder ser hvilke felt som ble endret, administrator
   ser også før- og etter-bildet.
@@ -141,6 +150,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Endringslogg under Innstillinger (ledelsen): hvem gjorde hva og når, filtrert på type og person, med lenke til tingen. Administrator ser hva som sto der før. «Historikk» nederst på avvik, oppgaver og steder.
+- «Last ned alle data» under Innstillinger > Bedriften (administrator): ZIP med CSV av alt bedriften har lagt inn.
+- Meld feil-siden sier at e-post i kontaktfeltet gir beskjed når saken er utført.
+- Importer kunder fra regnskapssystemet (CSV) under Kunder: prøvekjøring viser nye og eksisterende kunder, og et sted kan lages for hver ny kunde fra adressen.
 - Nøkkeltall: timer, brøyteturer, utførte oppgaver og avvik for måneden, sesongen, året eller en valgt periode. Søyler per måned og tabeller per sted og objekt, og alt kan lastes ned som CSV.
 - Ruter: last ned brøyterapporten for en periode som PDF, og del den med en lenke (f.eks. til kommunen) som åpnes uten innlogging. Se hvem som har lenke og når den sist ble åpnet, og stopp den når som helst.
 - Maskiner og kjøretøy: legg inn traktorer, hjullastere og biler med teller, serviceintervall, EU-kontroll og fast sjåfør. Les av telleren, før utført service og se historikken. Lista viser hva som snart må på service eller kontroll, og oversikten varsler når en frist nærmer seg eller er passert.

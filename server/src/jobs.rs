@@ -25,6 +25,7 @@ pub mod kind {
     pub const TASK_REMINDERS: &str = "oppgave_paminnelser";
     /// Push til ledelsen de første dagene i måneden om timer som ikke er godkjent.
     pub const HOURS_REMINDERS: &str = "timer_paminnelser";
+    pub const WEEK_SUMMARY: &str = "ukeoppsummering";
 }
 
 /// Hvor lenge rå GPS fra turer beholdes. Sammendrag (besøk og timer) beholdes lenger.
@@ -112,6 +113,14 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             tracing::info!(sent, "påminnelser om timegodkjenning");
             Ok(())
         }
+        kind::WEEK_SUMMARY => {
+            // SECURITY DEFINER: gjelder alle organisasjoner. Sender mandag fra kl. 7, én gang per uke.
+            let sent = sqlx::query_scalar!(r#"SELECT ukeoppsummering(7) AS "n!""#)
+                .fetch_one(pool)
+                .await?;
+            tracing::info!(sent, "ukeoppsummeringer");
+            Ok(())
+        }
         kind::TASK_REMINDERS => {
             // SECURITY DEFINER: gjelder alle organisasjoner. Sender bare fra kl. 7 norsk tid, én gang per dag.
             let sent = sqlx::query_scalar!(r#"SELECT oppgave_paminnelser(7) AS "n!""#)
@@ -182,6 +191,7 @@ pub async fn run_worker(pool: PgPool, varsel: crate::varsel::VarselConfig) {
                 kind::EQUIPMENT_REMINDERS,
                 kind::TASK_REMINDERS,
                 kind::HOURS_REMINDERS,
+                kind::WEEK_SUMMARY,
             ] {
                 if let Err(err) = enqueue(&pool, None, k, Value::Null).await {
                     tracing::warn!(error = %err, "kunne ikke legge inn opprydding");

@@ -42,6 +42,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::passord::public_get, routes::passord::public_use))
         .routes(routes!(routes::brukere::public_get, routes::brukere::public_accept))
         .routes(routes!(routes::kundeside::get))
+        .routes(routes!(routes::kundeside::set_notice))
         .routes(routes!(routes::kundeside::request))
         .routes(routes!(routes::kundeside::reply))
         .routes(routes!(routes::kundeside::document))
@@ -55,7 +56,9 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::status))
         .routes(routes!(routes::kunder::list, routes::kunder::create))
         .routes(routes!(routes::kunder::update))
+        .routes(routes!(routes::kunde_import::import))
         .routes(routes!(routes::steder::list, routes::steder::create))
+        .routes(routes!(routes::stedsimport::import))
         .routes(routes!(routes::steder::update))
         .routes(routes!(routes::kart::snap))
         .routes(routes!(

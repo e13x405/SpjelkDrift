@@ -496,6 +496,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kunder/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer kunder fra CSV (Excel: «Lagre som» → CSV, eller kundeliste fra regnskapssystemet).
+         *     Kunder som finnes fra før hoppes over. Er det feil i filen, lagres ingenting.
+         */
+        post: operations["kunder_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kunder/{id}": {
         parameters: {
             query?: never;
@@ -574,6 +594,23 @@ export interface paths {
         put?: never;
         /** Be om en ekstra tur eller send en melding om et av stedene dine. Blir en oppgave hos bedriften. */
         post: operations["kundeside_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kundeside/varsel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Slå varsel om brøyting av eller på for kunden. */
+        put: operations["kundeside_notice"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1886,6 +1923,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer steder og kunder fra CSV (Excel: «Lagre som» → CSV). Alt eller ingenting: er det feil,
+         *     lagres ingenting.
+         */
+        post: operations["steder_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}": {
         parameters: {
             query?: never;
@@ -2294,6 +2351,8 @@ export interface components {
             kind: components["schemas"]["CustomerKind"];
             name: string;
             note?: string | null;
+            /** @description Kunden får push og e-post når stedene er brøytet. */
+            notify_visits: boolean;
             phone?: string | null;
         };
         CustomerCompany: {
@@ -2323,6 +2382,27 @@ export interface components {
             site_id: string;
             site_name: string;
         };
+        CustomerImportResult: {
+            /** @description Kundene som ble laget (tom ved prøvekjøring). */
+            created: components["schemas"]["Customer"][];
+            /** @description Sant når ingenting ble lagret (prøvekjøring, eller feil i filen). */
+            dry_run: boolean;
+            errors: components["schemas"]["ImportError"][];
+            /** @description Alle gyldige rader, også de som finnes fra før. */
+            rows: components["schemas"]["CustomerImportRow"][];
+        };
+        CustomerImportRow: {
+            address?: string | null;
+            customer_number?: string | null;
+            email?: string | null;
+            /** @description Finnes fra før, og blir ikke importert. */
+            exists: boolean;
+            kind: components["schemas"]["CustomerKind"];
+            /** @description Linjenummer i filen (overskriften er linje 1). */
+            line: number;
+            name: string;
+            phone?: string | null;
+        };
         CustomerInput: {
             address?: string | null;
             archived?: boolean;
@@ -2332,6 +2412,8 @@ export interface components {
             kind: components["schemas"]["CustomerKind"];
             name: string;
             note?: string | null;
+            /** @description Varsel til kunden når stedene er brøytet. Utelatt: uendret (av for nye kunder). */
+            notify_visits?: boolean | null;
             phone?: string | null;
         };
         /**
@@ -2362,6 +2444,8 @@ export interface components {
             fire: components["schemas"]["CustomerFire"][];
             /** @description Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av). */
             maintenance: components["schemas"]["CustomerMaintenance"][];
+            /** @description Varsel (push og e-post) når stedene er brøytet. */
+            notify_visits: boolean;
             /** @description Forespørsler og meldinger, nyeste først (høyst 30). */
             requests: components["schemas"]["CustomerRequest"][];
             sites: components["schemas"]["CustomerSite"][];
@@ -3671,6 +3755,17 @@ export interface components {
             site_id: string;
             site_name: string;
         };
+        SiteImportResult: {
+            /** @description Kunder som er (eller blir) laget. */
+            created_customers: number;
+            /** @description Steder som er (eller blir) laget. */
+            created_sites: number;
+            /** @description Sant når ingenting ble lagret (prøvekjøring, eller feil i filen). */
+            dry_run: boolean;
+            errors: components["schemas"]["ImportError"][];
+            /** @description Steder som fantes fra før og ble hoppet over. */
+            skipped: number;
+        };
         SiteInput: {
             address?: string | null;
             archived?: boolean;
@@ -4029,6 +4124,13 @@ export interface components {
          * @enum {string}
          */
         VisitMark: "ferdig" | "hoppet_over";
+        /**
+         * @description Kalles når en oppgave er utført. Var det en forespørsel fra kunden (ekstra tur, melding), får kundens
+         *     brukere en e-post om at den er utført. Uten e-post satt opp på serveren skjer ingenting.
+         */
+        VisitNoticeInput: {
+            notify_visits: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -5480,6 +5582,51 @@ export interface operations {
             };
         };
     };
+    kunder_import: {
+        parameters: {
+            query?: {
+                /** @description Bare sjekk filen, lagre ingenting. */
+                prov?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     kunder_update: {
         parameters: {
             query?: never;
@@ -5665,6 +5812,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundeside_notice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitNoticeInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             403: {
                 headers: {
@@ -9462,6 +9641,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Site"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_import: {
+        parameters: {
+            query?: {
+                /** @description Bare sjekk filen, lagre ingenting. */
+                prov?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteImportResult"];
                 };
             };
             400: {

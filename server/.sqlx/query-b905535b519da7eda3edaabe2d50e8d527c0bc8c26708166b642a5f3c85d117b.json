@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.email::text AS \"email!\" FROM memberships m JOIN users u ON u.id = m.user_id\n                WHERE m.organization_id = $1 AND m.role = 'kunde' AND m.customer_id = $2\n                  AND u.disabled_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "email!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "b905535b519da7eda3edaabe2d50e8d527c0bc8c26708166b642a5f3c85d117b"
+}

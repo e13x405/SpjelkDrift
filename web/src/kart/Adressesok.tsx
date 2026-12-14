@@ -16,11 +16,11 @@ interface GeonorgeSvar {
   }[];
 }
 
-async function sok(tekst: string, signal: AbortSignal): Promise<Adressetreff[]> {
+export async function sok(tekst: string, signal?: AbortSignal): Promise<Adressetreff[]> {
   const url = new URL("https://ws.geonorge.no/adresser/v1/sok");
   url.searchParams.set("sok", tekst);
   url.searchParams.set("fuzzy", "true");
-  url.searchParams.set("treffPerSide", "6");
+  url.searchParams.set("treffPerSide", signal ? "6" : "1");
   url.searchParams.set("utkoordsys", "4258");
   const svar = await fetch(url, { signal });
   if (!svar.ok) return [];
