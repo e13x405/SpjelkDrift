@@ -136,6 +136,13 @@ enum Op {
         w: f32,
         h: f32,
     },
+    Image {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        img: Image,
+    },
 }
 
 /// Oppsett for SVG med Inter som skrift, så tekst i en logo blir tegnet (vi har ingen systemskrifter).
@@ -438,6 +445,46 @@ impl Pdf {
     /// Overskrift med Miami-blå strek over, slik som i personvern-PDF-ene.
     /// Overskrift for en del. Får plass til overskriften og de første linjene under, så den ikke blir
     /// stående alene nederst på siden.
+    /// Bilder (JPEG eller PNG) to og to i bredden. Filer som ikke kan leses hoppes over.
+    pub fn photos(&mut self, files: &[(String, Vec<u8>)]) {
+        let gap = 10.0;
+        let w = (CONTENT_W - gap) / 2.0;
+        let images: Vec<Image> = files
+            .iter()
+            .filter_map(|(ct, data)| match ct.as_str() {
+                "image/jpeg" => Image::from_jpeg(data.clone().into(), true).ok(),
+                "image/png" => Image::from_png(data.clone().into(), true).ok(),
+                _ => None,
+            })
+            .collect();
+        for pair in images.chunks(2) {
+            let h = pair
+                .iter()
+                .map(|img| {
+                    let (iw, ih) = img.size();
+                    (w * ih as f32 / iw.max(1) as f32).min(w * 1.4)
+                })
+                .fold(0.0_f32, f32::max);
+            self.ensure(h + gap);
+            let y = self.y;
+            for (i, img) in pair.iter().enumerate() {
+                let (iw, ih) = img.size();
+                // Behold forholdet mellom bredde og høyde innenfor boksen.
+                let scale = (w / iw.max(1) as f32).min(h / ih.max(1) as f32);
+                let (dw, dh) = (iw as f32 * scale, ih as f32 * scale);
+                let x = MARGIN + i as f32 * (w + gap);
+                self.ops().push(Op::Image {
+                    x,
+                    y,
+                    w: dw,
+                    h: dh,
+                    img: img.clone(),
+                });
+            }
+            self.y += h + gap;
+        }
+    }
+
     pub fn heading(&mut self, text: &str) {
         self.ensure(100.0);
         self.space(10.0);
@@ -716,6 +763,12 @@ fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, org_logo: Opt
             }
             s.pop();
         }
+        Op::Image { x, y, w, h, img } => {
+            let Some(sz) = Size::from_wh(*w, *h) else { return };
+            s.push_transform(&krilla::geom::Transform::from_translate(*x, *y));
+            s.draw_image(img.clone(), sz);
+            s.pop();
+        }
     }
 }
 
@@ -737,6 +790,32 @@ mod tests {
         ] {
             assert_eq!(light[key].as_str().unwrap().to_uppercase(), value, "{key}");
         }
+    }
+
+    #[test]
+    fn bilder_i_rutenett() {
+        // 2 x 1 piksler PNG.
+        const PNG: &[u8] = &[
+            0x89, 0x50, 0x4e, 0x47, 0xd, 0xa, 0x1a, 0xa, 0x0, 0x0, 0x0, 0xd, 0x49, 0x48, 0x44, 0x52, 0x0, 0x0, 0x0,
+            0x2, 0x0, 0x0, 0x0, 0x1, 0x8, 0x2, 0x0, 0x0, 0x0, 0x7b, 0x40, 0xe8, 0xdd, 0x0, 0x0, 0x0, 0xd, 0x49, 0x44,
+            0x41, 0x54, 0x78, 0x9c, 0x63, 0xe0, 0x5a, 0x74, 0x1, 0x88, 0x0, 0x8, 0xdf, 0x2, 0xf9, 0x1b, 0xc5, 0x68,
+            0x9d, 0x0, 0x0, 0x0, 0x0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+        ];
+        let mut pdf = Pdf::new("Bilder", "Laget i SpjelkDrift");
+        let files: Vec<(String, Vec<u8>)> = (0..5)
+            .map(|_| ("image/png".to_string(), PNG.to_vec()))
+            .chain([("image/heic".to_string(), vec![1, 2, 3])])
+            .collect();
+        pdf.photos(&files);
+        let bilder = pdf
+            .pages
+            .iter()
+            .flatten()
+            .filter(|op| matches!(op, Op::Image { .. }))
+            .count();
+        assert_eq!(bilder, 5, "HEIC hoppes over");
+        let bytes = pdf.render().unwrap();
+        assert!(bytes.starts_with(b"%PDF-"));
     }
 
     #[test]

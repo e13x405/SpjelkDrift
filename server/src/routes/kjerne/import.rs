@@ -48,7 +48,7 @@ pub struct ImportResult {
 }
 
 /// Deler en CSV-linje. Tåler anførselstegn og skilletegn inne i anførselstegn.
-fn split(line: &str, sep: char) -> Vec<String> {
+pub(crate) fn split(line: &str, sep: char) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut quoted = false;
@@ -69,14 +69,14 @@ fn split(line: &str, sep: char) -> Vec<String> {
 }
 
 /// Excel i Norge lagrer med semikolon; andre med komma eller tabulator. Vi velger det som står i overskriften.
-fn separator(header: &str) -> char {
+pub(crate) fn separator(header: &str) -> char {
     [';', '\t', ',']
         .into_iter()
         .max_by_key(|s| header.matches(*s).count())
         .unwrap_or(';')
 }
 
-fn column(headers: &[String], names: &[&str]) -> Option<usize> {
+pub(crate) fn column(headers: &[String], names: &[&str]) -> Option<usize> {
     headers.iter().position(|h| {
         let h = h.to_lowercase();
         names.iter().any(|n| h == *n)

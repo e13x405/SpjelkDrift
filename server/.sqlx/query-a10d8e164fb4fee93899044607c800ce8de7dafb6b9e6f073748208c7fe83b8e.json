@@ -1,0 +1,75 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.at, a.user_id, u.name AS \"user_name?\", a.action, a.entity, a.entity_id, a.before, a.after\n             FROM audit_log a LEFT JOIN users u ON u.id = a.user_id\n            WHERE a.organization_id = $1\n              AND ($2::text IS NULL OR a.entity = $2)\n              AND ($3::text IS NULL OR a.entity_id = $3)\n              AND ($4::uuid IS NULL OR a.user_id = $4)\n              AND ($5::bigint IS NULL OR a.id < $5)\n            ORDER BY a.id DESC\n            LIMIT $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "user_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "action",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "entity",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "entity_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "before",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 8,
+        "name": "after",
+        "type_info": "Jsonb"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "a10d8e164fb4fee93899044607c800ce8de7dafb6b9e6f073748208c7fe83b8e"
+}
