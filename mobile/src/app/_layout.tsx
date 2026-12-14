@@ -19,6 +19,7 @@ function RootStack() {
         <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
         <Stack.Screen name="oppgaver" />
         <Stack.Screen name="timer" />
+        <Stack.Screen name="ny-time" />
         <Stack.Screen name="godkjenn-timer" />
         <Stack.Screen name="konto" />
         <Stack.Screen name="varsler" />

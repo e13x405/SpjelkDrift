@@ -2335,7 +2335,8 @@ export interface paths {
         /** Timer i perioden. Feltarbeidere ser sine egne, driftsleder ser alle. */
         get: operations["timer_list"];
         put?: never;
-        post?: never;
+        /** Før timer for hånd, f.eks. arbeid som ikke er en oppgave eller tur. Alltid for den innloggede. */
+        post: operations["timer_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3633,6 +3634,20 @@ export interface components {
         NewPasswordInput: {
             client?: components["schemas"]["Client"];
             password: string;
+        };
+        NewTimeEntry: {
+            /** Format: date-time */
+            end: string;
+            /**
+             * Format: uuid
+             * @description Lages av appen, så samme føring kan sendes flere ganger fra køen uten å bli dobbel.
+             */
+            id?: string | null;
+            note?: string | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            /** Format: date-time */
+            start: string;
         };
         Notification: {
             body: string;
@@ -11287,6 +11302,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimeEntry"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timer_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTimeEntry"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             403: {
