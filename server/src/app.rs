@@ -121,6 +121,10 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::kjerne::oppgaver::create
         ))
         .routes(routes!(routes::kjerne::oppgaver::get, routes::kjerne::oppgaver::update))
+        .routes(routes!(
+            routes::kjerne::kommentarer::list,
+            routes::kjerne::kommentarer::add
+        ))
         .routes(routes!(routes::kjerne::planer::list, routes::kjerne::planer::create))
         .routes(routes!(routes::kjerne::planer::update))
         .routes(routes!(routes::kjerne::oppgaver::start))

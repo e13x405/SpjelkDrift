@@ -9,6 +9,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - «Kom i gang» for nye bedrifter (`GET /api/org/kom-i-gang`): stegene som gjenstår (firmaopplysninger og logo,
   kunder, steder, ansatte, og ruter/avtaler/første tur eller årshjul etter modulene), med lenke til siden der
   steget gjøres.
+- Kommentarer på oppgaver (`GET/POST /api/oppgaver/{id}/kommentarer`): korte beskjeder mellom driftsleder og
+  den som gjør jobben. Den som har oppgaven og ledelsen får varsel. Kunden ser dem ikke.
 - Slett kontoen min (`POST /api/me/slett` med passord): navn, e-post og passord fjernes, brukeren tas ut av alle
   bedrifter og logges ut. Det som er registrert blir stående som «Slettet bruker», og bedriftene ser det i
   endringsloggen. Eneste administrator må gi rollen videre først. Krav for App Store.
@@ -183,6 +185,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Innlogging: for mange feil passord gir en forklaring på hva man gjør (vent et kvarter eller be om lenke til nytt passord).
 - Varsler: bjelle med antall uleste i menyen (og toppfeltet på mobil). Viser det samme som kom som push, og et trykk åpner oppgaven, avviket eller turen.
 - Kundesiden: trykk på en utført jobb for å åpne arbeidsrapporten (PDF).
 - Driftsdashbordet viser jobbkøen (i kø, ferdige siste døgn, jobber som feiler med feilmelding) og databasens størrelse, og varsler hvis arbeideren ser ut til å henge.
@@ -284,6 +287,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kommentarer nederst på oppgaven: les og skriv beskjeder til driftsleder (krever dekning).
 - «Slett kontoen min» under Konto og kalender, med passord og bekreftelse.
 - Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
   gjelder. Kunden har det samme på sin skjerm.

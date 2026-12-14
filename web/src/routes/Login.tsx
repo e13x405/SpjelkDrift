@@ -38,6 +38,8 @@ export function Login() {
       setNeedsCode(true);
       return;
     }
+    if (error?.code === "too_many_requests")
+      return setError("For mange forsøk med feil passord. Vent et kvarter og prøv igjen, eller be lederen din om en lenke til nytt passord.");
     if (error) return setError(error.message);
     await queryClient.invalidateQueries({ queryKey: ["me"] });
     // Hvis nettleseren ikke lagret innloggingen (f.eks. Secure-cookie over http), si fra i stedet for å stå stille.
