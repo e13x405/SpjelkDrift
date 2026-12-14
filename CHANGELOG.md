@@ -8,6 +8,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Innlogging sperres i et kvarter etter 10 feil passord på samme e-post eller 30 fra samme IP-adresse
   (svar 429), så passord ikke kan gjettes. Riktig innlogging nullstiller tellingen for e-posten.
+- Varsler i appen: alt som sendes som push lagres også per bruker (`GET /api/varsler`, `POST /api/varsler/lest`),
+  så påminnelsene når fram også når push ikke gjør det. Fylles av en trigger på jobbkøen; ryddes etter 90 dager.
 - Kunden kan hente arbeidsrapporten (PDF med sjekkliste, avvik og bilder) for utført arbeid på sine steder:
   `GET /api/kundeside/arbeid/{id}/rapport`. Uten navn på de ansatte.
 - Oppgaver i kalenderen: hver ansatt kan lage en personlig lenke (`POST /api/kalender`) som kalenderen på
@@ -175,6 +177,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Fakturagrunnlag viser like advarsler bare én gang.
 - «Oppgaver i kalenderen» under Min konto: abonnér på oppgavene dine i Kalender, Outlook eller Google.
 - Kundesiden viser «Brøyteren er på vei» på steder som ligger på en tur som pågår.
 - Brøyterapport for sesongen som PDF på kundekortet, og for kunden selv på kundesiden.
@@ -271,6 +274,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
+  gjelder. Kunden har det samme på sin skjerm.
 - Eiendomssiden på telefonen: kundens skjerm viser også utført arbeid (med arbeidsrapport som PDF), brannvern per bygg (med brannperm som
   PDF), vedlikeholdsplanen og FDV-dokumentene, som åpnes i telefonens forhåndsvisning. Kundesiden gir nå
   filnavnet på dokumentene (`documents[].filename`).

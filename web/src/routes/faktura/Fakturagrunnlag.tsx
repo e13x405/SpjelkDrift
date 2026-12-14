@@ -86,8 +86,9 @@ export function Fakturagrunnlag() {
         <div className="rounded-card bg-warn-bg px-4 py-3 text-warn">
           <div className="font-semibold">Sjekk før du fakturerer</div>
           <ul className="mt-1 list-disc pl-5 text-sm">
-            {grunnlag.data.warnings.map((w, i) => (
-              <li key={i}>{w}</li>
+            {/* Like advarsler (f.eks. to avtaler med samme navn) vises én gang. */}
+            {[...new Set(grunnlag.data.warnings)].map((w) => (
+              <li key={w}>{w}</li>
             ))}
           </ul>
         </div>
