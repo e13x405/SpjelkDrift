@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Varsler i appen: alt som sendes som push lagres også per bruker (`GET /api/varsler`, `POST /api/varsler/lest`),
+  så påminnelsene når fram også når push ikke gjør det. Fylles av en trigger på jobbkøen; ryddes etter 90 dager.
 - Kunden kan legge ved bilder (høyst fem) på en forespørsel samme dag den er sendt
   (`POST /api/kundeside/foresporsler/{id}/bilder`). Bildene ligger på oppgaven hos bedriften.
 - Driftsstatus for plattform-administratoren (`GET /api/plattform/drift`): jobber som venter, eldste klare jobb,

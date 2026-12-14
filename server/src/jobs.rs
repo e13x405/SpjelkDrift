@@ -87,6 +87,10 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
                 .await?
                 .rows_affected();
             tracing::info!(jobs, "ryddet gamle jobber");
+            let varsler = sqlx::query_scalar!(r#"SELECT rydd_varsler(90) AS "n!""#)
+                .fetch_one(pool)
+                .await?;
+            tracing::info!(varsler, "ryddet gamle varsler");
             Ok(())
         }
         kind::DELETE_OLD_GPS => {
