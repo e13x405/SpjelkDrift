@@ -145,6 +145,72 @@ pub struct TimeInput {
     pub note: Option<String>,
 }
 
+#[derive(Deserialize, ToSchema)]
+pub struct NewTimeEntry {
+    /// Lages av appen, så samme føring kan sendes flere ganger fra køen uten å bli dobbel.
+    pub id: Option<Uuid>,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
+    pub site_id: Option<Uuid>,
+    pub note: Option<String>,
+}
+
+/// Før timer for hånd, f.eks. arbeid som ikke er en oppgave eller tur. Alltid for den innloggede.
+#[utoipa::path(post, operation_id = "timer_create", path = "/api/timer", tag = "timer",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = NewTimeEntry,
+    responses((status = 200, body = TimeEntry), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn create(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<NewTimeEntry>,
+) -> AppResult<Json<TimeEntry>> {
+    ctx.require_module(Module::Timer)?;
+    if !ctx.role.can_drive() {
+        return Err(AppError::Forbidden);
+    }
+    if input.end <= input.start {
+        return Err(AppError::BadRequest("Sluttid må være etter starttid".into()));
+    }
+    if input.end - input.start > chrono::Duration::hours(24) {
+        return Err(AppError::BadRequest("En føring kan være høyst 24 timer".into()));
+    }
+    if input.end > Utc::now() + chrono::Duration::hours(1) {
+        return Err(AppError::BadRequest("Timer kan ikke føres fram i tid".into()));
+    }
+    let id = input.id.unwrap_or_else(Uuid::new_v4);
+    let mut tx = ctx.begin(&state.pool).await?;
+    let ny = sqlx::query_scalar!(
+        r#"INSERT INTO time_entries (id, organization_id, user_id, site_id, started_at, ended_at, note)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT (id) DO NOTHING
+           RETURNING id"#,
+        id,
+        ctx.org_id,
+        ctx.user.id,
+        input.site_id,
+        input.start,
+        input.end,
+        clean(input.note),
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    let after = fetch_one(&mut tx, id).await?;
+    // Sendt på nytt fra køen: svar med det som er lagret, men aldri en annens føring.
+    if after.user_id != ctx.user.id {
+        return Err(AppError::Conflict("Id-en er i bruk".into()));
+    }
+    if ny.is_some() {
+        audit::record(
+            &mut tx,
+            ctx.audit("time.create", "time_entry", id, None::<&TimeEntry>, Some(&after)),
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(Json(after))
+}
+
 /// Rett en timeføring. Egne timer kan rettes til de er godkjent; driftsleder kan rette alle.
 #[utoipa::path(put, operation_id = "timer_update", path = "/api/timer/{id}", tag = "timer",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),

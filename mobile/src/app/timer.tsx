@@ -1,8 +1,8 @@
 // Mine timer: denne og forrige uke, dag for dag, med sum. Så feltarbeideren ser at timene er
-// riktige før driftsleder godkjenner dem. Bare lesing; retting gjøres av driftsleder på web.
+// riktige før driftsleder godkjenner dem. Timer utenom oppgaver og turer føres i ny-time.tsx; retting gjøres av driftsleder på web.
 import type { Schemas } from "@spjelkdrift/api";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { hent } from "../lib/sesongdrift";
@@ -33,26 +33,29 @@ export default function MineTimer() {
   const til = new Date(fra);
   til.setDate(til.getDate() + 6);
 
-  useEffect(() => {
-    let aktiv = true;
-    setTimer(null);
-    setFeil(null);
-    // Ledere får alle ansattes timer uten user_id, så her ber vi alltid om bare egne.
-    hent(({ signal }) => api.GET("/api/me", { signal }))
-      .then((me) =>
-        hent(({ signal, header }) =>
-          api.GET("/api/timer", {
-            params: { header, query: { fra: iso(fra), til: iso(til), user_id: me.user.id } },
-            signal,
-          }),
-        ),
-      )
-      .then((t) => aktiv && setTimer(t))
-      .catch((e: Error) => aktiv && setFeil(e.message));
-    return () => {
-      aktiv = false;
-    };
-  }, [uke]);
+  // Hentes på nytt når skjermen vises igjen, f.eks. etter «Før timer».
+  useFocusEffect(
+    useCallback(() => {
+      let aktiv = true;
+      setTimer(null);
+      setFeil(null);
+      // Ledere får alle ansattes timer uten user_id, så her ber vi alltid om bare egne.
+      hent(({ signal }) => api.GET("/api/me", { signal }))
+        .then((me) =>
+          hent(({ signal, header }) =>
+            api.GET("/api/timer", {
+              params: { header, query: { fra: iso(fra), til: iso(til), user_id: me.user.id } },
+              signal,
+            }),
+          ),
+        )
+        .then((t) => aktiv && setTimer(t))
+        .catch((e: Error) => aktiv && setFeil(e.message));
+      return () => {
+        aktiv = false;
+      };
+    }, [uke]),
+  );
 
   const dager = new Map<string, Time[]>();
   for (const t of timer ?? []) {
@@ -69,6 +72,13 @@ export default function MineTimer() {
           <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
         </Pressable>
         <Text style={[styles.tittel, { color: c.text }]}>Mine timer</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/ny-time")}
+          style={[styles.forKnapp, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control }]}
+        >
+          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Før timer</Text>
+        </Pressable>
 
         <View style={styles.ukevalg}>
           <Pressable accessibilityRole="button" onPress={() => setUke(uke + 1)} style={styles.pil}>
@@ -118,6 +128,7 @@ const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
   tilbake: { minHeight: 48, justifyContent: "center" },
   tittel: { fontSize: 26, fontWeight: "700" },
+  forKnapp: { minHeight: 48, borderWidth: 1, justifyContent: "center", alignItems: "center", marginTop: 8 },
   ukevalg: { flexDirection: "row", alignItems: "center", marginTop: 12 },
   pil: { minHeight: 48, minWidth: 64, justifyContent: "center", alignItems: "center" },
   overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
