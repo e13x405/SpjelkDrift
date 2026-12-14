@@ -23,6 +23,7 @@ import { Rapport } from "./Rapport";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
 import { Feilmelding } from "./Feilmelding";
 import { SisteTurer } from "./SisteTurer";
+import { Historikk } from "../Historikk";
 import { orgQuery } from "../../lib/queries";
 import { appRoute } from "../../router";
 
@@ -286,6 +287,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
           {sted && <Dokumenter stedId={sted.id} />}
           {sted && vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Rapport stedId={sted.id} stedNavn={sted.name} />}
+          {sted && <Historikk entity="site" id={sted.id} />}
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
           {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
           <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending}>

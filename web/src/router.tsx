@@ -179,6 +179,12 @@ const kontoRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/Konto"), "Konto"),
 });
 
+const endringsloggRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/innstillinger/endringslogg",
+  component: lazyRouteComponent(() => import("./routes/Endringslogg"), "Endringslogg"),
+});
+
 const supportSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/innstillinger/support",
@@ -221,6 +227,7 @@ const routeTree = rootRoute.addChildren([
     brukereRoute,
     supportSettingsRoute,
     kontoRoute,
+    endringsloggRoute,
     plattformRoute,
     stederRoute,
     stedEditorRoute,

@@ -142,6 +142,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Endringslogg under Innstillinger (ledelsen): hvem gjorde hva og når, filtrert på type og person, med lenke til tingen. Administrator ser hva som sto der før. «Historikk» nederst på avvik, oppgaver og steder.
 - «Last ned alle data» under Innstillinger > Bedriften (administrator): ZIP med CSV av alt bedriften har lagt inn.
 - Meld feil-siden sier at e-post i kontaktfeltet gir beskjed når saken er utført.
 - Importer kunder fra regnskapssystemet (CSV) under Kunder: prøvekjøring viser nye og eksisterende kunder, og et sted kan lages for hver ny kunde fra adressen.
