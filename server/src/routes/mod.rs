@@ -2,6 +2,7 @@ pub mod auth;
 pub mod brannvern;
 pub mod brukere;
 pub mod eksport;
+pub mod endringslogg;
 pub mod feilmelding;
 pub mod filer;
 pub mod health;

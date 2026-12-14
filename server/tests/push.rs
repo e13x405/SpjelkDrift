@@ -146,3 +146,63 @@ async fn varsel_ved_tildelt_oppgave(pool: PgPool) {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[sqlx::test]
+async fn varsel_ved_alvorlig_avvik_og_ny_ansvarlig(pool: PgPool) {
+    let (o, admin_id) = org(&pool, "Troas", "admin@test.no").await;
+    let kari_id = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+
+    // Vanlig avvik: ingen push.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/avvik",
+        Some(&kari),
+        Some(o),
+        Some(json!({ "id": uuid::Uuid::new_v4(), "title": "Løs flis", "severity": "lav" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(push_jobs(&pool).await.is_empty());
+
+    // Alvorlig avvik: ledelsen får push, ikke den som meldte.
+    let id = uuid::Uuid::new_v4();
+    let (s, d) = call(
+        &app,
+        "POST",
+        "/api/avvik",
+        Some(&kari),
+        Some(o),
+        Some(json!({ "id": id, "title": "Rekkverket er løst", "severity": "hoy" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{d}");
+    let jobs = push_jobs(&pool).await;
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0]["user_ids"], json!([admin_id]));
+    assert_eq!(jobs[0]["title"], "Alvorlig avvik");
+    assert_eq!(jobs[0]["path"], "/apne-avvik");
+
+    // Kari blir ansvarlig: hun får push. Lagres det igjen uten endring, kommer ingen ny.
+    let body = json!({ "title": "Rekkverket er løst", "severity": "hoy", "responsible_id": kari_id,
+                       "due_date": "2026-12-20" });
+    for _ in 0..2 {
+        let (s, d) = call(
+            &app,
+            "PUT",
+            &format!("/api/avvik/{id}"),
+            Some(&admin),
+            Some(o),
+            Some(body.clone()),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{d}");
+    }
+    let jobs = push_jobs(&pool).await;
+    assert_eq!(jobs.len(), 2);
+    assert_eq!(jobs[1]["user_ids"], json!([kari_id]));
+    assert_eq!(jobs[1]["body"], "Rekkverket er løst · frist 20.12");
+}

@@ -9,6 +9,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Import av steder og kunder fra Excel/CSV (`POST /api/steder/import`, med prøvekjøring): kolonner i fri
   rekkefølge (sted, adresse, kunde, kundenummer, type, koordinater m.m.). Kunder lages når de ikke finnes,
   steder som finnes hoppes over, og adresser uten koordinater slås opp i Kartverkets adresseregister.
+- Ukeoppsummering: mandag morgen får administrator og driftsleder én push med forrige ukes utførte oppgaver,
+  turer og nye avvik, og hva som er over fristen nå. Ingen push når det ikke er noe å si.
+- Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
+  (filter på type, id og bruker, sider med `before`). Driftsleder ser hvilke felt som ble endret, administrator
+  ser også før- og etter-bildet.
+- Push ved avvik: alvorlige avvik varsles til administrator og driftsleder med en gang, og den som blir satt
+  som ansvarlig for et avvik får beskjed (med frist).
 - Eksport av alle bedriftens data (`GET /api/org/eksport`, bare administrator): ZIP med CSV for kunder, steder,
   ruter, objekter, turer, besøk, timer, oppgaver, avvik, vedlikeholdsplan, HMS-hendelser, brannøvelser og
   maskiner. Eksporten logges.
