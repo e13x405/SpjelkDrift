@@ -190,3 +190,72 @@ async fn ukeoppsummering(pool: PgPool) {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[sqlx::test]
+async fn utlop_av_avtaler_og_dokumenter(pool: PgPool) {
+    let (o, admin_id) = org(&pool, "Troas", "admin@test.no").await;
+    let kari = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let kunde: Uuid =
+        sqlx::query_scalar("INSERT INTO customers (organization_id, name) VALUES ($1, 'Lia borettslag') RETURNING id")
+            .bind(o)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let sted: Uuid = sqlx::query_scalar(
+        "INSERT INTO sites (organization_id, name, position) VALUES ($1, 'Lia', ST_SetSRID(ST_MakePoint(10.7, 59.9), 4326)) RETURNING id",
+    )
+    .bind(o)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    // Avtale som utløper 31.12, en som utløper langt fram, og et dokument som utløper 10.01.
+    for (navn, til) in [("Vinter 26/27", "2026-12-31"), ("Sommer", "2027-09-30")] {
+        sqlx::query(
+            "INSERT INTO agreements (organization_id, customer_id, name, valid_to) VALUES ($1, $2, $3, $4::date)",
+        )
+        .bind(o)
+        .bind(kunde)
+        .bind(navn)
+        .bind(til)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO files (organization_id, entity, entity_id, kind, filename, content_type, size_bytes, sha256, data, valid_until)
+         VALUES ($1, 'site', $2, 'dokument', 'Servicerapport heis.pdf', 'application/pdf', 4, sha256('%PDF'), '%PDF', '2027-01-10')",
+    )
+    .bind(o)
+    .bind(sted)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let n: i64 = sqlx::query_scalar("SELECT utlop_paminnelser(0, '2026-12-14')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    let a = push_til(&pool, admin_id).await;
+    assert_eq!(a[0]["title"], "1 avtale og 1 dokument utløper snart");
+    assert_eq!(
+        a[0]["body"],
+        "Lia borettslag: Vinter 26/27 (31.12), Servicerapport heis.pdf (10.01)."
+    );
+    assert!(push_til(&pool, kari).await.is_empty());
+    // Ikke på nytt neste dag, men igjen hvis datoen flyttes.
+    let n: i64 = sqlx::query_scalar("SELECT utlop_paminnelser(0, '2026-12-15')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+    sqlx::query("UPDATE agreements SET valid_to = '2027-01-05' WHERE name = 'Vinter 26/27'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT utlop_paminnelser(0, '2026-12-15')")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}

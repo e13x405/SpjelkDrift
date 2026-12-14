@@ -286,3 +286,11 @@ export async function oppgaveRapport(id: string, tittel: string) {
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
   lagreFil(data as Blob, `arbeidsrapport-${filnavn(tittel)}.pdf`);
 }
+
+/** Avviksrapport som PDF: alle avvik meldt i perioden, for ett sted eller hele bedriften. */
+export async function avvikRapport(opt: { fra?: string; til?: string; site_id?: string; navn?: string }) {
+  const { navn, ...query } = opt;
+  const { data, response } = await api.GET("/api/avvik/rapport", { params: { query }, parseAs: "blob" });
+  if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
+  lagreFil(data as Blob, `avviksrapport${navn ? "-" + filnavn(navn) : ""}${query.fra ? "-" + query.fra : ""}${query.til ? "-" + query.til : ""}.pdf`);
+}

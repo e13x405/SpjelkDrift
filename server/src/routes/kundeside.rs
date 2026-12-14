@@ -41,6 +41,8 @@ pub struct CustomerSite {
     pub address: Option<String>,
     /// Sist stedet ble ferdig brøytet.
     pub last_done_at: Option<DateTime<Utc>>,
+    /// En brøytetur pågår nå på en rode med stedet, og stedet er ikke brøytet på turen ennå.
+    pub in_progress: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -214,7 +216,14 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
         r#"SELECT s.id, s.name, s.address,
                   (SELECT max(COALESCE(v.status_at, v.left_at)) FROM site_visits v
                     WHERE v.site_id = s.id AND v.status IS DISTINCT FROM 'hoppet_over'
-                      AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)) AS last_done_at
+                      AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)) AS last_done_at,
+                  EXISTS (SELECT 1 FROM trips t JOIN route_sites rs ON rs.route_id = t.route_id
+                           WHERE rs.site_id = s.id AND t.ended_at IS NULL
+                             AND t.started_at > now() - interval '12 hours'
+                             AND NOT EXISTS (SELECT 1 FROM site_visits v
+                                              WHERE v.trip_id = t.id AND v.site_id = s.id
+                                                AND (v.status IS NOT NULL OR v.left_at IS NOT NULL))
+                         ) AS "in_progress!"
              FROM sites s
             WHERE s.customer_id = $1 AND s.archived_at IS NULL
             ORDER BY s.name"#,
@@ -343,6 +352,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
                 name: s.name,
                 address: s.address,
                 last_done_at: s.last_done_at,
+                in_progress: s.in_progress,
             })
             .collect(),
         visits: visits
