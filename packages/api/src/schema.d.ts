@@ -54,6 +54,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/avvik/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avviksrapport (PDF): alle avvik meldt i perioden, pluss alle som fortsatt er åpne. For internkontroll,
+         *     styremøter og tilsyn.
+         */
+        get: operations["avvik_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/avvik/{id}": {
         parameters: {
             query?: never;
@@ -634,6 +654,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kundeside/varsel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Slå varsel om brøyting av eller på for kunden. */
+        put: operations["kundeside_notice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads": {
         parameters: {
             query?: never;
@@ -927,6 +964,26 @@ export interface paths {
          *     meldt dem. Trygt å sende flere ganger.
          */
         post: operations["oppgaver_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oppgaver/{id}/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapport for én utført oppgave (PDF): sjekklisten med svar, notat, avvik og bilder. Til kunden, styret
+         *     eller tilsynet som dokumentasjon på at jobben er gjort.
+         */
+        get: operations["oppgaver_report"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2348,6 +2405,8 @@ export interface components {
             kind: components["schemas"]["CustomerKind"];
             name: string;
             note?: string | null;
+            /** @description Kunden får push og e-post når stedene er brøytet. */
+            notify_visits: boolean;
             phone?: string | null;
         };
         CustomerCompany: {
@@ -2407,6 +2466,8 @@ export interface components {
             kind: components["schemas"]["CustomerKind"];
             name: string;
             note?: string | null;
+            /** @description Varsel til kunden når stedene er brøytet. Utelatt: uendret (av for nye kunder). */
+            notify_visits?: boolean | null;
             phone?: string | null;
         };
         /**
@@ -2437,6 +2498,8 @@ export interface components {
             fire: components["schemas"]["CustomerFire"][];
             /** @description Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av). */
             maintenance: components["schemas"]["CustomerMaintenance"][];
+            /** @description Varsel (push og e-post) når stedene er brøytet. */
+            notify_visits: boolean;
             /** @description Forespørsler og meldinger, nyeste først (høyst 30). */
             requests: components["schemas"]["CustomerRequest"][];
             sites: components["schemas"]["CustomerSite"][];
@@ -4115,6 +4178,13 @@ export interface components {
          * @enum {string}
          */
         VisitMark: "ferdig" | "hoppet_over";
+        /**
+         * @description Kalles når en oppgave er utført. Var det en forespørsel fra kunden (ekstra tur, melding), får kundens
+         *     brukere en e-post om at den er utført. Uten e-post satt opp på serveren skjer ingenting.
+         */
+        VisitNoticeInput: {
+            notify_visits: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -4237,6 +4307,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    avvik_report: {
+        parameters: {
+            query?: {
+                /** @description Første dag (meldt). Standard ett år tilbake. */
+                fra?: string;
+                /** @description Siste dag (meldt). Standard i dag. */
+                til?: string;
+                /** @description Bare dette stedet. */
+                site_id?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
                 };
             };
             403: {
@@ -5903,6 +6010,38 @@ export interface operations {
             };
         };
     };
+    kundeside_notice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitNoticeInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     create_lead: {
         parameters: {
             query?: never;
@@ -6801,6 +6940,46 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    oppgaver_report: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

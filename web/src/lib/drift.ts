@@ -184,3 +184,14 @@ export const heltSporQuery = (id: string) =>
     queryKey: ["spor", id, "helt"],
     queryFn: () => krev(api.GET("/api/sesongdrift/turer/{id}/spor", { params: { path: { id } } })),
   });
+
+/** Steder (og kundene deres) fra et regneark lagret som CSV. `prov` sjekker filen uten å lagre. */
+export const importerSteder = (fil: File, prov: boolean) =>
+  krev(
+    api.POST("/api/steder/import", {
+      params: { query: { prov } },
+      body: fil as unknown as string,
+      bodySerializer: (b) => b as BodyInit,
+      headers: { "Content-Type": "text/csv" },
+    }),
+  );

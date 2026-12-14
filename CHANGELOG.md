@@ -9,6 +9,16 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Brøyterapport per kunde som PDF: hver gang kundens steder ble brøytet i perioden, og per sted antall ganger og
   sist brøytet. Bedriften henter den med `GET /api/kunder/{id}/broyterapport`, kunden selv med
   `GET /api/kundeside/broyterapport`. Uten førerens navn.
+- Avviksrapport som PDF (`GET /api/avvik/rapport`, valgfritt per sted og periode): tall for perioden, åpne avvik
+  med ansvarlig og frist (passerte frister merket) og lukkede avvik med tiltak. For internkontroll, styret og tilsyn.
+- Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
+  med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
+  turen, høyst én gang per besøk.
+- Arbeidsrapport per oppgave som PDF (`GET /api/oppgaver/{id}/rapport`): sted, objekt, hvem og når, sjekklisten
+  med svar og merknader, notat, avvik fra oppgaven og bildene. For ledelsen og den som gjorde jobben.
+- Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
+  med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
+  turen, høyst én gang per besøk.
 - Import av steder og kunder fra Excel/CSV (`POST /api/steder/import`, med prøvekjøring): kolonner i fri
   rekkefølge (sted, adresse, kunde, kundenummer, type, koordinater m.m.). Kunder lages når de ikke finnes,
   steder som finnes hoppes over, og adresser uten koordinater slås opp i Kartverkets adresseregister.
@@ -148,6 +158,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Importer» på Steder: steder og kundene deres fra et regneark (CSV), med mal å laste ned, prøvekjøring og feilliste før noe lagres.
+- Endringslogg under Innstillinger (ledelsen): hvem gjorde hva og når, filtrert på type og person, med lenke til tingen. Administrator ser hva som sto der før. «Historikk» nederst på avvik, oppgaver og steder.
 - «Last ned alle data» under Innstillinger > Bedriften (administrator): ZIP med CSV av alt bedriften har lagt inn.
 - Meld feil-siden sier at e-post i kontaktfeltet gir beskjed når saken er utført.
 - Importer kunder fra regnskapssystemet (CSV) under Kunder: prøvekjøring viser nye og eksisterende kunder, og et sted kan lages for hver ny kunde fra adressen.
@@ -236,6 +248,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
+  bestiller ekstra tur eller sender melding, og ser svarene fra bedriften.
 - Bytt passord i appen (lenke nederst på startskjermen). Andre innlogginger logges ut, telefonen beholdes.
 - Startskjermen uten brøyting: når sesongdrift er av, eller rollen ikke kjører turer (forvalter, brannvernleder,
   leser), er «Oppgaver» hovedknappen i stedet for en grå «Start tur» og rutelisten.
