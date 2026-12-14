@@ -13,6 +13,7 @@ import {
   lagreOppgave,
   leggBildePaOppgave,
   objekterQuery,
+  oppgaveRapport,
   oppgaveQuery,
   oppgaverQuery,
   oppgaveStatusTekst,
@@ -154,6 +155,7 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
   };
   const avbryt = useMutation({
     meta: { melding: "Oppgaven er avbrutt" }, mutationFn: () => avbrytOppgave(id), onSuccess: oppdater });
+  const rapport = useMutation({ mutationFn: () => oppgaveRapport(id, oppgave.data?.title ?? "oppgave") });
 
   const o = oppgave.data;
   if (!o) return <ErrorText>{oppgave.error?.message}</ErrorText>;
@@ -250,7 +252,13 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
 
       <Bilder ider={o.image_ids} lastOpp={async (f) => { await leggBildePaOppgave(o.id, f); oppdater(); }} />
 
-      <ErrorText>{avbryt.error?.message}</ErrorText>
+      <ErrorText>{avbryt.error?.message ?? rapport.error?.message}</ErrorText>
+      {o.status === "utfort" && (
+        <SecondaryButton onClick={() => rapport.mutate()} disabled={rapport.isPending}>
+          <Ikon navn="dokument" />
+          {rapport.isPending ? "Lager rapporten …" : "Arbeidsrapport (PDF)"}
+        </SecondaryButton>
+      )}
       {aktiv && (
         <div className="flex flex-wrap gap-2">
           <SecondaryButton onClick={() => setEndrer(true)}>Endre</SecondaryButton>
