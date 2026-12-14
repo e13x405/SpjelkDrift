@@ -191,7 +191,7 @@ export async function slettNokkel(nokkel: string) {
 }
 
 // Kø for oppgaver og avvik: start, ferdig, avvik og bilder, sendt i rekkefølge når det er dekning.
-export type OppgaveKoRad = { seq: number; kind: "start" | "ferdig" | "avvik" | "lukk_avvik" | "hendelse" | "ovelse" | "avlesning" | "service" | "ny_oppgave" | "time" | "bilde"; ref: string; body: string; fil: string | null };
+export type OppgaveKoRad = { seq: number; kind: "start" | "ferdig" | "avvik" | "lukk_avvik" | "hendelse" | "ovelse" | "avlesning" | "service" | "ny_oppgave" | "time" | "utkall_svar" | "bilde"; ref: string; body: string; fil: string | null };
 
 export async function leggIOppgaveKo(kind: OppgaveKoRad["kind"], ref: string, body: unknown, fil: string | null = null) {
   await (await db()).runAsync("INSERT INTO oppgave_ko (kind, ref, body, fil) VALUES (?, ?, ?, ?)", kind, ref, JSON.stringify(body), fil);

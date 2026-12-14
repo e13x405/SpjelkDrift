@@ -28,6 +28,7 @@ export default function Hjem() {
   const [sistRute, setSistRute] = useState<string | null>(null);
   const [uleste, setUleste] = useState(0);
   const [avviste, setAvviste] = useState<Avvist[]>([]);
+  const [utkall, setUtkall] = useState<Schemas["Callout"][]>([]);
 
   // Det serveren avviste fra køen, så ingen tror at noe er lagret når det ikke er det.
   useEffect(() => {
@@ -68,6 +69,17 @@ export default function Hjem() {
     void oppfrisk();
   }, [orgId]);
 
+  // Utkall jeg ikke har svart på, hentet hver gang startskjermen vises (som varslene under).
+  useFocusEffect(
+    useCallback(() => {
+      if (!orgId) return;
+      api
+        .GET("/api/utkall", { params: { header: { "x-org-id": orgId } } })
+        .then(({ data }) => setUtkall(data ?? []))
+        .catch(() => {});
+    }, [orgId]),
+  );
+
   // Antall uleste varsler, hentet på nytt hver gang startskjermen vises.
   useFocusEffect(
     useCallback(() => {
@@ -86,6 +98,8 @@ export default function Hjem() {
   const timerPa = !!org?.modules.find((m) => m.module === "timer")?.enabled;
   const rolle = me?.organizations.find((o) => o.organization_id === orgId)?.role;
   if (rolle === "kunde") return <Redirect href="/kunde" />;
+  const ubesvarteUtkall = utkall.filter((u) => u.answers.some((a) => a.user_id === me?.user.id && a.answer === "venter"));
+  const kanKalleUt = !avslatt && !!modulInfo && (rolle === "administrator" || rolle === "driftsleder");
   const hmsPa = !!org?.modules.find((m) => m.module === "hms")?.enabled && rolle !== "leser";
   // Til organisasjon og rolle er hentet, vises tur-knappen som før (offline-start skal virke).
   const kanKjore =
@@ -140,6 +154,19 @@ export default function Hjem() {
           </Text>
         )}
 
+        {ubesvarteUtkall.map((u) => (
+          <Pressable
+            key={u.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/utkall/[id]", params: { id: u.id } })}
+            style={[styles.utkall, { backgroundColor: c.accentBg, borderColor: c.action, borderRadius: radius.card }]}
+          >
+            <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>{u.route_name ? `Utkall: ${u.route_name}` : "Utkall"}</Text>
+            <Text style={{ color: c.text, fontSize: 16 }}>{u.message}</Text>
+            <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>Svar nå</Text>
+          </Pressable>
+        ))}
+
         {kanKjore && (
           <Pressable
             accessibilityRole="button"
@@ -176,6 +203,12 @@ export default function Hjem() {
         {timerPa && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/timer")} style={[rad(false), { marginTop: 8 }]}>
             <Text style={[styles.radTekst, { color: c.text }]}>Mine timer</Text>
+          </Pressable>
+        )}
+
+        {kanKalleUt && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/ny-utkall")} style={[rad(false), { marginTop: 8 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Kall ut sjåfører</Text>
           </Pressable>
         )}
 
@@ -292,6 +325,7 @@ const SIST_RUTE = "sd.sist.rute";
 
 const styles = StyleSheet.create({
   avvist: { padding: 14, gap: 4, marginTop: 12 },
+  utkall: { padding: 14, gap: 4, marginTop: 12, borderWidth: 1 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   innhold: { padding: 24, gap: 4 },
   tittel: { fontSize: 28, fontWeight: "700" },

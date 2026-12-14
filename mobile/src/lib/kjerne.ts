@@ -195,6 +195,11 @@ export async function forTime(t: Omit<Schemas["NewTimeEntry"], "id">) {
   await lager.leggIOppgaveKo("time", id, { ...t, id } satisfies Schemas["NewTimeEntry"]);
 }
 
+/** Svar på utkall. Går i køen, så svaret kommer fram selv om dekningen er dårlig der man står. */
+export async function svarUtkall(id: string, answer: "ja" | "nei") {
+  await lager.leggIOppgaveKo("utkall_svar", id, { answer } satisfies Schemas["AnswerInput"]);
+}
+
 async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse", id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
@@ -231,6 +236,7 @@ const NAVN: Record<lager.OppgaveKoRad["kind"], string> = {
   service: "Service",
   ny_oppgave: "Ny oppgave",
   time: "Timeføring",
+  utkall_svar: "Svar på utkall",
   bilde: "Bilde",
 };
 
@@ -275,6 +281,10 @@ async function sendOp(op: lager.OppgaveKoRad) {
       await hent(({ signal, header }) => api.POST("/api/brannvern/ovelser", { params: { header }, body, signal }));
     } else if (op.kind === "ny_oppgave") {
       await hent(({ signal, header }) => api.POST("/api/oppgaver", { params: { header }, body, signal }));
+    } else if (op.kind === "utkall_svar") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/utkall/{id}/svar", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
     } else if (op.kind === "time") {
       await hent(({ signal, header }) => api.POST("/api/timer", { params: { header }, body, signal }));
     } else if (op.kind === "hendelse") {
