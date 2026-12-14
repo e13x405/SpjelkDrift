@@ -185,6 +185,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Kommentarer på oppgaver: korte beskjeder mellom driftsleder og den som utfører, i oppgavens detaljrute (Ctrl/⌘+Enter sender).
 - «Slett kontoen min» nederst under Min konto (krever passord og bekreftelse).
 - Innlogging: for mange feil passord gir en forklaring på hva man gjør (vent et kvarter eller be om lenke til nytt passord).
 - Varsler: bjelle med antall uleste i menyen (og toppfeltet på mobil). Viser det samme som kom som push, og et trykk åpner oppgaven, avviket eller turen.

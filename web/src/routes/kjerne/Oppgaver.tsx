@@ -27,6 +27,7 @@ import { passer, Segmenter, Velger } from "../../Velger";
 import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
 import { Historikk } from "../Historikk";
+import { Kommentarer } from "./Kommentarer";
 import { useSnarvei } from "../../lib/snarvei";
 import { bekreft } from "../../lib/bekreft";
 
@@ -251,6 +252,8 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
       {o.open_deviations > 0 && <p className="text-sm font-semibold text-crit">{o.open_deviations} åpne avvik fra denne oppgaven.{" "}<Link to="/avvik" className="text-link underline-offset-2 hover:underline">Se avvik</Link></p>}
 
       <Bilder ider={o.image_ids} lastOpp={async (f) => { await leggBildePaOppgave(o.id, f); oppdater(); }} />
+
+      <Kommentarer oppgaveId={o.id} />
 
       <ErrorText>{avbryt.error?.message ?? rapport.error?.message}</ErrorText>
       {o.status === "utfort" && (
