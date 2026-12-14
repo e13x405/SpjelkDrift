@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- «Kom i gang» for nye bedrifter (`GET /api/org/kom-i-gang`): stegene som gjenstår (firmaopplysninger og logo,
+  kunder, steder, ansatte, og ruter/avtaler/første tur eller årshjul etter modulene), med lenke til siden der
+  steget gjøres.
 - Kommentarer på oppgaver (`GET/POST /api/oppgaver/{id}/kommentarer`): korte beskjeder mellom driftsleder og
   den som gjør jobben. Den som har oppgaven og ledelsen får varsel. Kunden ser dem ikke.
 - Slett kontoen min (`POST /api/me/slett` med passord): navn, e-post og passord fjernes, brukeren tas ut av alle

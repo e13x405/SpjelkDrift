@@ -10,6 +10,7 @@ pub mod hms;
 pub mod kalender;
 pub mod kart;
 pub mod kjerne;
+pub mod kom_i_gang;
 pub mod kunde_import;
 pub mod kunder;
 pub mod kundeside;
