@@ -40,6 +40,9 @@ const apneDokument = (id: string) =>
 const apneBrannperm = (site_id: string) =>
   apneFil(() => api.GET("/api/kundeside/brannperm/{site_id}", { params: { path: { site_id } }, parseAs: "blob" }));
 
+const apneArbeidsrapport = (id: string) =>
+  apneFil(() => api.GET("/api/kundeside/arbeid/{id}/rapport", { params: { path: { id } }, parseAs: "blob" }));
+
 const apneBroyterapport = () => apneFil(() => api.GET("/api/kundeside/broyterapport", { parseAs: "blob" }));
 
 const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { dateStyle: "medium" });
@@ -272,14 +275,25 @@ export function Kundeside() {
             {d.work.length > 0 && (
               <section className="space-y-2">
                 <h2 className="text-lg font-extrabold">Utført arbeid</h2>
+                <p className="text-sm text-muted">Trykk på en jobb for å åpne rapporten med sjekkliste og bilder.</p>
                 <ul className="divide-y divide-line rounded-card border border-line bg-surface">
                   {d.work.map((w) => (
-                    <li key={w.id} className="flex justify-between gap-3 px-4 py-3">
-                      <span className="min-w-0 break-words">
-                        {w.title}
-                        {w.site_name && d.sites.length > 1 && <span className="text-muted"> · {w.site_name}</span>}
-                      </span>
-                      <span className="whitespace-nowrap text-muted">{naar(w.completed_at)}</span>
+                    <li key={w.id}>
+                      <button
+                        type="button"
+                        onClick={() => apneArbeidsrapport(w.id).catch((e: Error) => setDokFeil(e.message))}
+                        className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"
+                        title="Åpne arbeidsrapport (PDF)"
+                      >
+                        <span className="min-w-0 break-words">
+                          {w.title}
+                          {w.site_name && d.sites.length > 1 && <span className="text-muted"> · {w.site_name}</span>}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted">
+                          {naar(w.completed_at)}
+                          <Ikon navn="dokument" />
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ul>

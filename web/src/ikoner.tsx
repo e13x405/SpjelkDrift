@@ -62,6 +62,7 @@ const stier = {
   signer: <path d="M3 21h18M5 17l10-10 3 3-10 10H5zM13 9l3 3" />,
   lenke: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,
   kopier: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
+  bjelle: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
   bygg: <path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2" />,
 };
 
