@@ -304,6 +304,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Sjåførappen (mobil)
 
 - Utkall: driftsleder kaller ut sjåfører fra appen («Kall ut sjåfører»), sjåføren får push og svarer «Ja, jeg drar» eller «Kan ikke» (svaret går i køen). Ubesvarte utkall vises øverst på startskjermen.
+- Oppgaver startes med en egen «Start»-knapp. Før startet de av seg selv når de ble åpnet, så det å se på en ufordelt oppgave tok den og startet tidtakingen.
 - Det serveren avviser fra køen (f.eks. timer fram i tid) vises på startskjermen med grunnen, i stedet for å forsvinne stille.
 - «Glemt passord?» på innloggingen sender lenke for nytt passord på e-post.
 - «Skann etikett» på startskjermen: les QR-etiketten på et objekt og se sist utført, neste forfall, åpne oppgaver og meld avvik på objektet (expo-camera, virker i Expo Go).
