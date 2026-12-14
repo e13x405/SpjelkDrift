@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT f.id, COALESCE(f.title, f.filename) AS \"title!\", f.category, s.name AS site_name, f.valid_until\n             FROM files f JOIN sites s ON s.id = f.entity_id\n            WHERE f.entity = 'site' AND f.kind = 'dokument' AND s.customer_id = $1 AND s.archived_at IS NULL\n            ORDER BY s.name, f.category NULLS LAST, 2",
+  "query": "SELECT f.id, COALESCE(f.title, f.filename) AS \"title!\", f.category, s.name AS site_name, f.valid_until,\n                  f.filename\n             FROM files f JOIN sites s ON s.id = f.entity_id\n            WHERE f.entity = 'site' AND f.kind = 'dokument' AND s.customer_id = $1 AND s.archived_at IS NULL\n            ORDER BY s.name, f.category NULLS LAST, 2",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,11 @@
         "ordinal": 4,
         "name": "valid_until",
         "type_info": "Date"
+      },
+      {
+        "ordinal": 5,
+        "name": "filename",
+        "type_info": "Text"
       }
     ],
     "parameters": {
@@ -39,8 +44,9 @@
       null,
       true,
       false,
-      true
+      true,
+      false
     ]
   },
-  "hash": "c5dbd4793a6e08b4e0f669f767344dae886d473991c73c7240e9f7ded66188ca"
+  "hash": "28fe21d89633491344acf8b037a95e4978730fe1ecba760b4a87ecca75a60521"
 }

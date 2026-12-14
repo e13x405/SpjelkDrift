@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.title, t.description, t.note, t.status, t.checklist, t.answers, t.started_at, t.completed_at,\n                  t.due_date, t.assigned_to, t.completed_by,\n                  s.name AS \"site_name?\", s.address AS \"site_address?\", o.name AS \"object_name?\",\n                  o.location AS \"object_location?\", u.name AS \"done_by?\"\n             FROM tasks t\n             LEFT JOIN sites s ON s.id = t.site_id\n             LEFT JOIN objects o ON o.id = t.object_id\n             LEFT JOIN users u ON u.id = t.completed_by\n            WHERE t.id = $1",
+  "query": "SELECT t.title, t.description, t.note, t.status, t.checklist, t.answers, t.started_at, t.completed_at,\n                  t.due_date,\n                  s.name AS \"site_name?\", s.address AS \"site_address?\", o.name AS \"object_name?\",\n                  o.location AS \"object_location?\", u.name AS \"done_by?\"\n             FROM tasks t\n             LEFT JOIN sites s ON s.id = t.site_id\n             LEFT JOIN objects o ON o.id = t.object_id\n             LEFT JOIN users u ON u.id = t.completed_by\n            WHERE t.id = $1",
   "describe": {
     "columns": [
       {
@@ -50,36 +50,26 @@
       },
       {
         "ordinal": 9,
-        "name": "assigned_to",
-        "type_info": "Uuid"
-      },
-      {
-        "ordinal": 10,
-        "name": "completed_by",
-        "type_info": "Uuid"
-      },
-      {
-        "ordinal": 11,
         "name": "site_name?",
         "type_info": "Text"
       },
       {
-        "ordinal": 12,
+        "ordinal": 10,
         "name": "site_address?",
         "type_info": "Text"
       },
       {
-        "ordinal": 13,
+        "ordinal": 11,
         "name": "object_name?",
         "type_info": "Text"
       },
       {
-        "ordinal": 14,
+        "ordinal": 12,
         "name": "object_location?",
         "type_info": "Text"
       },
       {
-        "ordinal": 15,
+        "ordinal": 13,
         "name": "done_by?",
         "type_info": "Text"
       }
@@ -99,8 +89,6 @@
       true,
       true,
       true,
-      true,
-      true,
       false,
       true,
       false,
@@ -108,5 +96,5 @@
       false
     ]
   },
-  "hash": "90e1e27debe420c4929ee77db38fdd15000c72efde4aa639fa2b177ca9d27232"
+  "hash": "d4a498c15aa1d0f3e5184ba3c88f30f7504fc18afaa8f74a60fbacd15e9388a8"
 }

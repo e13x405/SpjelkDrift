@@ -1,9 +1,14 @@
-// Henter en PDF fra serveren (med innloggingen) og viser den med telefonens forhåndsvisning, der den
+// Henter en PDF (eller annen fil) fra serveren (med innloggingen) og viser den med telefonens forhåndsvisning, der den
 // også kan deles videre (e-post, meldinger). Lagres i cache og hentes på nytt hver gang, så den er fersk.
 import { Directory, File, Paths } from "expo-file-system";
 import { baseUrl, hentLegitimasjon } from "./session";
 
 export async function apnePdf(sti: string, filnavn: string): Promise<void> {
+  return apneFil(sti, filnavn);
+}
+
+/** Som `apnePdf`, for alle filtyper telefonen kan vise (filnavnet avgjør typen). */
+export async function apneFil(sti: string, filnavn: string): Promise<void> {
   const leg = await hentLegitimasjon();
   if (!leg) throw new Error("Ikke logget inn");
   const mappe = new Directory(Paths.cache, "rapporter");
