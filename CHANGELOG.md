@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Driftsstatus for plattform-administratoren (`GET /api/plattform/drift`): jobber som venter, eldste klare jobb,
+  feilede jobber med feilmelding, ferdige jobber siste døgn per type og databasens størrelse. Ferdige jobber
+  eldre enn 30 dager ryddes bort.
 - Eksempelfil for import av steder (`GET /api/steder/import/mal.csv`), klar til å fylle ut i Excel.
 - Påminnelse om utløp: administrator og driftsleder får push når en prisavtale eller et FDV-dokument (servicerapport,
   sertifikat) har 30 dager eller mindre igjen. Én gang per avtale/dokument, og på nytt hvis datoen flyttes.
