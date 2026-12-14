@@ -5,11 +5,13 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FRAVAER } from "../lib/kjerne";
 import { hent } from "../lib/sesongdrift";
 import { api } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
 type Time = Schemas["TimeEntry"];
+type Fravaer = Schemas["Absence"];
 
 /** Mandag i uken som inneholder `d`, som YYYY-MM-DD i lokal tid. */
 function mandag(d: Date, ukerTilbake = 0): Date {
@@ -21,6 +23,7 @@ function mandag(d: Date, ukerTilbake = 0): Date {
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const varighet = (min: number) => `${Math.floor(min / 60)} t ${String(min % 60).padStart(2, "0")} min`;
+const dato = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
 const klokke = (s: string) => new Date(s).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
 
 export default function MineTimer() {
@@ -28,6 +31,7 @@ export default function MineTimer() {
   const [uke, setUke] = useState(0);
   const [timer, setTimer] = useState<Time[] | null>(null);
   const [feil, setFeil] = useState<string | null>(null);
+  const [fravaer, setFravaer] = useState<Fravaer[]>([]);
 
   const fra = mandag(new Date(), uke);
   const til = new Date(fra);
@@ -39,16 +43,16 @@ export default function MineTimer() {
       let aktiv = true;
       setTimer(null);
       setFeil(null);
+      setFravaer([]);
       // Ledere får alle ansattes timer uten user_id, så her ber vi alltid om bare egne.
       hent(({ signal }) => api.GET("/api/me", { signal }))
-        .then((me) =>
-          hent(({ signal, header }) =>
-            api.GET("/api/timer", {
-              params: { header, query: { fra: iso(fra), til: iso(til), user_id: me.user.id } },
-              signal,
-            }),
-          ),
-        )
+        .then((me) => {
+          const query = { fra: iso(fra), til: iso(til), user_id: me.user.id };
+          hent(({ signal, header }) => api.GET("/api/fravaer", { params: { header, query }, signal }))
+            .then((f) => aktiv && setFravaer(f))
+            .catch(() => {});
+          return hent(({ signal, header }) => api.GET("/api/timer", { params: { header, query }, signal }));
+        })
         .then((t) => aktiv && setTimer(t))
         .catch((e: Error) => aktiv && setFeil(e.message));
       return () => {
@@ -79,6 +83,13 @@ export default function MineTimer() {
         >
           <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Før timer</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/ny-fravaer")}
+          style={[styles.forKnapp, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control }]}
+        >
+          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld fravær</Text>
+        </Pressable>
 
         <View style={styles.ukevalg}>
           <Pressable accessibilityRole="button" onPress={() => setUke(uke + 1)} style={styles.pil}>
@@ -94,6 +105,19 @@ export default function MineTimer() {
         </View>
 
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+        {fravaer.map((f) => (
+          <View key={f.id} style={[styles.rad, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, marginTop: 8 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{FRAVAER[f.kind]}</Text>
+              <Text style={{ color: c.muted, fontSize: 14 }}>
+                {dato(f.from)}
+                {f.to !== f.from ? `–${dato(f.to)}` : ""}
+                {f.status === "godkjent" ? " · godkjent" : " · venter på godkjenning"}
+              </Text>
+            </View>
+            <Text style={{ color: c.text, fontSize: 16 }}>{f.weekdays} {f.weekdays === 1 ? "dag" : "dager"}</Text>
+          </View>
+        ))}
         {timer?.length === 0 && <Text style={{ color: c.muted, fontSize: 16, marginTop: 12 }}>Ingen timer denne uken.</Text>}
 
         {[...dager.entries()].map(([dag, liste]) => (
