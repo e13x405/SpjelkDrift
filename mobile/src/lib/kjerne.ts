@@ -195,6 +195,31 @@ export async function forTime(t: Omit<Schemas["NewTimeEntry"], "id">) {
   await lager.leggIOppgaveKo("time", id, { ...t, id } satisfies Schemas["NewTimeEntry"]);
 }
 
+export const FRAVAER: Record<Schemas["AbsenceKind"], string> = {
+  ferie: "Ferie",
+  sykdom: "Sykdom",
+  egenmelding: "Egenmelding",
+  avspasering: "Avspasering",
+  permisjon: "Permisjon",
+};
+
+/** Fravær (ferie, sykdom …) for den innloggede. Går i køen som timene. */
+export async function forFravaer(f: Omit<Schemas["AbsenceInput"], "id" | "user_id">) {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("fravaer", id, { ...f, id } satisfies Schemas["AbsenceInput"]);
+}
+
+/** Lønnsartene til bedriften, husket til neste gang det ikke er dekning. Tom liste = ingen i bruk. */
+export async function lonnsarter(): Promise<Schemas["WageType"][]> {
+  try {
+    const l = await hent(({ signal, header }) => api.GET("/api/org/lonnsarter", { params: { header }, signal }));
+    await lager.skrivMellomlager("lonnsarter", l);
+    return l;
+  } catch {
+    return (await lager.lesNokkel<Schemas["WageType"][]>("lonnsarter")) ?? [];
+  }
+}
+
 /** Svar på utkall. Går i køen, så svaret kommer fram selv om dekningen er dårlig der man står. */
 export async function svarUtkall(id: string, answer: "ja" | "nei") {
   await lager.leggIOppgaveKo("utkall_svar", id, { answer } satisfies Schemas["AnswerInput"]);
@@ -237,6 +262,7 @@ const NAVN: Record<lager.OppgaveKoRad["kind"], string> = {
   ny_oppgave: "Ny oppgave",
   time: "Timeføring",
   utkall_svar: "Svar på utkall",
+  fravaer: "Fravær",
   bilde: "Bilde",
 };
 
@@ -285,6 +311,8 @@ async function sendOp(op: lager.OppgaveKoRad) {
       await hent(({ signal, header }) =>
         api.POST("/api/utkall/{id}/svar", { params: { header, path: { id: op.ref } }, body, signal }),
       );
+    } else if (op.kind === "fravaer") {
+      await hent(({ signal, header }) => api.POST("/api/fravaer", { params: { header }, body, signal }));
     } else if (op.kind === "time") {
       await hent(({ signal, header }) => api.POST("/api/timer", { params: { header }, body, signal }));
     } else if (op.kind === "hendelse") {

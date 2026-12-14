@@ -1,11 +1,12 @@
 // Før timer for hånd: arbeid som ikke var en oppgave eller tur. Dag, fra–til, hva og eventuelt sted.
 // Lagres på telefonen og sendes når det er dekning, som avvik og øvelser.
 import * as Haptics from "expo-haptics";
+import type { Schemas } from "@spjelkdrift/api";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { forTime } from "../lib/kjerne";
+import { forTime, lonnsarter } from "../lib/kjerne";
 import * as lager from "../lib/lager";
 import { sesongdrift } from "../lib/sesongdrift";
 import { synkNa } from "../lib/synk";
@@ -41,6 +42,13 @@ export default function NyTime() {
   const [notat, setNotat] = useState("");
   const [sender, setSender] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
+  const [arter, setArter] = useState<Schemas["WageType"][]>([]);
+  const [lonnsart, setLonnsart] = useState<string | null>(null);
+
+  // Lønnsarter vises bare når bedriften har lagt dem inn. Uten valg = ordinær tid.
+  useEffect(() => {
+    void lonnsarter().then(setArter);
+  }, []);
 
   useEffect(() => {
     sesongdrift
@@ -67,7 +75,7 @@ export default function NyTime() {
     if (!notat.trim() && !sted) return setFeil("Skriv hva du gjorde eller velg et sted");
     setSender(true);
     setFeil(null);
-    await forTime({ start: start.toISOString(), end: slutt.toISOString(), site_id: sted, note: notat.trim() || null });
+    await forTime({ start: start.toISOString(), end: slutt.toISOString(), site_id: sted, note: notat.trim() || null, wage_type_code: lonnsart });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void synkNa();
     router.back();
@@ -113,6 +121,25 @@ export default function NyTime() {
 
         <Text style={[styles.overskrift, { color: c.muted }]}>Hva</Text>
         <TextInput value={notat} onChangeText={setNotat} placeholder="Hva gjorde du?" placeholderTextColor={c.muted} multiline style={[felt, { minHeight: 72 }]} />
+
+        {arter.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Lønnsart</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {[{ code: null, name: "Ordinær" }, ...arter.filter((a) => a.kind !== "normal")].map((a) => (
+                <Pressable
+                  key={a.code ?? "ordinaer"}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: lonnsart === a.code }}
+                  onPress={() => setLonnsart(a.code)}
+                  style={[valg(lonnsart === a.code), { flex: 0, paddingHorizontal: 16 }]}
+                >
+                  <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{a.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
 
         <Text style={[styles.overskrift, { color: c.muted }]}>Sted (valgfritt)</Text>
         {valgtSted ? (

@@ -306,6 +306,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Meld fravær» under Mine timer: ferie, sykdom, egenmelding, avspasering eller permisjon, fra–til dato og eventuelt timer per dag. Sendes fra køen uten dekning, og uken viser fraværet med status. «Før timer» har valg av lønnsart (f.eks. overtid) når bedriften har lagt inn lønnsarter.
 - «Steder» på startskjermen: søk blant stedene uten å starte tur, nærmeste først når posisjonen er kjent. Stedet viser adresse, merknad, veibeskrivelse i kartappen, åpne oppgaver, objekter og «Meld avvik her». Virker uten dekning.
 - Bytt bedrift fra startskjermen for brukere som er med i flere bedrifter. Krever at alt er sendt først, og tømmer lister fra forrige bedrift.
 - Utkall: driftsleder kaller ut sjåfører fra appen («Kall ut sjåfører»), sjåføren får push og svarer «Ja, jeg drar» eller «Kan ikke» (svaret går i køen). Ubesvarte utkall vises øverst på startskjermen.
