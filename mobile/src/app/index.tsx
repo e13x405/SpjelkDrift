@@ -146,6 +146,11 @@ export default function Hjem() {
         )}
         {!kanKjore && <View style={{ height: 8 }} />}
 
+        <Pressable accessibilityRole="button" onPress={() => router.push("/skann")} style={[rad(false), { marginTop: 8 }]}>
+          <Text style={[styles.radTekst, { color: c.text }]}>Skann etikett</Text>
+          <Text style={{ color: c.muted, fontSize: 15 }}>QR-kode på brannslukker, sluk og lignende</Text>
+        </Pressable>
+
         {avvikARette > 0 && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/apne-avvik")} style={[rad(false), { marginTop: 8 }]}>
             <Text style={[styles.radTekst, { color: c.text }]}>Avvik å rette</Text>

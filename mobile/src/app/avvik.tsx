@@ -20,7 +20,8 @@ const NIVAER: { verdi: Alvorlighet; tekst: string }[] = [
 ];
 
 export default function MeldAvvik() {
-  const { oppgave: oppgaveId } = useLocalSearchParams<{ oppgave?: string }>();
+  // Fra en oppgave, eller fra et skannet objekt (sted, objekt og navnet som vises).
+  const { oppgave: oppgaveId, sted, objekt, navn } = useLocalSearchParams<{ oppgave?: string; sted?: string; objekt?: string; navn?: string }>();
   const { c, radius, size } = useTheme();
   const { oppgaver } = useOppgaver();
   const oppgave = oppgaver.find((o) => o.id === oppgaveId);
@@ -53,8 +54,8 @@ export default function MeldAvvik() {
         description: beskrivelse.trim() || null,
         severity: niva,
         task_id: oppgave?.id ?? null,
-        site_id: oppgave?.site_id ?? null,
-        object_id: oppgave?.object_id ?? null,
+        site_id: oppgave?.site_id ?? sted ?? null,
+        object_id: oppgave?.object_id ?? objekt ?? null,
         lat: pos?.lat ?? null,
         lon: pos?.lon ?? null,
       },
@@ -75,6 +76,7 @@ export default function MeldAvvik() {
         </Pressable>
         <Text style={[styles.tittel, { color: c.text }]}>Meld avvik</Text>
         {oppgave && <Text style={{ color: c.muted, fontSize: 15 }}>{[oppgave.title, oppgave.site_name].filter(Boolean).join(" · ")}</Text>}
+        {!oppgave && navn && <Text style={{ color: c.muted, fontSize: 15 }}>{navn}</Text>}
 
         <TextInput value={tittel} onChangeText={setTittel} placeholder="Hva er feil?" placeholderTextColor={c.muted} autoFocus style={[felt, { marginTop: 12 }]} />
         <TextInput

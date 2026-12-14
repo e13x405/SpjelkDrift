@@ -4352,6 +4352,86 @@
         }
       }
     },
+    "/api/objekter/etiketter": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "QR-etiketter (A4-PDF, tre i bredden) for objektene, til å klistre på brannslukkere, sluk og lignende.",
+        "operationId": "objekter_labels",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "site_id",
+            "in": "query",
+            "description": "Bare objekter på dette stedet. Uten: alle.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "description": "Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{objekt-id}`, som appen kjenner igjen.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/objekter/import": {
       "post": {
         "tags": [
@@ -4428,6 +4508,69 @@
       }
     },
     "/api/objekter/{id}": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Ett objekt med siste utførte oppgave og neste forfall. Brukes når QR-etiketten skannes.",
+        "operationId": "objekter_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjektDetalj"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "kjerne"
@@ -15882,6 +16025,45 @@
           },
           "site_name": {
             "type": "string"
+          }
+        }
+      },
+      "ObjektDetalj": {
+        "type": "object",
+        "required": [
+          "object"
+        ],
+        "properties": {
+          "last_completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Sist en oppgave på objektet ble utført, uansett hvem som gjorde den. Uten navn."
+          },
+          "last_completed_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_due": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Neste forfall i årshjulet for objektet."
+          },
+          "next_due_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object": {
+            "$ref": "#/components/schemas/Objekt"
           }
         }
       },

@@ -963,6 +963,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/objekter/etiketter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** QR-etiketter (A4-PDF, tre i bredden) for objektene, til å klistre på brannslukkere, sluk og lignende. */
+        get: operations["objekter_labels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/objekter/import": {
         parameters: {
             query?: never;
@@ -987,7 +1004,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Ett objekt med siste utførte oppgave og neste forfall. Brukes når QR-etiketten skannes. */
+        get: operations["objekter_get"];
         put: operations["objekter_update"];
         post?: never;
         delete?: never;
@@ -3724,6 +3742,21 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        ObjektDetalj: {
+            /**
+             * Format: date-time
+             * @description Sist en oppgave på objektet ble utført, uansett hvem som gjorde den. Uten navn.
+             */
+            last_completed_at?: string | null;
+            last_completed_title?: string | null;
+            /**
+             * Format: date
+             * @description Neste forfall i årshjulet for objektet.
+             */
+            next_due?: string | null;
+            next_due_title?: string | null;
+            object: components["schemas"]["Objekt"];
         };
         OpsStatus: {
             /** Format: int64 */
@@ -7253,6 +7286,49 @@ export interface operations {
             };
         };
     };
+    objekter_labels: {
+        parameters: {
+            query: {
+                /** @description Bare objekter på dette stedet. Uten: alle. */
+                site_id?: string;
+                /** @description Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{objekt-id}`, som appen kjenner igjen. */
+                base: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     objekter_import: {
         parameters: {
             query?: {
@@ -7289,6 +7365,46 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    objekter_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjektDetalj"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

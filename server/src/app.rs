@@ -84,7 +84,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::kjerne::objekter::list,
             routes::kjerne::objekter::create
         ))
-        .routes(routes!(routes::kjerne::objekter::update))
+        .routes(routes!(routes::kjerne::objekter::update, routes::kjerne::objekter::get))
+        .routes(routes!(routes::kjerne::objekter::labels))
         .routes(routes!(
             routes::kjerne::sjekklister::list,
             routes::kjerne::sjekklister::create

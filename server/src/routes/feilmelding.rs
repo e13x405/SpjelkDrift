@@ -145,7 +145,7 @@ pub async fn link_delete(
 }
 
 /// QR-koden som modulene (svart/hvit) rad for rad, og bredden.
-fn qr_modules(url: &str) -> AppResult<(Vec<bool>, usize)> {
+pub(crate) fn qr_modules(url: &str) -> AppResult<(Vec<bool>, usize)> {
     let code = qrcode::QrCode::with_error_correction_level(url.as_bytes(), qrcode::EcLevel::M)
         .map_err(|e| AppError::Other(anyhow::anyhow!("QR-kode: {e}")))?;
     let width = code.width();
