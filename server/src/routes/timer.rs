@@ -36,6 +36,8 @@ pub struct TimeEntry {
     pub end: DateTime<Utc>,
     pub minutes: i64,
     pub note: Option<String>,
+    /// Lønnsart (kode fra `/api/org/lonnsarter`). Tom = ordinær tid.
+    pub wage_type_code: Option<String>,
     pub status: TimeStatus,
     pub approved_by_name: Option<String>,
     pub approved_at: Option<DateTime<Utc>>,
@@ -51,7 +53,7 @@ pub(crate) async fn fetch_entries(
 ) -> AppResult<Vec<TimeEntry>> {
     let rows = sqlx::query!(
         r#"SELECT e.id, e.user_id, u.name AS user_name, e.trip_id, e.task_id, t.title AS "task_title?", e.site_id, s.name AS "site_name?",
-                  c.name AS "customer_name?", e.started_at, e.ended_at, e.note, e.status,
+                  c.name AS "customer_name?", e.started_at, e.ended_at, e.note, e.wage_type_code, e.status,
                   a.name AS "approved_by_name?", e.approved_at
              FROM time_entries e
              JOIN users u ON u.id = e.user_id
@@ -89,6 +91,7 @@ pub(crate) async fn fetch_entries(
                 start: r.started_at,
                 end: r.ended_at,
                 note: r.note,
+                wage_type_code: r.wage_type_code,
                 status: TimeStatus::from_db(&r.status)?,
                 approved_by_name: r.approved_by_name,
                 approved_at: r.approved_at,
@@ -143,6 +146,8 @@ pub struct TimeInput {
     pub end: DateTime<Utc>,
     pub site_id: Option<Uuid>,
     pub note: Option<String>,
+    /// Lønnsart. Utelatt = uendret, tom tekst = ordinær tid.
+    pub wage_type_code: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -153,6 +158,8 @@ pub struct NewTimeEntry {
     pub end: DateTime<Utc>,
     pub site_id: Option<Uuid>,
     pub note: Option<String>,
+    /// Lønnsart (kode fra `/api/org/lonnsarter`). Utelatt = ordinær tid.
+    pub wage_type_code: Option<String>,
 }
 
 /// Før timer for hånd, f.eks. arbeid som ikke er en oppgave eller tur. Alltid for den innloggede.
@@ -180,9 +187,11 @@ pub async fn create(
     }
     let id = input.id.unwrap_or_else(Uuid::new_v4);
     let mut tx = ctx.begin(&state.pool).await?;
+    let wage = clean(input.wage_type_code);
+    crate::routes::lonn::check_code(&mut tx, wage.as_deref()).await?;
     let ny = sqlx::query_scalar!(
-        r#"INSERT INTO time_entries (id, organization_id, user_id, site_id, started_at, ended_at, note)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
+        r#"INSERT INTO time_entries (id, organization_id, user_id, site_id, started_at, ended_at, note, wage_type_code)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
            ON CONFLICT (id) DO NOTHING
            RETURNING id"#,
         id,
@@ -192,6 +201,7 @@ pub async fn create(
         input.start,
         input.end,
         clean(input.note),
+        wage,
     )
     .fetch_optional(&mut *tx)
     .await?;
@@ -238,13 +248,21 @@ pub async fn update(
             "Timen er godkjent og kan bare rettes av driftsleder".into(),
         ));
     }
+    let wage = match input.wage_type_code {
+        None => before.wage_type_code.clone(),
+        Some(code) => clean(Some(code)),
+    };
+    if wage != before.wage_type_code {
+        crate::routes::lonn::check_code(&mut tx, wage.as_deref()).await?;
+    }
     sqlx::query!(
-        "UPDATE time_entries SET started_at = $2, ended_at = $3, site_id = $4, note = $5 WHERE id = $1",
+        "UPDATE time_entries SET started_at = $2, ended_at = $3, site_id = $4, note = $5, wage_type_code = $6 WHERE id = $1",
         id,
         input.start,
         input.end,
         input.site_id,
         clean(input.note),
+        wage,
     )
     .execute(&mut *tx)
     .await?;

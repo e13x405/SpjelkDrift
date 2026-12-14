@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO time_entries (id, organization_id, user_id, site_id, started_at, ended_at, note)\n           VALUES ($1, $2, $3, $4, $5, $6, $7)\n           ON CONFLICT (id) DO NOTHING\n           RETURNING id",
+  "query": "INSERT INTO time_entries (id, organization_id, user_id, site_id, started_at, ended_at, note, wage_type_code)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n           ON CONFLICT (id) DO NOTHING\n           RETURNING id",
   "describe": {
     "columns": [
       {
@@ -17,6 +17,7 @@
         "Uuid",
         "Timestamptz",
         "Timestamptz",
+        "Text",
         "Text"
       ]
     },
@@ -24,5 +25,5 @@
       false
     ]
   },
-  "hash": "195b221156fd5fa740a02e69d892010f8418068db2c488e99352ee433abf0627"
+  "hash": "411a28623baa7d20a8808814323905055077a0a54686647661e751b22ef50101"
 }

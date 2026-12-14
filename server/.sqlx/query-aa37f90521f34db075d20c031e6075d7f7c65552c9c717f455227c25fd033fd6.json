@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE time_entries SET started_at = $2, ended_at = $3, site_id = $4, note = $5 WHERE id = $1",
+  "query": "UPDATE time_entries SET started_at = $2, ended_at = $3, site_id = $4, note = $5, wage_type_code = $6 WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -9,10 +9,11 @@
         "Timestamptz",
         "Timestamptz",
         "Uuid",
+        "Text",
         "Text"
       ]
     },
     "nullable": []
   },
-  "hash": "8203f2ef9d37b4c0a6305b5828da62384e7fd599f6f8c7cfbf7eb530521d6746"
+  "hash": "aa37f90521f34db075d20c031e6075d7f7c65552c9c717f455227c25fd033fd6"
 }
