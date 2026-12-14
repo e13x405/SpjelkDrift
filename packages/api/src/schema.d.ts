@@ -496,6 +496,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kunder/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer kunder fra CSV (Excel: «Lagre som» → CSV, eller kundeliste fra regnskapssystemet).
+         *     Kunder som finnes fra før hoppes over. Er det feil i filen, lagres ingenting.
+         */
+        post: operations["kunder_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kunder/{id}": {
         parameters: {
             query?: never;
@@ -973,6 +993,23 @@ export interface paths {
         };
         /** Alle bedriftens data som ZIP med CSV-filer. Bare administrator. */
         get: operations["org_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/endringslogg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Endringsloggen, nyeste først. */
+        get: operations["org_audit"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1866,6 +1903,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer steder og kunder fra CSV (Excel: «Lagre som» → CSV). Alt eller ingenting: er det feil,
+         *     lagres ingenting.
+         */
+        post: operations["steder_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}": {
         parameters: {
             query?: never;
@@ -2183,6 +2240,33 @@ export interface components {
             /** @description For tekst- og tallpunkter. */
             value?: string | null;
         };
+        AuditEntry: {
+            action: string;
+            /** @description Bare for administrator. */
+            after?: unknown;
+            /** Format: date-time */
+            at: string;
+            /** @description Bare for administrator. */
+            before?: unknown;
+            /** @description Feltene som er ulike i før- og etter-bildet. */
+            changed_fields: string[];
+            entity: string;
+            entity_id: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: uuid */
+            user_id?: string | null;
+            /** @description Tom når endringen ble gjort uten innlogging (offentlig skjema, lenke) eller av systemet. */
+            user_name?: string | null;
+        };
+        AuditPage: {
+            entries: components["schemas"]["AuditEntry"][];
+            /**
+             * Format: int64
+             * @description Send som `before` for å hente neste side. Tom når det ikke er flere.
+             */
+            next_before?: number | null;
+        };
         ChecklistItem: {
             /** @description Stabil id for punktet (lages av klienten, for eksempel «p1»). Svar og avvik peker hit. */
             id: string;
@@ -2277,6 +2361,27 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        CustomerImportResult: {
+            /** @description Kundene som ble laget (tom ved prøvekjøring). */
+            created: components["schemas"]["Customer"][];
+            /** @description Sant når ingenting ble lagret (prøvekjøring, eller feil i filen). */
+            dry_run: boolean;
+            errors: components["schemas"]["ImportError"][];
+            /** @description Alle gyldige rader, også de som finnes fra før. */
+            rows: components["schemas"]["CustomerImportRow"][];
+        };
+        CustomerImportRow: {
+            address?: string | null;
+            customer_number?: string | null;
+            email?: string | null;
+            /** @description Finnes fra før, og blir ikke importert. */
+            exists: boolean;
+            kind: components["schemas"]["CustomerKind"];
+            /** @description Linjenummer i filen (overskriften er linje 1). */
+            line: number;
+            name: string;
+            phone?: string | null;
         };
         CustomerInput: {
             address?: string | null;
@@ -3629,6 +3734,17 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        SiteImportResult: {
+            /** @description Kunder som er (eller blir) laget. */
+            created_customers: number;
+            /** @description Steder som er (eller blir) laget. */
+            created_sites: number;
+            /** @description Sant når ingenting ble lagret (prøvekjøring, eller feil i filen). */
+            dry_run: boolean;
+            errors: components["schemas"]["ImportError"][];
+            /** @description Steder som fantes fra før og ble hoppet over. */
+            skipped: number;
         };
         SiteInput: {
             address?: string | null;
@@ -5446,6 +5562,51 @@ export interface operations {
             };
         };
     };
+    kunder_import: {
+        parameters: {
+            query?: {
+                /** @description Bare sjekk filen, lagre ingenting. */
+                prov?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     kunder_update: {
         parameters: {
             query?: never;
@@ -6754,6 +6915,45 @@ export interface operations {
                 };
                 content: {
                     "application/zip": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    org_audit: {
+        parameters: {
+            query?: {
+                /** @description For eksempel «deviation», «task», «site». */
+                entity?: string;
+                entity_id?: string;
+                user_id?: string;
+                /** @description Bare rader med lavere id enn denne (neste side). */
+                before?: number;
+                /** @description Antall rader, høyst 200. Standard 50. */
+                limit?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
                 };
             };
             403: {
@@ -9381,6 +9581,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Site"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_import: {
+        parameters: {
+            query?: {
+                /** @description Bare sjekk filen, lagre ingenting. */
+                prov?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteImportResult"];
                 };
             };
             400: {

@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { avtalerQuery, kunderQuery, stederQuery } from "../../lib/drift";
 import { linjeTekst } from "../../lib/tekst";
-import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
+import { Empty, ErrorText, Laster, PageHeader, SecondaryButton } from "../../ui";
 import { passer } from "../../Velger";
 import { kundeTyper } from "./felles";
+import { KundeImport } from "./KundeImport";
 import { useSnarvei } from "../../lib/snarvei";
 
 export function Kunder() {
@@ -17,6 +18,7 @@ export function Kunder() {
   const steder = useQuery(stederQuery);
   const [sok, setSok] = useState("");
   const [visArkiv, setVisArkiv] = useState(false);
+  const [importerer, setImporterer] = useState(false);
 
   const rader = useMemo(() => {
     const s = sok.trim();
@@ -33,6 +35,11 @@ export function Kunder() {
   return (
     <div className="space-y-5">
       <PageHeader title="Kunder og avtaler">
+        <div className="flex flex-wrap gap-2">
+        <SecondaryButton className="h-14" onClick={() => setImporterer(true)}>
+          <Ikon navn="dokument" />
+          Importer
+        </SecondaryButton>
         <Link
           to="/kunder/$id"
           params={{ id: "ny" }}
@@ -41,7 +48,9 @@ export function Kunder() {
           <Ikon navn="pluss" />
           Ny kunde
         </Link>
+        </div>
       </PageHeader>
+      {importerer && <KundeImport lukk={() => setImporterer(false)} />}
       <ErrorText>{kunder.error?.message}</ErrorText>
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative block min-w-0 max-w-md flex-[1_1_220px]">
@@ -110,7 +119,7 @@ export function Kunder() {
         </table>
         {kunder.isPending && <Laster ramme={false} />}
         {kunder.isSuccess && rader.length === 0 && (
-          <Empty>{kunder.data.length === 0 ? "Ingen kunder ennå." : "Ingen treff."}</Empty>
+          <Empty>{kunder.data.length === 0 ? "Ingen kunder ennå. Legg inn den første, eller importer kundelisten fra regnskapssystemet." : "Ingen treff."}</Empty>
         )}
       </section>
     </div>
