@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { fravaerNavn, type Fravaer } from "./fravaer";
+import type { Lonnsart } from "./lonn";
 import { krev } from "./drift";
 
 export type Time = Schemas["TimeEntry"];
@@ -62,13 +63,15 @@ export function tilIso(dato: string, fra: string, til: string): { start: string;
 }
 
 /** CSV for lønn/regneark: semikolon, desimalkomma og BOM, som Excel i Norge forventer. */
-export function lastNedTimerCsv(timer: Time[], fra: string, til: string, fravaer: Fravaer[] = []) {
+export function lastNedTimerCsv(timer: Time[], fra: string, til: string, fravaer: Fravaer[] = [], arter: Lonnsart[] = [], normalDag = 450) {
+  const art = (kode: string | null | undefined) => (kode ? arter.find((a) => a.code === kode) : undefined);
+  const t2 = (min: number) => (min / 60).toFixed(2).replace(".", ",");
   const felt = (v: string | null | undefined) => {
     const s = (v ?? "").replace(/\r?\n/g, " ");
     return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const linjer = [
-    ["Person", "Dato", "Fra", "Til", "Timer", "Sted", "Kunde", "Oppgave", "Status", "Notat"].join(";"),
+    ["Person", "Dato", "Fra", "Til", "Timer", "Lønnsart", "Lønnsartnavn", "Sted", "Kunde", "Oppgave", "Status", "Notat"].join(";"),
     ...[...timer]
       .sort((a, b) => a.user_name.localeCompare(b.user_name, "nb") || a.start.localeCompare(b.start))
       .map((t) =>
@@ -77,7 +80,9 @@ export function lastNedTimerCsv(timer: Time[], fra: string, til: string, fravaer
           isoDato(new Date(t.start)),
           klokke(t.start),
           klokke(t.end),
-          (t.minutes / 60).toFixed(2).replace(".", ","),
+          t2(t.minutes),
+          felt(t.wage_type_code),
+          felt(t.wage_type_code ? (art(t.wage_type_code)?.name ?? "") : "Ordinær tid"),
           felt(t.site_name),
           felt(t.customer_name),
           felt(t.task_title),
@@ -86,6 +91,33 @@ export function lastNedTimerCsv(timer: Time[], fra: string, til: string, fravaer
         ].join(";"),
       ),
   ];
+  // Sum per person: ordinær tid opp til normal arbeidsdag, overtid utover den (per dag) og hver lønnsart for seg.
+  const per = new Map<string, { navn: string; dager: Map<string, number>; arter: Map<string, number> }>();
+  for (const t of timer) {
+    const p = per.get(t.user_id) ?? { navn: t.user_name, dager: new Map(), arter: new Map() };
+    const a = art(t.wage_type_code);
+    if (!t.wage_type_code || a?.kind === "normal") {
+      const d = isoDato(new Date(t.start));
+      p.dager.set(d, (p.dager.get(d) ?? 0) + t.minutes);
+    }
+    if (t.wage_type_code) p.arter.set(t.wage_type_code, (p.arter.get(t.wage_type_code) ?? 0) + t.minutes);
+    per.set(t.user_id, p);
+  }
+  if (per.size) {
+    const koder = arter.filter((a) => [...per.values()].some((p) => p.arter.has(a.code))).map((a) => a.code);
+    for (const p of per.values()) for (const k of p.arter.keys()) if (!koder.includes(k)) koder.push(k);
+    linjer.push(
+      "",
+      ["Person", "Ordinær tid", `Overtid (over ${t2(normalDag)} t per dag)`, ...koder.map((k) => `${art(k)?.name ?? k} (${k})`)].join(";"),
+      ...[...per.values()]
+        .sort((a, b) => a.navn.localeCompare(b.navn, "nb"))
+        .map((p) => {
+          const ord = [...p.dager.values()].reduce((s, m) => s + Math.min(m, normalDag), 0);
+          const over = [...p.dager.values()].reduce((s, m) => s + Math.max(0, m - normalDag), 0);
+          return [felt(p.navn), t2(ord), t2(over), ...koder.map((k) => t2(p.arter.get(k) ?? 0))].join(";");
+        }),
+    );
+  }
   // Fravær i egen del under timene, med hverdager i perioden (avgrenset til måneden av serveren).
   if (fravaer.length)
     linjer.push(

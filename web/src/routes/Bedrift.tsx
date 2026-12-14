@@ -1,5 +1,6 @@
 // Bedriftens opplysninger og logo (står på avtalene), og vilkårsmaler for avtaler.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Lonnsarter } from "./timer/Lonnsarter";
 import { useRef, useState, type FormEvent } from "react";
 import { colors } from "@spjelkdrift/theme";
 import { Ikon } from "../ikoner";
@@ -43,6 +44,7 @@ export function Bedrift() {
       )}
       {sesongdrift && <Maler />}
       {org.data && <Timepris admin={admin} />}
+      {org.data && <Lonnsarter admin={admin} />}
       {admin && <Eksport navn={org.data?.name ?? "bedriften"} />}
     </div>
   );

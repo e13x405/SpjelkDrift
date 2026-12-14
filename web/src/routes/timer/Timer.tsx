@@ -12,6 +12,7 @@ import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, Seco
 import { Velger } from "../../Velger";
 import { FravaerListe, FravaerSkjema } from "./Fravaer";
 import { fravaerQuery } from "../../lib/fravaer";
+import { arbeidstidQuery, lonnsarterQuery } from "../../lib/lonn";
 
 const dagTekst = (iso: string) => new Date(iso).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 const kort = (d: Date) => d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
@@ -30,6 +31,7 @@ export function Timer() {
   const til = isoDato(plussDager(uke, 6));
   const timer = useQuery(timerQuery(fra, til, person || undefined));
   const brukere = useQuery({ ...brukereQuery, enabled: leder });
+  const arter = useQuery(lonnsarterQuery);
   const qc = useQueryClient();
 
   const godkjenn = useMutation({
@@ -47,7 +49,8 @@ export function Timer() {
       const mTil = isoDato(new Date(uke.getFullYear(), uke.getMonth() + 1, 0));
       const [liste, fravaer] = await Promise.all([qc.fetchQuery(timerQuery(mFra, mTil, person || undefined)), qc.fetchQuery(fravaerQuery(mFra, mTil, person || undefined))]);
       if (!liste.length && !fravaer.length) throw new Error("Ingen timer eller fravær den måneden.");
-      lastNedTimerCsv(liste, mFra, mTil, fravaer);
+      const [arterListe, arbeidstid] = await Promise.all([qc.fetchQuery(lonnsarterQuery), qc.fetchQuery(arbeidstidQuery)]);
+      lastNedTimerCsv(liste, mFra, mTil, fravaer, arterListe, arbeidstid.normal_day_minutes);
     },
   });
 
@@ -174,6 +177,7 @@ export function Timer() {
                         <span className="block truncate text-sm text-muted">{[t.task_title ? t.site_name : null, t.customer_name, t.note].filter(Boolean).join(" · ")}</span>
                       )}
                     </span>
+                    {t.wage_type_code && <Badge tone="info">{arter.data?.find((a) => a.code === t.wage_type_code)?.name ?? t.wage_type_code}</Badge>}
                     <span className="tall ml-auto font-semibold sm:ml-0">{varighet(t.minutes)}</span>
                   </button>
                   {t.status === "godkjent" ? (
@@ -211,11 +215,13 @@ function TimeSkjema({ time, kanRette = true, lukk }: { time?: Time; kanRette?: b
   const [sted, setSted] = useState(time?.site_id ?? "");
   const [notat, setNotat] = useState(time?.note ?? "");
   const [nyId] = useState(() => crypto.randomUUID());
+  const arter = useQuery(lonnsarterQuery);
+  const [lonnsart, setLonnsart] = useState(time?.wage_type_code ?? "");
   const stedvalg = useMemo(() => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: s.customer_name ?? undefined })), [steder.data]);
   const lagre = useMutation({
     meta: { melding: time ? "Timen er rettet" : "Timen er ført" },
     mutationFn: () => {
-      const body = { ...tilIso(dato, fra, til), site_id: sted || null, note: notat.trim() || null };
+      const body = { ...tilIso(dato, fra, til), site_id: sted || null, note: notat.trim() || null, wage_type_code: lonnsart };
       return time ? rettTime(time.id, body) : forTime({ ...body, id: nyId });
     },
     onSuccess: () => {
@@ -262,6 +268,11 @@ function TimeSkjema({ time, kanRette = true, lukk }: { time?: Time; kanRette?: b
       <div className="sm:col-span-3">
         <Velger etikett="Sted" husk="sted" tomValg="Uten sted" plassholder="Søk sted" valg={stedvalg} verdi={sted} onVelg={setSted} />
       </div>
+      {!!arter.data?.length && (
+        <div className="sm:col-span-3">
+          <Velger etikett="Lønnsart" tomValg="Ordinær tid" plassholder="Søk lønnsart" valg={arter.data.map((a) => ({ id: a.code, navn: a.name, detalj: a.code }))} verdi={lonnsart} onVelg={setLonnsart} />
+        </div>
+      )}
       <div className="sm:col-span-3">
         <TextArea label="Notat" rows={2} value={notat} onChange={(e) => setNotat(e.target.value)} />
       </div>
