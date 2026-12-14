@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Arbeidsrapport per oppgave som PDF (`GET /api/oppgaver/{id}/rapport`): sted, objekt, hvem og når, sjekklisten
+  med svar og merknader, notat, avvik fra oppgaven og bildene. For ledelsen og den som gjorde jobben.
 - Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
   med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
   turen, høyst én gang per besøk.
