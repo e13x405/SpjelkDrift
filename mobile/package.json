@@ -6,6 +6,7 @@
     "@spjelkdrift/api": "workspace:*",
     "@spjelkdrift/theme": "workspace:*",
     "expo": "~58.1.3",
+    "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.23",

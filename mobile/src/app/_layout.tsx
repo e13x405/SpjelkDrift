@@ -25,6 +25,8 @@ function RootStack() {
         <Stack.Screen name="varsler" />
         <Stack.Screen name="kunde" options={{ gestureEnabled: false }} />
         <Stack.Screen name="oppgave/[id]" />
+        <Stack.Screen name="objekt/[id]" />
+        <Stack.Screen name="skann" />
         <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT title, completed_at AS \"completed_at!\" FROM tasks\n            WHERE object_id = $1 AND status = 'utfort' AND completed_at IS NOT NULL\n            ORDER BY completed_at DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "completed_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "6ffbe508ebc3fef66bd7f4a8b80572d80c38828b36d0a3ef8f793f3b0da5b987"
+}

@@ -812,3 +812,78 @@ async fn kommentarer_pa_oppgaver(pool: sqlx::PgPool) {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[sqlx::test]
+async fn objekt_med_historikk_og_qr_etiketter(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let (annen, _) = org(&pool, "Andre", "annen@test.no").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+    let fremmed = login(&app, "annen@test.no").await;
+    let s = sted(&app, &admin, o).await;
+    let (_, obj) = call(
+        &app,
+        "POST",
+        "/api/objekter",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "site_id": s["id"], "name": "Brannslukker 1", "location": "Kjeller" })),
+    )
+    .await;
+    let id = obj["id"].as_str().unwrap();
+
+    // Utført oppgave på objektet vises som sist utført, også for feltarbeideren.
+    let (_, t) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "title": "Kontroll slukker", "object_id": id, "site_id": s["id"] })),
+    )
+    .await;
+    let tid = t["id"].as_str().unwrap();
+    let (st, _) = call(
+        &app,
+        "POST",
+        &format!("/api/oppgaver/{tid}/ferdig"),
+        Some(&admin),
+        Some(o),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    let (st, d) = call(&app, "GET", &format!("/api/objekter/{id}"), Some(&kari), Some(o), None).await;
+    assert_eq!(st, StatusCode::OK, "{d}");
+    assert_eq!(d["object"]["name"], "Brannslukker 1");
+    assert_eq!(d["last_completed_title"], "Kontroll slukker");
+    assert!(d["last_completed_at"].is_string());
+
+    // Andre bedrifter ser ikke objektet.
+    let (st, _) = call(
+        &app,
+        "GET",
+        &format!("/api/objekter/{id}"),
+        Some(&fremmed),
+        Some(annen),
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+
+    // Etiketter: bare for ledere, PDF.
+    let uri = format!(
+        "/api/objekter/etiketter?site_id={}&base=https://app.test",
+        s["id"].as_str().unwrap()
+    );
+    let (st, typ, _, pdf) = get_bytes(&app, &uri, &admin, o).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(typ, "application/pdf");
+    assert!(pdf.starts_with(b"%PDF"));
+    let (st, _, _, _) = get_bytes(&app, &uri, &kari, o).await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    let (st, _, _, _) = get_bytes(&app, "/api/objekter/etiketter?base=javascript:x", &admin, o).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}
