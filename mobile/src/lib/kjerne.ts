@@ -182,6 +182,12 @@ export async function forOvelse(o: Omit<Schemas["FireDrillInput"], "id">) {
   await lager.leggIOppgaveKo("ovelse", id, { ...o, id } satisfies Schemas["FireDrillInput"]);
 }
 
+/** Timer ført for hånd. Lagres på telefonen og sendes når det er dekning. */
+export async function forTime(t: Omit<Schemas["NewTimeEntry"], "id">) {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("time", id, { ...t, id } satisfies Schemas["NewTimeEntry"]);
+}
+
 async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse", id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
@@ -234,6 +240,8 @@ async function sendOp(op: lager.OppgaveKoRad) {
       );
     } else if (op.kind === "ovelse") {
       await hent(({ signal, header }) => api.POST("/api/brannvern/ovelser", { params: { header }, body, signal }));
+    } else if (op.kind === "time") {
+      await hent(({ signal, header }) => api.POST("/api/timer", { params: { header }, body, signal }));
     } else if (op.kind === "hendelse") {
       await hent(({ signal, header }) => api.POST("/api/hms/hendelser", { params: { header }, body, signal }));
     } else if (op.kind === "bilde" && op.fil) {
