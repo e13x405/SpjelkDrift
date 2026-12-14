@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Oppgaver i kalenderen: hver ansatt kan lage en personlig lenke (`POST /api/kalender`) som kalenderen på
+  telefonen abonnerer på (iCal). Åpne oppgaver med frist vises som heldagshendelser, med de samme reglene for
+  hvem som ser hva som i appen. En ny lenke stopper den gamle, og den som slutter mister strømmen.
 - Kunden kan legge ved bilder (høyst fem) på en forespørsel samme dag den er sendt
   (`POST /api/kundeside/foresporsler/{id}/bilder`). Bildene ligger på oppgaven hos bedriften.
 - Driftsstatus for plattform-administratoren (`GET /api/plattform/drift`): jobber som venter, eldste klare jobb,
@@ -263,6 +266,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Konto og kalender» på startskjermen: legg oppgavene inn i kalenderen på telefonen med ett trykk (åpner
+  kalenderappen med abonnementet), se når den sist hentet, og stopp lenken.
 - Kundens skjerm: legg ved bilder (kamera eller album) når du ber om ekstra tur eller sender en melding.
 - PDF-er på telefonen: utførte oppgaver har «Arbeidsrapport (PDF)», og kunden har «Brøyterapport for sesongen».
   Åpnes i telefonens forhåndsvisning og kan deles videre derfra.

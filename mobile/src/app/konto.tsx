@@ -1,11 +1,11 @@
-// Bytt passord fra telefonen. Krever dekning: passordet sjekkes på serveren. Andre innlogginger
-// (web, andre telefoner) logges ut, denne beholdes.
+// Kontoen min: oppgaver i kalenderen på telefonen, og bytt passord. Krever dekning: passordet sjekkes på
+// serveren. Andre innlogginger (web, andre telefoner) logges ut, denne beholdes.
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api } from "../lib/session";
+import { api, baseUrl } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
 const MIN = 10;
@@ -18,6 +18,54 @@ export default function Konto() {
   const [sender, setSender] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
   const [ferdig, setFerdig] = useState(false);
+  const [kalender, setKalender] = useState<{ active: boolean; last_opened_at?: string | null } | null>(null);
+  const [utenKalender, setUtenKalender] = useState(false);
+  const [kalenderFeil, setKalenderFeil] = useState<string | null>(null);
+
+  const hentKalender = useCallback(async () => {
+    try {
+      const { data, response } = await api.GET("/api/kalender");
+      if (data) setKalender(data);
+      // Kunder har ingen oppgaver og får ikke kalender.
+      if (response.status === 403) setUtenKalender(true);
+    } catch {
+      // Uten dekning vises bare knappen.
+    }
+  }, []);
+  useEffect(() => {
+    void hentKalender();
+  }, [hentKalender]);
+
+  // Lager en ny lenke og åpner den med webcal://, så kalenderappen spør om å abonnere.
+  async function leggTilKalender() {
+    setKalenderFeil(null);
+    try {
+      const { data, response, error } = await api.POST("/api/kalender");
+      if (!data) {
+        setKalenderFeil(error?.message ?? `Feil fra serveren (${response.status})`);
+        return;
+      }
+      const adresse = data.url ?? `${baseUrl.replace(/\/$/, "")}${data.path}`;
+      await Linking.openURL(adresse.replace(/^https?:\/\//, "webcal://"));
+      void hentKalender();
+    } catch {
+      setKalenderFeil("Fikk ikke laget lenken. Prøv igjen når du har dekning.");
+    }
+  }
+
+  async function stoppKalender() {
+    setKalenderFeil(null);
+    try {
+      const { response } = await api.DELETE("/api/kalender");
+      if (!response.ok && response.status !== 404) {
+        setKalenderFeil(`Feil fra serveren (${response.status})`);
+        return;
+      }
+      void hentKalender();
+    } catch {
+      setKalenderFeil("Ingen kontakt med serveren. Prøv igjen når du har dekning.");
+    }
+  }
 
   async function lagre() {
     if (!naa) return setFeil("Skriv passordet du har nå");
@@ -54,7 +102,42 @@ export default function Konto() {
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
           <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
         </Pressable>
-        <Text style={[styles.tittel, { color: c.text }]}>Bytt passord</Text>
+        {!utenKalender && (
+          <>
+        <Text style={[styles.tittel, { color: c.text }]}>Oppgaver i kalenderen</Text>
+        <Text style={{ color: c.muted, fontSize: 15 }}>
+          Oppgaver med frist dukker opp i kalenderen på telefonen og oppdateres av seg selv. Lenken er personlig, ikke del den.
+        </Text>
+        {kalender?.active && (
+          <Text style={{ color: c.text, fontSize: 15 }}>
+            {kalender.last_opened_at
+              ? `I bruk. Kalenderen hentet sist ${new Date(kalender.last_opened_at).toLocaleString("nb-NO", { dateStyle: "short", timeStyle: "short" })}.`
+              : "Lenken er laget, men kalenderen har ikke hentet den ennå."}
+          </Text>
+        )}
+        <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={leggTilKalender}
+            style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+          >
+            <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
+              {kalender?.active ? "Lag ny lenke" : "Legg til i kalenderen"}
+            </Text>
+          </Pressable>
+          {kalender?.active && (
+            <Pressable accessibilityRole="button" onPress={stoppKalender} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+              <Text style={{ color: c.link, fontSize: 16 }}>Stopp</Text>
+            </Pressable>
+          )}
+        </View>
+        {kalenderFeil && (
+          <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{kalenderFeil}</Text>
+        )}
+          </>
+        )}
+
+        <Text style={[styles.tittel, { color: c.text, marginTop: utenKalender ? 0 : 16 }]}>Bytt passord</Text>
         <Text style={{ color: c.muted, fontSize: 15 }}>
           Du blir logget ut andre steder, for eksempel på web og andre telefoner. Her er du fortsatt logget inn.
         </Text>
@@ -117,6 +200,7 @@ const styles = StyleSheet.create({
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  sekundar: { borderWidth: 1, paddingHorizontal: 16, justifyContent: "center" },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   knappTekst: { fontSize: 19, fontWeight: "700" },
 });

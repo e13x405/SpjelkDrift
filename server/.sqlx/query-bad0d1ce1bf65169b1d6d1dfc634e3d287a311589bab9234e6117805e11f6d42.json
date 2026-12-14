@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kalenderlenke_org($1) AS \"org?\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "org?",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "bad0d1ce1bf65169b1d6d1dfc634e3d287a311589bab9234e6117805e11f6d42"
+}
