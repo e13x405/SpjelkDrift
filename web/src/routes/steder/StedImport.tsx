@@ -2,20 +2,16 @@
 // og ingenting lagres før alt er i orden. Kunder som mangler, lages; steder som finnes, hoppes over.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { api } from "../../lib/api";
 import { importerSteder } from "../../lib/drift";
+import { lagreFil } from "../../lib/kjerne";
 import { ErrorText, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 
-const MAL = "Sted;Adresse;Kunde;Kundenummer;Type;Notat\nLia borettslag;Liaveien 4, 7041 Trondheim;Lia borettslag;1001;Næring;Brøyt foran garasjene først\n";
-
-function lastNedMal() {
-  const a = document.createElement("a");
-  // BOM, så Excel leser æøå riktig.
-  a.href = URL.createObjectURL(new Blob(["﻿" + MAL], { type: "text/csv;charset=utf-8" }));
-  a.download = "steder-mal.csv";
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+/** Eksempelfilen fra serveren, med alle kolonnene den forstår. */
+async function lastNedMal() {
+  const { data, response } = await api.GET("/api/steder/import/mal.csv", { parseAs: "blob" });
+  if (!response.ok || !data) throw new Error(`Kunne ikke hente malen (${response.status})`);
+  lagreFil(data as Blob, "steder-mal.csv");
 }
 
 const flertall = (n: number, en: string, flere: string) => `${n} ${n === 1 ? en : flere}`;
@@ -24,6 +20,7 @@ export function StedImport({ ferdig }: { ferdig: () => void }) {
   const qc = useQueryClient();
   const [fil, setFil] = useState<File | null>(null);
   const sjekk = useMutation({ mutationFn: (f: File) => importerSteder(f, true) });
+  const mal = useMutation({ mutationFn: lastNedMal });
   const lagre = useMutation({
     mutationFn: (f: File) => importerSteder(f, false),
     onSuccess: (r) => {
@@ -51,7 +48,7 @@ export function StedImport({ ferdig }: { ferdig: () => void }) {
         <b>Breddegrad</b>, <b>Lengdegrad</b>) kan være med. Uten koordinater finner vi stedet fra adressen og setter et punkt; tegn veier
         og områder etterpå.
       </p>
-      <TextButton onClick={lastNedMal}>Last ned mal</TextButton>
+      <TextButton onClick={() => mal.mutate()} disabled={mal.isPending}>Last ned mal</TextButton>
       {!ferdigLagret && (
         <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-control border border-dashed border-line px-4 text-center hover:bg-raised">
           {fil ? fil.name : "Velg CSV-fil"}
@@ -59,7 +56,7 @@ export function StedImport({ ferdig }: { ferdig: () => void }) {
         </label>
       )}
       {sjekk.isPending && <p className="text-muted">Sjekker filen og slår opp adressene …</p>}
-      <ErrorText>{sjekk.error?.message ?? lagre.error?.message}</ErrorText>
+      <ErrorText>{mal.error?.message ?? sjekk.error?.message ?? lagre.error?.message}</ErrorText>
       {resultat && resultat.errors.length > 0 && (
         <div className="rounded-card bg-crit-bg px-4 py-3 text-crit">
           <div className="font-semibold">Rett dette i filen og prøv igjen</div>
