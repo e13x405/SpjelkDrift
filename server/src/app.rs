@@ -86,6 +86,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kjerne::bibliotek::list))
         .routes(routes!(routes::kjerne::bibliotek::use_ready))
         .routes(routes!(routes::kjerne::rapport::site_report))
+        .routes(routes!(routes::kjerne::rapport::deviation_report))
         .routes(routes!(routes::kjerne::rapport::task_report))
         .routes(routes!(routes::vedlikehold::list, routes::vedlikehold::create))
         .routes(routes!(routes::vedlikehold::update, routes::vedlikehold::delete))
