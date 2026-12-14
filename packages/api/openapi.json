@@ -6530,6 +6530,116 @@
         }
       }
     },
+    "/api/org/timepris": {
+      "get": {
+        "tags": [
+          "rapport"
+        ],
+        "summary": "Bedriftens interne timepris, som gir arbeidskostnad per sted og objekt i nøkkeltallene.",
+        "operationId": "rapport_hour_rate_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HourRate"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "rapport"
+        ],
+        "summary": "Sett den interne timeprisen. Bare administrator.",
+        "operationId": "rapport_hour_rate_set",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HourRate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HourRate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planer": {
       "get": {
         "tags": [
@@ -13510,6 +13620,14 @@
             "type": "number",
             "format": "double"
           },
+          "labor_cost_kr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Arbeidskostnad i kroner: timer × bedriftens interne timepris. Tom når timeprisen ikke er satt."
+          },
           "tasks_done": {
             "type": "integer",
             "format": "int64"
@@ -13914,6 +14032,19 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "HourRate": {
+        "type": "object",
+        "properties": {
+          "rate_ore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Intern timepris i øre (lønn + sosiale kostnader + påslag). Tom = ikke satt."
           }
         }
       },

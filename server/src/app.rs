@@ -110,6 +110,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::hms::report))
         .routes(routes!(routes::rapport::key_figures))
         .routes(routes!(routes::rapport::key_figures_csv))
+        .routes(routes!(routes::rapport::hour_rate_get, routes::rapport::hour_rate_set))
         .routes(routes!(routes::maskiner::list, routes::maskiner::create))
         .routes(routes!(routes::maskiner::update, routes::maskiner::delete))
         .routes(routes!(routes::maskiner::history))
