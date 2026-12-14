@@ -288,6 +288,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Godkjenn timer» for driftsleder: ugodkjente timer de siste fire ukene per ansatt, godkjenn én og én eller alle.
+- «Mine timer» viser bare egne timer også for driftsleder (viste før alle ansattes).
 - Kommentarer nederst på oppgaven: les og skriv beskjeder til driftsleder (krever dekning).
 - «Slett kontoen min» under Konto og kalender, med passord og bekreftelse.
 - Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
