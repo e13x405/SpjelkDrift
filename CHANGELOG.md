@@ -261,6 +261,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- PDF-er på telefonen: utførte oppgaver har «Arbeidsrapport (PDF)», og kunden har «Brøyterapport for sesongen».
+  Åpnes i telefonens forhåndsvisning og kan deles videre derfra.
 - Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
   bestiller ekstra tur eller sender melding, og ser svarene fra bedriften. Viser «Brøyting pågår nå» når en tur
   er i gang på ruta deres.
