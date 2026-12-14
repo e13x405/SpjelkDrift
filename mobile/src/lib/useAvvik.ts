@@ -2,8 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { hentAvvik, lokaleAvvik, type Avvik } from "./kjerne";
 import { vedEndring } from "./lager";
+import { useSession } from "./session";
 
 export function useAvvik() {
+  // Hentes på nytt når brukeren bytter bedrift.
+  const { orgId } = useSession();
   const [avvik, setAvvik] = useState<Avvik[]>([]);
   const [laster, setLaster] = useState(false);
 
@@ -25,7 +28,7 @@ export function useAvvik() {
     les();
     void oppfrisk();
     return vedEndring(les);
-  }, [les, oppfrisk]);
+  }, [les, oppfrisk, orgId]);
 
   return { avvik, laster, oppfrisk };
 }

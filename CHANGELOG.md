@@ -196,6 +196,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Utkall: kall ut sjåfører med en ferdig melding («Brøyting nå» o.l.), valgfri rute eller sted, og se hvem som drar. Svarene oppdateres av seg selv, og den som er kalt ut kan svare fra web også.
 - «Glemt passord?» på innloggingen sender en lenke for nytt passord på e-post.
 - QR-etiketter for objekter: last ned A4-PDF for alle eller per sted under Objekter. QR-koden åpner objektet med sist utført og neste forfall, også etter innlogging.
 - «Før timer» på Timer: før arbeid som ikke er en oppgave eller tur, med dato, tid, sted og notat.
@@ -305,6 +306,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Steder» på startskjermen: søk blant stedene uten å starte tur, nærmeste først når posisjonen er kjent. Stedet viser adresse, merknad, veibeskrivelse i kartappen, åpne oppgaver, objekter og «Meld avvik her». Virker uten dekning.
+- Bytt bedrift fra startskjermen for brukere som er med i flere bedrifter. Krever at alt er sendt først, og tømmer lister fra forrige bedrift.
 - Utkall: driftsleder kaller ut sjåfører fra appen («Kall ut sjåfører»), sjåføren får push og svarer «Ja, jeg drar» eller «Kan ikke» (svaret går i køen). Ubesvarte utkall vises øverst på startskjermen.
 - Oppgaver startes med en egen «Start»-knapp. Før startet de av seg selv når de ble åpnet, så det å se på en ufordelt oppgave tok den og startet tidtakingen.
 - Det serveren avviser fra køen (f.eks. timer fram i tid) vises på startskjermen med grunnen, i stedet for å forsvinne stille.

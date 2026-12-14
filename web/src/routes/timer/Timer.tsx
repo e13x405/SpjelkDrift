@@ -71,7 +71,10 @@ export function Timer() {
       <PageHeader title="Timer">
         {!ny && (
           <PrimaryButton className="px-6 sm:w-auto" onClick={() => setNy(true)}>
-            <Ikon navn="pluss" /> Før timer
+            <span className="inline-flex items-center gap-2">
+              <Ikon navn="pluss" />
+              Før timer
+            </span>
           </PrimaryButton>
         )}
       </PageHeader>
