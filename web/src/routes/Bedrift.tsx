@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { colors } from "@spjelkdrift/theme";
 import { Ikon } from "../ikoner";
 import { api } from "../lib/api";
+import { krev } from "../lib/drift";
 import {
   forslagQuery,
   lagreMal,
@@ -41,6 +42,7 @@ export function Bedrift() {
         </>
       )}
       {sesongdrift && <Maler />}
+      {org.data && <Timepris admin={admin} />}
       {admin && <Eksport navn={org.data?.name ?? "bedriften"} />}
     </div>
   );
@@ -249,6 +251,52 @@ function MalEditor({ mal, ferdig }: { mal: Vilkarsmal | { name: string; body: st
         <SecondaryButton onClick={ferdig}>Avbryt</SecondaryButton>
       </div>
     </form>
+  );
+}
+
+/** Intern timepris: brukes til arbeidskostnad i nøkkeltallene. Ikke det kundene faktureres. */
+function Timepris({ admin }: { admin: boolean }) {
+  const qc = useQueryClient();
+  const pris = useQuery({ queryKey: ["timepris"], queryFn: () => krev(api.GET("/api/org/timepris")) });
+  const [verdi, setVerdi] = useState<string | null>(null);
+  const lagre = useMutation({
+    meta: { melding: "Timeprisen er lagret" },
+    mutationFn: (rate_ore: number | null) => krev(api.PUT("/api/org/timepris", { body: { rate_ore } })),
+    onSuccess: (r) => {
+      qc.setQueryData(["timepris"], r);
+      setVerdi(null);
+      void qc.invalidateQueries({ queryKey: ["nokkeltall"] });
+    },
+  });
+  const lagret = pris.data?.rate_ore != null ? String(pris.data.rate_ore / 100).replace(".", ",") : "";
+  const tekst = verdi ?? lagret;
+  const tall = tekst.trim() ? Number(tekst.replace(/\s/g, "").replace(",", ".")) : null;
+  const ugyldig = tall !== null && (!Number.isFinite(tall) || tall < 0 || tall > 100_000);
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!ugyldig) lagre.mutate(tall === null ? null : Math.round(tall * 100));
+  }
+
+  return (
+    <Card>
+      <h2 className="mb-1 text-lg font-bold">Intern timepris</h2>
+      <p className="mb-3 text-sm text-muted">
+        Hva en arbeidstime koster bedriften (lønn, sosiale kostnader og påslag). Brukes til arbeidskostnad i Nøkkeltall, ikke på fakturaen.
+      </p>
+      <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
+        <div className="w-48">
+          <Field label="Kroner per time" inputMode="decimal" value={tekst} onChange={(e) => setVerdi(e.target.value)} disabled={!admin} placeholder="Ikke satt" />
+        </div>
+        {admin && (
+          <PrimaryButton type="submit" className="sm:w-auto" disabled={ugyldig || verdi === null || lagre.isPending}>
+            Lagre
+          </PrimaryButton>
+        )}
+      </form>
+      <ErrorText>{ugyldig ? "Skriv et tall mellom 0 og 100 000." : (pris.error?.message ?? lagre.error?.message)}</ErrorText>
+      {!admin && <p className="mt-2 text-sm text-muted">Bare administrator kan endre timeprisen.</p>}
+    </Card>
   );
 }
 
