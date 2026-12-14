@@ -2450,6 +2450,8 @@ export interface components {
         };
         CustomerDocument: {
             category?: string | null;
+            /** @description Filnavnet, så appen vet hvilken type fil det er. */
+            filename: string;
             /** Format: uuid */
             id: string;
             site_name: string;

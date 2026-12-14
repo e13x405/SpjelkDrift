@@ -114,6 +114,8 @@ pub struct CustomerDocument {
     pub category: Option<String>,
     pub site_name: String,
     pub valid_until: Option<chrono::NaiveDate>,
+    /// Filnavnet, så appen vet hvilken type fil det er.
+    pub filename: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -263,7 +265,8 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
     })
     .collect();
     let documents = sqlx::query!(
-        r#"SELECT f.id, COALESCE(f.title, f.filename) AS "title!", f.category, s.name AS site_name, f.valid_until
+        r#"SELECT f.id, COALESCE(f.title, f.filename) AS "title!", f.category, s.name AS site_name, f.valid_until,
+                  f.filename
              FROM files f JOIN sites s ON s.id = f.entity_id
             WHERE f.entity = 'site' AND f.kind = 'dokument' AND s.customer_id = $1 AND s.archived_at IS NULL
             ORDER BY s.name, f.category NULLS LAST, 2"#,
@@ -278,6 +281,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
         category: r.category,
         site_name: r.site_name,
         valid_until: r.valid_until,
+        filename: r.filename,
     })
     .collect();
     let maintenance = if ctx.has_module(Module::Vedlikehold) {

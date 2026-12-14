@@ -11562,7 +11562,8 @@
         "required": [
           "id",
           "title",
-          "site_name"
+          "site_name",
+          "filename"
         ],
         "properties": {
           "category": {
@@ -11570,6 +11571,10 @@
               "string",
               "null"
             ]
+          },
+          "filename": {
+            "type": "string",
+            "description": "Filnavnet, så appen vet hvilken type fil det er."
           },
           "id": {
             "type": "string",

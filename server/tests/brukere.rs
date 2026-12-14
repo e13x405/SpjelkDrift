@@ -549,6 +549,7 @@ async fn kundesiden_viser_fdv(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{side}");
     assert_eq!(side["documents"].as_array().unwrap().len(), 1);
     assert_eq!(side["documents"][0]["title"], "Brannperm");
+    assert!(side["documents"][0]["filename"].as_str().is_some_and(|f| !f.is_empty()));
     assert_eq!(side["maintenance"].as_array().unwrap().len(), 1);
     assert_eq!(side["maintenance"][0]["title"], "Bytt takrenner");
     assert_eq!(side["work"][0]["title"], "Kontroll av slukkeutstyr");

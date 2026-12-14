@@ -261,6 +261,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Eiendomssiden på telefonen: kundens skjerm viser også utført arbeid, brannvern per bygg (med brannperm som
+  PDF), vedlikeholdsplanen og FDV-dokumentene, som åpnes i telefonens forhåndsvisning. Kundesiden gir nå
+  filnavnet på dokumentene (`documents[].filename`).
 - PDF-er på telefonen: utførte oppgaver har «Arbeidsrapport (PDF)», og kunden har «Brøyterapport for sesongen».
   Åpnes i telefonens forhåndsvisning og kan deles videre derfra.
 - Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
