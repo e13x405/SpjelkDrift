@@ -251,3 +251,37 @@ async fn bytte_passord_logger_ut_andre_okter(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::OK);
 }
+
+#[sqlx::test]
+async fn innlogging_sperres_etter_mange_feil(pool: PgPool) {
+    org(&pool, "Gjett", "gjett@test.no").await;
+    let app = app(pool);
+    let forsok = |passord: &'static str, epost: &'static str| {
+        let app = app.clone();
+        async move {
+            call(
+                &app,
+                "POST",
+                "/api/auth/login",
+                None,
+                None,
+                Some(json!({ "email": epost, "password": passord })),
+            )
+            .await
+            .0
+        }
+    };
+    for _ in 0..10 {
+        assert_eq!(forsok("feil-passord", "Gjett@test.no").await, StatusCode::UNAUTHORIZED);
+    }
+    // Sperret i et kvarter, også med riktig passord.
+    assert_eq!(
+        forsok("passord123", "gjett@test.no").await,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    // Andre kontoer merker ingenting.
+    assert_eq!(
+        forsok("feil-passord", "ukjent-gjett@test.no").await,
+        StatusCode::UNAUTHORIZED
+    );
+}

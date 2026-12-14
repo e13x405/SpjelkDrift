@@ -61,12 +61,17 @@ static DUMMY_HASH: std::sync::LazyLock<String> =
 
 #[utoipa::path(post, path = "/api/auth/login", tag = "innlogging",
     request_body = LoginRequest,
-    responses((status = 200, body = LoginResponse), (status = 401, body = ErrorBody)))]
+    responses((status = 200, body = LoginResponse), (status = 401, body = ErrorBody), (status = 429, body = ErrorBody)))]
 pub async fn login(
     State(state): State<AppState>,
     jar: CookieJar,
+    headers: axum::http::HeaderMap,
     Json(req): Json<LoginRequest>,
 ) -> AppResult<(CookieJar, Json<LoginResponse>)> {
+    let keys = login_keys(&req.email, crate::routes::leads::client_ip(&headers));
+    if too_many_failures(&keys) {
+        return Err(AppError::TooManyRequests);
+    }
     let row = sqlx::query!(
         "SELECT id, email::text AS \"email!\", name, password_hash, totp_secret, totp_last_step, platform_admin FROM users WHERE email = $1::text::citext AND disabled_at IS NULL",
         req.email.trim(),
@@ -76,12 +81,17 @@ pub async fn login(
 
     let user = match row {
         Some(u) if verify_password(&req.password, u.password_hash.as_deref().unwrap_or(DUMMY_HASH.as_str())) => u,
-        Some(_) => return Err(AppError::BadCredentials),
+        Some(_) => {
+            record_failure(&keys);
+            return Err(AppError::BadCredentials);
+        }
         None => {
             let _ = verify_password(&req.password, &DUMMY_HASH);
+            record_failure(&keys);
             return Err(AppError::BadCredentials);
         }
     };
+    clear_failures(&keys[0].0);
 
     if let Some(secret) = user.totp_secret.as_deref()
         && !state.cfg.lokal_uten_tofaktor
@@ -108,6 +118,43 @@ pub async fn login(
             },
         }),
     ))
+}
+
+/// Feilede innlogginger per e-post og per IP-adresse, så passord ikke kan gjettes i stor skala. Holdes i
+/// minnet: en omstart nullstiller tellingen, og det er godt nok for én server.
+static LOGIN_FEIL: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<String, Vec<std::time::Instant>>>> =
+    std::sync::LazyLock::new(Default::default);
+const LOGIN_VINDU: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+/// Høyst 10 feil per e-post og 30 per IP-adresse per kvarter.
+const LOGIN_MAKS_EPOST: usize = 10;
+const LOGIN_MAKS_IP: usize = 30;
+
+fn login_keys(email: &str, ip: Option<std::net::IpAddr>) -> Vec<(String, usize)> {
+    let mut keys = vec![(format!("e:{}", email.trim().to_lowercase()), LOGIN_MAKS_EPOST)];
+    if let Some(ip) = ip {
+        keys.push((format!("i:{ip}"), LOGIN_MAKS_IP));
+    }
+    keys
+}
+
+fn too_many_failures(keys: &[(String, usize)]) -> bool {
+    let mut map = LOGIN_FEIL.lock().unwrap_or_else(|e| e.into_inner());
+    map.retain(|_, v| {
+        v.retain(|t| t.elapsed() < LOGIN_VINDU);
+        !v.is_empty()
+    });
+    keys.iter().any(|(k, max)| map.get(k).is_some_and(|v| v.len() >= *max))
+}
+
+fn record_failure(keys: &[(String, usize)]) {
+    let mut map = LOGIN_FEIL.lock().unwrap_or_else(|e| e.into_inner());
+    for (k, _) in keys {
+        map.entry(k.clone()).or_default().push(std::time::Instant::now());
+    }
+}
+
+fn clear_failures(key: &str) {
+    LOGIN_FEIL.lock().unwrap_or_else(|e| e.into_inner()).remove(key);
 }
 
 /// Høyst 5 feil koder per bruker per kvarter, så sekssifrede koder ikke kan gjettes.

@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Innlogging sperres i et kvarter etter 10 feil passord på samme e-post eller 30 fra samme IP-adresse
+  (svar 429), så passord ikke kan gjettes. Riktig innlogging nullstiller tellingen for e-posten.
 - Varsler i appen: alt som sendes som push lagres også per bruker (`GET /api/varsler`, `POST /api/varsler/lest`),
   så påminnelsene når fram også når push ikke gjør det. Fylles av en trigger på jobbkøen; ryddes etter 90 dager.
 - Kunden kan hente arbeidsrapporten (PDF med sjekkliste, avvik og bilder) for utført arbeid på sine steder:
