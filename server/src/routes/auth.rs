@@ -332,3 +332,46 @@ pub async fn change_password(
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
+
+#[derive(Deserialize, ToSchema)]
+pub struct DeleteAccount {
+    /// Passordet, som bekreftelse.
+    pub password: String,
+}
+
+/// Slett kontoen min. Navn, e-post og passord fjernes, og jeg tas ut av alle bedrifter. Det jeg har
+/// registrert (timer, turer, oppgaver) blir stående hos bedriftene, merket «Slettet bruker».
+#[utoipa::path(post, operation_id = "auth_delete_account", path = "/api/me/slett", tag = "innlogging",
+    request_body = DeleteAccount,
+    responses((status = 204), (status = 400, body = ErrorBody), (status = 401, body = ErrorBody)))]
+pub async fn delete_account(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    jar: CookieJar,
+    Json(req): Json<DeleteAccount>,
+) -> AppResult<(CookieJar, StatusCode)> {
+    let mut tx = scoped_tx(&state.pool, user.id, None).await?;
+    let hash = sqlx::query_scalar!("SELECT password_hash FROM users WHERE id = $1", user.id)
+        .fetch_one(&mut *tx)
+        .await?;
+    if !verify_password(&req.password, hash.as_deref().unwrap_or(DUMMY_HASH.as_str())) {
+        return Err(AppError::BadRequest("Passordet er feil".into()));
+    }
+    let result = sqlx::query_scalar!(r#"SELECT slett_egen_konto() AS "r!""#)
+        .fetch_one(&mut *tx)
+        .await?;
+    match result.as_str() {
+        "ok" => {}
+        "eneste_admin" => {
+            return Err(AppError::BadRequest(
+                "Du er eneste administrator i en bedrift. Gi rollen til en annen først.".into(),
+            ));
+        }
+        _ => return Err(AppError::BadRequest("Denne kontoen kan ikke slettes her".into())),
+    }
+    tx.commit().await?;
+    Ok((
+        jar.remove(Cookie::build(SESSION_COOKIE).path("/")),
+        StatusCode::NO_CONTENT,
+    ))
+}
