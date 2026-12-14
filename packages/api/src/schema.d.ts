@@ -496,6 +496,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kunder/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer kunder fra CSV (Excel: «Lagre som» → CSV, eller kundeliste fra regnskapssystemet).
+         *     Kunder som finnes fra før hoppes over. Er det feil i filen, lagres ingenting.
+         */
+        post: operations["kunder_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kunder/{id}": {
         parameters: {
             query?: never;
@@ -2302,6 +2322,27 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        CustomerImportResult: {
+            /** @description Kundene som ble laget (tom ved prøvekjøring). */
+            created: components["schemas"]["Customer"][];
+            /** @description Sant når ingenting ble lagret (prøvekjøring, eller feil i filen). */
+            dry_run: boolean;
+            errors: components["schemas"]["ImportError"][];
+            /** @description Alle gyldige rader, også de som finnes fra før. */
+            rows: components["schemas"]["CustomerImportRow"][];
+        };
+        CustomerImportRow: {
+            address?: string | null;
+            customer_number?: string | null;
+            email?: string | null;
+            /** @description Finnes fra før, og blir ikke importert. */
+            exists: boolean;
+            kind: components["schemas"]["CustomerKind"];
+            /** @description Linjenummer i filen (overskriften er linje 1). */
+            line: number;
+            name: string;
+            phone?: string | null;
         };
         CustomerInput: {
             address?: string | null;
@@ -5440,6 +5481,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kunder_import: {
+        parameters: {
+            query?: {
+                /** @description Bare sjekk filen, lagre ingenting. */
+                prov?: boolean;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportResult"];
                 };
             };
             400: {
