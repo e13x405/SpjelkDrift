@@ -1,10 +1,11 @@
 // Min konto: hvem jeg er, oppgaver i kalenderen og bytte av passord.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { api } from "../lib/api";
+import { api, orgStore } from "../lib/api";
 import { krev } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
 import { appRoute } from "../router";
+import { useNavigate } from "@tanstack/react-router";
 import { Card, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
 
@@ -33,6 +34,7 @@ export function Konto() {
       </Card>
       {me.organizations.some((o) => o.role !== "kunde") && <Kalender />}
       <ByttPassord />
+      <SlettKonto />
     </div>
   );
 }
@@ -155,6 +157,55 @@ function Kalender() {
         </div>
       )}
       <ErrorText>{status.error?.message ?? lag.error?.message ?? stopp.error?.message}</ErrorText>
+    </Card>
+  );
+}
+
+/** Slett egen konto: navnet og e-posten fjernes, og man tas ut av alle bedrifter. Det man har gjort, står igjen uten navn. */
+function SlettKonto() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [apen, setApen] = useState(false);
+  const [passord, setPassord] = useState("");
+  const slett = useMutation({
+    mutationFn: () => krev(api.POST("/api/me/slett", { body: { password: passord } })),
+    onSuccess: () => {
+      orgStore.clear();
+      qc.clear();
+      navigate({ to: "/logg-inn" });
+    },
+  });
+  if (!apen)
+    return (
+      <div className="px-1">
+        <TextButton onClick={() => setApen(true)}>Slett kontoen min</TextButton>
+      </div>
+    );
+  return (
+    <Card>
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (passord && (await bekreft({ tekst: "Slette kontoen din?", detalj: "Dette kan ikke angres.", ja: "Slett kontoen" }))) slett.mutate();
+        }}
+      >
+        <div>
+          <h2 className="text-lg font-bold">Slett kontoen min</h2>
+          <p className="text-sm text-muted">
+            Navnet og e-posten din fjernes, og du tas ut av alle bedrifter. Timer, oppgaver og avvik du har ført, blir stående hos bedriften uten
+            navnet ditt. Er du eneste administrator, må du først gi en annen administrator-rollen.
+          </p>
+        </div>
+        <Field label="Passordet ditt" type="password" autoComplete="current-password" value={passord} onChange={(e) => setPassord(e.target.value)} required />
+        <ErrorText>{slett.error?.message}</ErrorText>
+        <div className="flex flex-wrap gap-2">
+          <SecondaryButton type="submit" className="h-14 border-crit text-crit" disabled={!passord || slett.isPending}>
+            {slett.isPending ? "Sletter …" : "Slett kontoen"}
+          </SecondaryButton>
+          <TextButton onClick={() => { setApen(false); setPassord(""); }}>Avbryt</TextButton>
+        </div>
+      </form>
     </Card>
   );
 }
