@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.title, d.severity, d.status, d.reported_at, d.due_date, d.closed_at, d.closing_note,\n                  s.name AS \"site_name?\", o.name AS \"object_name?\", u.name AS \"responsible?\"\n             FROM deviations d\n             LEFT JOIN sites s ON s.id = d.site_id\n             LEFT JOIN objects o ON o.id = d.object_id\n             LEFT JOIN users u ON u.id = d.responsible_id\n            WHERE ($3::uuid IS NULL OR d.site_id = $3)\n              AND ((d.reported_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2 OR d.status = 'apen')\n            ORDER BY d.status, d.reported_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "severity",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "reported_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 4,
+        "name": "due_date",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 5,
+        "name": "closed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "closing_note",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "object_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "responsible?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "682901eb31bae48caa34e7886e4f0f57688bba48d21cbd62b5bd648691094aa4"
+}

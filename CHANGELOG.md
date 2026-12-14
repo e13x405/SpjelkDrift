@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Avviksrapport som PDF (`GET /api/avvik/rapport`, valgfritt per sted og periode): tall for perioden, åpne avvik
+  med ansvarlig og frist (passerte frister merket) og lukkede avvik med tiltak. For internkontroll, styret og tilsyn.
 - Ukeoppsummering: mandag morgen får administrator og driftsleder én push med forrige ukes utførte oppgaver,
   turer og nye avvik, og hva som er over fristen nå. Ingen push når det ikke er noe å si.
 - Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
