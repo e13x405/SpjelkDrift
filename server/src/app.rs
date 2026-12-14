@@ -86,6 +86,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kjerne::bibliotek::list))
         .routes(routes!(routes::kjerne::bibliotek::use_ready))
         .routes(routes!(routes::kjerne::rapport::site_report))
+        .routes(routes!(routes::kjerne::rapport::deviation_report))
         .routes(routes!(routes::kjerne::rapport::task_report))
         .routes(routes!(routes::vedlikehold::list, routes::vedlikehold::create))
         .routes(routes!(routes::vedlikehold::update, routes::vedlikehold::delete))
@@ -176,6 +177,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(routes::sesongdrift::signering::public_pdf))
         .routes(routes!(routes::sesongdrift::roderapport::report))
+        .routes(routes!(routes::sesongdrift::kunderapport::report))
+        .routes(routes!(routes::sesongdrift::kunderapport::customer_report))
         .routes(routes!(
             routes::sesongdrift::roderapport::list_shares,
             routes::sesongdrift::roderapport::create_share

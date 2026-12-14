@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Velger } from "../Velger";
 import { api, orgStore } from "../lib/api";
 import { krev } from "../lib/drift";
-import { Badge, ErrorText, PrimaryButton, SecondaryButton, TextArea } from "../ui";
+import { Badge, ErrorText, PrimaryButton, SecondaryButton, Switch, TextArea } from "../ui";
 
 const statusTekst: Record<string, { tekst: string; tone: "neutral" | "info" | "ok" | "warn" }> = {
   apen: { tekst: "Mottatt", tone: "neutral" },
@@ -143,6 +143,8 @@ export function Kundeside() {
                 </div>
               ))}
             </section>
+
+            {d.sites.length > 0 && <Varsel pa={d.notify_visits} />}
 
             {sendt && <p className="rounded-card bg-ok-bg p-4 font-semibold text-ok">{sendt}</p>}
 
@@ -353,6 +355,26 @@ export function Kundeside() {
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+/** Kunden slår selv av eller på beskjed når stedene er brøytet. */
+function Varsel({ pa }: { pa: boolean }) {
+  const queryClient = useQueryClient();
+  const lagre = useMutation({
+    mutationFn: (notify_visits: boolean) => krev(api.PUT("/api/kundeside/varsel", { body: { notify_visits } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["kundeside"] }),
+  });
+  const verdi = lagre.isPending ? !!lagre.variables : pa;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface p-4">
+      <div className="min-w-0">
+        <div className="font-semibold">Gi meg beskjed når det er brøytet</div>
+        <div className="text-sm text-muted">Varsel på telefonen og e-post når brøyteren har vært innom.</div>
+        <ErrorText>{lagre.error?.message}</ErrorText>
+      </div>
+      <Switch checked={verdi} onChange={(v) => lagre.mutate(v)} label="Gi meg beskjed når det er brøytet" disabled={lagre.isPending} />
     </div>
   );
 }

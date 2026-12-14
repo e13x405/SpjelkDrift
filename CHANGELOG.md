@@ -8,6 +8,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Påminnelse om utløp: administrator og driftsleder får push når en prisavtale eller et FDV-dokument (servicerapport,
   sertifikat) har 30 dager eller mindre igjen. Én gang per avtale/dokument, og på nytt hvis datoen flyttes.
+- Kundesiden viser «brøyting pågår» per sted (`in_progress`): en tur er i gang på en rode med stedet, og stedet
+  er ikke brøytet på turen ennå. Uten posisjon eller navn på føreren.
+- Brøyterapport per kunde som PDF: hver gang kundens steder ble brøytet i perioden, og per sted antall ganger og
+  sist brøytet. Bedriften henter den med `GET /api/kunder/{id}/broyterapport`, kunden selv med
+  `GET /api/kundeside/broyterapport`. Uten førerens navn.
+- Avviksrapport som PDF (`GET /api/avvik/rapport`, valgfritt per sted og periode): tall for perioden, åpne avvik
+  med ansvarlig og frist (passerte frister merket) og lukkede avvik med tiltak. For internkontroll, styret og tilsyn.
 - Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
   med `PUT /api/kundeside/varsel`). Kunden får push og e-post når føreren markerer stedet ferdig eller avslutter
   turen, høyst én gang per besøk.
@@ -155,6 +162,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Avviksrapport som PDF: «Rapport» på Avvik (siste år) og «Bare avvik (PDF)» i rapportboksen på stedet.
+- «Varsle når det er brøytet» på kundekortet, og «Gi meg beskjed når det er brøytet» på kundesiden. Historikk på kundekortet.
+- «Arbeidsrapport (PDF)» på utførte oppgaver.
 - «Importer» på Steder: steder og kundene deres fra et regneark (CSV), med mal å laste ned, prøvekjøring og feilliste før noe lagres.
 - Endringslogg under Innstillinger (ledelsen): hvem gjorde hva og når, filtrert på type og person, med lenke til tingen. Administrator ser hva som sto der før. «Historikk» nederst på avvik, oppgaver og steder.
 - «Last ned alle data» under Innstillinger > Bedriften (administrator): ZIP med CSV av alt bedriften har lagt inn.
@@ -246,7 +256,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Sjåførappen (mobil)
 
 - Kunder kan bruke appen: de ser når stedene sist ble brøytet, slår på «Varsle meg når det er brøytet» (push),
-  bestiller ekstra tur eller sender melding, og ser svarene fra bedriften.
+  bestiller ekstra tur eller sender melding, og ser svarene fra bedriften. Viser «Brøyting pågår nå» når en tur
+  er i gang på ruta deres.
 - Bytt passord i appen (lenke nederst på startskjermen). Andre innlogginger logges ut, telefonen beholdes.
 - Startskjermen uten brøyting: når sesongdrift er av, eller rollen ikke kjører turer (forvalter, brannvernleder,
   leser), er «Oppgaver» hovedknappen i stedet for en grå «Start tur» og rutelisten.

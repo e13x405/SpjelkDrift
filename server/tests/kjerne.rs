@@ -635,6 +635,30 @@ async fn ferdige_maler_og_rapport_per_sted(pool: PgPool) {
     let (s, _, _, _) = get_bytes(&app, &format!("/api/steder/{sid}/rapport"), &kari, o).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 
+    // Avviksrapport for hele bedriften og for stedet.
+    for uri in [
+        "/api/avvik/rapport".to_string(),
+        format!("/api/avvik/rapport?site_id={sid}"),
+    ] {
+        let (s, ct, _, pdf) = get_bytes(&app, &uri, &admin, o).await;
+        assert_eq!(s, StatusCode::OK);
+        assert_eq!(ct, "application/pdf");
+        assert!(pdf.starts_with(b"%PDF-"));
+        if let Ok(sti) = std::env::var("AVVIK_PDF") {
+            std::fs::write(sti, &pdf).unwrap();
+        }
+    }
+    let (s, _, _, _) = get_bytes(&app, "/api/avvik/rapport", &kari, o).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _, _, _) = get_bytes(
+        &app,
+        &format!("/api/avvik/rapport?site_id={}", Uuid::new_v4()),
+        &admin,
+        o,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
     // Arbeidsrapport for oppgaven: ledelsen og den som gjorde jobben, ikke andre feltarbeidere.
     // Et ekte bilde (PNG) og et som ikke kan leses; rapporten lages likevel.
     for (ct, data) in [("image/png", PNG.to_vec()), ("image/jpeg", JPEG.to_vec())] {

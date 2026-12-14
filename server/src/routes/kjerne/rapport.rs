@@ -598,3 +598,192 @@ pub async fn task_report(
         data,
     ))
 }
+
+fn oslo_dag(t: chrono::DateTime<Utc>) -> NaiveDate {
+    t.with_timezone(&crate::routes::sesongdrift::signering::oslo_offset(t))
+        .date_naive()
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct DeviationReportQuery {
+    /// Første dag (meldt). Standard ett år tilbake.
+    pub fra: Option<NaiveDate>,
+    /// Siste dag (meldt). Standard i dag.
+    pub til: Option<NaiveDate>,
+    /// Bare dette stedet.
+    pub site_id: Option<Uuid>,
+}
+
+/// Avviksrapport (PDF): alle avvik meldt i perioden, pluss alle som fortsatt er åpne. For internkontroll,
+/// styremøter og tilsyn.
+#[utoipa::path(get, operation_id = "avvik_report", path = "/api/avvik/rapport", tag = "kjerne",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), DeviationReportQuery),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody)))]
+pub async fn deviation_report(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Query(q): Query<DeviationReportQuery>,
+) -> AppResult<impl IntoResponse> {
+    if scope(ctx.role)? != Scope::All {
+        return Err(AppError::Forbidden);
+    }
+    let today = crate::routes::sesongdrift::signering::oslo_today();
+    let til = q.til.unwrap_or(today);
+    let fra = q.fra.unwrap_or(til - chrono::Days::new(365));
+    if fra > til {
+        return Err(AppError::BadRequest("Fra-datoen må være før til-datoen".into()));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let site_name = match q.site_id {
+        Some(id) => Some(
+            sqlx::query_scalar!("SELECT name FROM sites WHERE id = $1", id)
+                .fetch_optional(&mut *tx)
+                .await?
+                .ok_or(AppError::NotFound)?,
+        ),
+        None => None,
+    };
+    let rows = sqlx::query!(
+        r#"SELECT d.title, d.severity, d.status, d.reported_at, d.due_date, d.closed_at, d.closing_note,
+                  s.name AS "site_name?", o.name AS "object_name?", u.name AS "responsible?"
+             FROM deviations d
+             LEFT JOIN sites s ON s.id = d.site_id
+             LEFT JOIN objects o ON o.id = d.object_id
+             LEFT JOIN users u ON u.id = d.responsible_id
+            WHERE ($3::uuid IS NULL OR d.site_id = $3)
+              AND ((d.reported_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2 OR d.status = 'apen')
+            ORDER BY d.status, d.reported_at DESC"#,
+        fra,
+        til,
+        q.site_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let org = profil::fetch(&mut tx, ctx.org_id).await?;
+    let logo = profil::logo(&mut tx, ctx.org_id).await?;
+    tx.commit().await?;
+
+    let title = match &site_name {
+        Some(s) => format!("Avviksrapport – {s}"),
+        None => "Avviksrapport".to_string(),
+    };
+    let mut pdf = Pdf::new(&title, format!("{} · laget med SpjelkDrift {}", org.name, dato(today)));
+    let info: Vec<String> = [
+        org.org_number.as_ref().map(|n| format!("Org.nr. {n}")),
+        org.address.clone(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    pdf.letterhead(logo, &org.name, &info);
+    pdf.text(&title, Weight::Bold, 22.0, color::TEXT);
+    pdf.space(4.0);
+    let apne = rows.iter().filter(|r| r.status == "apen").count();
+    let forfalt = rows
+        .iter()
+        .filter(|r| r.status == "apen" && r.due_date.is_some_and(|d| d < today))
+        .count();
+    let i_perioden = rows
+        .iter()
+        .filter(|r| {
+            let d = oslo_dag(r.reported_at);
+            d >= fra && d <= til
+        })
+        .count();
+    let lukket = rows.iter().filter(|r| r.status == "lukket").count();
+    pdf.facts(&[
+        ("Periode", format!("{} – {}", dato(fra), dato(til))),
+        ("Meldt i perioden", i_perioden.to_string()),
+        ("Lukket", lukket.to_string()),
+        ("Åpne nå", apne.to_string()),
+        ("Over fristen", forfalt.to_string()),
+    ]);
+
+    let alvor = |s: &str| match s {
+        "hoy" => "Høy",
+        "lav" => "Lav",
+        _ => "Middels",
+    };
+    let sted = |s: &Option<String>, o: &Option<String>| match (s, o) {
+        (Some(s), Some(o)) => format!("{s}, {o}"),
+        (Some(s), None) => s.clone(),
+        (None, Some(o)) => o.clone(),
+        _ => "–".into(),
+    };
+    let (open, closed): (Vec<_>, Vec<_>) = rows.into_iter().partition(|r| r.status == "apen");
+    if !open.is_empty() {
+        pdf.heading("Åpne avvik");
+        let rader: Vec<Vec<String>> = open
+            .iter()
+            .map(|r| {
+                vec![
+                    dato(oslo_dag(r.reported_at)),
+                    r.title.clone(),
+                    sted(&r.site_name, &r.object_name),
+                    alvor(&r.severity).into(),
+                    r.responsible.clone().unwrap_or_else(|| "–".into()),
+                    r.due_date
+                        .map(|d| {
+                            if d < today {
+                                format!("{} (passert)", dato(d))
+                            } else {
+                                dato(d)
+                            }
+                        })
+                        .unwrap_or_else(|| "–".into()),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Meldt", 0.12),
+                col("Avvik", 0.3),
+                col("Sted", 0.2),
+                col("Alvor", 0.1),
+                col("Ansvarlig", 0.13),
+                col("Frist", 0.15),
+            ],
+            &rader,
+        );
+    }
+    if !closed.is_empty() {
+        pdf.heading("Lukkede avvik");
+        let rader: Vec<Vec<String>> = closed
+            .iter()
+            .map(|r| {
+                vec![
+                    dato(oslo_dag(r.reported_at)),
+                    r.title.clone(),
+                    sted(&r.site_name, &r.object_name),
+                    r.closed_at.map(|d| dato(oslo_dag(d))).unwrap_or_default(),
+                    r.closing_note.clone().unwrap_or_default(),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Meldt", 0.12),
+                col("Avvik", 0.28),
+                col("Sted", 0.2),
+                col("Lukket", 0.12),
+                col("Tiltak", 0.28),
+            ],
+            &rader,
+        );
+    }
+    if open.is_empty() && closed.is_empty() {
+        pdf.space(8.0);
+        pdf.text("Ingen avvik i perioden.", Weight::Regular, 11.0, color::MUTED);
+    }
+
+    let data = pdf.render()?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/pdf".to_string()),
+            (header::CONTENT_DISPOSITION, disposition(&format!("{title}.pdf"))),
+            (header::CACHE_CONTROL, "private, no-store".to_string()),
+        ],
+        data,
+    ))
+}

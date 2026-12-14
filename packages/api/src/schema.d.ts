@@ -54,6 +54,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/avvik/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avviksrapport (PDF): alle avvik meldt i perioden, pluss alle som fortsatt er åpne. For internkontroll,
+         *     styremøter og tilsyn.
+         */
+        get: operations["avvik_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/avvik/{id}": {
         parameters: {
             query?: never;
@@ -532,6 +552,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kunder/{id}/broyterapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Brøyterapport for en kunde som PDF. For ledelsen. */
+        get: operations["kunder_snow_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kundeside": {
         parameters: {
             query?: never;
@@ -558,6 +595,23 @@ export interface paths {
         };
         /** Last ned brannpermen for et av kundens steder. */
         get: operations["kundeside_brannperm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kundeside/broyterapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kundens egen brøyterapport som PDF, fra kundesiden. */
+        get: operations["kundeside_snow_report"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2474,6 +2528,8 @@ export interface components {
             address?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description En brøytetur pågår nå på en rode med stedet, og stedet er ikke brøytet på turen ennå. */
+            in_progress: boolean;
             /**
              * Format: date-time
              * @description Sist stedet ble ferdig brøytet.
@@ -4265,6 +4321,43 @@ export interface operations {
             };
         };
     };
+    avvik_report: {
+        parameters: {
+            query?: {
+                /** @description Første dag (meldt). Standard ett år tilbake. */
+                fra?: string;
+                /** @description Siste dag (meldt). Standard i dag. */
+                til?: string;
+                /** @description Bare dette stedet. */
+                site_id?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     avvik_update: {
         parameters: {
             query?: never;
@@ -5671,6 +5764,59 @@ export interface operations {
             };
         };
     };
+    kunder_snow_report: {
+        parameters: {
+            query?: {
+                /** @description Første dag (YYYY-MM-DD). Standard: 1. oktober før `til`. */
+                fra?: string;
+                /** @description Siste dag. Standard: i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     kundeside_get: {
         parameters: {
             query?: never;
@@ -5732,6 +5878,49 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundeside_snow_report: {
+        parameters: {
+            query?: {
+                /** @description Første dag (YYYY-MM-DD). Standard: 1. oktober før `til`. */
+                fra?: string;
+                /** @description Siste dag. Standard: i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
