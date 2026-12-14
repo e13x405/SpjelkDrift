@@ -79,6 +79,13 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
                 .await?
                 .rows_affected();
             tracing::info!(deleted, "ryddet utløpte økter");
+            // Ferdige jobber trengs ikke etter en måned. Jobber som har brukt opp forsøkene blir stående
+            // så plattform-administratoren ser dem.
+            let jobs = sqlx::query!("DELETE FROM jobs WHERE done_at < now() - interval '30 days'")
+                .execute(pool)
+                .await?
+                .rows_affected();
+            tracing::info!(jobs, "ryddet gamle jobber");
             Ok(())
         }
         kind::DELETE_OLD_GPS => {

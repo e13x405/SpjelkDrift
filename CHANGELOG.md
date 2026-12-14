@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Driftsstatus for plattform-administratoren (`GET /api/plattform/drift`): jobber som venter, eldste klare jobb,
+  feilede jobber med feilmelding, ferdige jobber siste døgn per type og databasens størrelse. Ferdige jobber
+  eldre enn 30 dager ryddes bort.
 - Brøyterapport per kunde som PDF: hver gang kundens steder ble brøytet i perioden, og per sted antall ganger og
   sist brøytet. Bedriften henter den med `GET /api/kunder/{id}/broyterapport`, kunden selv med
   `GET /api/kundeside/broyterapport`. Uten førerens navn.

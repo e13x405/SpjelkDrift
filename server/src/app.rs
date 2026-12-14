@@ -208,6 +208,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::plattform::update_lead))
         .routes(routes!(routes::plattform::list_orgs))
         .routes(routes!(routes::plattform::update_org))
+        .routes(routes!(routes::plattform::ops))
 }
 
 pub fn router(state: AppState) -> Router {
