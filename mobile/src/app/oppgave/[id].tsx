@@ -2,7 +2,7 @@
 // fyller ut, så ingenting forsvinner om appen lukkes. «Ferdig» legges i køen og sendes når det er dekning.
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../../components/Bilder";
@@ -23,18 +23,11 @@ export default function OppgaveSkjerm() {
   const [utkast, setUtkast] = useState<Utkast | null>(null);
   const [feil, setFeil] = useState<string | null>(null);
   const [henterRapport, setHenterRapport] = useState(false);
-  const startet = useRef(false);
+  const [starter, setStarter] = useState(false);
 
   useEffect(() => {
     if (id) void lesUtkast(id).then(setUtkast);
   }, [id]);
-
-  // Å åpne en oppgave som ikke er startet, starter den. Ingen egen «Start»-knapp å huske på.
-  useEffect(() => {
-    if (!oppgave || oppgave.status !== "apen" || startet.current) return;
-    startet.current = true;
-    void startOppgave(oppgave.id).then(() => void synkNa());
-  }, [oppgave]);
 
   if (!oppgave || !utkast) {
     return (
@@ -45,6 +38,16 @@ export default function OppgaveSkjerm() {
   }
 
   const ferdig = oppgave.status === "utfort";
+  const apen = oppgave.status === "apen";
+
+  // Start er et eget trykk, så det å se på en oppgave ikke starter tidtakingen eller tar den fra andre.
+  async function start() {
+    setStarter(true);
+    await startOppgave(oppgave!.id);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void synkNa();
+    setStarter(false);
+  }
   const endre = (u: Utkast) => {
     setUtkast(u);
     void lagreUtkast(oppgave.id, u);
@@ -194,14 +197,25 @@ export default function OppgaveSkjerm() {
       {!ferdig && (
         <View style={[styles.bunn, { borderColor: c.line }]}>
           {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control, marginTop: 0 }]}>{feil}</Text>}
-          <Pressable
-            accessibilityRole="button"
-            onPress={fullfor}
-            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4 }]}
-          >
-            <Ikon navn="hake" farge={c.onAction} str={22} />
-            <Text style={[styles.knappTekst, { color: c.onAction }]}>Ferdig</Text>
-          </Pressable>
+          {apen ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={start}
+              disabled={starter}
+              style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: starter ? 0.5 : 1 }]}
+            >
+              <Text style={[styles.knappTekst, { color: c.onAction }]}>Start</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={fullfor}
+              style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4 }]}
+            >
+              <Ikon navn="hake" farge={c.onAction} str={22} />
+              <Text style={[styles.knappTekst, { color: c.onAction }]}>Ferdig</Text>
+            </Pressable>
+          )}
         </View>
       )}
     </SafeAreaView>
