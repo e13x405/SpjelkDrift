@@ -726,3 +726,89 @@ async fn import_av_objekter_fra_csv(pool: PgPool) {
     let (_, liste) = call(&app, "GET", "/api/objekter", Some(&admin), Some(o), None).await;
     assert_eq!(liste.as_array().unwrap().len(), 2);
 }
+
+#[sqlx::test]
+async fn kommentarer_pa_oppgaver(pool: sqlx::PgPool) {
+    let (o, _) = common::org(&pool, "Troas", "admin@test.no").await;
+    let ole_id = common::member(&pool, o, "ole@test.no", "Ole", "feltarbeider").await;
+    common::member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    common::member(&pool, o, "les@test.no", "Les", "leser").await;
+    let (annen, _) = common::org(&pool, "Annen", "annen@test.no").await;
+    let app = common::app(pool.clone());
+    let admin = common::login(&app, "admin@test.no").await;
+    let ole = common::login(&app, "ole@test.no").await;
+    let kari = common::login(&app, "kari@test.no").await;
+    let les = common::login(&app, "les@test.no").await;
+    let fremmed = common::login(&app, "annen@test.no").await;
+
+    let (_, t) = common::call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "title": "Bytt lås", "assigned_to": ole_id })),
+    )
+    .await;
+    let uri = format!("/api/oppgaver/{}/kommentarer", t["id"].as_str().unwrap());
+    let (s, c) = common::call(
+        &app,
+        "POST",
+        &uri,
+        Some(&admin),
+        Some(o),
+        Some(json!({ "body": "  Nøkkelen ligger i postkassen " })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{c}");
+    assert_eq!(c["body"], "Nøkkelen ligger i postkassen");
+    assert_eq!(c["mine"], true);
+    let (s, _) = common::call(
+        &app,
+        "POST",
+        &uri,
+        Some(&ole),
+        Some(o),
+        Some(json!({ "body": "Takk!" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = common::call(&app, "POST", &uri, Some(&ole), Some(o), Some(json!({ "body": "   " }))).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+
+    let (s, liste) = common::call(&app, "GET", &uri, Some(&ole), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK);
+    let liste = liste.as_array().unwrap();
+    assert_eq!(liste.len(), 2);
+    assert_eq!(liste[0]["author_name"], "Test");
+    assert_eq!(liste[0]["mine"], false);
+    assert_eq!(liste[1]["mine"], true);
+
+    // Ole fikk varsel om lederens kommentar, lederen om Oles.
+    let (_, v) = common::call(&app, "GET", "/api/varsler", Some(&ole), Some(o), None).await;
+    assert!(
+        v["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["body"] == "Nøkkelen ligger i postkassen")
+    );
+    let (_, v) = common::call(&app, "GET", "/api/varsler", Some(&admin), Some(o), None).await;
+    assert!(v["items"].as_array().unwrap().iter().any(|n| n["body"] == "Takk!"));
+
+    // Kari ser ikke Oles oppgave, leseren kan lese men ikke skrive, andre bedrifter ser ingenting.
+    let (s, _) = common::call(&app, "GET", &uri, Some(&kari), Some(o), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = common::call(&app, "GET", &uri, Some(&les), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = common::call(&app, "POST", &uri, Some(&les), Some(o), Some(json!({ "body": "hei" }))).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = common::call(&app, "GET", &uri, Some(&fremmed), Some(annen), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM task_comments WHERE organization_id = $1")
+        .bind(annen)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}

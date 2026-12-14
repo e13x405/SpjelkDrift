@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kommentarer på oppgaver (`GET/POST /api/oppgaver/{id}/kommentarer`): korte beskjeder mellom driftsleder og
+  den som gjør jobben. Den som har oppgaven og ledelsen får varsel. Kunden ser dem ikke.
 - Slett kontoen min (`POST /api/me/slett` med passord): navn, e-post og passord fjernes, brukeren tas ut av alle
   bedrifter og logges ut. Det som er registrert blir stående som «Slettet bruker», og bedriftene ser det i
   endringsloggen. Eneste administrator må gi rollen videre først. Krav for App Store.
@@ -282,6 +284,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kommentarer nederst på oppgaven: les og skriv beskjeder til driftsleder (krever dekning).
 - «Slett kontoen min» under Konto og kalender, med passord og bekreftelse.
 - Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
   gjelder. Kunden har det samme på sin skjerm.
