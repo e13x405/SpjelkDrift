@@ -7,6 +7,7 @@ pub mod feilmelding;
 pub mod filer;
 pub mod health;
 pub mod hms;
+pub mod kalender;
 pub mod kart;
 pub mod kjerne;
 pub mod kunde_import;
