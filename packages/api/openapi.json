@@ -11884,7 +11884,8 @@
         "type": "object",
         "required": [
           "id",
-          "name"
+          "name",
+          "in_progress"
         ],
         "properties": {
           "address": {
@@ -11896,6 +11897,10 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "in_progress": {
+            "type": "boolean",
+            "description": "En brøytetur pågår nå på en rode med stedet, og stedet er ikke brøytet på turen ennå."
           },
           "last_done_at": {
             "type": [

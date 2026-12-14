@@ -2528,6 +2528,8 @@ export interface components {
             address?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description En brøytetur pågår nå på en rode med stedet, og stedet er ikke brøytet på turen ennå. */
+            in_progress: boolean;
             /**
              * Format: date-time
              * @description Sist stedet ble ferdig brøytet.
