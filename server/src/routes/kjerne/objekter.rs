@@ -3,7 +3,9 @@
 use axum::{
     Json,
     extract::{Path, Query, State},
+    response::IntoResponse,
 };
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -15,6 +17,8 @@ use crate::{
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
     kinds::{clean, required_name},
+    pdf::{Label, Pdf},
+    routes::{brannvern::pdf_response, feilmelding::qr_modules, profil},
 };
 
 #[derive(Serialize, ToSchema)]
@@ -164,4 +168,106 @@ pub async fn update(
     .await?;
     tx.commit().await?;
     Ok(Json(after))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ObjektDetalj {
+    pub object: Objekt,
+    /// Sist en oppgave på objektet ble utført, uansett hvem som gjorde den. Uten navn.
+    pub last_completed_at: Option<DateTime<Utc>>,
+    pub last_completed_title: Option<String>,
+    /// Neste forfall i årshjulet for objektet.
+    pub next_due: Option<NaiveDate>,
+    pub next_due_title: Option<String>,
+}
+
+/// Ett objekt med siste utførte oppgave og neste forfall. Brukes når QR-etiketten skannes.
+#[utoipa::path(get, operation_id = "objekter_get", path = "/api/objekter/{id}", tag = "kjerne",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    responses((status = 200, body = ObjektDetalj), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn get(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<ObjektDetalj>> {
+    ctx.require_staff()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let object = fetch_one(&mut tx, id).await?;
+    let last = sqlx::query!(
+        r#"SELECT title, completed_at AS "completed_at!" FROM tasks
+            WHERE object_id = $1 AND status = 'utfort' AND completed_at IS NOT NULL
+            ORDER BY completed_at DESC LIMIT 1"#,
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    let next = sqlx::query!(
+        r#"SELECT title, next_due FROM task_plans WHERE object_id = $1 AND active ORDER BY next_due LIMIT 1"#,
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(ObjektDetalj {
+        object,
+        last_completed_at: last.as_ref().map(|l| l.completed_at),
+        last_completed_title: last.map(|l| l.title),
+        next_due: next.as_ref().map(|n| n.next_due),
+        next_due_title: next.map(|n| n.title),
+    }))
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct LabelQuery {
+    /// Bare objekter på dette stedet. Uten: alle.
+    pub site_id: Option<Uuid>,
+    /// Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{objekt-id}`, som appen kjenner igjen.
+    pub base: String,
+}
+
+/// QR-etiketter (A4-PDF, tre i bredden) for objektene, til å klistre på brannslukkere, sluk og lignende.
+#[utoipa::path(get, operation_id = "objekter_labels", path = "/api/objekter/etiketter", tag = "kjerne",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), LabelQuery),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 400, body = ErrorBody),
+              (status = 403, body = ErrorBody)))]
+pub async fn labels(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Query(q): Query<LabelQuery>,
+) -> AppResult<impl IntoResponse> {
+    ctx.require_manager()?;
+    let base = q.base.trim().trim_end_matches('/');
+    if !(base.starts_with("https://") || base.starts_with("http://")) || base.len() > 200 {
+        return Err(AppError::BadRequest("Ugyldig adresse til web-appen".into()));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let objects = fetch(&mut tx, None, q.site_id, false).await?;
+    let org = profil::fetch(&mut tx, ctx.org_id).await?;
+    tx.commit().await?;
+    if objects.is_empty() {
+        return Err(AppError::BadRequest("Ingen objekter å lage etiketter for".into()));
+    }
+    let mut labels = Vec::with_capacity(objects.len());
+    for o in &objects {
+        let (dark, width) = qr_modules(&format!("{base}/o/{}", o.id))?;
+        let sub = [Some(o.site_name.as_str()), o.location.as_deref()]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" · ");
+        labels.push(Label {
+            dark,
+            width,
+            title: o.name.clone(),
+            sub,
+        });
+    }
+    let title = match (q.site_id, objects.first()) {
+        (Some(_), Some(o)) => format!("Etiketter {}", o.site_name),
+        _ => "Etiketter".to_string(),
+    };
+    let mut pdf = Pdf::new(title.clone(), format!("{} · laget med SpjelkDrift", org.name));
+    pdf.labels(&labels);
+    Ok(pdf_response(&title, pdf.render()?))
 }

@@ -195,6 +195,14 @@ impl OrgLogo {
     }
 }
 
+/// En etikett med QR-kode: modulene rad for rad, bredden og to linjer tekst under.
+pub struct Label {
+    pub dark: Vec<bool>,
+    pub width: usize,
+    pub title: String,
+    pub sub: String,
+}
+
 /// En kolonne i en tabell.
 pub struct Column {
     pub title: &'static str,
@@ -284,10 +292,17 @@ impl Pdf {
     /// QR-kode midt på siden, `side` punkter bred. `dark` er modulene rad for rad, `width` per rad.
     pub fn qr(&mut self, dark: &[bool], width: usize, side: f32) {
         self.ensure(side);
+        let (x, y) = (MARGIN + (CONTENT_W - side) / 2.0, self.y);
+        self.qr_at(x, y, dark, width, side);
+        self.y += side;
+    }
+
+    /// QR-kode med øvre venstre hjørne i (x, y), inkludert den hvite kanten.
+    fn qr_at(&mut self, x: f32, y: f32, dark: &[bool], width: usize, side: f32) {
         // Fire moduler hvit kant rundt er en del av standarden; siden er hvit fra før.
         let cell = side / (width as f32 + 8.0);
-        let x0 = MARGIN + (CONTENT_W - side) / 2.0 + 4.0 * cell;
-        let y0 = self.y + 4.0 * cell;
+        let x0 = x + 4.0 * cell;
+        let y0 = y + 4.0 * cell;
         for (i, on) in dark.iter().enumerate() {
             if *on {
                 let (cx, cy) = ((i % width) as f32, (i / width) as f32);
@@ -301,7 +316,54 @@ impl Pdf {
                 });
             }
         }
-        self.y += side;
+    }
+
+    /// Etiketter med QR-kode i et rutenett, tre i bredden, med tynne skjærelinjer mellom.
+    pub fn labels(&mut self, labels: &[Label]) {
+        const COLS: usize = 3;
+        const H: f32 = 150.0;
+        const QR: f32 = 96.0;
+        let w = CONTENT_W / COLS as f32;
+        for row in labels.chunks(COLS) {
+            self.ensure(H);
+            let y = self.y;
+            for (i, label) in row.iter().enumerate() {
+                let x = MARGIN + i as f32 * w;
+                // Ramme som skjærelinje.
+                for (rx, ry, rw, rh) in [(x, y, w, 0.5), (x, y + H, w, 0.5), (x, y, 0.5, H), (x + w, y, 0.5, H)] {
+                    self.ops().push(Op::Rect {
+                        x: rx,
+                        y: ry,
+                        w: rw,
+                        h: rh,
+                        color: color::LINE,
+                    });
+                }
+                self.qr_at(x + (w - QR) / 2.0, y + 6.0, &label.dark, label.width, QR);
+                let mut ty = y + QR + 18.0;
+                for (text, weight, size, color) in [
+                    (&label.title, Weight::SemiBold, 10.0, color::TEXT),
+                    (&label.sub, Weight::Regular, 8.0, color::MUTED),
+                ] {
+                    let lines = wrap(text, weight, size, w - 20.0);
+                    let mut line = lines.first().cloned().unwrap_or_default();
+                    if lines.len() > 1 {
+                        line.push('…');
+                    }
+                    let lx = x + (w - text_width(&line, weight, size)) / 2.0;
+                    self.ops().push(Op::Text {
+                        x: lx,
+                        y: ty,
+                        weight,
+                        size,
+                        color,
+                        text: line,
+                    });
+                    ty += size * 1.5;
+                }
+            }
+            self.y += H;
+        }
     }
 
     /// Brevhode for bedriften: logoen (eller navnet) øverst til venstre og kontaktinfo til høyre,

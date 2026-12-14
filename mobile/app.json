@@ -35,6 +35,14 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "SpjelkDrift bruker kameraet til å lese QR-etiketter og ta bilder av utført arbeid og avvik.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "SpjelkDrift bruker posisjonen til å registrere brøyteturen mens den pågår.",
