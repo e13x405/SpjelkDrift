@@ -77,13 +77,13 @@ pub struct RouteShareCreated {
     pub url: Option<String>,
 }
 
-fn default_from(to: NaiveDate) -> NaiveDate {
+pub(crate) fn default_from(to: NaiveDate) -> NaiveDate {
     use chrono::Datelike;
     let year = if to.month() >= 10 { to.year() } else { to.year() - 1 };
     NaiveDate::from_ymd_opt(year, 10, 1).unwrap_or(to)
 }
 
-fn check_period(from: NaiveDate, to: NaiveDate) -> AppResult<()> {
+pub(crate) fn check_period(from: NaiveDate, to: NaiveDate) -> AppResult<()> {
     if to < from {
         return Err(AppError::BadRequest("Til-dato er før fra-dato".into()));
     }

@@ -6,6 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Brøyterapport per kunde som PDF: hver gang kundens steder ble brøytet i perioden, og per sted antall ganger og
+  sist brøytet. Bedriften henter den med `GET /api/kunder/{id}/broyterapport`, kunden selv med
+  `GET /api/kundeside/broyterapport`. Uten førerens navn.
 - Import av steder og kunder fra Excel/CSV (`POST /api/steder/import`, med prøvekjøring): kolonner i fri
   rekkefølge (sted, adresse, kunde, kundenummer, type, koordinater m.m.). Kunder lages når de ikke finnes,
   steder som finnes hoppes over, og adresser uten koordinater slås opp i Kartverkets adresseregister.
