@@ -206,10 +206,16 @@ export default function Kunde() {
           <>
             <Text style={[styles.overskrift, { color: c.muted }]}>Utført arbeid</Text>
             {side.work.slice(0, 10).map((w) => (
-              <View key={w.id} style={[styles.kort, kort]}>
+              <Pressable
+                key={w.id}
+                accessibilityRole="button"
+                onPress={() => apneTrygt(`/api/kundeside/arbeid/${w.id}/rapport`, `arbeidsrapport-${w.id.slice(0, 8)}.pdf`)}
+                style={[styles.kort, kort, { minHeight: size.touchTarget }]}
+              >
                 <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{w.title}</Text>
                 <Text style={{ color: c.muted, fontSize: 14 }}>{[w.site_name, naar(w.completed_at)].filter(Boolean).join(" · ")}</Text>
-              </View>
+                <Text style={{ color: c.link, fontSize: 15 }}>Arbeidsrapport (PDF)</Text>
+              </Pressable>
             ))}
           </>
         )}

@@ -467,6 +467,36 @@ pub async fn request(
     Ok(Json(created))
 }
 
+/// Arbeidsrapport (PDF) for utført arbeid på et av stedene dine: sjekkliste, avvik og bilder, uten
+/// navn på de ansatte.
+#[utoipa::path(get, operation_id = "kundeside_work_report", path = "/api/kundeside/arbeid/{id}/rapport",
+    tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+           ("id" = Uuid, Path)),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody)))]
+pub async fn work_report(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+) -> AppResult<impl axum::response::IntoResponse> {
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    // Samme utvalg som «Utført arbeid» på kundesiden.
+    sqlx::query_scalar!(
+        r#"SELECT t.id FROM tasks t JOIN sites s ON s.id = t.site_id
+            WHERE t.id = $1 AND s.customer_id = $2 AND t.status = 'utfort' AND t.completed_at IS NOT NULL"#,
+        id,
+        customer_id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    let (title, data) = crate::routes::kjerne::rapport::build_task_report(&mut tx, ctx.org_id, id, false).await?;
+    tx.commit().await?;
+    Ok(crate::routes::brannvern::pdf_response(&title, data))
+}
+
 /// Svar kunden på en oppgave. Svaret vises på kundesiden.
 #[utoipa::path(put, operation_id = "kundeside_reply", path = "/api/oppgaver/{id}/svar", tag = "kundeside",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),

@@ -44,6 +44,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kundeside::get))
         .routes(routes!(routes::kundeside::set_notice))
         .routes(routes!(routes::kundeside::request))
+        .routes(routes!(routes::kundeside::work_report))
         .routes(routes!(routes::kundeside::reply))
         .routes(routes!(routes::kundeside::document))
         .routes(routes!(routes::kundeside::brannperm))

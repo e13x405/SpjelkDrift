@@ -566,6 +566,24 @@ async fn kundesiden_viser_fdv(pool: PgPool) {
     let (s, _, _, _) = common::get_bytes(&app, &format!("/api/kundeside/brannperm/{aid}"), &styret, o).await;
     assert_eq!(s, StatusCode::NOT_FOUND, "ikke naboens brannperm");
 
+    // Arbeidsrapport for utført arbeid, uten ansattnavn. Andre oppgaver finnes ikke for kunden.
+    let arbeid = side["work"][0]["id"].as_str().unwrap().to_string();
+    let (s, ct, _, data) =
+        common::get_bytes(&app, &format!("/api/kundeside/arbeid/{arbeid}/rapport"), &styret, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(ct, "application/pdf");
+    assert!(data.starts_with(b"%PDF"));
+    let (s, _, _, _) = common::get_bytes(
+        &app,
+        &format!("/api/kundeside/arbeid/{}/rapport", Uuid::new_v4()),
+        &styret,
+        o,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _, _, _) = common::get_bytes(&app, &format!("/api/kundeside/arbeid/{arbeid}/rapport"), &admin, o).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "bare for kunden");
+
     let (s, _, _, data) = common::get_bytes(
         &app,
         &format!("/api/kundeside/dokumenter/{}", eget["id"].as_str().unwrap()),

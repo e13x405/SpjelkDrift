@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kunden kan hente arbeidsrapporten (PDF med sjekkliste, avvik og bilder) for utført arbeid på sine steder:
+  `GET /api/kundeside/arbeid/{id}/rapport`. Uten navn på de ansatte.
 - Driftsstatus for plattform-administratoren (`GET /api/plattform/drift`): jobber som venter, eldste klare jobb,
   feilede jobber med feilmelding, ferdige jobber siste døgn per type og databasens størrelse. Ferdige jobber
   eldre enn 30 dager ryddes bort.
@@ -261,7 +263,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
-- Eiendomssiden på telefonen: kundens skjerm viser også utført arbeid, brannvern per bygg (med brannperm som
+- Eiendomssiden på telefonen: kundens skjerm viser også utført arbeid (med arbeidsrapport som PDF), brannvern per bygg (med brannperm som
   PDF), vedlikeholdsplanen og FDV-dokumentene, som åpnes i telefonens forhåndsvisning. Kundesiden gir nå
   filnavnet på dokumentene (`documents[].filename`).
 - PDF-er på telefonen: utførte oppgaver har «Arbeidsrapport (PDF)», og kunden har «Brøyterapport for sesongen».
