@@ -368,3 +368,38 @@ mod tests {
         assert_eq!(errors.iter().map(|e| e.line).collect::<Vec<_>>(), [3, 4]);
     }
 }
+
+/// Eksempelfil for importen (CSV med semikolon, åpnes i Excel). Kolonnene kan fjernes eller flyttes.
+const MAL: &str = "Sted;Adresse;Kunde;Kundenummer;E-post;Telefon;Type;Breddegrad;Lengdegrad;Notat\r\n\
+Lia borettslag p-plass;Liaveien 1, 7020 Trondheim;Lia borettslag;1001;styret@eksempel.no;;parkering;;;Måkes før kl. 7\r\n\
+Ola Nordmann;Bakken 2, 7021 Trondheim;Ola Nordmann;1002;;99999999;privat;;;\r\n\
+Kommunal vei Lia;;;;;;vei;63,4305;10,3951;\r\n";
+
+/// Eksempelfil for import av steder.
+#[utoipa::path(get, operation_id = "steder_import_template", path = "/api/steder/import/mal.csv", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    responses((status = 200, content_type = "text/csv", body = String), (status = 403, body = ErrorBody)))]
+pub async fn template(ctx: OrgContext) -> AppResult<impl axum::response::IntoResponse> {
+    ctx.require_manager()?;
+    Ok((
+        [
+            (axum::http::header::CONTENT_TYPE, "text/csv; charset=utf-8"),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                "attachment; filename=\"steder-mal.csv\"",
+            ),
+        ],
+        format!("\u{feff}{MAL}"),
+    ))
+}
+
+#[cfg(test)]
+mod mal_tests {
+    #[test]
+    fn malen_kan_importeres() {
+        let (rows, errors) = super::parse(super::MAL).unwrap();
+        assert!(errors.is_empty());
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[2].point, Some((63.4305, 10.3951)));
+    }
+}

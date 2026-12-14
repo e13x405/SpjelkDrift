@@ -38,6 +38,8 @@ const apneDokument = (id: string) =>
 const apneBrannperm = (site_id: string) =>
   apneFil(() => api.GET("/api/kundeside/brannperm/{site_id}", { params: { path: { site_id } }, parseAs: "blob" }));
 
+const apneBroyterapport = () => apneFil(() => api.GET("/api/kundeside/broyterapport", { parseAs: "blob" }));
+
 const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { dateStyle: "medium" });
 const overEttAr = (d: string) => Date.now() - new Date(d).getTime() > 365 * 86_400_000;
 
@@ -136,6 +138,11 @@ export function Kundeside() {
                 <div key={s.id} className="rounded-card border border-line bg-surface p-4">
                   <div className="font-semibold break-words">{s.name}</div>
                   {s.address && <div className="text-sm text-muted break-words">{s.address}</div>}
+                  {s.in_progress && (
+                    <div className="mt-2">
+                      <Badge tone="info">Brøyteren er på vei</Badge>
+                    </div>
+                  )}
                   <div className="mt-2 text-sm">
                     <span className="text-muted">Sist brøytet: </span>
                     <span className="font-semibold">{s.last_done_at ? naar(s.last_done_at) : "Ikke registrert ennå"}</span>
@@ -323,7 +330,17 @@ export function Kundeside() {
 
             {d.visits.length > 0 && (
               <section className="space-y-2">
-                <h2 className="text-lg font-extrabold">Siste besøk</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-extrabold">Siste besøk</h2>
+                  <button
+                    type="button"
+                    onClick={() => apneBroyterapport().catch((e: Error) => setDokFeil(e.message))}
+                    className="min-h-12 rounded-control px-3 font-semibold text-link hover:bg-raised"
+                  >
+                    Brøyterapport for sesongen (PDF)
+                  </button>
+                </div>
+                {dokFeil && <ErrorText>{dokFeil}</ErrorText>}
                 <ul className="divide-y divide-line rounded-card border border-line bg-surface">
                   {d.visits.map((v, i) => (
                     <li key={`${v.site_id}-${i}`} className="flex justify-between gap-3 px-4 py-3">

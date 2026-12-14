@@ -9,6 +9,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Oppgaver i kalenderen: hver ansatt kan lage en personlig lenke (`POST /api/kalender`) som kalenderen på
   telefonen abonnerer på (iCal). Åpne oppgaver med frist vises som heldagshendelser, med de samme reglene for
   hvem som ser hva som i appen. En ny lenke stopper den gamle, og den som slutter mister strømmen.
+- Eksempelfil for import av steder (`GET /api/steder/import/mal.csv`), klar til å fylle ut i Excel.
 - Påminnelse om utløp: administrator og driftsleder får push når en prisavtale eller et FDV-dokument (servicerapport,
   sertifikat) har 30 dager eller mindre igjen. Én gang per avtale/dokument, og på nytt hvis datoen flyttes.
 - Kundesiden viser «brøyting pågår» per sted (`in_progress`): en tur er i gang på en rode med stedet, og stedet
@@ -165,6 +166,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Kundesiden viser «Brøyteren er på vei» på steder som ligger på en tur som pågår.
+- Brøyterapport for sesongen som PDF på kundekortet, og for kunden selv på kundesiden.
 - Avviksrapport som PDF: «Rapport» på Avvik (siste år) og «Bare avvik (PDF)» i rapportboksen på stedet.
 - «Varsle når det er brøytet» på kundekortet, og «Gi meg beskjed når det er brøytet» på kundesiden. Historikk på kundekortet.
 - «Arbeidsrapport (PDF)» på utførte oppgaver.
