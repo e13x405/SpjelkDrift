@@ -9,6 +9,8 @@ import type { Avtale, Kunde as KundeT } from "../../lib/typer";
 import { kundeRoute } from "../../router";
 import { Badge, Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { orgQuery } from "../../lib/queries";
+import { api } from "../../lib/api";
+import { lagreFil } from "../../lib/kjerne";
 import { appRoute } from "../../router";
 import { Historikk } from "../Historikk";
 import { invitasjonerQuery, medlemmerQuery } from "../../lib/brukere";
@@ -316,9 +318,17 @@ function Varsel({ kunde }: { kunde: KundeT }) {
       }),
     onSuccess: (lagret) => leggIListe(queryClient, "kunder", lagret),
   });
+  const rapport = useMutation({
+    mutationFn: async () => {
+      const { data, response } = await api.GET("/api/kunder/{id}/broyterapport", { params: { path: { id: kunde.id } }, parseAs: "blob" });
+      if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
+      lagreFil(data as Blob, `broyterapport-${kunde.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.pdf`);
+    },
+  });
   if (!org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled)) return null;
   const pa = lagre.isPending ? !!lagre.variables : kunde.notify_visits;
   return (
+    <>
     <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
       <div className="min-w-0">
         <div className="font-semibold">Varsle når det er brøytet</div>
@@ -329,5 +339,13 @@ function Varsel({ kunde }: { kunde: KundeT }) {
       </div>
       <Switch checked={pa} onChange={(v) => lagre.mutate(v)} label="Varsle når det er brøytet" disabled={lagre.isPending} />
     </div>
+    <div className="mt-3">
+      <SecondaryButton onClick={() => rapport.mutate()} disabled={rapport.isPending}>
+        <Ikon navn="dokument" />
+        {rapport.isPending ? "Lager rapporten …" : "Brøyterapport for sesongen (PDF)"}
+      </SecondaryButton>
+      <ErrorText>{rapport.error?.message}</ErrorText>
+    </div>
+    </>
   );
 }
