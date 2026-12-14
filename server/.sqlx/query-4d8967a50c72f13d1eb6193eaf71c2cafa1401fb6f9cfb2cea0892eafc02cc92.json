@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.callout_id, a.user_id, u.name, a.answer, a.answered_at\n             FROM callout_answers a JOIN users u ON u.id = a.user_id\n            WHERE a.callout_id = ANY($1) AND ($2::uuid IS NULL OR a.user_id = $2)\n            ORDER BY u.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "callout_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "answer",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "answered_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "4d8967a50c72f13d1eb6193eaf71c2cafa1401fb6f9cfb2cea0892eafc02cc92"
+}

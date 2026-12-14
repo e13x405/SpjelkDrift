@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.message, c.created_at, u.name AS \"created_by_name?\", c.route_id,\n                  r.name AS \"route_name?\",\n                  ARRAY(SELECT s.name FROM sites s WHERE s.id = ANY(c.site_ids) ORDER BY s.name) AS \"site_names!\"\n             FROM callouts c\n             LEFT JOIN users u ON u.id = c.created_by\n             LEFT JOIN routes r ON r.id = c.route_id\n            WHERE ($1::uuid IS NULL OR c.id = $1)\n              AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM callout_answers a WHERE a.callout_id = c.id AND a.user_id = $2))\n              AND ($3::date IS NULL OR (c.created_at AT TIME ZONE 'Europe/Oslo')::date >= $3)\n              AND ($4::date IS NULL OR (c.created_at AT TIME ZONE 'Europe/Oslo')::date <= $4)\n            ORDER BY c.created_at DESC\n            LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "message",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 3,
+        "name": "created_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "route_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "route_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "site_names!",
+        "type_info": "TextArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "3024fb1e10c1880368a33c3340c18cfc4c04cc559ea0aec9fb03c2c621105685"
+}
