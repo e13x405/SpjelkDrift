@@ -1,8 +1,8 @@
 // Startskjermen: velg rute (valgfritt) og start turen med ett trykk. Uten brøyting (modulen av, eller en
 // rolle som ikke kjører) er oppgavene hovedhandlingen i stedet.
 import type { Schemas } from "@spjelkdrift/api";
-import { Redirect, router } from "expo-router";
-import { useEffect, useState } from "react";
+import { Redirect, router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,6 +26,7 @@ export default function Hjem() {
   const [feil, setFeil] = useState<string | null>(null);
   const [sok, setSok] = useState("");
   const [sistRute, setSistRute] = useState<string | null>(null);
+  const [uleste, setUleste] = useState(0);
   const { oppgaver } = useOppgaver();
   const aktiveOppgaver = oppgaver.filter((o) => o.status === "apen" || o.status === "pagar");
   const { avvik } = useAvvik();
@@ -56,6 +57,17 @@ export default function Hjem() {
     api.GET("/api/org", { params: { header: { "x-org-id": orgId } } }).then(({ data }) => setOrgData(data ?? null)).catch(() => {});
     void oppfrisk();
   }, [orgId]);
+
+  // Antall uleste varsler, hentet på nytt hver gang startskjermen vises.
+  useFocusEffect(
+    useCallback(() => {
+      if (!orgId) return;
+      api
+        .GET("/api/varsler", { params: { header: { "x-org-id": orgId } } })
+        .then(({ data }) => setUleste(data?.unread ?? 0))
+        .catch(() => {});
+    }, [orgId]),
+  );
 
   if (klar && tur) return <Redirect href="/tur" />;
 
@@ -105,6 +117,12 @@ export default function Hjem() {
       <ScrollView contentContainerStyle={styles.innhold}>
         <Text style={[styles.tittel, { color: c.text }]}>{me ? `Hei, ${me.user.name.split(" ")[0]}` : " "}</Text>
         <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
+        {uleste > 0 && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/varsler")} style={[rad(true), { marginTop: 12 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Varsler</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>{uleste} nye</Text>
+          </Pressable>
+        )}
 
         {!tilkoblet && (
           <Text style={[styles.merknad, { color: c.warn, backgroundColor: c.warnBg, borderRadius: radius.control }]}>
@@ -215,6 +233,9 @@ export default function Hjem() {
           </Pressable>
         )}
         <View style={{ flexDirection: "row", justifyContent: "center", gap: 24 }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/varsler")} style={[styles.sekundar, { minHeight: size.touchTarget }]}>
+            <Text style={{ color: c.link, fontSize: 15 }}>Varsler</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push("/konto")} style={[styles.sekundar, { minHeight: size.touchTarget }]}>
             <Text style={{ color: c.link, fontSize: 15 }}>Konto og kalender</Text>
           </Pressable>

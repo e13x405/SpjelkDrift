@@ -269,6 +269,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
+  gjelder. Kunden har det samme på sin skjerm.
 - «Konto og kalender» på startskjermen: legg oppgavene inn i kalenderen på telefonen med ett trykk (åpner
   kalenderappen med abonnementet), se når den sist hentet, og stopp lenken.
 - Kundens skjerm: legg ved bilder (kamera eller album) når du ber om ekstra tur eller sender en melding.

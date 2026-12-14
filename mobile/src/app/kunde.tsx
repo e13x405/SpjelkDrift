@@ -245,6 +245,9 @@ export default function Kunde() {
         )}
 
         <View style={[styles.rad, { marginTop: 16 }]}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/varsler")} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+            <Text style={{ color: c.link, fontSize: 16 }}>Varsler</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push("/konto")} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
             <Text style={{ color: c.link, fontSize: 16 }}>Bytt passord</Text>
           </Pressable>

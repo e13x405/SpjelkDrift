@@ -20,6 +20,7 @@ function RootStack() {
         <Stack.Screen name="oppgaver" />
         <Stack.Screen name="timer" />
         <Stack.Screen name="konto" />
+        <Stack.Screen name="varsler" />
         <Stack.Screen name="kunde" options={{ gestureEnabled: false }} />
         <Stack.Screen name="oppgave/[id]" />
         <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
