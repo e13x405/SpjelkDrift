@@ -3,7 +3,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{app, call, login, member, org, post_bytes};
+use common::{app, call, get_text, login, member, org, post_bytes};
 
 #[sqlx::test]
 async fn importer_steder(pool: sqlx::PgPool) {
@@ -28,6 +28,13 @@ async fn importer_steder(pool: sqlx::PgPool) {
                Ola Nordmann;;Ola garasje;Bakken 2;privat;63,41;10,41;\n\
                ;;Kommunal vei;;vei;63,40;10,40;\n\
                ;;Lia p-plass;;;63,43;10,39;\n";
+
+    let (s, ct, mal) = get_text(&app, "/api/steder/import/mal.csv", &admin, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(ct.starts_with("text/csv"));
+    assert!(mal.contains("Sted;Adresse;Kunde"));
+    let (s, _, _) = get_text(&app, "/api/steder/import/mal.csv", &kari, o).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
 
     let (s, _) = post_bytes(
         &app,
