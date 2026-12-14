@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Innlogging sperres i et kvarter etter 10 feil passord på samme e-post eller 30 fra samme IP-adresse
+  (svar 429), så passord ikke kan gjettes. Riktig innlogging nullstiller tellingen for e-posten.
 - Kunden kan hente arbeidsrapporten (PDF med sjekkliste, avvik og bilder) for utført arbeid på sine steder:
   `GET /api/kundeside/arbeid/{id}/rapport`. Uten navn på de ansatte.
 - Oppgaver i kalenderen: hver ansatt kan lage en personlig lenke (`POST /api/kalender`) som kalenderen på
