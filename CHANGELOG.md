@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Eksempelfil for import av steder (`GET /api/steder/import/mal.csv`), klar til å fylle ut i Excel.
 - Avviksrapport som PDF (`GET /api/avvik/rapport`, valgfritt per sted og periode): tall for perioden, åpne avvik
   med ansvarlig og frist (passerte frister merket) og lukkede avvik med tiltak. For internkontroll, styret og tilsyn.
 - Varsel til kunden når stedet er brøytet: slås på per kunde (`notify_visits` på kunden, eller kunden selv
