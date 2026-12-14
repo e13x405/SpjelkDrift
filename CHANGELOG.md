@@ -177,6 +177,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Innlogging: for mange feil passord gir en forklaring på hva man gjør (vent et kvarter eller be om lenke til nytt passord).
 - Varsler: bjelle med antall uleste i menyen (og toppfeltet på mobil). Viser det samme som kom som push, og et trykk åpner oppgaven, avviket eller turen.
 - Kundesiden: trykk på en utført jobb for å åpne arbeidsrapporten (PDF).
 - Driftsdashbordet viser jobbkøen (i kø, ferdige siste døgn, jobber som feiler med feilmelding) og databasens størrelse, og varsler hvis arbeideren ser ut til å henge.
