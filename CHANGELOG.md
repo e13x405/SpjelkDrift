@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Arbeidsrapport per oppgave som PDF (`GET /api/oppgaver/{id}/rapport`): sted, objekt, hvem og når, sjekklisten
+  med svar og merknader, notat, avvik fra oppgaven og bildene. For ledelsen og den som gjorde jobben.
 - Endringslogg (`GET /api/org/endringslogg`): hvem endret hva og når, for hele bedriften eller én ting
   (filter på type, id og bruker, sider med `before`). Driftsleder ser hvilke felt som ble endret, administrator
   ser også før- og etter-bildet.
