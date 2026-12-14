@@ -173,6 +173,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Driftsdashbordet viser jobbkøen (i kø, ferdige siste døgn, jobber som feiler med feilmelding) og databasens størrelse, og varsler hvis arbeideren ser ut til å henge.
+- Kundesiden: kunden kan legge ved opptil fem bilder når de ber om ekstra tur eller sender melding.
 - Fakturagrunnlag viser like advarsler bare én gang.
 - «Oppgaver i kalenderen» under Min konto: abonnér på oppgavene dine i Kalender, Outlook eller Google.
 - Kundesiden viser «Brøyteren er på vei» på steder som ligger på en tur som pågår.

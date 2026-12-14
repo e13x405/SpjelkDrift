@@ -2,10 +2,12 @@
 // og kan be om en ekstra tur eller sende en melding. Bygget for mobil først.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Velger } from "../Velger";
 import { api, orgStore } from "../lib/api";
 import { krev } from "../lib/drift";
+import { leggBildePaForesporsel } from "../lib/kjerne";
+import { Ikon } from "../ikoner";
 import { Badge, ErrorText, PrimaryButton, SecondaryButton, Switch, TextArea } from "../ui";
 
 const statusTekst: Record<string, { tekst: string; tone: "neutral" | "info" | "ok" | "warn" }> = {
@@ -68,19 +70,27 @@ export function Kundeside() {
   const [skjema, setSkjema] = useState<"ekstra_tur" | "melding" | null>(null);
   const [sted, setSted] = useState("");
   const [melding, setMelding] = useState("");
+  const [bilder, setBilder] = useState<File[]>([]);
   const [sendt, setSendt] = useState<string | null>(null);
   const [dokFeil, setDokFeil] = useState<string | null>(null);
   const [brannFeil, setBrannFeil] = useState<string | null>(null);
 
   const send = useMutation({
-    mutationFn: () =>
-      krev(
+    mutationFn: async () => {
+      const r = await krev(
         api.POST("/api/kundeside/foresporsler", {
           body: { site_id: sted, kind: skjema ?? "melding", message: melding.trim() || null },
         }),
-      ),
-    onSuccess: () => {
-      setSendt(skjema === "ekstra_tur" ? "Forespørselen om ekstra tur er sendt." : "Meldingen er sendt.");
+      );
+      // Bildene sendes etter forespørselen. Feiler de, står forespørselen likevel.
+      let feil = 0;
+      for (const f of bilder) await leggBildePaForesporsel(r.id, f).catch(() => feil++);
+      return feil;
+    },
+    onSuccess: (feil) => {
+      const tekst = skjema === "ekstra_tur" ? "Forespørselen om ekstra tur er sendt." : "Meldingen er sendt.";
+      setSendt(feil ? `${tekst} ${feil === 1 ? "Ett bilde" : `${feil} bilder`} kom ikke med.` : tekst);
+      setBilder([]);
       setSkjema(null);
       setMelding("");
       void queryClient.invalidateQueries({ queryKey: ["kundeside"] });
@@ -188,11 +198,47 @@ export function Kundeside() {
                       : "Skriv det du vil si til brøyteren."
                   }
                 />
+                <div className="space-y-2">
+                  {bilder.length > 0 && (
+                    <ul className="flex flex-wrap gap-2">
+                      {bilder.map((f, i) => (
+                        <li key={i} className="relative">
+                          <Forhand fil={f} />
+                          <button
+                            type="button"
+                            aria-label="Fjern bildet"
+                            onClick={() => setBilder((b) => b.filter((_, j) => j !== i))}
+                            className="absolute -top-2 -right-2 grid size-8 place-items-center rounded-full border border-line bg-surface text-muted"
+                          >
+                            <Ikon navn="fjern" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {bilder.length < 5 && (
+                    <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised">
+                      <Ikon navn="pluss" />
+                      Legg ved bilde
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="sr-only"
+                        onChange={(e) => {
+                          const nye = [...(e.target.files ?? [])];
+                          setBilder((b) => [...b, ...nye].slice(0, 5));
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
                 <ErrorText>{send.error?.message}</ErrorText>
                 <PrimaryButton type="submit" disabled={send.isPending || !sted || (skjema === "melding" && !melding.trim())}>
                   {send.isPending ? "Sender …" : "Send"}
                 </PrimaryButton>
-                <SecondaryButton type="button" onClick={() => setSkjema(null)} className="w-full">
+                <SecondaryButton type="button" onClick={() => { setSkjema(null); setBilder([]); }} className="w-full">
                   Avbryt
                 </SecondaryButton>
               </form>
@@ -394,4 +440,11 @@ function Varsel({ pa }: { pa: boolean }) {
       <Switch checked={verdi} onChange={(v) => lagre.mutate(v)} label="Gi meg beskjed når det er brøytet" disabled={lagre.isPending} />
     </div>
   );
+}
+
+/** Liten forhåndsvisning av et bilde som skal sendes. */
+function Forhand({ fil }: { fil: File }) {
+  const [url] = useState(() => URL.createObjectURL(fil));
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  return <img src={url} alt="" className="size-20 rounded-control border border-line object-cover" />;
 }

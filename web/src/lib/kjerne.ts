@@ -86,6 +86,12 @@ export async function leggBildePaOppgave(id: string, fil: File) {
   return krev(api.POST("/api/oppgaver/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
 }
 
+/** Kunden legger ved et bilde på sin egen forespørsel (høyst 5, innen ett døgn). */
+export async function leggBildePaForesporsel(id: string, fil: File) {
+  const jpeg = await tilJpeg(fil);
+  return krev(api.POST("/api/kundeside/foresporsler/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+}
+
 export async function leggBildePaAvvik(id: string, fil: File) {
   const jpeg = await tilJpeg(fil);
   return krev(api.POST("/api/avvik/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));

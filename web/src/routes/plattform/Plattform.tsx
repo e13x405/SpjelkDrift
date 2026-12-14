@@ -2,7 +2,7 @@ import type { Schemas } from "@spjelkdrift/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, supportStore } from "../../lib/api";
-import { Card, ErrorText, PrimaryButton } from "../../ui";
+import { Badge, Card, ErrorText, PrimaryButton } from "../../ui";
 
 type Lead = Schemas["LeadDto"];
 type LeadStatus = Schemas["LeadStatus"];
@@ -86,6 +86,8 @@ export function Plattform() {
           <LeadKort key={l.id} lead={l} orgs={orgs.data ?? []} apenFraStart={i === 0 && l.status === "ny"} />
         ))}
       </section>
+
+      <Drift />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Kunder</h2>
@@ -328,5 +330,81 @@ function Velg({
         {children}
       </select>
     </label>
+  );
+}
+
+const JOBBNAVN: Record<string, string> = {
+  push: "Push",
+  epost: "E-post",
+};
+
+const storrelse = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
+const tidspunkt = (iso: string) => new Date(iso).toLocaleString("nb-NO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Jobbkøen (push, e-post, påminnelser) og databasen: ser jeg noe som feiler uten å logge inn på serveren? */
+function Drift() {
+  const drift = useQuery({
+    queryKey: ["plattform", "drift"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/plattform/drift");
+      if (!data) throw new Error(error?.message ?? "Kunne ikke hente driftsstatus");
+      return data;
+    },
+    refetchInterval: 60_000,
+  });
+  const d = drift.data;
+  // Eldste klare jobb mer enn 5 minutter gammel: arbeideren henger trolig.
+  const henger = !!d?.oldest_ready_at && Date.now() - new Date(d.oldest_ready_at).getTime() > 5 * 60_000;
+  const dode = d?.failed.filter((f) => f.dead).length ?? 0;
+  const ferdige = d?.done_24h.reduce((sum, k) => sum + k.done, 0) ?? 0;
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">Drift</h2>
+      <ErrorText>{drift.error?.message}</ErrorText>
+      {d && (
+        <>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Tall tekst="Jobber i kø" verdi={d.jobs_waiting} varsle={henger} />
+            <Tall tekst="Ferdige siste døgn" verdi={ferdige} />
+            <Tall tekst="Feiler nå" verdi={d.failed.length} varsle={d.failed.length > 0} />
+            <div className="rounded-card border border-line bg-surface p-4">
+              <div className="tall text-3xl font-semibold">{storrelse(d.database_bytes)}</div>
+              <div className="text-sm text-muted">Databasen</div>
+            </div>
+          </div>
+          {henger && (
+            <p className="rounded-card bg-crit-bg px-4 py-3 text-crit">
+              Eldste klare jobb har ventet siden {tidspunkt(d.oldest_ready_at!)}. Arbeideren i serveren henger trolig; start serveren på nytt.
+            </p>
+          )}
+          {d.done_24h.length > 0 && (
+            <p className="text-sm text-muted">
+              Siste døgn: {d.done_24h.map((k) => `${JOBBNAVN[k.kind] ?? k.kind.replaceAll("_", " ")} ${k.done}`).join(" · ")}
+            </p>
+          )}
+          {d.failed.length > 0 && (
+            <Card>
+              <div className="mb-2 font-semibold">
+                Jobber som feiler{dode > 0 && <span className="font-normal text-muted"> · {dode} gitt opp</span>}
+              </div>
+              <ul className="divide-y divide-line text-sm">
+                {d.failed.map((f) => (
+                  <li key={f.id} className="py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">{JOBBNAVN[f.kind] ?? f.kind.replaceAll("_", " ")}</span>
+                      <span className="flex items-center gap-2 text-muted">
+                        {f.attempts} forsøk · {tidspunkt(f.run_at)}
+                        {f.dead ? <Badge tone="crit">Gitt opp</Badge> : <Badge tone="warn">Prøves igjen</Badge>}
+                      </span>
+                    </div>
+                    {f.last_error && <p className="mt-1 font-mono text-xs break-words text-muted">{f.last_error}</p>}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </>
+      )}
+    </section>
   );
 }
