@@ -3,7 +3,7 @@ import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { meQuery } from "../lib/queries";
-import { ErrorText, Field, PrimaryButton } from "../ui";
+import { ErrorText, Field, PrimaryButton, SecondaryButton } from "../ui";
 
 export function Login() {
   const navigate = useNavigate();
@@ -14,6 +14,7 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   // Vises når kontoen har tofaktor og serveren ber om koden.
   const [needsCode, setNeedsCode] = useState(false);
+  const [glemt, setGlemt] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,6 +58,7 @@ export function Login() {
 
   return (
     <main className="grid min-h-full place-items-center p-6">
+      <div className="w-full max-w-sm space-y-3">
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
         <h1 className="mb-2">
           <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />
@@ -80,7 +82,43 @@ export function Login() {
           Logg inn
         </PrimaryButton>
       </form>
-      <p className="text-sm text-muted">Glemt passordet? Be driftslederen din om en lenke for nytt passord.</p>
+      <button type="button" className="min-h-12 text-sm font-semibold text-link underline-offset-2 hover:underline" onClick={() => setGlemt(!glemt)}>
+        Glemt passord?
+      </button>
+      {glemt && <GlemtPassord />}
+      </div>
     </main>
+  );
+}
+
+// Sender en lenke for nytt passord på e-post. Svaret sier ikke om kontoen finnes.
+function GlemtPassord() {
+  const [epost, setEpost] = useState("");
+  const [svar, setSvar] = useState<string | null>(null);
+  const [feil, setFeil] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function send(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setFeil(null);
+    try {
+      const { data, error } = await api.POST("/api/auth/glemt-passord", { body: { email: epost.trim() } });
+      if (error) setFeil(error.code === "too_many_requests" ? "For mange forsøk. Vent litt og prøv igjen." : error.message);
+      else if (data && !data.email_enabled) setFeil("E-post er ikke satt opp ennå. Be driftslederen din om en lenke for nytt passord.");
+      else setSvar("Finnes kontoen, får du en e-post med en lenke for nytt passord. Lenken varer i én time.");
+    } catch {
+      setFeil("Får ikke kontakt med serveren. Prøv igjen.");
+    }
+    setBusy(false);
+  }
+  if (svar) return <p className="rounded-card border border-line bg-surface p-4">{svar}</p>;
+  return (
+    <form onSubmit={send} className="space-y-3 rounded-card border border-line bg-surface p-4">
+      <Field label="E-post for kontoen" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" value={epost} onChange={(e) => setEpost(e.target.value)} required autoFocus />
+      <ErrorText>{feil}</ErrorText>
+      <SecondaryButton type="submit" disabled={busy || !epost.trim()}>
+        {busy ? "Sender …" : "Send lenke"}
+      </SecondaryButton>
+    </form>
   );
 }
