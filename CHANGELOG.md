@@ -155,6 +155,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Varsle når det er brøytet» på kundekortet, og «Gi meg beskjed når det er brøytet» på kundesiden. Historikk på kundekortet.
+- «Arbeidsrapport (PDF)» på utførte oppgaver.
 - «Importer» på Steder: steder og kundene deres fra et regneark (CSV), med mal å laste ned, prøvekjøring og feilliste før noe lagres.
 - Endringslogg under Innstillinger (ledelsen): hvem gjorde hva og når, filtrert på type og person, med lenke til tingen. Administrator ser hva som sto der før. «Historikk» nederst på avvik, oppgaver og steder.
 - «Last ned alle data» under Innstillinger > Bedriften (administrator): ZIP med CSV av alt bedriften har lagt inn.
