@@ -197,6 +197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/delt/kalender/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kalenderstrømmen (iCal), uten innlogging. Lenken er det eneste som gir tilgang. */
+        get: operations["delt_kalender"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/delt/rode/{token}": {
         parameters: {
             query?: never;
@@ -477,6 +494,25 @@ export interface paths {
          */
         post: operations["invitasjon_public_accept"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kalender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Om jeg har et kalenderabonnement. */
+        get: operations["kalender_get"];
+        put?: never;
+        /** Lag en ny kalenderlenke. En lenke jeg hadde fra før slutter å virke. */
+        post: operations["kalender_create"];
+        /** Stopp kalenderlenken min. */
+        delete: operations["kalender_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2428,6 +2464,25 @@ export interface components {
              * @description Send som `before` for å hente neste side. Tom når det ikke er flere.
              */
             next_before?: number | null;
+        };
+        CalendarFeed: {
+            /** @description Om brukeren har en aktiv lenke. */
+            active: boolean;
+            /** Format: date-time */
+            created_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Sist kalenderen hentet strømmen.
+             */
+            last_opened_at?: string | null;
+        };
+        CalendarFeedCreated: {
+            /** @description Stien til strømmen. Vises bare nå. */
+            path: string;
+            /** @description Hele adressen, når serveren kjenner sin egen adresse (APP_URL). */
+            url?: string | null;
+            /** @description Samme adresse med webcal://, som åpner kalenderappen direkte. */
+            webcal_url?: string | null;
         };
         ChecklistItem: {
             /** @description Stabil id for punktet (lages av klienten, for eksempel «p1»). Svar og avvik peker hit. */
@@ -4815,6 +4870,36 @@ export interface operations {
             };
         };
     };
+    delt_kalender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Lenken, gjerne med .ics på slutten. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     delt_rode: {
         parameters: {
             query?: never;
@@ -5689,6 +5774,102 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kalender_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeed"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kalender_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedCreated"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kalender_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

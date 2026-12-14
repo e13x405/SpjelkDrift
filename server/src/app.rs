@@ -190,6 +190,12 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::roderapport::revoke_share))
         .routes(routes!(routes::sesongdrift::roderapport::public_report))
         .routes(routes!(
+            routes::kalender::get,
+            routes::kalender::create,
+            routes::kalender::delete
+        ))
+        .routes(routes!(routes::kalender::public_feed))
+        .routes(routes!(
             routes::sesongdrift::vilkar::list,
             routes::sesongdrift::vilkar::create
         ))
