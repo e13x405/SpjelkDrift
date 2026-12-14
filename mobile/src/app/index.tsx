@@ -63,7 +63,8 @@ export default function Hjem() {
   const avslatt = modulInfo && !modulInfo.enabled;
   const timerPa = !!org?.modules.find((m) => m.module === "timer")?.enabled;
   const rolle = me?.organizations.find((o) => o.organization_id === orgId)?.role;
-  const hmsPa = !!org?.modules.find((m) => m.module === "hms")?.enabled && rolle !== "leser" && rolle !== "kunde";
+  if (rolle === "kunde") return <Redirect href="/kunde" />;
+  const hmsPa = !!org?.modules.find((m) => m.module === "hms")?.enabled && rolle !== "leser";
   // Til organisasjon og rolle er hentet, vises tur-knappen som før (offline-start skal virke).
   const kanKjore =
     !avslatt && (!rolle || rolle === "administrator" || rolle === "driftsleder" || rolle === "feltarbeider" || rolle === "leverandor");

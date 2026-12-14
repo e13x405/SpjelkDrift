@@ -1,0 +1,236 @@
+// Kundens skjerm i appen: når stedene sist ble brøytet, varsel når det er brøytet, og melding eller
+// bestilling av ekstra tur. Kunder (rollen «kunde») kommer hit i stedet for førerens startskjerm.
+import type { Schemas } from "@spjelkdrift/api";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { tomAlt } from "../lib/lager";
+import { api, useSession } from "../lib/session";
+import { useTheme } from "../lib/theme";
+
+type Side = Schemas["CustomerPage"];
+type Type = "ekstra_tur" | "melding";
+
+function naar(iso: string): string {
+  const d = new Date(iso);
+  const idag = new Date();
+  const igaar = new Date(idag.getTime() - 86_400_000);
+  const klokke = d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === idag.toDateString()) return `i dag kl. ${klokke}`;
+  if (d.toDateString() === igaar.toDateString()) return `i går kl. ${klokke}`;
+  return `${d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${klokke}`;
+}
+
+const STATUS: Record<string, string> = { apen: "Mottatt", pagar: "Under arbeid", utfort: "Utført", avbrutt: "Avbrutt" };
+
+export default function Kunde() {
+  const { orgId, signOut } = useSession();
+  const { c, radius, size } = useTheme();
+  const [side, setSide] = useState<Side | null>(null);
+  const [laster, setLaster] = useState(false);
+  const [feil, setFeil] = useState<string | null>(null);
+  const [skriver, setSkriver] = useState(false);
+  const [type, setType] = useState<Type>("ekstra_tur");
+  const [sted, setSted] = useState<string | null>(null);
+  const [tekst, setTekst] = useState("");
+  const [sender, setSender] = useState(false);
+  const [sendt, setSendt] = useState(false);
+
+  const hode = orgId ? { "x-org-id": orgId } : undefined;
+
+  const hent = useCallback(async () => {
+    if (!orgId) return;
+    setLaster(true);
+    try {
+      const { data, response } = await api.GET("/api/kundeside", { params: { header: { "x-org-id": orgId } } });
+      if (response.status === 401) return signOut();
+      if (data) {
+        setSide(data);
+        setSted((s) => s ?? data.sites[0]?.id ?? null);
+        setFeil(null);
+      } else setFeil("Fant ikke kundesiden. Spør bedriften om tilgangen din.");
+    } catch {
+      setFeil("Ingen kontakt med serveren. Dra ned for å prøve igjen.");
+    } finally {
+      setLaster(false);
+    }
+  }, [orgId]);
+
+  useEffect(() => {
+    void hent();
+  }, [hent]);
+
+  async function settVarsel(på: boolean) {
+    if (!side || !hode) return;
+    setSide({ ...side, notify_visits: på });
+    const { response } = await api.PUT("/api/kundeside/varsel", { params: { header: hode }, body: { notify_visits: på } }).catch(() => ({ response: { ok: false } as Response }));
+    if (!response.ok) {
+      setSide({ ...side, notify_visits: !på });
+      setFeil("Fikk ikke lagret varselet. Prøv igjen.");
+    }
+  }
+
+  async function send() {
+    if (!sted || !hode) return setFeil("Velg stedet");
+    if (type === "melding" && !tekst.trim()) return setFeil("Skriv meldingen");
+    setSender(true);
+    setFeil(null);
+    try {
+      const { response, error } = await api.POST("/api/kundeside/foresporsler", {
+        params: { header: hode },
+        body: { site_id: sted, kind: type, message: tekst.trim() || null },
+      });
+      if (!response.ok) return setFeil(error?.message ?? `Feil fra serveren (${response.status})`);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setTekst("");
+      setSkriver(false);
+      setSendt(true);
+      void hent();
+    } catch {
+      setFeil("Ingen kontakt med serveren. Prøv igjen når du har dekning.");
+    } finally {
+      setSender(false);
+    }
+  }
+
+  async function loggUt() {
+    await tomAlt();
+    await signOut();
+  }
+
+  const kort = { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control };
+  const valg = (valgt: boolean) => [
+    styles.valg,
+    { borderRadius: radius.control, minHeight: size.touchTarget, borderColor: valgt ? c.action : c.line, backgroundColor: valgt ? c.accentBg : c.surface },
+  ];
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView
+        contentContainerStyle={styles.innhold}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={laster} onRefresh={hent} />}
+      >
+        <Text style={[styles.tittel, { color: c.text }]}>{side?.customer_name ?? " "}</Text>
+        <Text style={{ color: c.muted, fontSize: 15 }}>{side ? `Brøyting fra ${side.company.name}` : " "}</Text>
+
+        {side?.sites.map((s) => (
+          <View key={s.id} style={[styles.kort, kort]}>
+            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{s.name}</Text>
+            <Text style={{ color: c.muted, fontSize: 15 }}>
+              {s.last_done_at ? `Sist brøytet ${naar(s.last_done_at)}` : "Ikke brøytet ennå"}
+            </Text>
+          </View>
+        ))}
+
+        {side && (
+          <View style={[styles.bryter, kort, { minHeight: size.touchTarget }]}>
+            <Text style={{ color: c.text, fontSize: 16, flex: 1 }}>Varsle meg når det er brøytet</Text>
+            <Switch value={side.notify_visits} onValueChange={settVarsel} accessibilityLabel="Varsle meg når det er brøytet" />
+          </View>
+        )}
+
+        {sendt && !skriver && (
+          <Text style={[styles.merknad, { color: c.text, backgroundColor: c.accentBg, borderRadius: radius.control }]}>
+            Sendt. {side?.company.name ?? "Bedriften"} får beskjed med en gang.
+          </Text>
+        )}
+
+        {skriver && side && (
+          <View style={{ gap: 8 }}>
+            <View style={styles.rad}>
+              <Pressable accessibilityRole="button" onPress={() => setType("ekstra_tur")} style={valg(type === "ekstra_tur")}>
+                <Text style={{ color: c.text, fontSize: 16 }}>Ekstra tur</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setType("melding")} style={valg(type === "melding")}>
+                <Text style={{ color: c.text, fontSize: 16 }}>Melding</Text>
+              </Pressable>
+            </View>
+            {side.sites.length > 1 &&
+              side.sites.map((s) => (
+                <Pressable key={s.id} accessibilityRole="button" onPress={() => setSted(s.id)} style={valg(sted === s.id)}>
+                  <Text style={{ color: c.text, fontSize: 16 }}>{s.name}</Text>
+                </Pressable>
+              ))}
+            <TextInput
+              value={tekst}
+              onChangeText={setTekst}
+              placeholder={type === "ekstra_tur" ? "Noe vi bør vite? (valgfritt)" : "Skriv meldingen"}
+              placeholderTextColor={c.muted}
+              multiline
+              style={[styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control }]}
+            />
+          </View>
+        )}
+
+        {side && side.requests.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Dine meldinger</Text>
+            {side.requests.slice(0, 10).map((r) => (
+              <View key={r.id} style={[styles.kort, kort]}>
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{r.title}</Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>
+                  {[r.site_name, naar(r.created_at), STATUS[r.status] ?? r.status].filter(Boolean).join(" · ")}
+                </Text>
+                {r.message && <Text style={{ color: c.text, fontSize: 15 }}>{r.message}</Text>}
+                {r.reply && <Text style={{ color: c.text, fontSize: 15 }}>Svar: {r.reply}</Text>}
+              </View>
+            ))}
+          </>
+        )}
+
+        <View style={[styles.rad, { marginTop: 16 }]}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/konto")} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+            <Text style={{ color: c.link, fontSize: 16 }}>Bytt passord</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={loggUt} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+            <Text style={{ color: c.link, fontSize: 16 }}>Logg ut</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+
+      {side && side.sites.length > 0 && (
+        <View style={[styles.bunn, { borderColor: c.line }]}>
+          {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+          <Pressable
+            accessibilityRole="button"
+            onPress={skriver ? send : () => { setSendt(false); setSkriver(true); }}
+            disabled={sender}
+            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: sender ? 0.5 : 1 }]}
+          >
+            <Text style={[styles.knappTekst, { color: c.onAction }]}>
+              {sender ? "Sender …" : skriver ? (type === "ekstra_tur" ? "Bestill ekstra tur" : "Send melding") : "Bestill ekstra tur eller send melding"}
+            </Text>
+          </Pressable>
+          {skriver && (
+            <Pressable accessibilityRole="button" onPress={() => setSkriver(false)} style={{ minHeight: size.touchTarget, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: c.link, fontSize: 16 }}>Avbryt</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {(!side || side.sites.length === 0) && feil && (
+        <View style={[styles.bunn, { borderColor: c.line }]}>
+          <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  innhold: { padding: 16, paddingTop: 12, gap: 10 },
+  tittel: { fontSize: 26, fontWeight: "700" },
+  overskrift: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", marginTop: 12 },
+  kort: { borderWidth: 1, padding: 14, gap: 4 },
+  bryter: { borderWidth: 1, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  rad: { flexDirection: "row", gap: 8, justifyContent: "space-between" },
+  valg: { flex: 1, borderWidth: 1, paddingHorizontal: 14, justifyContent: "center" },
+  felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17, minHeight: 80 },
+  merknad: { padding: 12, fontSize: 15 },
+  bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
+  knappTekst: { fontSize: 18, fontWeight: "700" },
+});
