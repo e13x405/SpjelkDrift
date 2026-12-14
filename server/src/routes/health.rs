@@ -11,7 +11,7 @@ pub struct Health {
 }
 
 /// Brukes av oppetidssjekken. Svarer 500 hvis databasen ikke svarer.
-#[utoipa::path(get, path = "/api/health", tag = "drift",
+#[utoipa::path(get, path = "/api/health", tag = "drift", security(()),
     responses((status = 200, body = Health)))]
 pub async fn health(State(state): State<AppState>) -> AppResult<Json<Health>> {
     sqlx::query("SELECT 1").execute(&state.pool).await?;

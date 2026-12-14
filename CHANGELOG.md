@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Ny test går gjennom hele API-et og krever 401 uten innlogging for alt som ikke er merket offentlig. Innlogging og helsesjekk er nå merket offentlige i OpenAPI.
 - `POST /api/auth/glemt-passord`: lenke for nytt passord på e-post (1 time, høyst 3 i timen per konto, samme svar uansett om kontoen finnes). Virker også for kontoer i flere bedrifter, siden e-posten beviser eierskapet.
 - QR-etiketter for objekter: `GET /api/objekter/etiketter?site_id=&base=` (A4-PDF, tre i bredden, lenke `{base}/o/{id}`), og `GET /api/objekter/{id}` med sist utført og neste forfall.
 - `POST /api/oppgaver` tar valgfri `id` fra appen, så en oppgave sendt flere ganger fra køen bare lagres én gang.
