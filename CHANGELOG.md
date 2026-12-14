@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- `POST /api/oppgaver` tar valgfri `id` fra appen, så en oppgave sendt flere ganger fra køen bare lagres én gang.
 - Kostnad per objekt: administrator setter en intern timepris (`PUT /api/org/timepris`), og nøkkeltallene viser
   arbeidskostnad (`labor_cost_kr`) i alt, per måned, sted og objekt. Også i CSV-en.
 - «Kom i gang» for nye bedrifter (`GET /api/org/kom-i-gang`): stegene som gjenstår (firmaopplysninger og logo,
@@ -291,6 +292,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Ny oppgave» for driftsleder under Oppgaver: hva, sted, hvem, frist, sjekkliste og bilder. Virker uten dekning.
 - «Godkjenn timer» for driftsleder: ugodkjente timer de siste fire ukene per ansatt, godkjenn én og én eller alle.
 - «Mine timer» viser bare egne timer også for driftsleder (viste før alle ansattes).
 - Kommentarer nederst på oppgaven: les og skriv beskjeder til driftsleder (krever dekning).

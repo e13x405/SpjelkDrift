@@ -82,6 +82,8 @@ pub struct Task {
 
 #[derive(Deserialize, ToSchema)]
 pub struct TaskInput {
+    /// Bare ved opprettelse: id fra appen, så samme oppgave kan sendes flere ganger fra køen.
+    pub id: Option<Uuid>,
     pub title: String,
     pub description: Option<String>,
     pub site_id: Option<Uuid>,
@@ -311,10 +313,12 @@ pub async fn create(
     ctx.require_manager()?;
     let mut tx = ctx.begin(&state.pool).await?;
     let c = check(&mut tx, &input).await?;
-    let id = sqlx::query_scalar!(
-        r#"INSERT INTO tasks (organization_id, title, description, site_id, object_id, template_id, checklist,
+    let id = input.id.unwrap_or_else(Uuid::new_v4);
+    let ny = sqlx::query_scalar!(
+        r#"INSERT INTO tasks (id, organization_id, title, description, site_id, object_id, template_id, checklist,
                               assigned_to, due_date, module, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, '[]'::jsonb), $8, $9, $10, $11)
+           VALUES ($12, $1, $2, $3, $4, $5, $6, COALESCE($7, '[]'::jsonb), $8, $9, $10, $11)
+           ON CONFLICT (id) DO NOTHING
            RETURNING id"#,
         ctx.org_id,
         c.title,
@@ -327,10 +331,16 @@ pub async fn create(
         input.due_date,
         input.module.map(|m| m.key()),
         ctx.user.id,
+        id,
     )
-    .fetch_one(&mut *tx)
+    .fetch_optional(&mut *tx)
     .await?;
     let created = fetch_visible(&mut tx, &ctx, id).await?;
+    // Sendt på nytt fra køen: allerede lagret, ingen ny logg eller push.
+    if ny.is_none() {
+        tx.commit().await?;
+        return Ok(Json(created));
+    }
     audit::record(
         &mut tx,
         ctx.audit("task.create", "task", id, None::<&()>, Some(&created)),
