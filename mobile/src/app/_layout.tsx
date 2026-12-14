@@ -30,6 +30,8 @@ function RootStack() {
         <Stack.Screen name="skann" />
         <Stack.Screen name="utkall/[id]" />
         <Stack.Screen name="ny-utkall" />
+        <Stack.Screen name="steder" />
+        <Stack.Screen name="sted/[id]" />
         <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

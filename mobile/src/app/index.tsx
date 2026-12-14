@@ -4,10 +4,10 @@ import type { Schemas } from "@spjelkdrift/api";
 import { Redirect, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
-import { avviste as lesAvviste, glemAvviste, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../lib/lager";
+import { antallVentende, avviste as lesAvviste, glemAvviste, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../lib/lager";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -114,6 +114,30 @@ export default function Hjem() {
     await signOut();
   }
 
+  // Bytt bedrift. Køen sendes med bedriften som er valgt når den sendes, så den må være tom først.
+  // Lister og mellomlager fra forrige bedrift tømmes, så ingenting blandes.
+  function byttBedrift() {
+    const andre = me?.organizations.filter((o) => o.organization_id !== orgId) ?? [];
+    Alert.alert("Bytt bedrift", undefined, [
+      ...andre.map((o) => ({
+        text: o.organization_name,
+        onPress: async () => {
+          if ((await antallVentende()) > 0) {
+            Alert.alert("Vent litt", "Noe er ikke sendt ennå. Bytt bedrift når telefonen har sendt alt.");
+            return;
+          }
+          await tomAlt();
+          if (me) await skrivMellomlager("meg", me);
+          setOrgData(null);
+          setUtkall([]);
+          setValgtRute(null);
+          await setOrg(o.organization_id);
+        },
+      })),
+      { text: "Avbryt", style: "cancel" as const },
+    ]);
+  }
+
   async function startTur() {
     setStarter(true);
     setFeil(null);
@@ -140,7 +164,15 @@ export default function Hjem() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
         <Text style={[styles.tittel, { color: c.text }]}>{me ? `Hei, ${me.user.name.split(" ")[0]}` : " "}</Text>
-        <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
+        {(me?.organizations.length ?? 0) > 1 ? (
+          <Pressable accessibilityRole="button" onPress={byttBedrift} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+            <Text style={{ color: c.muted, fontSize: 15 }}>
+              {org?.name ?? " "} · <Text style={{ color: c.link }}>Bytt bedrift</Text>
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
+        )}
         {uleste > 0 && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/varsler")} style={[rad(true), { marginTop: 12 }]}>
             <Text style={[styles.radTekst, { color: c.text }]}>Varsler</Text>
@@ -185,6 +217,13 @@ export default function Hjem() {
           <Text style={[styles.radTekst, { color: c.text }]}>Skann etikett</Text>
           <Text style={{ color: c.muted, fontSize: 15 }}>QR-kode på brannslukker, sluk og lignende</Text>
         </Pressable>
+
+        {rolle !== "leser" && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/steder")} style={[rad(false), { marginTop: 8 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Steder</Text>
+            <Text style={{ color: c.muted, fontSize: 15 }}>Adresse, objekter og avvik uten tur</Text>
+          </Pressable>
+        )}
 
         {avvikARette > 0 && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/apne-avvik")} style={[rad(false), { marginTop: 8 }]}>

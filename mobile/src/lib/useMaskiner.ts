@@ -2,8 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { hentMaskiner, lokaleMaskiner, type Maskin } from "./kjerne";
 import { vedEndring } from "./lager";
+import { useSession } from "./session";
 
 export function useMaskiner() {
+  // Hentes på nytt når brukeren bytter bedrift.
+  const { orgId } = useSession();
   const [maskiner, setMaskiner] = useState<Maskin[]>([]);
   const [laster, setLaster] = useState(false);
 
@@ -25,7 +28,7 @@ export function useMaskiner() {
     les();
     void oppfrisk();
     return vedEndring(les);
-  }, [les, oppfrisk]);
+  }, [les, oppfrisk, orgId]);
 
   return { maskiner, laster, oppfrisk };
 }
