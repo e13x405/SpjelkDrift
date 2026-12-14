@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Kommentarer på oppgaver (`GET/POST /api/oppgaver/{id}/kommentarer`): korte beskjeder mellom driftsleder og
+  den som gjør jobben. Den som har oppgaven og ledelsen får varsel. Kunden ser dem ikke.
 - Innlogging sperres i et kvarter etter 10 feil passord på samme e-post eller 30 fra samme IP-adresse
   (svar 429), så passord ikke kan gjettes. Riktig innlogging nullstiller tellingen for e-posten.
 - Varsler i appen: alt som sendes som push lagres også per bruker (`GET /api/varsler`, `POST /api/varsler/lest`),
@@ -276,6 +278,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kommentarer nederst på oppgaven: les og skriv beskjeder til driftsleder (krever dekning).
 - Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet
   gjelder. Kunden har det samme på sin skjerm.
 - Eiendomssiden på telefonen: kundens skjerm viser også utført arbeid (med arbeidsrapport som PDF), brannvern per bygg (med brannperm som

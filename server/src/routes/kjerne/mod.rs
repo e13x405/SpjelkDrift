@@ -8,6 +8,7 @@ pub mod bibliotek;
 pub mod bilder;
 pub mod dokumenter;
 pub mod import;
+pub mod kommentarer;
 pub mod objekter;
 pub mod oppgaver;
 pub mod planer;
