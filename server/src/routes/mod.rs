@@ -9,6 +9,7 @@ pub mod health;
 pub mod hms;
 pub mod kart;
 pub mod kjerne;
+pub mod kunde_import;
 pub mod kunder;
 pub mod kundeside;
 pub mod leads;

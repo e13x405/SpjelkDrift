@@ -55,6 +55,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::status))
         .routes(routes!(routes::kunder::list, routes::kunder::create))
         .routes(routes!(routes::kunder::update))
+        .routes(routes!(routes::kunde_import::import))
         .routes(routes!(routes::steder::list, routes::steder::create))
         .routes(routes!(routes::stedsimport::import))
         .routes(routes!(routes::steder::update))
