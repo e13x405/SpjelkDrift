@@ -1392,6 +1392,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/timepris": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bedriftens interne timepris, som gir arbeidskostnad per sted og objekt i nøkkeltallene. */
+        get: operations["rapport_hour_rate_get"];
+        /** Sett den interne timeprisen. Bare administrator. */
+        put: operations["rapport_hour_rate_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planer": {
         parameters: {
             query?: never;
@@ -2997,6 +3015,11 @@ export interface components {
             deviations_reported: number;
             /** Format: double */
             hours: number;
+            /**
+             * Format: double
+             * @description Arbeidskostnad i kroner: timer × bedriftens interne timepris. Tom når timeprisen ikke er satt.
+             */
+            labor_cost_kr?: number | null;
             /** Format: int64 */
             tasks_done: number;
             /**
@@ -3143,6 +3166,13 @@ export interface components {
         Health: {
             status: string;
             version: string;
+        };
+        HourRate: {
+            /**
+             * Format: int64
+             * @description Intern timepris i øre (lønn + sosiale kostnader + påslag). Tom = ikke satt.
+             */
+            rate_ore?: number | null;
         };
         Image: {
             content_type: string;
@@ -8520,6 +8550,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    rapport_hour_rate_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourRate"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    rapport_hour_rate_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HourRate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourRate"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
             403: {
                 headers: {

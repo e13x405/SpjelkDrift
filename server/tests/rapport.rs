@@ -123,9 +123,52 @@ async fn nokkeltall(pool: PgPool) {
     assert!(ct.starts_with("text/csv"));
     assert!(csv.starts_with('\u{feff}'));
     assert!(
-        csv.contains("Objekt;Lia borettslag;;Ventilasjonsaggregat;2;1,5;0;2;1;1;"),
+        csv.contains("Objekt;Lia borettslag;;Ventilasjonsaggregat;2;1,5;;0;2;1;1;"),
         "{csv}"
     );
+    assert!(
+        k["objects"][0]["labor_cost_kr"].is_null(),
+        "uten timepris ingen kostnad"
+    );
+
+    // Med intern timepris (650 kr) får sted og objekt arbeidskostnad.
+    let (s, _) = call(
+        &app,
+        "PUT",
+        "/api/org/timepris",
+        Some(&kari),
+        Some(o),
+        Some(json!({ "rate_ore": 65000 })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(
+        &app,
+        "PUT",
+        "/api/org/timepris",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "rate_ore": -1 })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (s, r) = call(
+        &app,
+        "PUT",
+        "/api/org/timepris",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "rate_ore": 65000 })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (_, r) = call(&app, "GET", "/api/org/timepris", Some(&admin), Some(o), None).await;
+    assert_eq!(r["rate_ore"], 65000);
+    let (_, k) = call(&app, "GET", &uri, Some(&admin), Some(o), None).await;
+    assert_eq!(k["objects"][0]["labor_cost_kr"], 1300.0);
+    assert_eq!(k["totals"]["labor_cost_kr"], 1300.0);
+    let (_, _, csv) = get_text(&app, &format!("/api/rapport/nokkeltall.csv?fra={fra}"), &admin, o).await;
+    assert!(csv.contains("Ventilasjonsaggregat;2;1,5;1300;0;2;1;1;"), "{csv}");
 
     // Leseren ser tallene, feltarbeideren ikke.
     let (s, _) = call(&app, "GET", &uri, Some(&leser), Some(o), None).await;

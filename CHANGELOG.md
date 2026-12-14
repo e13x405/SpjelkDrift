@@ -7,6 +7,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Server og drift
 
 - `POST /api/timer`: før timer for hånd (egen bruker, id fra appen gjør den idempotent, høyst 24 t, ikke fram i tid).
+- Kostnad per objekt: administrator setter en intern timepris (`PUT /api/org/timepris`), og nøkkeltallene viser
+  arbeidskostnad (`labor_cost_kr`) i alt, per måned, sted og objekt. Også i CSV-en.
 - «Kom i gang» for nye bedrifter (`GET /api/org/kom-i-gang`): stegene som gjenstår (firmaopplysninger og logo,
   kunder, steder, ansatte, og ruter/avtaler/første tur eller årshjul etter modulene), med lenke til siden der
   steget gjøres.
@@ -186,6 +188,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Kommentarer på oppgaver: korte beskjeder mellom driftsleder og den som utfører, i oppgavens detaljrute (Ctrl/⌘+Enter sender).
 - «Slett kontoen min» nederst under Min konto (krever passord og bekreftelse).
 - Innlogging: for mange feil passord gir en forklaring på hva man gjør (vent et kvarter eller be om lenke til nytt passord).
 - Varsler: bjelle med antall uleste i menyen (og toppfeltet på mobil). Viser det samme som kom som push, og et trykk åpner oppgaven, avviket eller turen.
@@ -290,6 +293,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Sjåførappen (mobil)
 
 - «Før timer» under Mine timer: dag, fra–til, hva og valgfritt sted. Lagres på telefonen og sendes når det er dekning.
+- «Godkjenn timer» for driftsleder: ugodkjente timer de siste fire ukene per ansatt, godkjenn én og én eller alle.
+- «Mine timer» viser bare egne timer også for driftsleder (viste før alle ansattes).
 - Kommentarer nederst på oppgaven: les og skriv beskjeder til driftsleder (krever dekning).
 - «Slett kontoen min» under Konto og kalender, med passord og bekreftelse.
 - Varsler i appen: startskjermen viser «Varsler – N nye» når noe er ulest, og listen åpner skjermen varselet

@@ -21,6 +21,7 @@ use super::kjerne::{Scope, scope};
 use super::sesongdrift::fakturagrunnlag::{cell, decimal};
 use crate::{
     app::AppState,
+    audit,
     auth::OrgContext,
     error::{AppError, AppResult, ErrorBody},
     modules::Module,
@@ -46,6 +47,8 @@ pub struct Figures {
     pub visits: i64,
     pub tasks_done: i64,
     pub deviations_reported: i64,
+    /// Arbeidskostnad i kroner: timer × bedriftens interne timepris. Tom når timeprisen ikke er satt.
+    pub labor_cost_kr: Option<f64>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -122,7 +125,8 @@ impl Figures {
         }
     }
 
-    fn round(mut self) -> Self {
+    fn round(mut self, rate_ore: Option<i64>) -> Self {
+        self.labor_cost_kr = rate_ore.map(|r| (self.hours * r as f64 / 100.0).round());
         self.hours = (self.hours * 100.0).round() / 100.0;
         self.approved_hours = (self.approved_hours * 100.0).round() / 100.0;
         self
@@ -157,6 +161,12 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
     }
 
     let mut tx = ctx.begin(&state.pool).await?;
+    let rate = sqlx::query_scalar!(
+        "SELECT internal_hour_rate_ore FROM organizations WHERE id = $1",
+        ctx.org_id
+    )
+    .fetch_one(&mut *tx)
+    .await?;
     // Timer hører til stedet på timeføringen, ellers stedet og objektet på oppgaven den kom fra.
     // Et besøk teller når føreren har markert stedet ferdig, eller bilen har vært innom og kjørt videre.
     let facts = sqlx::query_as!(
@@ -257,7 +267,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
                 site_id: r.id,
                 site_name: r.name,
                 customer_name: r.customer_name,
-                figures: figures.round(),
+                figures: figures.round(rate),
                 deviations_open: open,
             })
         })
@@ -277,7 +287,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
                 object_name: r.name,
                 site_id: r.site_id,
                 site_name: r.site_name,
-                figures: figures.round(),
+                figures: figures.round(rate),
                 deviations_open: open,
             })
         })
@@ -293,14 +303,14 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
     Ok(KeyFigures {
         from,
         to,
-        totals: totals.round(),
+        totals: totals.round(rate),
         deviations_open: open_total,
         tasks_overdue,
         months: per_month
             .into_iter()
             .map(|(month, figures)| MonthFigures {
                 month,
-                figures: figures.round(),
+                figures: figures.round(rate),
             })
             .collect(),
         sites,
@@ -324,7 +334,7 @@ pub async fn key_figures(
 pub fn to_csv(k: &KeyFigures) -> String {
     let mut out = String::from("\u{feff}");
     out.push_str(
-        "Nivå;Sted;Kunde;Objekt;Timer;Godkjente timer;Besøk;Oppgaver utført;Avvik meldt;Avvik åpne;Fra;Til\r\n",
+        "Nivå;Sted;Kunde;Objekt;Timer;Godkjente timer;Arbeidskostnad (kr);Besøk;Oppgaver utført;Avvik meldt;Avvik åpne;Fra;Til\r\n",
     );
     let period = [
         k.from.format("%d.%m.%Y").to_string(),
@@ -338,6 +348,7 @@ pub fn to_csv(k: &KeyFigures) -> String {
             cell(object),
             decimal(f.hours),
             decimal(f.approved_hours),
+            f.labor_cost_kr.map(decimal).unwrap_or_default(),
             f.visits.to_string(),
             f.tasks_done.to_string(),
             f.deviations_reported.to_string(),
@@ -408,4 +419,70 @@ mod tests {
         );
         assert_eq!(months(d(2026, 12, 1), d(2026, 12, 31)), ["2026-12"]);
     }
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct HourRate {
+    /// Intern timepris i øre (lønn + sosiale kostnader + påslag). Tom = ikke satt.
+    pub rate_ore: Option<i64>,
+}
+
+/// Bedriftens interne timepris, som gir arbeidskostnad per sted og objekt i nøkkeltallene.
+#[utoipa::path(get, operation_id = "rapport_hour_rate_get", path = "/api/org/timepris", tag = "rapport",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    responses((status = 200, body = HourRate), (status = 403, body = ErrorBody)))]
+pub async fn hour_rate_get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<HourRate>> {
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let rate_ore = sqlx::query_scalar!(
+        "SELECT internal_hour_rate_ore FROM organizations WHERE id = $1",
+        ctx.org_id
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(HourRate { rate_ore }))
+}
+
+/// Sett den interne timeprisen. Bare administrator.
+#[utoipa::path(put, operation_id = "rapport_hour_rate_set", path = "/api/org/timepris", tag = "rapport",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = HourRate,
+    responses((status = 200, body = HourRate), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn hour_rate_set(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<HourRate>,
+) -> AppResult<Json<HourRate>> {
+    ctx.require_admin()?;
+    if input.rate_ore.is_some_and(|r| !(0..=10_000_000).contains(&r)) {
+        return Err(AppError::BadRequest("Timeprisen må være mellom 0 og 100 000 kr".into()));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = sqlx::query_scalar!(
+        "SELECT internal_hour_rate_ore FROM organizations WHERE id = $1",
+        ctx.org_id
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "UPDATE organizations SET internal_hour_rate_ore = $2 WHERE id = $1",
+        ctx.org_id,
+        input.rate_ore
+    )
+    .execute(&mut *tx)
+    .await?;
+    audit::record(
+        &mut tx,
+        ctx.audit(
+            "organization.hour_rate",
+            "organization",
+            ctx.org_id,
+            Some(&HourRate { rate_ore: before }),
+            Some(&input),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(input))
 }

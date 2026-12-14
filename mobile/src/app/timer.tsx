@@ -39,9 +39,16 @@ export default function MineTimer() {
       let aktiv = true;
       setTimer(null);
       setFeil(null);
-      hent(({ signal, header }) =>
-        api.GET("/api/timer", { params: { header, query: { fra: iso(fra), til: iso(til) } }, signal }),
-      )
+      // Ledere får alle ansattes timer uten user_id, så her ber vi alltid om bare egne.
+      hent(({ signal }) => api.GET("/api/me", { signal }))
+        .then((me) =>
+          hent(({ signal, header }) =>
+            api.GET("/api/timer", {
+              params: { header, query: { fra: iso(fra), til: iso(til), user_id: me.user.id } },
+              signal,
+            }),
+          ),
+        )
         .then((t) => aktiv && setTimer(t))
         .catch((e: Error) => aktiv && setFeil(e.message));
       return () => {

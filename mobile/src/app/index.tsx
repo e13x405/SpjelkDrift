@@ -164,6 +164,12 @@ export default function Hjem() {
           </Pressable>
         )}
 
+        {timerPa && (rolle === "administrator" || rolle === "driftsleder") && (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/godkjenn-timer")} style={[rad(false), { marginTop: 8 }]}>
+            <Text style={[styles.radTekst, { color: c.text }]}>Godkjenn timer</Text>
+          </Pressable>
+        )}
+
         {hmsPa && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/hendelse")} style={[rad(false), { marginTop: 8 }]}>
             <Text style={[styles.radTekst, { color: c.text }]}>Meld uønsket hendelse</Text>
