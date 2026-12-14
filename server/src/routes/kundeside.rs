@@ -463,6 +463,54 @@ pub async fn request(
     Ok(Json(created))
 }
 
+/// Flest bilder kunden kan legge ved én forespørsel.
+const MAX_REQUEST_IMAGES: i64 = 5;
+
+/// Legg et bilde ved en forespørsel du nettopp har sendt, for eksempel av snøhaugen som må flyttes.
+/// Går bare mens forespørselen er åpen og høyst ett døgn etter at den ble sendt.
+#[utoipa::path(post, operation_id = "kundeside_request_image", path = "/api/kundeside/foresporsler/{id}/bilder",
+    tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+           ("id" = Uuid, Path), crate::routes::kjerne::bilder::UploadQuery),
+    request_body(content = Vec<u8>, content_type = "image/jpeg"),
+    responses((status = 200, body = crate::routes::kjerne::bilder::Image), (status = 400, body = ErrorBody),
+              (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn request_image(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    axum::extract::Query(q): axum::extract::Query<crate::routes::kjerne::bilder::UploadQuery>,
+    body: axum::body::Body,
+) -> AppResult<Json<crate::routes::kjerne::bilder::Image>> {
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    let task = sqlx::query!(
+        r#"SELECT status, created_at > now() - interval '24 hours' AS "fresh!",
+                  (SELECT count(*) FROM files f WHERE f.entity = 'task' AND f.entity_id = t.id
+                      AND f.id <> $3) AS "images!"
+             FROM tasks t WHERE t.id = $1 AND t.customer_id = $2 AND t.source = 'kunde'"#,
+        id,
+        customer_id,
+        q.id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    if !task.fresh || !matches!(task.status.as_str(), "apen" | "pagar") {
+        return Err(AppError::BadRequest(
+            "Bilder kan bare legges ved en åpen forespørsel samme dag".into(),
+        ));
+    }
+    if task.images >= MAX_REQUEST_IMAGES {
+        return Err(AppError::BadRequest(format!(
+            "Høyst {MAX_REQUEST_IMAGES} bilder per forespørsel"
+        )));
+    }
+    let image = crate::routes::kjerne::bilder::store(&mut tx, &ctx, "task", id, q.id, body).await?;
+    tx.commit().await?;
+    Ok(Json(image))
+}
+
 /// Svar kunden på en oppgave. Svaret vises på kundesiden.
 #[utoipa::path(put, operation_id = "kundeside_reply", path = "/api/oppgaver/{id}/svar", tag = "kundeside",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),

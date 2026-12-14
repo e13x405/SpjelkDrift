@@ -690,6 +690,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kundeside/foresporsler/{id}/bilder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Legg et bilde ved en forespørsel du nettopp har sendt, for eksempel av snøhaugen som må flyttes.
+         *     Går bare mens forespørselen er åpen og høyst ett døgn etter at den ble sendt.
+         */
+        post: operations["kundeside_request_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kundeside/varsel": {
         parameters: {
             query?: never;
@@ -1323,6 +1343,23 @@ export interface paths {
         };
         get?: never;
         put: operations["planer_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plattform/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Driftsstatus for plattform-administratoren: jobbkøen (push, e-post, påminnelser) og databasens størrelse. */
+        get: operations["ops"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2793,6 +2830,22 @@ export interface components {
             code: string;
             message: string;
         };
+        FailedJob: {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Sant når jobben har brukt opp forsøkene og ikke prøves igjen. */
+            dead: boolean;
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            last_error?: string | null;
+            /** Format: uuid */
+            organization_id?: string | null;
+            /** Format: date-time */
+            run_at: string;
+        };
         FdvDocument: {
             /** @description Fri kategori, for eksempel «Bruksanvisning», «El-kontroll» eller «Tegning». */
             category?: string | null;
@@ -3135,6 +3188,11 @@ export interface components {
              */
             unit_price_ore: number;
         };
+        JobKindCount: {
+            /** Format: int64 */
+            done: number;
+            kind: string;
+        };
         KeyFigures: {
             /**
              * Format: int64
@@ -3455,6 +3513,24 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        OpsStatus: {
+            /** Format: int64 */
+            database_bytes: number;
+            /** @description Ferdige jobber siste døgn per type. */
+            done_24h: components["schemas"]["JobKindCount"][];
+            /** @description Jobber som har feilet minst én gang og ikke er ferdige, nyeste først (høyst 20). */
+            failed: components["schemas"]["FailedJob"][];
+            /**
+             * Format: int64
+             * @description Jobber som venter (klare eller planlagt senere).
+             */
+            jobs_waiting: number;
+            /**
+             * Format: date-time
+             * @description Den eldste klare jobben som ikke er kjørt. Mer enn noen minutter gammel betyr at arbeideren henger.
+             */
+            oldest_ready_at?: string | null;
         };
         OrgOverview: {
             /** Format: int64 */
@@ -6210,6 +6286,61 @@ export interface operations {
             };
         };
     };
+    kundeside_request_image: {
+        parameters: {
+            query: {
+                /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
+                id: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     kundeside_notice: {
         parameters: {
             query?: never;
@@ -8125,6 +8256,33 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsStatus"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

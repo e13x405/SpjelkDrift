@@ -3,12 +3,13 @@
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../../components/Bilder";
 import { Dokumenter } from "../../components/Dokumenter";
 import { Ikon } from "../../components/Ikon";
 import { fullforOppgave, lagreUtkast, lesUtkast, startOppgave, type Svar, type Utkast } from "../../lib/kjerne";
+import { apnePdf } from "../../lib/pdf";
 import { synkNa } from "../../lib/synk";
 import { useTheme } from "../../lib/theme";
 import { frist, useOppgaver } from "../../lib/useOppgaver";
@@ -20,6 +21,7 @@ export default function OppgaveSkjerm() {
   const oppgave = oppgaver.find((o) => o.id === id);
   const [utkast, setUtkast] = useState<Utkast | null>(null);
   const [feil, setFeil] = useState<string | null>(null);
+  const [henterRapport, setHenterRapport] = useState(false);
   const startet = useRef(false);
 
   useEffect(() => {
@@ -89,7 +91,29 @@ export default function OppgaveSkjerm() {
           <Text style={[styles.merknad, { color: c.ok, backgroundColor: c.okBg, borderRadius: radius.control }]}>
             Utført{oppgave.completed_by_name ? ` av ${oppgave.completed_by_name}` : ""}.
           </Text>
-        ) : (
+        ) : null}
+        {ferdig && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={henterRapport}
+            onPress={async () => {
+              setHenterRapport(true);
+              try {
+                await apnePdf(`/api/oppgaver/${oppgave.id}/rapport`, `arbeidsrapport-${oppgave.id.slice(0, 8)}.pdf`);
+              } catch {
+                Alert.alert("Kunne ikke hente rapporten", "Sjekk dekningen og prøv igjen.");
+              } finally {
+                setHenterRapport(false);
+              }
+            }}
+            style={[styles.rapport, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+          >
+            <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
+              {henterRapport ? "Henter rapport …" : "Arbeidsrapport (PDF) – vis eller del"}
+            </Text>
+          </Pressable>
+        )}
+        {ferdig ? null : (
           <>
             {oppgave.checklist.length > 0 && (
               <View style={{ gap: 16, marginTop: 16 }}>
@@ -185,6 +209,7 @@ export default function OppgaveSkjerm() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
   tittel: { fontSize: 26, fontWeight: "700" },
+  rapport: { borderWidth: 1, paddingHorizontal: 14, justifyContent: "center", marginTop: 12 },
   overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
   valg: { flex: 1, borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },

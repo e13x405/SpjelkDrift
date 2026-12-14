@@ -3217,6 +3217,106 @@
         }
       }
     },
+    "/api/kundeside/foresporsler/{id}/bilder": {
+      "post": {
+        "tags": [
+          "kundeside"
+        ],
+        "summary": "Legg et bilde ved en forespørsel du nettopp har sendt, for eksempel av snøhaugen som må flyttes.\nGår bare mens forespørselen er åpen og høyst ett døgn etter at den ble sendt.",
+        "operationId": "kundeside_request_image",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Id laget av appen. Samme id sendt to ganger lagres én gang.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kundeside/varsel": {
       "put": {
         "tags": [
@@ -6347,6 +6447,37 @@
             }
           },
           "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plattform/drift": {
+      "get": {
+        "tags": [
+          "plattform"
+        ],
+        "summary": "Driftsstatus for plattform-administratoren: jobbkøen (push, e-post, påminnelser) og databasens størrelse.",
+        "operationId": "ops",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsStatus"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -12832,6 +12963,55 @@
           }
         }
       },
+      "FailedJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "attempts",
+          "dead",
+          "run_at",
+          "created_at"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dead": {
+            "type": "boolean",
+            "description": "Sant når jobben har brukt opp forsøkene og ikke prøves igjen."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "run_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "FdvDocument": {
         "type": "object",
         "required": [
@@ -13860,6 +14040,22 @@
           }
         }
       },
+      "JobKindCount": {
+        "type": "object",
+        "required": [
+          "kind",
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
       "KeyFigures": {
         "type": "object",
         "required": [
@@ -14870,6 +15066,48 @@
           },
           "site_name": {
             "type": "string"
+          }
+        }
+      },
+      "OpsStatus": {
+        "type": "object",
+        "required": [
+          "jobs_waiting",
+          "failed",
+          "done_24h",
+          "database_bytes"
+        ],
+        "properties": {
+          "database_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "done_24h": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobKindCount"
+            },
+            "description": "Ferdige jobber siste døgn per type."
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedJob"
+            },
+            "description": "Jobber som har feilet minst én gang og ikke er ferdige, nyeste først (høyst 20)."
+          },
+          "jobs_waiting": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Jobber som venter (klare eller planlagt senere)."
+          },
+          "oldest_ready_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Den eldste klare jobben som ikke er kjørt. Mer enn noen minutter gammel betyr at arbeideren henger."
           }
         }
       },

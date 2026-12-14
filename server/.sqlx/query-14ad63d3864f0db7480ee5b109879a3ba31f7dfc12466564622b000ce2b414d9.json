@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT status, created_at > now() - interval '24 hours' AS \"fresh!\",\n                  (SELECT count(*) FROM files f WHERE f.entity = 'task' AND f.entity_id = t.id\n                      AND f.id <> $3) AS \"images!\"\n             FROM tasks t WHERE t.id = $1 AND t.customer_id = $2 AND t.source = 'kunde'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "fresh!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 2,
+        "name": "images!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "14ad63d3864f0db7480ee5b109879a3ba31f7dfc12466564622b000ce2b414d9"
+}

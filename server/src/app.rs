@@ -44,6 +44,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kundeside::get))
         .routes(routes!(routes::kundeside::set_notice))
         .routes(routes!(routes::kundeside::request))
+        .routes(routes!(routes::kundeside::request_image))
         .routes(routes!(routes::kundeside::reply))
         .routes(routes!(routes::kundeside::document))
         .routes(routes!(routes::kundeside::brannperm))
@@ -215,6 +216,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::plattform::update_lead))
         .routes(routes!(routes::plattform::list_orgs))
         .routes(routes!(routes::plattform::update_org))
+        .routes(routes!(routes::plattform::ops))
 }
 
 pub fn router(state: AppState) -> Router {
