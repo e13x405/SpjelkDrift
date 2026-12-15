@@ -10,6 +10,7 @@ import { sendUtkall, svarUtkall, utkallQuery, type Utkall as UtkallT, type Utkal
 import { appRoute } from "../../router";
 import { Badge, Empty, ErrorText, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
+import { nyId } from "../../lib/uuid";
 
 const forslag = ["Brøyting nå", "Strøing nå", "Brøyting og strøing nå", "Gjør klar til brøyting kl. 04"];
 const svarTone: Record<UtkallSvar, "ok" | "crit" | "neutral"> = { ja: "ok", nei: "crit", venter: "neutral" };
@@ -47,7 +48,7 @@ function NyttUtkall() {
   const [rute, setRute] = useState("");
   const [sted, setSted] = useState("");
   const [valgte, setValgte] = useState<Set<string>>(new Set());
-  const [id, setId] = useState(() => crypto.randomUUID());
+  const [id, setId] = useState(() => nyId());
   // Bare de som er ute i felt kan kalles ut.
   const sjaforer = useMemo(() => (brukere.data ?? []).filter((b) => b.role === "feltarbeider" || b.role === "driftsleder" || b.role === "administrator"), [brukere.data]);
   const send = useMutation({
@@ -56,7 +57,7 @@ function NyttUtkall() {
     onSuccess: () => {
       setMelding("");
       setValgte(new Set());
-      setId(crypto.randomUUID());
+      setId(nyId());
       void qc.invalidateQueries({ queryKey: ["utkall"] });
     },
   });

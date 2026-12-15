@@ -7,6 +7,7 @@ import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { isoDato } from "../../lib/timer";
 import { Badge, ErrorText, Field, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
+import { nyId as lagId } from "../../lib/uuid";
 
 const dato = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 const periode = (f: Fravaer) => (f.from === f.to ? dato(f.from) : `${dato(f.from)}–${dato(f.to)}`);
@@ -79,7 +80,7 @@ export function FravaerSkjema({ fravaer, leder, lukk }: { fravaer?: Fravaer; led
   const [delvis, setDelvis] = useState(!!fravaer?.hours_per_day);
   const [timer, setTimer] = useState(fravaer?.hours_per_day ? String(fravaer.hours_per_day).replace(".", ",") : "");
   const [notat, setNotat] = useState(fravaer?.note ?? "");
-  const [nyId] = useState(() => crypto.randomUUID());
+  const [nyId] = useState(() => lagId());
   const ferdig = () => {
     void qc.invalidateQueries({ queryKey: ["fravaer"] });
     lukk();

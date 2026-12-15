@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
+import { nyId } from "./uuid";
 
 export type Maskin = Schemas["Equipment"];
 export type MaskinInn = Schemas["EquipmentInput"];
@@ -26,10 +27,10 @@ export const lagreMaskin = (id: string | null, body: MaskinInn) =>
 export const fjernMaskin = (id: string) => krev(api.DELETE("/api/maskiner/{id}", { params: { path: { id } } }));
 
 export const lesAv = (id: string, value: number) =>
-  krev(api.POST("/api/maskiner/{id}/avlesning", { params: { path: { id } }, body: { id: crypto.randomUUID(), value } }));
+  krev(api.POST("/api/maskiner/{id}/avlesning", { params: { path: { id } }, body: { id: nyId(), value } }));
 
 export const forService = (id: string, body: Omit<Schemas["ServiceInput"], "id">) =>
-  krev(api.POST("/api/maskiner/{id}/service", { params: { path: { id } }, body: { ...body, id: crypto.randomUUID() } }));
+  krev(api.POST("/api/maskiner/{id}/service", { params: { path: { id } }, body: { ...body, id: nyId() } }));
 
 export const enhet = (t: Teller | null | undefined) => (t === "km" ? "km" : t === "timer" ? "t" : "");
 
