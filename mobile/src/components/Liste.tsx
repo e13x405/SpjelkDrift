@@ -1,12 +1,25 @@
 // Rolige lister som i iOS-innstillinger: én flate per gruppe med tynne skillelinjer, i stedet for mange
 // løse kort med hver sin ramme. Brukes på fanene og på skjermer med lister.
 import type { Schemas } from "@spjelkdrift/api";
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../lib/theme";
 import { frist } from "../lib/useOppgaver";
-import { Ikon } from "./Ikon";
+import { Ikon, type IkonNavn } from "./Ikon";
+
+/** Liten flis med ikon foran en rad. Tonen sier noe om status: vanlig, viktig (passert frist) eller ok. */
+export function IkonFlis({ navn, tone = "vanlig" }: { navn: IkonNavn; tone?: "vanlig" | "viktig" | "ok" | "rolig" }) {
+  const { c } = useTheme();
+  const [bg, fg] =
+    tone === "viktig" ? [c.critBg, c.crit] : tone === "ok" ? [c.okBg, c.ok] : tone === "rolig" ? [c.raised, c.muted] : [c.accentBg, c.link];
+  return (
+    <View style={[styles.flis, { backgroundColor: bg }]}>
+      <Ikon navn={navn} farge={fg} str={20} />
+    </View>
+  );
+}
 
 /** Overskrift over en gruppe, med valgfri lenke til høyre (f.eks. «Se alle»). */
 export function GruppeTittel({ children, lenke, onLenke }: { children: string; lenke?: string; onLenke?: () => void }) {
@@ -41,6 +54,8 @@ export function Gruppe({ children }: { children: ReactNode }) {
 
 type RadProps = {
   tittel: string;
+  /** Ikon i en liten flis foran teksten. */
+  ikon?: ReactNode;
   under?: ReactNode;
   /** Kort tekst helt til høyre, f.eks. et antall. */
   hoyre?: string;
@@ -49,10 +64,11 @@ type RadProps = {
   tillegg?: ReactNode;
 };
 
-export function Rad({ tittel, under, hoyre, onPress, tillegg }: RadProps) {
+export function Rad({ tittel, ikon, under, hoyre, onPress, tillegg }: RadProps) {
   const { c, size } = useTheme();
   const innhold = (
     <>
+      {ikon}
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.radTittel, { color: c.text }]}>{tittel}</Text>
         {typeof under === "string" ? (
@@ -71,7 +87,10 @@ export function Rad({ tittel, under, hoyre, onPress, tillegg }: RadProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => {
+        void Haptics.selectionAsync().catch(() => {});
+        onPress();
+      }}
       style={({ pressed }) => [styles.rad, { minHeight: size.touchTarget + 8, backgroundColor: pressed ? c.raised : "transparent" }]}
     >
       {innhold}
@@ -88,6 +107,7 @@ export function OppgaveRad({ o }: { o: Schemas["Task"] }) {
   return (
     <Rad
       tittel={o.title}
+      ikon={<IkonFlis navn={f?.over ? "avvik" : pagar ? "spill" : o.checklist.length ? "liste" : "sirkel"} tone={f?.over ? "viktig" : pagar ? "vanlig" : "rolig"} />}
       onPress={() => router.push({ pathname: "/oppgave/[id]", params: { id: o.id } })}
       under={
         sted || f || pagar ? (
@@ -116,8 +136,24 @@ const styles = StyleSheet.create({
   tittel: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
   gruppe: { borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   skille: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  tom: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 24 },
   rad: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   radTittel: { fontSize: 17, fontWeight: "600" },
   under: { fontSize: 15 },
   hoyre: { fontSize: 16 },
+  flis: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });
+
+/** Når en liste er tom: et rolig ikon og én setning, i stedet for en grå linje tekst. */
+export function Tom({ ikon, tittel, tekst }: { ikon: IkonNavn; tittel: string; tekst?: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={styles.tom}>
+      <View style={[styles.flis, { width: 56, height: 56, borderRadius: 16, backgroundColor: c.accentBg }]}>
+        <Ikon navn={ikon} farge={c.link} str={28} />
+      </View>
+      <Text style={{ color: c.text, fontSize: 17, fontWeight: "600", textAlign: "center" }}>{tittel}</Text>
+      {!!tekst && <Text style={{ color: c.muted, fontSize: 15, textAlign: "center" }}>{tekst}</Text>}
+    </View>
+  );
+}

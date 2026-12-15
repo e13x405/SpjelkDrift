@@ -1,7 +1,8 @@
 // Innlogging. E-posten fra sist står ferdig utfylt, og iOS kan fylle inn passordet fra nøkkelringen.
 // Etter første innlogging tilbys lås med Face ID, så passordet sjelden trengs igjen.
 import { useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { Knapp } from "../components/Knapp";
 import { Logo } from "../components/Logo";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
@@ -91,19 +92,9 @@ export default function Login() {
         </View>
         {error && <Text style={[styles.melding, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{error}</Text>}
         {info && <Text style={[styles.melding, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>{info}</Text>}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ busy }}
-          onPress={submit}
-          disabled={busy}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton, opacity: pressed ? 0.85 : 1 },
-          ]}
-        >
-          {busy && <ActivityIndicator color={c.onAction} />}
-          <Text style={[styles.buttonText, { color: c.onAction }]}>{busy ? "Logger inn" : "Logg inn"}</Text>
-        </Pressable>
+        <View style={{ marginTop: 4 }}>
+          <Knapp tekst={busy ? "Logger inn" : "Logg inn"} onPress={submit} opptatt={busy} />
+        </View>
         <Pressable accessibilityRole="button" onPress={glemt} disabled={busy} style={{ minHeight: size.touchTarget, justifyContent: "center", alignItems: "center" }}>
           <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Glemt passord?</Text>
         </Pressable>
@@ -116,7 +107,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: "center", padding: 24 },
   form: { gap: 16, width: "100%", maxWidth: 440, alignSelf: "center" },
   topp: { marginBottom: 24 },
-  tittel: { fontSize: 26, fontWeight: "700" },
+  tittel: { fontSize: 30, fontWeight: "700", letterSpacing: -0.5 },
   felt: { gap: 6 },
   etikett: { fontSize: 14, fontWeight: "600" },
   input: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },

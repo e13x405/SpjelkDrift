@@ -1,7 +1,7 @@
 // Strekikoner fra designet (24×24, strek 2). Fargen sendes inn fra temaet.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige";
+export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås";
 
 export function Ikon({ navn, farge, str = 22 }: { navn: IkonNavn; farge: string; str?: number }) {
   const p = { stroke: farge, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
@@ -41,6 +41,41 @@ export function Ikon({ navn, farge, str = 22 }: { navn: IkonNavn; farge: string;
       )}
       {navn === "bjelle" && <Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0" {...p} />}
       {navn === "pluss" && <Path d="M12 5v14M5 12h14" {...p} />}
+      {navn === "klokke" && (
+        <>
+          <Circle cx={12} cy={12} r={9} {...p} />
+          <Path d="M12 7v5l3 2" {...p} />
+        </>
+      )}
+      {navn === "sted" && (
+        <>
+          <Path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" {...p} />
+          <Circle cx={12} cy={9.5} r={2.5} {...p} />
+        </>
+      )}
+      {navn === "maskin" && (
+        <>
+          <Path d="M3 16V9h9v7M12 11h4l3 3v2h-7" {...p} />
+          <Circle cx={7} cy={17.5} r={1.8} {...p} />
+          <Circle cx={16.5} cy={17.5} r={1.8} {...p} />
+        </>
+      )}
+      {navn === "qr" && <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2" {...p} />}
+      {navn === "flamme" && <Path d="M12 21c-4 0-6-2.7-6-6 0-4 3-6 4-10 2 2 3 3.5 3 5.5 1-1 1.5-2 1.5-3 2 1.5 3.5 4 3.5 7.5 0 3.3-2 6-6 6z" {...p} />}
+      {navn === "megafon" && <Path d="M4 10v4h3l7 4V6L7 10H4zM18 9a4 4 0 0 1 0 6" {...p} />}
+      {navn === "kalender" && (
+        <>
+          <Rect x={4} y={5} width={16} height={15} rx={2} {...p} />
+          <Path d="M4 10h16M9 3v4M15 3v4" {...p} />
+        </>
+      )}
+      {navn === "sirkel" && <Circle cx={12} cy={12} r={8} {...p} />}
+      {navn === "lås" && (
+        <>
+          <Rect x={5} y={11} width={14} height={10} rx={2} {...p} />
+          <Path d="M8 11V8a4 4 0 0 1 8 0v3" {...p} />
+        </>
+      )}
     </Svg>
   );
 }
