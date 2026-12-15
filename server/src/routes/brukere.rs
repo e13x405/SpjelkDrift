@@ -34,7 +34,7 @@ use crate::{
 
 /// Hvor lenge en invitasjonslenke virker.
 const GYLDIG_DAGER: i64 = 14;
-const MIN_PASSORD: usize = 10;
+const MIN_PASSORD: usize = 8;
 
 static TREFF: Treff = std::sync::LazyLock::new(Default::default);
 const PER_IP: (usize, Duration) = (20, Duration::from_secs(10 * 60));
@@ -282,6 +282,121 @@ pub async fn remove_member(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Deserialize, ToSchema)]
+pub struct NewMemberInput {
+    /// E-post eller brukernavn (3–40 tegn: a–z, 0–9, punktum, bindestrek, understrek). Brukes til å logge inn.
+    pub login: String,
+    pub name: String,
+    pub role: Role,
+    /// Påkrevd for rollen kunde.
+    pub customer_id: Option<Uuid>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CreatedMember {
+    pub member: Member,
+    /// Det midlertidige passordet. Vises bare nå. Personen må bytte det første gang de logger inn.
+    pub temp_password: String,
+}
+
+/// Brukernavn uten e-post: små bokstaver, tall og `.-_`, 3–40 tegn.
+fn valid_username(s: &str) -> bool {
+    (3..=40).contains(&s.chars().count())
+        && s.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '-' | '_'))
+}
+
+/// Midlertidig passord som er lett å lese opp: to grupper på fire tegn uten forvekslbare tegn (0/o, 1/l/i).
+fn temp_password() -> String {
+    use rand::Rng;
+    const TEGN: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
+    let mut rng = rand::rngs::OsRng;
+    let mut gruppe = || {
+        (0..4)
+            .map(|_| TEGN[rng.gen_range(0..TEGN.len())] as char)
+            .collect::<String>()
+    };
+    format!("{}-{}", gruppe(), gruppe())
+}
+
+/// Lag en konto med brukernavn (eller e-post) og midlertidig passord, uten invitasjonslenke. Personen
+/// logger inn med en gang og må velge nytt passord første gang. Finnes kontoen fra før, må den inviteres.
+#[utoipa::path(post, operation_id = "brukere_create_member", path = "/api/org/medlemmer", tag = "brukere",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = NewMemberInput,
+    responses((status = 200, body = CreatedMember), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody), (status = 409, body = ErrorBody)))]
+pub async fn create_member(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<NewMemberInput>,
+) -> AppResult<Json<CreatedMember>> {
+    check_role_change(&ctx, None, input.role)?;
+    let login = input.login.trim().to_lowercase();
+    if login.contains('@') {
+        if login.len() > 254 || login.starts_with('@') || login.ends_with('@') {
+            return Err(AppError::BadRequest("Skriv en gyldig e-postadresse".into()));
+        }
+    } else if !valid_username(&login) {
+        return Err(AppError::BadRequest(
+            "Brukernavnet må ha 3–40 tegn: små bokstaver, tall, punktum eller bindestrek".into(),
+        ));
+    }
+    let name = clean(Some(input.name)).ok_or(AppError::BadRequest("Skriv navnet til personen".into()))?;
+    if name.chars().count() > 120 {
+        return Err(AppError::BadRequest("Navnet er for langt".into()));
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = check_customer(&mut tx, input.role, input.customer_id).await?;
+    let finnes = sqlx::query_scalar!("SELECT id FROM users WHERE email = $1::text::citext", login)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if finnes.is_some() {
+        return Err(AppError::Conflict(
+            "Det finnes allerede en konto med dette navnet. Velg et annet, eller send en invitasjon i stedet.".into(),
+        ));
+    }
+    let passord = temp_password();
+    let hash = hash_password(&passord)?;
+    let user_id = sqlx::query_scalar!(
+        "INSERT INTO users (email, name, password_hash, must_change_password) VALUES ($1::text::citext, $2, $3, true) RETURNING id",
+        login,
+        name,
+        hash,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO memberships (organization_id, user_id, role, customer_id) VALUES ($1, $2, $3, $4)",
+        ctx.org_id,
+        user_id,
+        input.role.as_str(),
+        customer_id,
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        r#"UPDATE invitations SET revoked_at = now()
+            WHERE email = $1::text::citext AND accepted_at IS NULL AND revoked_at IS NULL"#,
+        login,
+    )
+    .execute(&mut *tx)
+    .await?;
+    let member = fetch_members(&mut tx, ctx.org_id, Some(user_id))
+        .await?
+        .pop()
+        .ok_or(AppError::NotFound)?;
+    audit::record(
+        &mut tx,
+        ctx.audit("member.create", "user", user_id, None::<&()>, Some(&member)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(CreatedMember {
+        member,
+        temp_password: passord,
+    }))
+}
+
 /// Invitasjoner som ikke er tatt i bruk ennå.
 #[utoipa::path(get, operation_id = "brukere_invitations", path = "/api/org/invitasjoner", tag = "brukere",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
@@ -431,7 +546,7 @@ pub struct PublicInvitation {
 pub struct AcceptInput {
     /// Påkrevd når kontoen er ny.
     pub name: Option<String>,
-    /// Nytt passord (minst 10 tegn), eller passordet til kontoen som finnes.
+    /// Nytt passord (minst 8 tegn), eller passordet til kontoen som finnes.
     pub password: String,
     #[serde(default)]
     pub client: Client,

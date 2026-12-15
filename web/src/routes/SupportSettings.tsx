@@ -25,6 +25,7 @@ export function SupportSettings() {
   const queryClient = useQueryClient();
   const [timer, setTimer] = useState(24);
   const [tillatEndring, setTillatEndring] = useState(false);
+  const [person, setPerson] = useState<string | null>(null);
 
   const key = ["support", orgId];
   const status = useQuery({
@@ -41,7 +42,7 @@ export function SupportSettings() {
     mutationFn: async () => {
       const { data, error } = await api.POST("/api/org/support", {
         params: { header: { "x-org-id": orgId! } },
-        body: { timer, tillat_endring: tillatEndring },
+        body: { timer, tillat_endring: tillatEndring, support_person: valgt },
       });
       if (!data) throw new Error(error?.message ?? "Kunne ikke gi tilgang");
       return data;
@@ -58,6 +59,9 @@ export function SupportSettings() {
   });
 
   const aktiv = status.data?.aktiv;
+  const personer = status.data?.personer ?? [];
+  // Er det bare én i supporten, er den valgt fra start.
+  const valgt = person ?? (personer.length === 1 ? personer[0].id : null);
 
   return (
     <div className="max-w-2xl space-y-4">
@@ -72,7 +76,7 @@ export function SupportSettings() {
         {aktiv ? (
           <div className="space-y-4">
             <p>
-              Supporten har tilgang til <strong>{tid(aktiv.utloper)}</strong>,{" "}
+              {aktiv.gitt_til ? <strong>{aktiv.gitt_til}</strong> : "Supporten"} har tilgang til <strong>{tid(aktiv.utloper)}</strong>,{" "}
               {aktiv.tillat_endring ? "og kan endre" : "bare for å lese"}.
             </p>
             <PrimaryButton onClick={() => trekk.mutate()} disabled={trekk.isPending}>
@@ -81,6 +85,25 @@ export function SupportSettings() {
           </div>
         ) : (
           <div className="space-y-4">
+            {personer.length > 0 && (
+              <fieldset>
+                <legend className="mb-2 text-sm text-muted">Hvem i supporten</legend>
+                <div className="flex flex-wrap gap-2">
+                  {personer.map((p) => (
+                    <label
+                      key={p.id}
+                      className={
+                        "flex min-h-12 cursor-pointer items-center rounded-control border px-4 " +
+                        (valgt === p.id ? "border-link bg-accent-bg font-medium" : "border-line")
+                      }
+                    >
+                      <input type="radio" name="person" className="sr-only" checked={valgt === p.id} onChange={() => setPerson(p.id)} />
+                      {p.navn}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <fieldset>
               <legend className="mb-2 text-sm text-muted">Hvor lenge</legend>
               <div className="flex flex-wrap gap-2">
@@ -115,7 +138,7 @@ export function SupportSettings() {
                 La supporten også endre <span className="text-muted">(ellers bare lese)</span>
               </span>
             </label>
-            <PrimaryButton onClick={() => gi.mutate()} disabled={gi.isPending}>
+            <PrimaryButton onClick={() => gi.mutate()} disabled={gi.isPending || (personer.length > 0 && !valgt)}>
               Gi support-tilgang
             </PrimaryButton>
           </div>

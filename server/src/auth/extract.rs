@@ -221,6 +221,7 @@ async fn support_access(tx: &mut Tx, parts: &Parts, user: &CurrentUser, org_id: 
         r#"SELECT g.allow_write
              FROM support_grants g, users u
             WHERE g.organization_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()
+              AND (g.support_user_id IS NULL OR g.support_user_id = u.id)
               AND u.id = $2 AND u.platform_admin AND u.totp_secret IS NOT NULL AND u.disabled_at IS NULL
             ORDER BY g.expires_at DESC
             LIMIT 1"#,

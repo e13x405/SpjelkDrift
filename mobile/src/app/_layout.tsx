@@ -2,6 +2,7 @@
 import "../lib/gps";
 import { Stack } from "expo-router";
 import { View } from "react-native";
+import { ForsteGangPassord } from "../components/ForsteGangPassord";
 import { Laas } from "../components/Laas";
 import { StatusBar } from "expo-status-bar";
 import { usePush } from "../lib/push";
@@ -14,10 +15,11 @@ import { TurProvider } from "../lib/tur";
 export const unstable_settings = { anchor: "(faner)" };
 
 function RootStack() {
-  const { ready, signedIn } = useSession();
+  const { ready, signedIn, maaByttePassord } = useSession();
   const { c } = useTheme();
   usePush(ready && signedIn);
   if (!ready) return null;
+  if (signedIn && maaByttePassord) return <ForsteGangPassord />;
   return (
     // Alle skjermer må stå i en av gruppene under. En skjerm som mangler er ikke beskyttet, og da kan
     // appen havne på den når man ikke er logget inn (slik «maskin» gjorde på første iPhone-bygg).

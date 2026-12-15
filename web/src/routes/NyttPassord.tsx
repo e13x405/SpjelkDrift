@@ -8,7 +8,7 @@ import { meQuery } from "../lib/queries";
 import { nyttPassordRoute } from "../router";
 import { ErrorText, Field, PrimaryButton } from "../ui";
 
-const MIN = 10;
+const MIN = 8;
 
 export function NyttPassord() {
   const { token } = nyttPassordRoute.useParams();

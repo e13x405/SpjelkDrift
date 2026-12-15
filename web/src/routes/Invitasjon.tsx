@@ -9,6 +9,8 @@ import { meQuery } from "../lib/queries";
 import { invitasjonRoute } from "../router";
 import { ErrorText, Field, PrimaryButton } from "../ui";
 
+const MIN = 8;
+
 const rolleTekst: Record<string, string> = {
   administrator: "administrator",
   driftsleder: "driftsleder",
@@ -31,6 +33,7 @@ export function Invitasjon() {
   });
   const [navn, setNavn] = useState<string | null>(null);
   const [passord, setPassord] = useState("");
+  const [igjen, setIgjen] = useState("");
 
   const godta = useMutation({
     mutationFn: () =>
@@ -51,7 +54,10 @@ export function Invitasjon() {
 
   const d = info.data;
   const finnes = d?.user_exists ?? false;
-  const kanSende = passord.length >= (finnes ? 1 : 10) && (finnes || (navn ?? d?.name ?? "").trim().length > 0);
+  const ulike = !finnes && igjen.length > 0 && igjen !== passord;
+  const kanSende = finnes
+    ? passord.length > 0
+    : passord.length >= MIN && igjen === passord && (navn ?? d?.name ?? "").trim().length > 0;
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -105,14 +111,23 @@ export function Invitasjon() {
                 required
               />
               <Field
-                label="Velg passord (minst 10 tegn)"
+                label={`Velg passord (minst ${MIN} tegn)`}
                 type="password"
                 value={passord}
                 onChange={(e) => setPassord(e.target.value)}
                 autoComplete="new-password"
-                minLength={10}
+                minLength={MIN}
                 required
               />
+              <Field
+                label="Passordet en gang til"
+                type="password"
+                value={igjen}
+                onChange={(e) => setIgjen(e.target.value)}
+                autoComplete="new-password"
+                required
+              />
+              {ulike && <ErrorText>Passordene er ikke like.</ErrorText>}
             </>
           )}
           <ErrorText>{godta.error?.message}</ErrorText>

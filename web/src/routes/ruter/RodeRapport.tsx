@@ -8,6 +8,7 @@ import { bekreft } from "../../lib/bekreft";
 import { krev } from "../../lib/drift";
 import { dato } from "../../lib/kjerne";
 import { ErrorText, Field, SecondaryButton, TextButton } from "../../ui";
+import { kopier } from "../../lib/kopier";
 
 const iDag = () => new Date().toLocaleDateString("sv-SE");
 const sesongStart = () => {
@@ -97,8 +98,7 @@ function Delinger({ ruteId }: { ruteId: string }) {
             <input readOnly aria-label="Delt lenke" value={lenke} onFocus={(e) => e.target.select()} className="h-12 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-sm text-text" />
             <SecondaryButton
               onClick={async () => {
-                await navigator.clipboard.writeText(lenke);
-                setKopiert(true);
+                setKopiert(await kopier(lenke));
               }}
             >
               <Ikon navn="kopier" />

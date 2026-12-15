@@ -38,6 +38,11 @@ type Session = {
   lasOpp: () => void;
   /** E-posten fra forrige innlogging, så den står ferdig utfylt. */
   sisteEpost: string;
+  /** Kontoen har midlertidig passord fra driftsleder og må få et eget før noe annet. */
+  maaByttePassord: boolean;
+  /** Passordet brukeren nettopp logget inn med, så de slipper å skrive det igjen. Bare i minnet. */
+  midlertidigPassord: string | null;
+  passordByttet: () => void;
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   setOrg: (id: string) => Promise<void>;
@@ -51,6 +56,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [org, setOrgState] = useState<string | null>(null);
   const [laast, setLaast] = useState(false);
   const [sisteEpost, setSisteEpost] = useState("");
+  const [maaBytte, setMaaBytte] = useState(false);
+  const [midlertidig, setMidlertidig] = useState<string | null>(null);
   const iBakgrunnen = useRef<number | null>(null);
 
   useEffect(() => {
@@ -62,6 +69,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setLaast(las);
       setSisteEpost(epost ?? "");
       setReady(true);
+      // Lukket appen før det midlertidige passordet ble byttet? Da spør vi igjen. Uten dekning går vi videre.
+      if (token) {
+        const meg = await api.GET("/api/me").then((r) => r.data).catch(() => undefined);
+        if (meg?.must_change_password) setMaaBytte(true);
+      }
     })().catch(() => setReady(true));
   }, []);
 
@@ -85,6 +97,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       laast,
       lasOpp: () => setLaast(false),
       sisteEpost,
+      maaByttePassord: maaBytte,
+      midlertidigPassord: midlertidig,
+      passordByttet: () => {
+        setMaaBytte(false);
+        setMidlertidig(null);
+      },
       async signIn(email, password) {
         const { data, error } = await api.POST("/api/auth/login", {
           body: { email, password, client: "mobil" },
@@ -106,6 +124,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           orgId ? SecureStore.setItemAsync(ORG_KEY, orgId) : null,
         ]);
         setSisteEpost(email);
+        setMaaBytte(!!meg?.must_change_password);
+        setMidlertidig(meg?.must_change_password ? password : null);
         setLaast(false);
         setSignedIn(true);
         return null;
@@ -122,6 +142,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSignedIn(false);
         setOrgState(null);
         setLaast(false);
+        setMaaBytte(false);
+        setMidlertidig(null);
       },
       async setOrg(id) {
         orgId = id;
@@ -129,7 +151,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setOrgState(id);
       },
     }),
-    [ready, signedIn, org, laast, sisteEpost],
+    [ready, signedIn, org, laast, sisteEpost, maaBytte, midlertidig],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

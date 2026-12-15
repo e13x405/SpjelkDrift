@@ -35,7 +35,7 @@ const GYLDIG_TIMER: i32 = 48;
 const GLEMT_GYLDIG_MIN: i32 = 60;
 /// Høyst så mange e-poster per konto i timen.
 const GLEMT_MAKS_PER_TIME: i64 = 3;
-const MIN_PASSORD: usize = 10;
+const MIN_PASSORD: usize = 8;
 
 static TREFF: Treff = std::sync::LazyLock::new(Default::default);
 const PER_IP: (usize, Duration) = (20, Duration::from_secs(10 * 60));
@@ -245,9 +245,13 @@ pub async fn public_use(
         return Err(AppError::NotFound);
     }
     let hash = hash_password(&input.password)?;
-    sqlx::query!("UPDATE users SET password_hash = $2 WHERE id = $1", f.user_id, hash)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query!(
+        "UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1",
+        f.user_id,
+        hash
+    )
+    .execute(&mut *tx)
+    .await?;
     sqlx::query!("DELETE FROM sessions WHERE user_id = $1", f.user_id)
         .execute(&mut *tx)
         .await?;

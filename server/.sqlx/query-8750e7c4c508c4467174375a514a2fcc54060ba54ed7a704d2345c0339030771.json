@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT g.id, g.allow_write AS tillat_endring, u.name AS \"gitt_av?\",\n                  g.created_at AS opprettet, g.expires_at AS utloper\n             FROM support_grants g LEFT JOIN users u ON u.id = g.granted_by\n            WHERE g.organization_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()\n            ORDER BY g.expires_at DESC LIMIT 1",
+  "query": "SELECT g.id, g.allow_write AS tillat_endring, u.name AS \"gitt_av?\", s.name AS \"gitt_til?\",\n                  g.created_at AS opprettet, g.expires_at AS utloper\n             FROM support_grants g\n             LEFT JOIN users u ON u.id = g.granted_by\n             LEFT JOIN users s ON s.id = g.support_user_id\n            WHERE g.organization_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()\n            ORDER BY g.expires_at DESC LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -20,11 +20,16 @@
       },
       {
         "ordinal": 3,
+        "name": "gitt_til?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
         "name": "opprettet",
         "type_info": "Timestamptz"
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "utloper",
         "type_info": "Timestamptz"
       }
@@ -39,8 +44,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "8e4a4f8c66ba4ebee6e506c41f7a30efcb95012378961bddef5048aaa244501d"
+  "hash": "8750e7c4c508c4467174375a514a2fcc54060ba54ed7a704d2345c0339030771"
 }

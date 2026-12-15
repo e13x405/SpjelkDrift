@@ -426,3 +426,72 @@ async fn driftsstatus_viser_jobbkoen(pool: PgPool) {
     assert_eq!(drift["done_24h"][0]["kind"], "push");
     assert!(drift["database_bytes"].as_i64().unwrap() > 0);
 }
+
+#[sqlx::test]
+async fn support_tilgang_til_en_bestemt_person(pool: PgPool) {
+    let (org_a, _) = org(&pool, "Brøyt AS", "admin@test.no").await;
+    let app = app(pool.clone());
+    let kunde = login(&app, "admin@test.no").await;
+    let (emil, support) = platform_login(&app, &pool).await;
+    let annen = create_platform_admin(&pool, "kollega@spjelkdrift.no", "Kollega", "hemmelig-passord")
+        .await
+        .unwrap();
+    let code = totp::code_at_step(&annen.totp_secret, totp::step_at(chrono::Utc::now().timestamp())).unwrap();
+    let (_, body) = call(
+        &app,
+        "POST",
+        "/api/auth/login",
+        None,
+        None,
+        Some(json!({ "email": "kollega@spjelkdrift.no", "password": "hemmelig-passord", "totp": code })),
+    )
+    .await;
+    let kollega = body["token"].as_str().unwrap().to_string();
+
+    // Kunden ser hvem i supporten som kan få tilgang.
+    let (_, status) = call(&app, "GET", "/api/org/support", Some(&kunde), Some(org_a), None).await;
+    let navn: Vec<&str> = status["personer"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["navn"].as_str().unwrap())
+        .collect();
+    assert_eq!(navn, vec!["Kollega", "SpjelkDrift support"]);
+
+    // En som ikke er i supporten kan ikke velges.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/org/support",
+        Some(&kunde),
+        Some(org_a),
+        Some(json!({ "timer": 4, "support_person": Uuid::new_v4() })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+
+    let (s, body) = call(
+        &app,
+        "POST",
+        "/api/org/support",
+        Some(&kunde),
+        Some(org_a),
+        Some(json!({ "timer": 4, "support_person": emil })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{body}");
+    assert_eq!(body["aktiv"]["gitt_til"], "SpjelkDrift support");
+
+    let (s, _) = call(&app, "GET", "/api/org", Some(&support), Some(org_a), None).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = call(&app, "GET", "/api/org", Some(&kollega), Some(org_a), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "bare personen kunden valgte");
+    let (_, orgs) = call(&app, "GET", "/api/plattform/organisasjoner", Some(&kollega), None, None).await;
+    let a = orgs
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|o| o["id"] == org_a.to_string())
+        .unwrap();
+    assert!(a["support_til"].is_null());
+}

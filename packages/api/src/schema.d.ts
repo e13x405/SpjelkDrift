@@ -1424,7 +1424,11 @@ export interface paths {
         /** Alle medlemmer, også kunder, med e-post. Til «Innstillinger > Brukere». */
         get: operations["brukere_members"];
         put?: never;
-        post?: never;
+        /**
+         * Lag en konto med brukernavn (eller e-post) og midlertidig passord, uten invitasjonslenke. Personen
+         *     logger inn med en gang og må velge nytt passord første gang. Finnes kontoen fra før, må den inviteres.
+         */
+        post: operations["brukere_create_member"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2705,7 +2709,7 @@ export interface components {
             client?: components["schemas"]["Client"];
             /** @description Påkrevd når kontoen er ny. */
             name?: string | null;
-            /** @description Nytt passord (minst 10 tegn), eller passordet til kontoen som finnes. */
+            /** @description Nytt passord (minst 8 tegn), eller passordet til kontoen som finnes. */
             password: string;
         };
         Agreement: {
@@ -2887,6 +2891,11 @@ export interface components {
             invitation: components["schemas"]["Invitation"];
             /** @description Tokenet i lenken `/invitasjon/{token}`. Vises bare nå. */
             token: string;
+        };
+        CreatedMember: {
+            member: components["schemas"]["Member"];
+            /** @description Det midlertidige passordet. Vises bare nå. Personen må bytte det første gang de logger inn. */
+            temp_password: string;
         };
         CreatedPasswordLink: {
             /** Format: date-time */
@@ -3422,6 +3431,11 @@ export interface components {
             t: string;
         };
         GrantSupportRequest: {
+            /**
+             * Format: uuid
+             * @description Personen i supporten som får tilgang (fra `personer`). Uten den får hele supporten tilgang.
+             */
+            support_person?: string | null;
             /** @description La supporten endre, ikke bare lese. Supporten må i tillegg velge endringsmodus selv. */
             tillat_endring?: boolean;
             /**
@@ -3781,6 +3795,8 @@ export interface components {
             ids?: string[] | null;
         };
         MeResponse: {
+            /** @description Kontoen ble laget med midlertidig passord. Appen ber personen velge sitt eget før noe annet. */
+            must_change_password: boolean;
             organizations: components["schemas"]["MembershipDto"][];
             /** @description Driver SpjelkDrift (driftsdashbordet). Ikke medlem av kundene. */
             platform_admin: boolean;
@@ -3910,6 +3926,17 @@ export interface components {
             /** @description Honningkrukke. Skjult i skjemaet, så bare roboter fyller det ut. */
             nettsted?: string | null;
             tlf: string;
+        };
+        NewMemberInput: {
+            /**
+             * Format: uuid
+             * @description Påkrevd for rollen kunde.
+             */
+            customer_id?: string | null;
+            /** @description E-post eller brukernavn (3–40 tegn: a–z, 0–9, punktum, bindestrek, understrek). Brukes til å logge inn. */
+            login: string;
+            name: string;
+            role: components["schemas"]["Role"];
         };
         NewPasswordInput: {
             client?: components["schemas"]["Client"];
@@ -4072,7 +4099,7 @@ export interface components {
         PasswordChange: {
             /** @description Passordet brukeren har nå. */
             current: string;
-            /** @description Det nye passordet, minst 10 tegn. */
+            /** @description Det nye passordet, minst 8 tegn. */
             new: string;
         };
         Plan: {
@@ -4569,6 +4596,8 @@ export interface components {
         StopStatus: "venter" | "besokt" | "ferdig" | "hoppet_over";
         SupportGrantDto: {
             gitt_av?: string | null;
+            /** @description Personen i supporten som har tilgangen. Tom for eldre tilganger som gjelder hele supporten. */
+            gitt_til?: string | null;
             /** Format: uuid */
             id: string;
             /** Format: date-time */
@@ -4584,10 +4613,17 @@ export interface components {
             /** Format: date-time */
             tidspunkt: string;
         };
+        SupportPerson: {
+            /** Format: uuid */
+            id: string;
+            navn: string;
+        };
         SupportStatus: {
             aktiv?: null | components["schemas"]["SupportGrantDto"];
             /** @description Det supporten har gjort, og når tilgang ble gitt og trukket. Nyeste først. */
             hendelser: components["schemas"]["SupportHendelse"][];
+            /** @description Personene i supporten som kan få tilgang. */
+            personer: components["schemas"]["SupportPerson"][];
         };
         Task: {
             answers: components["schemas"]["Answer"][];
@@ -9045,6 +9081,56 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_create_member: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedMember"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -53,6 +53,8 @@ pub struct MeResponse {
     /// Driver SpjelkDrift (driftsdashbordet). Ikke medlem av kundene.
     pub platform_admin: bool,
     pub organizations: Vec<MembershipDto>,
+    /// Kontoen ble laget med midlertidig passord. Appen ber personen velge sitt eget før noe annet.
+    pub must_change_password: bool,
 }
 
 // Brukes når e-posten ikke finnes, slik at svartiden ikke avslører hvilke e-poster som er registrert.
@@ -249,11 +251,15 @@ pub async fn me(State(state): State<AppState>, user: CurrentUser) -> AppResult<J
     )
     .fetch_all(&mut *tx)
     .await?;
+    let must_change_password = sqlx::query_scalar!("SELECT must_change_password FROM users WHERE id = $1", user.id)
+        .fetch_one(&mut *tx)
+        .await?;
     tx.commit().await?;
     let platform_admin = auth::is_platform_admin(&state.pool, user.id).await?;
 
     Ok(Json(MeResponse {
         platform_admin,
+        must_change_password,
         user: UserDto {
             id: user.id,
             email: user.email,
@@ -276,12 +282,12 @@ pub async fn me(State(state): State<AppState>, user: CurrentUser) -> AppResult<J
 pub struct PasswordChange {
     /// Passordet brukeren har nå.
     pub current: String,
-    /// Det nye passordet, minst 10 tegn.
+    /// Det nye passordet, minst 8 tegn.
     pub new: String,
 }
 
 /// Minst like langt som ved invitasjon.
-const MIN_PASSORD: usize = 10;
+const MIN_PASSORD: usize = 8;
 
 /// Bytter eget passord. Alle andre økter for brukeren logges ut; denne beholdes.
 #[utoipa::path(put, operation_id = "auth_password", path = "/api/me/passord", tag = "innlogging",
@@ -308,9 +314,13 @@ pub async fn change_password(
         return Err(AppError::BadRequest("Passordet du har nå, er feil".into()));
     }
     let ny = auth::hash_password(&req.new)?;
-    sqlx::query!("UPDATE users SET password_hash = $2 WHERE id = $1", user.id, ny)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query!(
+        "UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1",
+        user.id,
+        ny
+    )
+    .execute(&mut *tx)
+    .await?;
     let utlogget = sqlx::query!(
         "DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2",
         user.id,

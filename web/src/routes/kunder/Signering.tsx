@@ -14,6 +14,7 @@ import {
 } from "../../lib/avtaler";
 import { appRoute } from "../../router";
 import { Badge, ErrorText, Field, SecondaryButton, TextButton } from "../../ui";
+import { kopier as kopierTekst } from "../../lib/kopier";
 
 const dag = (iso: string) => new Date(iso).toLocaleDateString("nb-NO", { day: "numeric", month: "long" });
 
@@ -59,7 +60,7 @@ export function Signering({ filId, avtaleId }: { filId: string; avtaleId: string
   async function kopier() {
     if (!lenke) return;
     try {
-      await navigator.clipboard.writeText(lenke);
+      if (!(await kopierTekst(lenke))) throw new Error("Fikk ikke kopiert");
       setKopiert(true);
     } catch {
       // Uten tilgang til utklippstavlen: merk teksten, så kan den kopieres for hånd.
