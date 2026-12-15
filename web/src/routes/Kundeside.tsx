@@ -6,6 +6,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Velger } from "../Velger";
 import { api, orgStore } from "../lib/api";
 import { krev } from "../lib/drift";
+import { meQuery } from "../lib/queries";
+import { ForsteGangPassord } from "./ForsteGangPassord";
 import { leggBildePaForesporsel } from "../lib/kjerne";
 import { Ikon } from "../ikoner";
 import { Badge, ErrorText, PrimaryButton, SecondaryButton, Switch, TextArea } from "../ui";
@@ -67,6 +69,12 @@ export const kundesideQuery = {
 };
 
 export function Kundeside() {
+  const me = useQuery(meQuery);
+  if (me.data?.must_change_password) return <ForsteGangPassord navn={me.data.user.name} />;
+  return <KundesideInnhold />;
+}
+
+function KundesideInnhold() {
   const side = useQuery(kundesideQuery);
   const queryClient = useQueryClient();
   const navigate = useNavigate();

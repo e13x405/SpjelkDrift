@@ -10,7 +10,7 @@ import { api, baseUrl, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { Tilbake } from "../components/Tilbake";
 
-const MIN = 10;
+const MIN = 8;
 
 export default function Konto() {
   const { c, radius, size } = useTheme();

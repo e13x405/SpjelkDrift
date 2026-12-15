@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.allow_write\n             FROM support_grants g, users u\n            WHERE g.organization_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()\n              AND (g.support_user_id IS NULL OR g.support_user_id = u.id)\n              AND u.id = $2 AND u.platform_admin AND u.totp_secret IS NOT NULL AND u.disabled_at IS NULL\n            ORDER BY g.expires_at DESC\n            LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "allow_write",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2a2fa95e048274bcd625341a46557aaec2ce2274498caf6228d389db567787b9"
+}

@@ -6857,6 +6857,80 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Lag en konto med brukernavn (eller e-post) og midlertidig passord, uten invitasjonslenke. Personen\nlogger inn med en gang og må velge nytt passord første gang. Finnes kontoen fra før, må den inviteres.",
+        "operationId": "brukere_create_member",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedMember"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/org/medlemmer/{id}": {
@@ -13167,7 +13241,7 @@
           },
           "password": {
             "type": "string",
-            "description": "Nytt passord (minst 10 tegn), eller passordet til kontoen som finnes."
+            "description": "Nytt passord (minst 8 tegn), eller passordet til kontoen som finnes."
           }
         }
       },
@@ -13760,6 +13834,22 @@
           "token": {
             "type": "string",
             "description": "Tokenet i lenken `/invitasjon/{token}`. Vises bare nå."
+          }
+        }
+      },
+      "CreatedMember": {
+        "type": "object",
+        "required": [
+          "member",
+          "temp_password"
+        ],
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/Member"
+          },
+          "temp_password": {
+            "type": "string",
+            "description": "Det midlertidige passordet. Vises bare nå. Personen må bytte det første gang de logger inn."
           }
         }
       },
@@ -15512,6 +15602,14 @@
           "timer"
         ],
         "properties": {
+          "support_person": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Personen i supporten som får tilgang (fra `personer`). Uten den får hele supporten tilgang."
+          },
           "tillat_endring": {
             "type": "boolean",
             "description": "La supporten endre, ikke bare lese. Supporten må i tillegg velge endringsmodus selv."
@@ -16605,9 +16703,14 @@
         "required": [
           "user",
           "platform_admin",
-          "organizations"
+          "organizations",
+          "must_change_password"
         ],
         "properties": {
+          "must_change_password": {
+            "type": "boolean",
+            "description": "Kontoen ble laget med midlertidig passord. Appen ber personen velge sitt eget før noe annet."
+          },
           "organizations": {
             "type": "array",
             "items": {
@@ -17028,6 +17131,34 @@
           },
           "tlf": {
             "type": "string"
+          }
+        }
+      },
+      "NewMemberInput": {
+        "type": "object",
+        "required": [
+          "login",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Påkrevd for rollen kunde."
+          },
+          "login": {
+            "type": "string",
+            "description": "E-post eller brukernavn (3–40 tegn: a–z, 0–9, punktum, bindestrek, understrek). Brukes til å logge inn."
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
           }
         }
       },
@@ -17553,7 +17684,7 @@
           },
           "new": {
             "type": "string",
-            "description": "Det nye passordet, minst 10 tegn."
+            "description": "Det nye passordet, minst 8 tegn."
           }
         }
       },
@@ -19074,6 +19205,13 @@
               "null"
             ]
           },
+          "gitt_til": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Personen i supporten som har tilgangen. Tom for eldre tilganger som gjelder hele supporten."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -19117,10 +19255,27 @@
           }
         }
       },
+      "SupportPerson": {
+        "type": "object",
+        "required": [
+          "id",
+          "navn"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "navn": {
+            "type": "string"
+          }
+        }
+      },
       "SupportStatus": {
         "type": "object",
         "required": [
-          "hendelser"
+          "hendelser",
+          "personer"
         ],
         "properties": {
           "aktiv": {
@@ -19140,6 +19295,13 @@
               "$ref": "#/components/schemas/SupportHendelse"
             },
             "description": "Det supporten har gjort, og når tilgang ble gitt og trukket. Nyeste først."
+          },
+          "personer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportPerson"
+            },
+            "description": "Personene i supporten som kan få tilgang."
           }
         }
       },

@@ -6,6 +6,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Ny bruker uten invitasjon: `POST /api/org/medlemmer` lager kontoen med brukernavn (eller e-post) og et midlertidig passord som vises én gang. `users.must_change_password` (i `/api/me`) gjør at personen må velge eget passord første gang. En konto som finnes fra før må inviteres. Brukernavn uten @ får aldri e-post.
+- Passord må nå ha minst 8 tegn (var 10).
+- Support-tilgang til én person: kunden velger hvem i supporten som får tilgang (`support_person`, listen står i `personer` i `GET /api/org/support`). Andre i supporten slipper ikke inn og ser ikke tilgangen i oversikten.
+
 - Aktivitet på brøyteturen (modul sesongdrift): brøyting, strøing, høvling, bortkjøring av snø eller annet. `POST /api/sesongdrift/turer` tar `activity` (standard brøyting), og `POST /api/sesongdrift/turer/{id}/aktivitet` bytter underveis med tidspunkt fra telefonen (trygt å sende på nytt). Tabellen trip_activities med RLS; gamle turer er satt til brøyting. Turen viser aktiviteten nå, hvert stopp hva som ble gjort der, og live-oversikten hva sjåføren gjør.
 - Timeforslaget deler et steds tid når aktiviteten byttes, og timer lagres med aktivitet. Prislinjer for per tur og per time kan gjelde én aktivitet, så strøing kan prises for seg i fakturagrunnlaget (et besøk med både brøyting og strøing telles på begge). Turer med en aktivitet stedet ikke har pris for gir en advarsel.
 - Lønnsarter og normal arbeidsdag (modul timer): `GET/PUT /api/org/lonnsarter` (kode, navn, type normal/overtid50/overtid100/tillegg) og `GET/PUT /api/org/arbeidstid` (standard 7,5 t). Timeføringer har `wage_type_code`; ukjent kode avvises, og gamle føringer beholder koden om lønnsarten tas bort.
@@ -198,6 +202,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Brukere: «Ny bruker» kan lage brukernavn og midlertidig passord i stedet for invitasjonslenke. Personen velger eget passord ved første innlogging, også på kundesiden. Innloggingen tar e-post eller brukernavn.
+- Kopier-knappene virker også over http (demoen), ikke bare på https. Invitasjonen ber om passordet to ganger.
+- Support-tilgang: velg hvem i supporten som får tilgang.
+
 - Prisavtale: velg aktivitet (f.eks. strøing) på pris per tur og per time. Live-oversikten viser hva sjåføren gjør.
 - Rettet «crypto.randomUUID is not a function» når web kjøres over http (f.eks. demoen via Tailscale): id-er lages nå med `nyId()` i lib/uuid.ts, som faller tilbake på crypto.getRandomValues.
 - Kundesiden (web og app) starter med ett statuskort: når det sist ble brøytet, om brøyteren er på vei, stedene og «Gi meg beskjed». Hovedknappen heter «Be om brøyting», «Send melding» er sekundær. Historikk og rapporter og Eiendommen (vedlikeholdsplan, brannvern, dokumenter) er sammenfoldet og vises bare når de har innhold.
@@ -314,6 +322,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Objekter (brannslukker, sluk, lekeplass) per sted, og sjekklister med punkter (OK / ikke OK, tall, tekst). Enter i siste punkt gir et nytt punkt.
 
 ### Sjåførappen (mobil)
+
+- Innloggingen tar e-post eller brukernavn. Kontoer med midlertidig passord må velge eget passord før appen vises.
 
 - Velg hva du gjør på turen (brøyting, strøing, høvling, bortkjøring, annet) med ett trykk over «Ferdig med stedet». Byttet virker uten dekning, og appen husker valget til neste tur.
 - Face ID-modulen lastes først når den trengs. Mangler den i bygget, starter appen likevel, bare uten Face ID.

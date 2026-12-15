@@ -21,6 +21,8 @@ pub struct SupportGrantDto {
     pub id: Uuid,
     pub tillat_endring: bool,
     pub gitt_av: Option<String>,
+    /// Personen i supporten som har tilgangen. Tom for eldre tilganger som gjelder hele supporten.
+    pub gitt_til: Option<String>,
     pub opprettet: DateTime<Utc>,
     pub utloper: DateTime<Utc>,
 }
@@ -34,11 +36,19 @@ pub struct SupportHendelse {
 }
 
 #[derive(Serialize, ToSchema)]
+pub struct SupportPerson {
+    pub id: Uuid,
+    pub navn: String,
+}
+
+#[derive(Serialize, ToSchema)]
 pub struct SupportStatus {
     /// Tilgangen som gjelder nå, hvis noen.
     pub aktiv: Option<SupportGrantDto>,
     /// Det supporten har gjort, og når tilgang ble gitt og trukket. Nyeste først.
     pub hendelser: Vec<SupportHendelse>,
+    /// Personene i supporten som kan få tilgang.
+    pub personer: Vec<SupportPerson>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -48,6 +58,9 @@ pub struct GrantSupportRequest {
     /// La supporten endre, ikke bare lese. Supporten må i tillegg velge endringsmodus selv.
     #[serde(default)]
     pub tillat_endring: bool,
+    /// Personen i supporten som får tilgang (fra `personer`). Uten den får hele supporten tilgang.
+    #[serde(default)]
+    pub support_person: Option<Uuid>,
 }
 
 fn only_customer(ctx: &OrgContext) -> AppResult<()> {
@@ -61,9 +74,11 @@ fn only_customer(ctx: &OrgContext) -> AppResult<()> {
 async fn active(tx: &mut Tx, org_id: Uuid) -> sqlx::Result<Option<SupportGrantDto>> {
     sqlx::query_as!(
         SupportGrantDto,
-        r#"SELECT g.id, g.allow_write AS tillat_endring, u.name AS "gitt_av?",
+        r#"SELECT g.id, g.allow_write AS tillat_endring, u.name AS "gitt_av?", s.name AS "gitt_til?",
                   g.created_at AS opprettet, g.expires_at AS utloper
-             FROM support_grants g LEFT JOIN users u ON u.id = g.granted_by
+             FROM support_grants g
+             LEFT JOIN users u ON u.id = g.granted_by
+             LEFT JOIN users s ON s.id = g.support_user_id
             WHERE g.organization_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()
             ORDER BY g.expires_at DESC LIMIT 1"#,
         org_id,
@@ -85,7 +100,19 @@ async fn status(tx: &mut Tx, org_id: Uuid) -> sqlx::Result<SupportStatus> {
     )
     .fetch_all(&mut **tx)
     .await?;
-    Ok(SupportStatus { aktiv, hendelser })
+    let personer = sqlx::query_as!(
+        SupportPerson,
+        r#"SELECT id, name AS navn FROM users
+            WHERE platform_admin AND totp_secret IS NOT NULL AND disabled_at IS NULL
+            ORDER BY name"#
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    Ok(SupportStatus {
+        aktiv,
+        hendelser,
+        personer,
+    })
 }
 
 /// Support-tilgangen nå, og hva supporten har gjort. Bare administrator.
@@ -129,16 +156,29 @@ pub async fn grant_support(
     let expires = Utc::now() + Duration::hours(req.timer);
 
     let mut tx = ctx.begin(&state.pool).await?;
+    let person = match req.support_person {
+        None => None,
+        Some(id) => Some(
+            sqlx::query_scalar!(
+                "SELECT name FROM users WHERE id = $1 AND platform_admin AND totp_secret IS NOT NULL AND disabled_at IS NULL",
+                id
+            )
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or(AppError::Invalid("Velg en person i supporten".into()))?,
+        ),
+    };
     let before = revoke_active(&mut tx, &ctx).await?;
     let id = Uuid::new_v4();
     sqlx::query!(
-        r#"INSERT INTO support_grants (id, organization_id, granted_by, allow_write, expires_at)
-           VALUES ($1, $2, $3, $4, $5)"#,
+        r#"INSERT INTO support_grants (id, organization_id, granted_by, allow_write, expires_at, support_user_id)
+           VALUES ($1, $2, $3, $4, $5, $6)"#,
         id,
         ctx.org_id,
         ctx.user.id,
         req.tillat_endring,
         expires,
+        req.support_person,
     )
     .execute(&mut *tx)
     .await?;
@@ -151,7 +191,7 @@ pub async fn grant_support(
             entity: "support_grant",
             entity_id: id.to_string(),
             before,
-            after: Some(json!({ "tillat_endring": req.tillat_endring, "utloper": expires })),
+            after: Some(json!({ "tillat_endring": req.tillat_endring, "utloper": expires, "gitt_til": person })),
         },
     )
     .await?;

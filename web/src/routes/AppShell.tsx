@@ -11,6 +11,7 @@ import { orgQuery } from "../lib/queries";
 import { aktivFane, omrader } from "../navigasjon";
 import { appRoute } from "../router";
 import { Faner } from "./Faner";
+import { ForsteGangPassord } from "./ForsteGangPassord";
 
 export function AppShell() {
   const { me, orgId } = appRoute.useRouteContext();
@@ -48,6 +49,8 @@ export function AppShell() {
   const aktiv = aktivFane(omradene, sti);
   // Hurtigsøket finner alle sidene, også dem under «Mer».
   const sider: Side[] = omradene.flatMap((o) => o.faner.map((f) => ({ til: f.til, navn: f.til === "/" ? "I dag" : f.navn, ikon: f.ikon })));
+
+  if (me.must_change_password && !support) return <ForsteGangPassord navn={me.user.name} />;
 
   return (
     <div className="flex h-full flex-col">
