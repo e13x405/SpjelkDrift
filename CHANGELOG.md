@@ -312,6 +312,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Lås med Face ID / Touch ID: tilbys én gang etter innlogging og kan slås av og på under «Meg». Appen låses ved
+  oppstart og etter 10 minutter i bakgrunnen, men aldri under en tur. «Logg inn med passord» på låseskjermen.
+- Raskere innlogging: bedriften hentes før første skjerm, så resten lastes samtidig (én rundtur mindre).
+  Målt 15.12: serveren bruker ca. 15 ms på innloggingen; resten var nettet (Tailscale via relé, 140–200 ms per rundtur).
+- Innloggingen viser logoen, husker e-posten, lar iOS fylle inn passordet og viser «Logger inn» med spinner.
 - Tre faner: «Nå», «Oppgaver» og «Meg». «Nå» viser utkall (svar «Kommer» eller «Kan ikke» rett på kortet), valgt rute med «Bytt rute», dagens oppgaver og én stor knapp: «Start tur». «Meld» er en rolig knapp under. Timer, steder, maskiner, skann, brannøvelse, konto og logg ut ligger under «Meg». Varsler er en bjelle øverst.
 - «Meld» åpner avvik med valg av «Avvik» eller «Uønsket hendelse» øverst (når HMS er på). Bildet kommer før alvorlighet, og «Skann den» er en snarvei når det gjelder en QR-etikett.
 - «Meld fravær» under Mine timer: ferie, sykdom, egenmelding, avspasering eller permisjon, fra–til dato og eventuelt timer per dag. Sendes fra køen uten dekning, og uken viser fraværet med status. «Før timer» har valg av lønnsart (f.eks. overtid) når bedriften har lagt inn lønnsarter.

@@ -1,9 +1,15 @@
 import { createApi } from "@spjelkdrift/api";
 import * as SecureStore from "expo-secure-store";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
+import { biometriPa } from "./biometri";
+import { skrivMellomlager } from "./lager";
 
 const TOKEN_KEY = "sd.token";
 const ORG_KEY = "sd.org";
+const EPOST_KEY = "sd.epost";
+/** Så lenge kan appen ligge i bakgrunnen før den låses igjen (når lås med Face ID er på). */
+const LAS_ETTER_MS = 10 * 60 * 1000;
 
 // Lokalt: kjør serveren og sett EXPO_PUBLIC_API_URL til maskinens adresse, f.eks. http://192.168.1.10:8080
 export const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -27,6 +33,11 @@ type Session = {
   ready: boolean;
   signedIn: boolean;
   orgId: string | null;
+  /** Appen er låst med Face ID / Touch ID og venter på at brukeren låser opp. */
+  laast: boolean;
+  lasOpp: () => void;
+  /** E-posten fra forrige innlogging, så den står ferdig utfylt. */
+  sisteEpost: string;
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   setOrg: (id: string) => Promise<void>;
@@ -38,15 +49,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [org, setOrgState] = useState<string | null>(null);
+  const [laast, setLaast] = useState(false);
+  const [sisteEpost, setSisteEpost] = useState("");
+  const iBakgrunnen = useRef<number | null>(null);
 
   useEffect(() => {
     (async () => {
-      token = await SecureStore.getItemAsync(TOKEN_KEY);
-      orgId = await SecureStore.getItemAsync(ORG_KEY);
+      [token, orgId] = await Promise.all([SecureStore.getItemAsync(TOKEN_KEY), SecureStore.getItemAsync(ORG_KEY)]);
+      const [las, epost] = await Promise.all([token ? biometriPa() : false, SecureStore.getItemAsync(EPOST_KEY)]);
       setSignedIn(!!token);
       setOrgState(orgId);
+      setLaast(las);
+      setSisteEpost(epost ?? "");
       setReady(true);
-    })();
+    })().catch(() => setReady(true));
+  }, []);
+
+  // Låses igjen når appen har ligget lenge i bakgrunnen, som en bankapp.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "background") iBakgrunnen.current = Date.now();
+      if (state !== "active" || iBakgrunnen.current === null) return;
+      const borte = Date.now() - iBakgrunnen.current;
+      iBakgrunnen.current = null;
+      if (token && borte > LAS_ETTER_MS) void biometriPa().then((pa) => pa && setLaast(true));
+    });
+    return () => sub.remove();
   }, []);
 
   const value = useMemo<Session>(
@@ -54,13 +82,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       ready,
       signedIn,
       orgId: org,
+      laast,
+      lasOpp: () => setLaast(false),
+      sisteEpost,
       async signIn(email, password) {
         const { data, error } = await api.POST("/api/auth/login", {
           body: { email, password, client: "mobil" },
         });
         if (!data) return error?.message ?? "Kunne ikke logge inn";
         token = data.token;
-        await SecureStore.setItemAsync(TOKEN_KEY, data.token);
+        // Bedriften hentes før første skjerm vises, så alt den trenger kan hentes samtidig i stedet for etter
+        // hverandre. Det sparer en rundtur, og det merkes på mobilnett.
+        const meg = await api.GET("/api/me").then((r) => r.data).catch(() => undefined);
+        const forste = meg?.organizations[0]?.organization_id;
+        if (meg) void skrivMellomlager("meg", meg).catch(() => {});
+        if (forste && !orgId) {
+          orgId = forste;
+          setOrgState(forste);
+        }
+        await Promise.all([
+          SecureStore.setItemAsync(TOKEN_KEY, data.token),
+          SecureStore.setItemAsync(EPOST_KEY, email),
+          orgId ? SecureStore.setItemAsync(ORG_KEY, orgId) : null,
+        ]);
+        setSisteEpost(email);
+        setLaast(false);
         setSignedIn(true);
         return null;
       },
@@ -75,6 +121,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await SecureStore.deleteItemAsync(ORG_KEY);
         setSignedIn(false);
         setOrgState(null);
+        setLaast(false);
       },
       async setOrg(id) {
         orgId = id;
@@ -82,7 +129,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setOrgState(id);
       },
     }),
-    [ready, signedIn, org],
+    [ready, signedIn, org, laast, sisteEpost],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

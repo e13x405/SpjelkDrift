@@ -1,6 +1,8 @@
 // GPS-oppgaven må registreres før noe annet, så iOS finner den når appen vekkes i bakgrunnen.
 import "../lib/gps";
 import { Stack } from "expo-router";
+import { View } from "react-native";
+import { Laas } from "../components/Laas";
 import { StatusBar } from "expo-status-bar";
 import { usePush } from "../lib/push";
 import { SessionProvider, useSession } from "../lib/session";
@@ -13,32 +15,35 @@ function RootStack() {
   usePush(ready && signedIn);
   if (!ready) return null;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(faner)" />
-        <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
-        <Stack.Screen name="timer" />
-        <Stack.Screen name="ny-oppgave" />
-        <Stack.Screen name="ny-time" />
-        <Stack.Screen name="ny-fravaer" />
-        <Stack.Screen name="godkjenn-timer" />
-        <Stack.Screen name="konto" />
-        <Stack.Screen name="varsler" />
-        <Stack.Screen name="kunde" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="oppgave/[id]" />
-        <Stack.Screen name="objekt/[id]" />
-        <Stack.Screen name="skann" />
-        <Stack.Screen name="utkall/[id]" />
-        <Stack.Screen name="ny-utkall" />
-        <Stack.Screen name="steder" />
-        <Stack.Screen name="sted/[id]" />
-        <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
-        <Stack.Screen name="hendelse" options={{ presentation: "modal" }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="logg-inn" />
-      </Stack.Protected>
-    </Stack>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(faner)" />
+          <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
+          <Stack.Screen name="timer" />
+          <Stack.Screen name="ny-oppgave" />
+          <Stack.Screen name="ny-time" />
+          <Stack.Screen name="ny-fravaer" />
+          <Stack.Screen name="godkjenn-timer" />
+          <Stack.Screen name="konto" />
+          <Stack.Screen name="varsler" />
+          <Stack.Screen name="kunde" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="oppgave/[id]" />
+          <Stack.Screen name="objekt/[id]" />
+          <Stack.Screen name="skann" />
+          <Stack.Screen name="utkall/[id]" />
+          <Stack.Screen name="ny-utkall" />
+          <Stack.Screen name="steder" />
+          <Stack.Screen name="sted/[id]" />
+          <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
+          <Stack.Screen name="hendelse" options={{ presentation: "modal" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="logg-inn" />
+        </Stack.Protected>
+      </Stack>
+      <Laas />
+    </View>
   );
 }
 
