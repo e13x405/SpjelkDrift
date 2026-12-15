@@ -312,6 +312,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Face ID-modulen lastes først når den trengs. Mangler den i bygget, starter appen likevel, bare uten Face ID.
 - Rettet: iPhone-bygget kunne fortsatt starte på «Fant ikke maskinen». Fanene er nå fast startskjerm (`anchor`), og maskinskjermen uten maskin sender deg til «Nå».
 - Mer iOS-følelse: store titler, dato øverst på «Nå», ikoner i små fliser foran radene (rød flis når fristen er
   passert), initialer på «Meg», og knapper som krymper litt og gir et lett dunk ved trykk (`components/Knapp.tsx`).
