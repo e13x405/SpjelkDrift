@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState } from "react-native";
 import { startGps, stoppGps, type GpsModus } from "./gps";
 import * as lager from "./lager";
-import { sesongdrift, type Rute, type Sted, type Stopp } from "./sesongdrift";
+import { sesongdrift, type Aktivitet, type Rute, type Sted, type Stopp } from "./sesongdrift";
 import { synkNa } from "./synk";
 
 type TurTilstand = {
@@ -18,6 +18,9 @@ type TurTilstand = {
   ventende: number;
   tilkoblet: boolean;
   modus: GpsModus | null;
+  /** Det sjåføren gjør nå. Huskes til neste tur. */
+  aktivitet: Aktivitet;
+  velgAktivitet: (a: Aktivitet) => Promise<void>;
   start: (rute: Rute | null) => Promise<string | null>;
   avslutt: () => Promise<void>;
   settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null) => Promise<void>;
@@ -33,7 +36,7 @@ function stoppFraRute(rute: Rute | null, steder: Sted[]): Stopp[] {
     const s = etterId.get(id);
     if (!s) return [];
     return [{ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat, lon: s.lon,
-      status: "venter" as const, arrived_at: null, left_at: null }];
+      status: "venter" as const, arrived_at: null, left_at: null, activities: [] }];
   });
 }
 
@@ -45,6 +48,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const [ventende, setVentende] = useState(0);
   const [tilkoblet, setTilkoblet] = useState(true);
   const [modus, setModus] = useState<GpsModus | null>(null);
+  const [aktivitet, setAktivitet] = useState<Aktivitet>("broyting");
 
   const lesLokalt = useCallback(async () => {
     setTur(await lager.aktivTur());
@@ -67,6 +71,8 @@ export function TurProvider({ children }: { children: ReactNode }) {
   // Oppstart: les turen fra telefonen og fortsett GPS hvis en tur pågår.
   useEffect(() => {
     (async () => {
+      const sist = await lager.lesNokkel<Aktivitet>("aktivitet");
+      if (sist) setAktivitet(sist);
       const m = await lager.lesMellomlager();
       setSteder(m.steder);
       setRuter(m.ruter);
@@ -104,7 +110,15 @@ export function TurProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<TurTilstand>(
     () => ({
-      klar, tur, ruter, steder, ventende, tilkoblet, modus, oppfrisk,
+      klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, oppfrisk,
+      async velgAktivitet(a) {
+        if (a === aktivitet) return;
+        setAktivitet(a);
+        await lager.skrivMellomlager("aktivitet", a);
+        if (!tur) return;
+        await lager.leggIKo(tur.id, "aktivitet", { activity: a, at: new Date().toISOString() });
+        void synkNa();
+      },
       async start(rute) {
         const ny: lager.LokalTur = {
           id: Crypto.randomUUID(),
@@ -118,7 +132,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         if (!gps.ok) return gps.melding;
         setModus(gps.modus);
         await lager.lagreTur(ny);
-        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id });
+        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: aktivitet });
         void synkNa();
         return null;
       },
@@ -142,7 +156,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         void synkNa();
       },
     }),
-    [klar, tur, ruter, steder, ventende, tilkoblet, modus, oppfrisk],
+    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, oppfrisk],
   );
 
   return <TurContext.Provider value={value}>{children}</TurContext.Provider>;

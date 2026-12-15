@@ -64,12 +64,21 @@ async function sendOp(op: lager.KoRad) {
       await sesongdrift.avsluttTur(op.trip_id, body.ended_at);
     } else if (op.kind === "status") {
       await sesongdrift.settStatus(op.trip_id, body.site_id, body.status);
+    } else if (op.kind === "aktivitet") {
+      await sesongdrift.settAktivitet(op.trip_id, body.activity, body.at);
     }
   } catch (e) {
     // 4xx (unntatt 401/429) blir ikke bedre av nye forsøk. Hopp over så køen ikke låser seg.
     if (e instanceof ApiFeil && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
       console.warn(`Forkastet ${op.kind} for tur ${op.trip_id}: ${e.message}`);
-      const hva = op.kind === "start" ? "Start av tur" : op.kind === "avslutt" ? "Avslutning av tur" : "Status på et stopp";
+      const hva =
+        op.kind === "start"
+          ? "Start av tur"
+          : op.kind === "avslutt"
+            ? "Avslutning av tur"
+            : op.kind === "aktivitet"
+              ? "Bytte av aktivitet"
+              : "Status på et stopp";
       await lager.leggTilAvvist(hva, e.message);
       return;
     }

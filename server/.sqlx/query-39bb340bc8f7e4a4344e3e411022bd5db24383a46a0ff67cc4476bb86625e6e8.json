@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.id, e.user_id, u.name AS user_name, e.trip_id, e.task_id, t.title AS \"task_title?\", e.site_id, s.name AS \"site_name?\",\n                  c.name AS \"customer_name?\", e.started_at, e.ended_at, e.note, e.wage_type_code, e.status,\n                  a.name AS \"approved_by_name?\", e.approved_at\n             FROM time_entries e\n             JOIN users u ON u.id = e.user_id\n             LEFT JOIN sites s ON s.id = e.site_id\n             LEFT JOIN customers c ON c.id = s.customer_id\n             LEFT JOIN users a ON a.id = e.approved_by\n             LEFT JOIN tasks t ON t.id = e.task_id\n            WHERE ($1::uuid IS NULL OR e.id = $1)\n              AND ($2::uuid IS NULL OR e.trip_id = $2)\n              AND ($3::uuid IS NULL OR e.user_id = $3)\n              AND ($4::date IS NULL OR e.started_at >= ($4::date::timestamp AT TIME ZONE 'Europe/Oslo'))\n              AND ($5::date IS NULL OR e.started_at < (($5::date + 1)::timestamp AT TIME ZONE 'Europe/Oslo'))\n            ORDER BY e.started_at",
+  "query": "SELECT e.id, e.user_id, u.name AS user_name, e.trip_id, e.task_id, t.title AS \"task_title?\", e.site_id, s.name AS \"site_name?\",\n                  c.name AS \"customer_name?\", e.started_at, e.ended_at, e.note, e.wage_type_code, e.activity, e.status,\n                  a.name AS \"approved_by_name?\", e.approved_at\n             FROM time_entries e\n             JOIN users u ON u.id = e.user_id\n             LEFT JOIN sites s ON s.id = e.site_id\n             LEFT JOIN customers c ON c.id = s.customer_id\n             LEFT JOIN users a ON a.id = e.approved_by\n             LEFT JOIN tasks t ON t.id = e.task_id\n            WHERE ($1::uuid IS NULL OR e.id = $1)\n              AND ($2::uuid IS NULL OR e.trip_id = $2)\n              AND ($3::uuid IS NULL OR e.user_id = $3)\n              AND ($4::date IS NULL OR e.started_at >= ($4::date::timestamp AT TIME ZONE 'Europe/Oslo'))\n              AND ($5::date IS NULL OR e.started_at < (($5::date + 1)::timestamp AT TIME ZONE 'Europe/Oslo'))\n            ORDER BY e.started_at",
   "describe": {
     "columns": [
       {
@@ -70,16 +70,21 @@
       },
       {
         "ordinal": 13,
-        "name": "status",
+        "name": "activity",
         "type_info": "Text"
       },
       {
         "ordinal": 14,
-        "name": "approved_by_name?",
+        "name": "status",
         "type_info": "Text"
       },
       {
         "ordinal": 15,
+        "name": "approved_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 16,
         "name": "approved_at",
         "type_info": "Timestamptz"
       }
@@ -107,10 +112,11 @@
       false,
       true,
       true,
+      true,
       false,
       false,
       true
     ]
   },
-  "hash": "2c3d3f926ffddb9605f413b75f22399c9b4365d3dd0b689db649d0adeeda4046"
+  "hash": "39bb340bc8f7e4a4344e3e411022bd5db24383a46a0ff67cc4476bb86625e6e8"
 }

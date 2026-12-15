@@ -16,7 +16,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{TimeStatus, clean},
+    kinds::{TimeStatus, TripActivity, clean},
     modules::Module,
 };
 
@@ -38,6 +38,8 @@ pub struct TimeEntry {
     pub note: Option<String>,
     /// Lønnsart (kode fra `/api/org/lonnsarter`). Tom = ordinær tid.
     pub wage_type_code: Option<String>,
+    /// Brøyting, strøing osv. for timer fra en tur.
+    pub activity: Option<TripActivity>,
     pub status: TimeStatus,
     pub approved_by_name: Option<String>,
     pub approved_at: Option<DateTime<Utc>>,
@@ -53,7 +55,7 @@ pub(crate) async fn fetch_entries(
 ) -> AppResult<Vec<TimeEntry>> {
     let rows = sqlx::query!(
         r#"SELECT e.id, e.user_id, u.name AS user_name, e.trip_id, e.task_id, t.title AS "task_title?", e.site_id, s.name AS "site_name?",
-                  c.name AS "customer_name?", e.started_at, e.ended_at, e.note, e.wage_type_code, e.status,
+                  c.name AS "customer_name?", e.started_at, e.ended_at, e.note, e.wage_type_code, e.activity, e.status,
                   a.name AS "approved_by_name?", e.approved_at
              FROM time_entries e
              JOIN users u ON u.id = e.user_id
@@ -92,6 +94,7 @@ pub(crate) async fn fetch_entries(
                 end: r.ended_at,
                 note: r.note,
                 wage_type_code: r.wage_type_code,
+                activity: r.activity.as_deref().map(TripActivity::from_db).transpose()?,
                 status: TimeStatus::from_db(&r.status)?,
                 approved_by_name: r.approved_by_name,
                 approved_at: r.approved_at,

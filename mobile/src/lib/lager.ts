@@ -2,7 +2,7 @@
 //
 // - tur:   turer startet på denne telefonen. Aktiv tur = ended_at er NULL.
 // - punkt: GPS-punkter. `sendt` = 1 når serveren har bekreftet dem.
-// - ko:    start, avslutt og stedstatus som venter på å bli sendt, i rekkefølge.
+// - ko:    start, avslutt, stedstatus og bytte av aktivitet som venter på å bli sendt, i rekkefølge.
 // - mellomlager: siste kjente steder og ruter, så en rute kan velges uten dekning.
 import * as SQLite from "expo-sqlite";
 import type { Punkt, Rute, Sted, Stopp } from "./sesongdrift";
@@ -16,7 +16,7 @@ export type LokalTur = {
   stops: Stopp[];
 };
 
-export type KoRad = { seq: number; trip_id: string; kind: "start" | "avslutt" | "status"; body: string };
+export type KoRad = { seq: number; trip_id: string; kind: "start" | "avslutt" | "status" | "aktivitet"; body: string };
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 

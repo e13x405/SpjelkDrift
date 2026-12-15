@@ -1,4 +1,5 @@
 // «Tur pågår»: kart i fullskjerm med ruten, stedene og bilen. Én hovedhandling: «Ferdig med stedet».
+// Over hovedknappen velger sjåføren hva hen gjør (brøyting, strøing …) med ett trykk.
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import type { LocationObject } from "expo-location";
 import { Redirect } from "expo-router";
@@ -9,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { vedPosisjon } from "../lib/gps";
 import { spor, vedEndring } from "../lib/lager";
-import type { Stopp } from "../lib/sesongdrift";
+import { AKTIVITETER, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
@@ -64,7 +65,7 @@ const STATUSTEKST: Record<Stopp["status"], string> = {
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, ventende, tilkoblet, modus, avslutt, settStatus } = useTur();
+  const { tur, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet } = useTur();
   const kart = useRef<MapView>(null);
   const [posisjon, setPosisjon] = useState<LocationObject | null>(null);
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -284,6 +285,30 @@ export default function TurPagar() {
           {neste && ikonknapp("stopp", "Avslutt tur", bekreftAvslutt)}
         </View>
 
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aktiviteter}>
+          {AKTIVITETER.map((a) => {
+            const valgt = a.verdi === aktivitet;
+            return (
+              <Pressable
+                key={a.verdi}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: valgt }}
+                accessibilityLabel={`Aktivitet: ${a.navn}`}
+                onPress={() => void velgAktivitet(a.verdi)}
+                style={[
+                  styles.aktivitet,
+                  flate,
+                  { borderRadius: radius.control, minHeight: size.touchTarget },
+                  valgt && { backgroundColor: c.accentBg, borderColor: c.action, borderWidth: 2 },
+                ]}
+              >
+                {valgt && <Ikon navn="hake" farge={c.text} str={16} />}
+                <Text style={{ color: c.text, fontSize: 15, fontWeight: valgt ? "700" : "500" }}>{a.navn}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         {visListe && stops.length > 0 && (
           <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 6 }}>
             {stops.map((s) => {
@@ -338,6 +363,8 @@ const styles = StyleSheet.create({
   nesteRad: { flexDirection: "row", alignItems: "center", gap: 12 },
   stedNavn: { fontSize: 20, fontWeight: "700" },
   listeRad: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12 },
+  aktiviteter: { gap: 8 },
+  aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
   liteKnapp: { justifyContent: "center", paddingHorizontal: 14 },
   hovedknapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   hovedTekst: { fontSize: 19, fontWeight: "700" },

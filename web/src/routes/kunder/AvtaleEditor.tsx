@@ -1,11 +1,12 @@
 // Prisavtale: én eller flere linjer (fastpris, per tur, per time), for alle kundens steder eller ett sted.
+// Per tur og per time kan gjelde én aktivitet (f.eks. strøing), så strøing kan prises for seg.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { forslagQuery, lagreMal, malerQuery } from "../../lib/avtaler";
 import { lagreAvtale, leggIListe } from "../../lib/drift";
 import { VilkarHjelp } from "../Bedrift";
-import { linjeTyper } from "../../lib/tekst";
+import { aktivitetNavn, linjeTyper } from "../../lib/tekst";
 import type { Avtale, Avtalelinje, Sted } from "../../lib/typer";
 import { ErrorText, Field, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
@@ -16,18 +17,24 @@ interface Linje {
   kroner: string;
   site_id: string;
   after_visits: string;
+  /** Tom = alle aktiviteter. */
+  activity: string;
   note: string;
 }
+
+const aktivitetValg = Object.entries(aktivitetNavn).map(([id, navn]) => ({ id, navn }));
+const harAktivitet = (kind: Linje["kind"]) => kind === "per_tur" || kind === "per_time";
 
 const tilLinje = (l: Avtalelinje): Linje => ({
   kind: l.kind,
   kroner: (l.amount_ore / 100).toString().replace(".", ","),
   site_id: l.site_id ?? "",
   after_visits: l.after_visits ? String(l.after_visits) : "",
+  activity: l.activity ?? "",
   note: l.note ?? "",
 });
 
-const tomLinje = (): Linje => ({ kind: "fastpris", kroner: "", site_id: "", after_visits: "", note: "" });
+const tomLinje = (): Linje => ({ kind: "fastpris", kroner: "", site_id: "", after_visits: "", activity: "", note: "" });
 
 /** «1 250,50» → 125050 øre. */
 function ore(kroner: string): number | null {
@@ -80,6 +87,7 @@ export function AvtaleEditor({
           amount_ore: ore(l.kroner)!,
           site_id: l.site_id || null,
           after_visits: l.kind === "per_tur" && l.after_visits ? Number(l.after_visits) : null,
+          activity: harAktivitet(l.kind) && l.activity ? (l.activity as NonNullable<Avtalelinje["activity"]>) : null,
           note: l.note.trim() || null,
         })),
       }),
@@ -135,6 +143,18 @@ export function AvtaleEditor({
                   onVelg={(site_id) => endre(i, { site_id })}
                 />
               </div>
+              {harAktivitet(l.kind) && (
+                <div className="flex-[1_1_160px]">
+                  <Velger
+                    etikett="Aktivitet"
+                    tomValg="Alle aktiviteter"
+                    plassholder="Søk aktivitet"
+                    valg={aktivitetValg}
+                    verdi={l.activity}
+                    onVelg={(activity) => endre(i, { activity })}
+                  />
+                </div>
+              )}
               {l.kind === "per_tur" && (
                 <div className="flex-[1_1_140px]">
                   <Field
@@ -158,6 +178,11 @@ export function AvtaleEditor({
                 <Ikon navn="slett" />
               </button>
             </div>
+            {harAktivitet(l.kind) && l.activity && (
+              <p className="mt-2 text-sm text-muted">
+                Gjelder bare turer og timer der sjåføren valgte {aktivitetNavn[l.activity as keyof typeof aktivitetNavn].toLowerCase()} i appen.
+              </p>
+            )}
             {l.kind === "per_tur" && l.after_visits && (
               <p className="mt-2 text-sm text-muted">
                 De første {l.after_visits} turene i perioden faktureres ikke per tur, bare turene etter det.

@@ -168,6 +168,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::turer::points))
         .routes(routes!(routes::sesongdrift::turer::end))
         .routes(routes!(routes::sesongdrift::turer::set_stop))
+        .routes(routes!(routes::sesongdrift::aktivitet::set))
         .routes(routes!(routes::sesongdrift::turer::track))
         .routes(routes!(routes::sesongdrift::timeforslag::get))
         .routes(routes!(routes::sesongdrift::timeforslag::save))

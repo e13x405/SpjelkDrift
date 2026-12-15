@@ -18,7 +18,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{PriceKind, clean, required_name},
+    kinds::{PriceKind, TripActivity, clean, required_name},
     modules::Module,
 };
 
@@ -32,6 +32,10 @@ pub struct AgreementLine {
     /// Bare for `per_tur`: betales først etter så mange turer i perioden.
     pub after_visits: Option<i32>,
     pub note: Option<String>,
+    /// Bare for `per_tur` og `per_time`: linjen gjelder bare denne aktiviteten (f.eks. strøing).
+    /// Tom betyr alle aktiviteter.
+    #[serde(default)]
+    pub activity: Option<TripActivity>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -94,7 +98,7 @@ pub(crate) async fn fetch(
     .await?;
     let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
     let line_rows = sqlx::query!(
-        r#"SELECT agreement_id, kind, amount_ore, site_id, after_visits, note
+        r#"SELECT agreement_id, kind, amount_ore, site_id, after_visits, note, activity
              FROM agreement_lines WHERE agreement_id = ANY($1) ORDER BY position"#,
         &ids,
     )
@@ -108,6 +112,7 @@ pub(crate) async fn fetch(
             site_id: l.site_id,
             after_visits: l.after_visits,
             note: l.note,
+            activity: l.activity.as_deref().map(TripActivity::from_db).transpose()?,
         });
     }
     Ok(rows
@@ -154,6 +159,11 @@ fn check(input: &AgreementInput) -> AppResult<String> {
                 "«Etter antall turer» gjelder bare pris per tur".into(),
             ));
         }
+        if l.activity.is_some() && !matches!(l.kind, PriceKind::PerTur | PriceKind::PerTime) {
+            return Err(AppError::BadRequest(
+                "Aktivitet kan bare velges for pris per tur og per time".into(),
+            ));
+        }
         if l.after_visits.is_some_and(|n| n < 0) {
             return Err(AppError::BadRequest("Antall turer kan ikke være negativt".into()));
         }
@@ -168,8 +178,8 @@ async fn set_lines(tx: &mut Tx, org_id: Uuid, agreement_id: Uuid, lines: &[Agree
     for (i, l) in lines.iter().enumerate() {
         sqlx::query!(
             r#"INSERT INTO agreement_lines (organization_id, agreement_id, position, kind, amount_ore, site_id,
-                                            after_visits, note)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"#,
+                                            after_visits, note, activity)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"#,
             org_id,
             agreement_id,
             i as i32,
@@ -178,6 +188,7 @@ async fn set_lines(tx: &mut Tx, org_id: Uuid, agreement_id: Uuid, lines: &[Agree
             l.site_id,
             l.after_visits,
             clean(l.note.clone()),
+            l.activity.map(|a| a.as_str()),
         )
         .execute(&mut **tx)
         .await?;
@@ -195,6 +206,10 @@ pub fn price_label(lines: &[&AgreementLine]) -> Option<String> {
             (PriceKind::PerTur, _) => "per tur".to_string(),
             (PriceKind::PerTime, _) => "per time".to_string(),
             (PriceKind::PerJobb, _) => "per jobb".to_string(),
+        };
+        let part = match l.activity {
+            Some(a) => format!("{part} ({})", a.label()),
+            None => part,
         };
         if !parts.contains(&part) {
             parts.push(part);

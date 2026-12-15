@@ -28,7 +28,21 @@ export const linjeTyper: { verdi: Avtalelinje["kind"]; navn: string }[] = [
   { verdi: "per_jobb", navn: "Per jobb" },
 ];
 
+/** Hva sjåføren gjør på turen. Rekkefølgen er den samme som i appen. */
+export const aktivitetNavn: Record<NonNullable<Avtalelinje["activity"]>, string> = {
+  broyting: "Brøyting",
+  stroing: "Strøing",
+  hovling: "Høvling",
+  bortkjoring: "Bortkjøring av snø",
+  annet: "Annet",
+};
+
 export function linjeTekst(l: Avtalelinje): string {
+  const tekst = linjeTekstUtenAktivitet(l);
+  return l.activity ? `${tekst} (${aktivitetNavn[l.activity].toLowerCase()})` : tekst;
+}
+
+function linjeTekstUtenAktivitet(l: Avtalelinje): string {
   const belop = visKroner(l.amount_ore);
   switch (l.kind) {
     case "fastpris":

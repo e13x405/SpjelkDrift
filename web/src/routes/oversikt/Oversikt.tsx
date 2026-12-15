@@ -8,7 +8,7 @@ import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { sporLag, stedLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { liveQuery, sporQuery, stederQuery } from "../../lib/drift";
-import { klokke } from "../../lib/tekst";
+import { aktivitetNavn, klokke } from "../../lib/tekst";
 import type { LiveTur } from "../../lib/typer";
 import { Badge, Empty, ErrorText, PageHeader, Progress } from "../../ui";
 import { TrengerDeg } from "./TrengerDeg";
@@ -109,7 +109,10 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
                       <span className="tall shrink-0 text-sm text-muted">{t.position_at ? klokke(t.position_at) : "Venter på GPS"}</span>
                     </div>
                     <div className="flex w-full flex-wrap items-center gap-2 text-sm">
-                      <span className="text-muted">{t.route_name ?? "Uten rute"}</span>
+                      <span className="text-muted">
+                        {t.route_name ?? "Uten rute"}
+                        {t.activity ? ` · ${aktivitetNavn[t.activity]}` : ""}
+                      </span>
                       <Status tur={t} />
                       {t.total > 0 && (
                         <span className="flex items-center gap-2">
@@ -144,7 +147,10 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
                     }
                   >
                     <td className="px-3 py-3.5 font-semibold">{t.user_name}</td>
-                    <td className="px-3 py-3.5">{t.route_name ?? <span className="text-muted">Uten rute</span>}</td>
+                    <td className="px-3 py-3.5">
+                      {t.route_name ?? <span className="text-muted">Uten rute</span>}
+                      {t.activity && <span className="text-muted"> · {aktivitetNavn[t.activity]}</span>}
+                    </td>
                     <td className="px-3 py-3.5">
                       <Status tur={t} />
                     </td>
@@ -194,6 +200,7 @@ function Bil({ tur, valgt }: { tur: LiveTur; valgt: boolean }) {
         }
       >
         {tur.user_name}
+        {tur.activity && tur.activity !== "broyting" ? ` · ${aktivitetNavn[tur.activity]}` : ""}
       </span>
       <span className={"block rounded-full border-[3px] border-on-action bg-action " + (valgt ? "size-6" : "size-5")} />
     </div>

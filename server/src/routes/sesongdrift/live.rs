@@ -11,6 +11,7 @@ use crate::{
     app::AppState,
     auth::OrgContext,
     error::{AppResult, ErrorBody},
+    kinds::TripActivity,
     modules::Module,
 };
 
@@ -30,6 +31,8 @@ pub struct LiveTrip {
     pub done: i64,
     /// Steder på ruten.
     pub total: i64,
+    /// Det sjåføren gjør nå (brøyting, strøing osv.).
+    pub activity: Option<TripActivity>,
 }
 
 /// Turer som pågår nå (startet siste døgn).
@@ -40,14 +43,15 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
     ctx.require_module(Module::Sesongdrift)?;
     ctx.require_manager()?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let rows = sqlx::query_as!(
-        LiveTrip,
+    let rows = sqlx::query!(
         r#"SELECT t.id AS trip_id, t.user_id, u.name AS user_name, t.route_id, r.name AS "route_name?", t.started_at,
                   ST_Y(t.last_position) AS lat, ST_X(t.last_position) AS lon, t.last_position_at AS position_at,
                   (SELECT count(*) FROM site_visits v
                     WHERE v.trip_id = t.id
                       AND (v.status = 'ferdig' OR (v.status IS NULL AND v.arrived_at IS NOT NULL))) AS "done!",
-                  (SELECT count(*) FROM route_sites rs WHERE rs.route_id = t.route_id) AS "total!"
+                  (SELECT count(*) FROM route_sites rs WHERE rs.route_id = t.route_id) AS "total!",
+                  (SELECT a.activity FROM trip_activities a WHERE a.trip_id = t.id
+                    ORDER BY a.started_at DESC LIMIT 1) AS activity
              FROM trips t
              JOIN users u ON u.id = t.user_id
              LEFT JOIN routes r ON r.id = t.route_id
@@ -57,5 +61,24 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
     .fetch_all(&mut *tx)
     .await?;
     tx.commit().await?;
-    Ok(Json(rows))
+    let trips = rows
+        .into_iter()
+        .map(|r| {
+            Ok(LiveTrip {
+                trip_id: r.trip_id,
+                user_id: r.user_id,
+                user_name: r.user_name,
+                route_id: r.route_id,
+                route_name: r.route_name,
+                started_at: r.started_at,
+                lat: r.lat,
+                lon: r.lon,
+                position_at: r.position_at,
+                done: r.done,
+                total: r.total,
+                activity: r.activity.as_deref().map(TripActivity::from_db).transpose()?,
+            })
+        })
+        .collect::<AppResult<Vec<_>>>()?;
+    Ok(Json(trips))
 }
