@@ -141,36 +141,17 @@ export function Kundeside() {
           <>
             <h1 className="text-3xl font-extrabold break-words">{d.customer_name}</h1>
 
-            <section className="space-y-2">
-              {d.sites.length === 0 && (
-                <p className="rounded-card border border-line bg-surface p-5 text-muted">
-                  Ingen steder er registrert på deg ennå.
-                </p>
-              )}
-              {d.sites.map((s) => (
-                <div key={s.id} className="rounded-card border border-line bg-surface p-4">
-                  <div className="font-semibold break-words">{s.name}</div>
-                  {s.address && <div className="text-sm text-muted break-words">{s.address}</div>}
-                  {s.in_progress && (
-                    <div className="mt-2">
-                      <Badge tone="info">Brøyteren er på vei</Badge>
-                    </div>
-                  )}
-                  <div className="mt-2 text-sm">
-                    <span className="text-muted">Sist brøytet: </span>
-                    <span className="font-semibold">{s.last_done_at ? naar(s.last_done_at) : "Ikke registrert ennå"}</span>
-                  </div>
-                </div>
-              ))}
-            </section>
-
-            {d.sites.length > 0 && <Varsel pa={d.notify_visits} />}
+            {d.sites.length === 0 ? (
+              <p className="rounded-card border border-line bg-surface p-5 text-muted">Ingen steder er registrert på deg ennå.</p>
+            ) : (
+              <Status sites={d.sites} varsel={d.notify_visits} />
+            )}
 
             {sendt && <p className="rounded-card bg-ok-bg p-4 font-semibold text-ok">{sendt}</p>}
 
             {d.sites.length > 0 && !skjema && (
               <div className="space-y-3">
-                <PrimaryButton onClick={() => apne("ekstra_tur")}>Be om ekstra tur</PrimaryButton>
+                <PrimaryButton onClick={() => apne("ekstra_tur")}>Be om brøyting</PrimaryButton>
                 <SecondaryButton onClick={() => apne("melding")} className="w-full">
                   Send melding
                 </SecondaryButton>
@@ -179,7 +160,7 @@ export function Kundeside() {
 
             {skjema && (
               <form onSubmit={onSubmit} className="space-y-4 rounded-card border border-line bg-surface p-5">
-                <h2 className="text-xl font-extrabold">{skjema === "ekstra_tur" ? "Be om ekstra tur" : "Send melding"}</h2>
+                <h2 className="text-xl font-extrabold">{skjema === "ekstra_tur" ? "Be om brøyting" : "Send melding"}</h2>
                 {d.sites.length > 1 && (
                   <Velger
                     etikett="Sted"
@@ -249,7 +230,7 @@ export function Kundeside() {
 
             {d.requests.length > 0 && (
               <section className="space-y-2">
-                <h2 className="text-lg font-extrabold">Dine forespørsler</h2>
+                <h2 className="text-lg font-extrabold">Meldinger</h2>
                 {d.requests.map((r) => {
                   const merke = statusTekst[r.status] ?? statusTekst.apen;
                   return (
@@ -269,6 +250,31 @@ export function Kundeside() {
                     </div>
                   );
                 })}
+              </section>
+            )}
+
+            <Mer tittel="Historikk og rapporter" vis={d.visits.length > 0 || d.work.length > 0}>
+            {d.visits.length > 0 && (
+              <section className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-extrabold">Siste besøk</h2>
+                  <button
+                    type="button"
+                    onClick={() => apneBroyterapport().catch((e: Error) => setDokFeil(e.message))}
+                    className="min-h-12 rounded-control px-3 font-semibold text-link hover:bg-raised"
+                  >
+                    Brøyterapport for sesongen (PDF)
+                  </button>
+                </div>
+                {dokFeil && <ErrorText>{dokFeil}</ErrorText>}
+                <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+                  {d.visits.map((v, i) => (
+                    <li key={`${v.site_id}-${i}`} className="flex justify-between gap-3 px-4 py-3">
+                      <span className="break-words">{v.site_name}</span>
+                      <span className="whitespace-nowrap text-muted">{naar(v.done_at)}</span>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 
@@ -300,6 +306,9 @@ export function Kundeside() {
               </section>
             )}
 
+            </Mer>
+
+            <Mer tittel="Eiendommen" vis={d.maintenance.length > 0 || d.fire.length > 0 || d.documents.length > 0}>
             {d.maintenance.length > 0 && (
               <section className="space-y-2">
                 <h2 className="text-lg font-extrabold">Vedlikeholdsplan</h2>
@@ -388,29 +397,7 @@ export function Kundeside() {
               </section>
             )}
 
-            {d.visits.length > 0 && (
-              <section className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-extrabold">Siste besøk</h2>
-                  <button
-                    type="button"
-                    onClick={() => apneBroyterapport().catch((e: Error) => setDokFeil(e.message))}
-                    className="min-h-12 rounded-control px-3 font-semibold text-link hover:bg-raised"
-                  >
-                    Brøyterapport for sesongen (PDF)
-                  </button>
-                </div>
-                {dokFeil && <ErrorText>{dokFeil}</ErrorText>}
-                <ul className="divide-y divide-line rounded-card border border-line bg-surface">
-                  {d.visits.map((v, i) => (
-                    <li key={`${v.site_id}-${i}`} className="flex justify-between gap-3 px-4 py-3">
-                      <span className="break-words">{v.site_name}</span>
-                      <span className="whitespace-nowrap text-muted">{naar(v.done_at)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            </Mer>
 
             {(d.company.phone || d.company.email) && (
               <p className="text-sm text-muted">
@@ -436,6 +423,47 @@ export function Kundeside() {
   );
 }
 
+type Sted = Awaited<ReturnType<typeof kundesideQuery.queryFn>>["sites"][number];
+
+/** Statuskortet øverst: når det sist ble brøytet, om brøyteren er på vei, stedene og varselbryteren. */
+function Status({ sites, varsel }: { sites: Sted[]; varsel: boolean }) {
+  const siste = sites.map((s) => s.last_done_at).filter((t): t is string => !!t).sort().at(-1);
+  const paVei = sites.some((s) => s.in_progress);
+  return (
+    <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5">
+      <div>{paVei ? <Badge tone="info">Brøyteren er på vei</Badge> : siste ? <Badge tone="ok">Brøytet</Badge> : null}</div>
+      <div className="text-3xl font-extrabold">{siste ? naar(siste) : "Ikke brøytet ennå"}</div>
+      {sites.length > 1 ? (
+        <ul className="divide-y divide-line text-sm">
+          {sites.map((s) => (
+            <li key={s.id} className="flex justify-between gap-3 py-2">
+              <span className="break-words">{s.name}</span>
+              <span className="whitespace-nowrap text-muted">{s.in_progress ? "På vei" : s.last_done_at ? naar(s.last_done_at) : "–"}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="text-muted break-words">{[sites[0].name, sites[0].address].filter(Boolean).join(", ")}</div>
+      )}
+      <Varsel pa={varsel} />
+    </section>
+  );
+}
+
+/** En sammenfoldet seksjon, så kundesiden starter med det viktigste. */
+function Mer({ tittel, vis, children }: { tittel: string; vis: boolean; children: React.ReactNode }) {
+  if (!vis) return null;
+  return (
+    <details className="group rounded-card border border-line bg-surface">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 font-semibold">
+        {tittel}
+        <span aria-hidden className="text-muted group-open:rotate-180">▾</span>
+      </summary>
+      <div className="space-y-5 border-t border-line p-4">{children}</div>
+    </details>
+  );
+}
+
 /** Kunden slår selv av eller på beskjed når stedene er brøytet. */
 function Varsel({ pa }: { pa: boolean }) {
   const queryClient = useQueryClient();
@@ -445,7 +473,7 @@ function Varsel({ pa }: { pa: boolean }) {
   });
   const verdi = lagre.isPending ? !!lagre.variables : pa;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface p-4">
+    <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
       <div className="min-w-0">
         <div className="font-semibold">Gi meg beskjed når det er brøytet</div>
         <div className="text-sm text-muted">Varsel på telefonen og e-post når brøyteren har vært innom.</div>
