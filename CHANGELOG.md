@@ -312,6 +312,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Rettet: appen kunne åpne «Fant ikke maskinen» i stedet for innloggingen. Avvik-, maskin- og øvelsesskjermene lå utenfor innloggingssperren.
 - Tre faner: «Nå», «Oppgaver» og «Meg». «Nå» viser utkall (svar «Kommer» eller «Kan ikke» rett på kortet), valgt rute med «Bytt rute», dagens oppgaver og én stor knapp: «Start tur». «Meld» er en rolig knapp under. Timer, steder, maskiner, skann, brannøvelse, konto og logg ut ligger under «Meg». Varsler er en bjelle øverst.
 - «Meld» åpner avvik med valg av «Avvik» eller «Uønsket hendelse» øverst (når HMS er på). Bildet kommer før alvorlighet, og «Skann den» er en snarvei når det gjelder en QR-etikett.
 - «Meld fravær» under Mine timer: ferie, sykdom, egenmelding, avspasering eller permisjon, fra–til dato og eventuelt timer per dag. Sendes fra køen uten dekning, og uken viser fraværet med status. «Før timer» har valg av lønnsart (f.eks. overtid) når bedriften har lagt inn lønnsarter.
