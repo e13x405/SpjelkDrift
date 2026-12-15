@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
+import { nyId } from "./uuid";
 
 export type Objekt = Schemas["Objekt"];
 export type Sjekkliste = Schemas["ChecklistTemplate"];
@@ -70,7 +71,7 @@ export const avvikQuery = (status?: AvvikStatus) =>
   });
 
 export const lagAvvik = (body: Omit<Schemas["NewDeviation"], "id">) =>
-  krev(api.POST("/api/avvik", { body: { ...body, id: crypto.randomUUID() } }));
+  krev(api.POST("/api/avvik", { body: { ...body, id: nyId() } }));
 
 export const endreAvvik = (id: string, body: Schemas["DeviationUpdate"]) =>
   krev(api.PUT("/api/avvik/{id}", { params: { path: { id } }, body }));
@@ -94,18 +95,18 @@ const somRaa = { bodySerializer: (b: unknown) => b as BodyInit, headers: { "Cont
 
 export async function leggBildePaOppgave(id: string, fil: File) {
   const jpeg = await tilJpeg(fil);
-  return krev(api.POST("/api/oppgaver/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+  return krev(api.POST("/api/oppgaver/{id}/bilder", { params: { path: { id }, query: { id: nyId() } }, body: jpeg as unknown as never, ...somRaa }));
 }
 
 /** Kunden legger ved et bilde på sin egen forespørsel (høyst 5, innen ett døgn). */
 export async function leggBildePaForesporsel(id: string, fil: File) {
   const jpeg = await tilJpeg(fil);
-  return krev(api.POST("/api/kundeside/foresporsler/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+  return krev(api.POST("/api/kundeside/foresporsler/{id}/bilder", { params: { path: { id }, query: { id: nyId() } }, body: jpeg as unknown as never, ...somRaa }));
 }
 
 export async function leggBildePaAvvik(id: string, fil: File) {
   const jpeg = await tilJpeg(fil);
-  return krev(api.POST("/api/avvik/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+  return krev(api.POST("/api/avvik/{id}/bilder", { params: { path: { id }, query: { id: nyId() } }, body: jpeg as unknown as never, ...somRaa }));
 }
 
 /** Bildet som objekt-URL (kallet trenger X-Org-Id). */
@@ -261,7 +262,7 @@ export const hendelserQuery = (status?: AvvikStatus) =>
   });
 
 export const meldHendelse = (body: Omit<Schemas["NewIncident"], "id">) =>
-  krev(api.POST("/api/hms/hendelser", { body: { ...body, id: crypto.randomUUID() } }));
+  krev(api.POST("/api/hms/hendelser", { body: { ...body, id: nyId() } }));
 
 export const endreHendelse = (id: string, body: Schemas["IncidentUpdate"]) =>
   krev(api.PUT("/api/hms/hendelser/{id}", { params: { path: { id } }, body }));
@@ -271,7 +272,7 @@ export const lukkHendelse = (id: string, note: string) =>
 
 export async function leggBildePaHendelse(id: string, fil: File) {
   const jpeg = await tilJpeg(fil);
-  return krev(api.POST("/api/hms/hendelser/{id}/bilder", { params: { path: { id }, query: { id: crypto.randomUUID() } }, body: jpeg as unknown as never, ...somRaa }));
+  return krev(api.POST("/api/hms/hendelser/{id}/bilder", { params: { path: { id }, query: { id: nyId() } }, body: jpeg as unknown as never, ...somRaa }));
 }
 
 export async function hmsRapport(ar: number) {

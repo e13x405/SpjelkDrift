@@ -13,6 +13,7 @@ import { Velger } from "../../Velger";
 import { FravaerListe, FravaerSkjema } from "./Fravaer";
 import { fravaerQuery } from "../../lib/fravaer";
 import { arbeidstidQuery, lonnsarterQuery } from "../../lib/lonn";
+import { nyId as lagId } from "../../lib/uuid";
 
 const dagTekst = (iso: string) => new Date(iso).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 const kort = (d: Date) => d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
@@ -214,7 +215,7 @@ function TimeSkjema({ time, kanRette = true, lukk }: { time?: Time; kanRette?: b
   const [til, setTil] = useState(time ? klokke(time.end) : "15:00");
   const [sted, setSted] = useState(time?.site_id ?? "");
   const [notat, setNotat] = useState(time?.note ?? "");
-  const [nyId] = useState(() => crypto.randomUUID());
+  const [nyId] = useState(() => lagId());
   const arter = useQuery(lonnsarterQuery);
   const [lonnsart, setLonnsart] = useState(time?.wage_type_code ?? "");
   const stedvalg = useMemo(() => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: s.customer_name ?? undefined })), [steder.data]);

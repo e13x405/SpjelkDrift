@@ -196,6 +196,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Rettet «crypto.randomUUID is not a function» når web kjøres over http (f.eks. demoen via Tailscale): id-er lages nå med `nyId()` i lib/uuid.ts, som faller tilbake på crypto.getRandomValues.
 - Kundesiden (web og app) starter med ett statuskort: når det sist ble brøytet, om brøyteren er på vei, stedene og «Gi meg beskjed». Hovedknappen heter «Be om brøyting», «Send melding» er sekundær. Historikk og rapporter og Eiendommen (vedlikeholdsplan, brannvern, dokumenter) er sammenfoldet og vises bare når de har innhold.
 - «I dag» erstatter forsiden: kart og pågående turer til venstre, «Trenger deg» til høyre (utkall uten svar, forfalte oppgaver, åpne avvik, hendelser uten tiltak, timer å godkjenne, maskiner og dokumenter med frist). Det som er i orden vises ikke. Hovedknappen er «Kall ut sjåfører» med brøyting, ellers «Ny oppgave».
 - Enklere meny: fem områder (I dag, Oppfølging, Kunder og steder, Timer og faktura, Innstillinger) i stedet for opptil 24 valg. Sidene ligger som faner øverst i hvert område; avanserte sider (årshjul, sjekklister, objekter og QR, maskiner, moduler, endringslogg m.fl.) ligger under «Mer». Adressene er uendret, og hurtigsøket finner alle sidene.

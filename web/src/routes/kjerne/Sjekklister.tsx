@@ -5,8 +5,9 @@ import { Ikon } from "../../ikoner";
 import { bibliotekQuery, lagreSjekkliste, sjekklisterQuery, taIBruk, sjekkpunktTyper, type Sjekkliste, type Sjekkpunkt } from "../../lib/kjerne";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 import { useSnarvei } from "../../lib/snarvei";
+import { nyId } from "../../lib/uuid";
 
-const nyttPunkt = (): Sjekkpunkt => ({ id: crypto.randomUUID(), kind: "sjekk", text: "" });
+const nyttPunkt = (): Sjekkpunkt => ({ id: nyId(), kind: "sjekk", text: "" });
 
 export function Sjekklister() {
   const maler = useQuery(sjekklisterQuery);
