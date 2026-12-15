@@ -9,6 +9,10 @@ import { SessionProvider, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { TurProvider } from "../lib/tur";
 
+// Fanene er startskjermen. Uten dette kan iOS-bygget velge en annen skjerm som første rute (vi så
+// «Fant ikke maskinen» ved oppstart på iPhone, mens web og Expo Go virket).
+export const unstable_settings = { anchor: "(faner)" };
+
 function RootStack() {
   const { ready, signedIn } = useSession();
   const { c } = useTheme();

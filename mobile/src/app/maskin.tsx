@@ -1,7 +1,7 @@
 // Én maskin: les av telleren med ett trykk, eller før at service er gjort. Lagres på telefonen og
 // sendes når det er dekning.
 import * as Haptics from "expo-haptics";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -44,6 +44,9 @@ export default function MaskinSkjerm() {
   }
 
   const felt = [styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }];
+
+  // Åpnet uten maskin (f.eks. som første skjerm ved oppstart): gå til startskjermen.
+  if (!id) return <Redirect href="/" />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
