@@ -14,6 +14,7 @@ import { apnePdf } from "../../lib/pdf";
 import { synkNa } from "../../lib/synk";
 import { useTheme } from "../../lib/theme";
 import { frist, useOppgaver } from "../../lib/useOppgaver";
+import { Tilbake } from "../../components/Tilbake";
 
 export default function OppgaveSkjerm() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -80,9 +81,7 @@ export default function OppgaveSkjerm() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>{oppgave.title}</Text>
         {!![oppgave.site_name, oppgave.object_name].filter(Boolean).length && (
           <Text style={{ color: c.muted, fontSize: 16 }}>{[oppgave.site_name, oppgave.object_name].filter(Boolean).join(" · ")}</Text>

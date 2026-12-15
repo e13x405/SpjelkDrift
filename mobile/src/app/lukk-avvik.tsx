@@ -11,6 +11,7 @@ import { synkNa } from "../lib/synk";
 import { useAvvik } from "../lib/useAvvik";
 import { useTheme } from "../lib/theme";
 import { frist } from "../lib/useOppgaver";
+import { Tilbake } from "../components/Tilbake";
 
 const ALVOR = { lav: "Lav", middels: "Middels", hoy: "Høy" } as const;
 
@@ -38,9 +39,7 @@ export default function LukkAvvik() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         {!a ? (
           <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke avviket. Det kan være lukket allerede.</Text>
         ) : (

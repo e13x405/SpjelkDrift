@@ -6,6 +6,7 @@ import { Ikon } from "../components/Ikon";
 import { useAvvik } from "../lib/useAvvik";
 import { useTheme } from "../lib/theme";
 import { frist } from "../lib/useOppgaver";
+import { Tilbake } from "../components/Tilbake";
 
 export default function ApneAvvik() {
   const { c, radius, size } = useTheme();
@@ -15,9 +16,7 @@ export default function ApneAvvik() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Avvik å rette</Text>
       </View>
       <FlatList
@@ -49,7 +48,7 @@ export default function ApneAvvik() {
                   )}
                 </View>
               </View>
-              <Ikon navn="hopp" farge={c.muted} str={18} />
+              <Ikon navn="neste" farge={c.muted} str={18} />
             </Pressable>
           );
         }}

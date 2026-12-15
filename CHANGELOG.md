@@ -312,6 +312,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Rettet: appen kunne åpne «Fant ikke maskinen» i stedet for innloggingen. Avvik-, maskin- og øvelsesskjermene lå utenfor innloggingssperren.
+- Roligere utseende: lister samles i én flate per gruppe med tynne skillelinjer og små grå overskrifter (som
+  iOS-innstillinger), enkel pil i stedet for dobbelpil, og pil tilbake i stedet for «Tilbake»-tekst. «Nå» viser
+  Rute, Oppgaver (høyst tre, «Alle» til høyre) og Følg opp. Fristen er rød bare når den er passert, og stedet
+  står på én linje. «Kall ut sjåfører» er bare under «Meg». Nye felles komponenter: `Liste` og `Tilbake`.
 - Lås med Face ID / Touch ID: tilbys én gang etter innlogging og kan slås av og på under «Meg». Appen låses ved
   oppstart og etter 10 minutter i bakgrunnen, men aldri under en tur. «Logg inn med passord» på låseskjermen.
 - Raskere innlogging: bedriften hentes før første skjerm, så resten lastes samtidig (én rundtur mindre).

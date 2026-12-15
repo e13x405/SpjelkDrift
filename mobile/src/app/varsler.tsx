@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
+import { Tilbake } from "../components/Tilbake";
 
 function naar(iso: string): string {
   return new Date(iso).toLocaleString("nb-NO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -43,9 +44,7 @@ export default function Varsler() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} refreshControl={<RefreshControl refreshing={laster} onRefresh={hent} />}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Varsler</Text>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
         {liste && liste.items.length === 0 && <Text style={{ color: c.muted, fontSize: 16 }}>Ingen varsler ennå.</Text>}

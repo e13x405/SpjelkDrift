@@ -6,6 +6,7 @@ import { Ikon } from "../components/Ikon";
 import { maskinMerker } from "../lib/maskin";
 import { useMaskiner } from "../lib/useMaskiner";
 import { useTheme } from "../lib/theme";
+import { Tilbake } from "../components/Tilbake";
 
 export default function Maskiner() {
   const { c, radius, size } = useTheme();
@@ -14,9 +15,7 @@ export default function Maskiner() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Maskiner</Text>
       </View>
       <FlatList
@@ -50,7 +49,7 @@ export default function Maskiner() {
                 ))}
               </View>
             </View>
-            <Ikon navn="hopp" farge={c.muted} str={18} />
+            <Ikon navn="neste" farge={c.muted} str={18} />
           </Pressable>
         )}
       />

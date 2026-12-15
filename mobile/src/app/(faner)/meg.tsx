@@ -4,7 +4,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ikon } from "../../components/Ikon";
+import { Gruppe, GruppeTittel, Rad } from "../../components/Liste";
 import { biometriNavn, biometriPa, lasOpp, settBiometri } from "../../lib/biometri";
 import { tomAlt } from "../../lib/lager";
 import { useSession } from "../../lib/session";
@@ -17,7 +17,7 @@ type Valg = { til: Href; navn: string; under?: string };
 
 export default function Meg() {
   const { signOut } = useSession();
-  const { c, radius, size } = useTheme();
+  const { c, size } = useTheme();
   const { me, org, rolle, leder, modul, kanKalleUt } = useMeg();
   const { maskiner } = useMaskiner();
   const maskinerMedVarsel = maskiner.filter((m) => m.service_status !== "ok" || m.eu_status !== "ok").length;
@@ -77,54 +77,48 @@ export default function Meg() {
         {grupper
           .filter((g) => g.valg.length > 0)
           .map((g) => (
-            <View key={g.tittel} style={{ gap: 0, marginTop: 16 }}>
-              <Text style={[styles.overskrift, { color: c.muted }]}>{g.tittel}</Text>
-              <View style={[styles.gruppe, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }]}>
-                {g.valg.map((v, i) => (
-                  <Pressable
-                    key={v.navn}
-                    accessibilityRole="button"
-                    onPress={() => router.push(v.til)}
-                    style={[styles.rad, { minHeight: size.touchTarget + 8, borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth, borderColor: c.line }]}
-                  >
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{v.navn}</Text>
-                      {v.under && <Text style={{ color: c.muted, fontSize: 14 }}>{v.under}</Text>}
-                    </View>
-                    <Ikon navn="hopp" farge={c.muted} str={18} />
-                  </Pressable>
+            <View key={g.tittel}>
+              <GruppeTittel>{g.tittel}</GruppeTittel>
+              <Gruppe>
+                {g.valg.map((v) => (
+                  <Rad key={v.navn} tittel={v.navn} under={v.under} onPress={() => router.push(v.til)} />
                 ))}
-              </View>
+              </Gruppe>
             </View>
           ))}
         {bioNavn && (
-          <View style={[styles.gruppe, styles.rad, { marginTop: 16, backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card, minHeight: size.touchTarget + 8 }]}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Lås med {bioNavn}</Text>
-              <Text style={{ color: c.muted, fontSize: 14 }}>Ikke under tur</Text>
-            </View>
-            <Switch value={bioPa} onValueChange={byttBiometri} trackColor={{ true: c.action }} accessibilityLabel={`Lås med ${bioNavn}`} />
+          <View>
+            <GruppeTittel>Sikkerhet</GruppeTittel>
+            <Gruppe>
+              <Rad
+                tittel={`Lås med ${bioNavn}`}
+                under="Låses ikke under tur"
+                tillegg={<Switch value={bioPa} onValueChange={byttBiometri} trackColor={{ true: c.action }} accessibilityLabel={`Lås med ${bioNavn}`} />}
+              />
+            </Gruppe>
           </View>
         )}
-        <Pressable
-          accessibilityRole="button"
-          onPress={loggUt}
-          disabled={ventende > 0}
-          style={{ minHeight: size.touchTarget, justifyContent: "center", marginTop: 16 }}
-        >
-          <Text style={{ color: ventende > 0 ? c.muted : c.link, fontSize: 17, fontWeight: "600" }}>
-            {ventende > 0 ? "Logg ut (venter på at telefonen sender)" : "Logg ut"}
-          </Text>
-        </Pressable>
+        <View style={{ marginTop: 24 }}>
+          <Gruppe>
+            <Pressable
+              accessibilityRole="button"
+              onPress={loggUt}
+              disabled={ventende > 0}
+              style={({ pressed }) => [styles.loggUt, { minHeight: size.touchTarget + 8, backgroundColor: pressed ? c.raised : "transparent" }]}
+            >
+              <Text style={{ color: ventende > 0 ? c.muted : c.crit, fontSize: 17, fontWeight: "600" }}>
+                {ventende > 0 ? "Logg ut (venter på at telefonen sender)" : "Logg ut"}
+              </Text>
+            </Pressable>
+          </Gruppe>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  innhold: { padding: 20, paddingTop: 12, gap: 2 },
-  tittel: { fontSize: 26, fontWeight: "800" },
-  overskrift: { fontSize: 14, fontWeight: "600", marginBottom: 6 },
-  gruppe: { borderWidth: 1, overflow: "hidden" },
-  rad: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  innhold: { padding: 16, paddingTop: 8, gap: 2 },
+  tittel: { fontSize: 24, fontWeight: "700" },
+  loggUt: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
 });

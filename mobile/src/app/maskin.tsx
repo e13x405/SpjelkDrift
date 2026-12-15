@@ -10,6 +10,7 @@ import { maskinMerker } from "../lib/maskin";
 import { synkNa } from "../lib/synk";
 import { useMaskiner } from "../lib/useMaskiner";
 import { useTheme } from "../lib/theme";
+import { Tilbake } from "../components/Tilbake";
 
 export default function MaskinSkjerm() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,9 +48,7 @@ export default function MaskinSkjerm() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         {!m ? (
           <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke maskinen.</Text>
         ) : (
