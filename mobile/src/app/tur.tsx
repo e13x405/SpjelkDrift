@@ -1,14 +1,14 @@
 // «Tur pågår»: kart i fullskjerm med ruten, stedene og bilen. Én hovedhandling: «Ferdig med stedet».
 // Over hovedknappen velger sjåføren hva hen gjør (brøyting, strøing …) med ett trykk.
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import type { LocationObject } from "expo-location";
 import { Redirect } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { Ikon, type IkonNavn } from "../components/Ikon";
-import { vedPosisjon } from "../lib/gps";
+import { useKartPosisjon } from "../lib/kartposisjon";
 import { spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
@@ -67,7 +67,7 @@ export default function TurPagar() {
   const inn = useSafeAreaInsets();
   const { tur, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet } = useTur();
   const kart = useRef<MapView>(null);
-  const [posisjon, setPosisjon] = useState<LocationObject | null>(null);
+  const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
   const [lag, setLag] = useState<Kartlag>("topo");
   const kilde = KARTLAG[lag] ?? KARTLAG.topo!;
@@ -89,8 +89,6 @@ export default function TurPagar() {
     return () => void deactivateKeepAwake("tur");
   }, [modus]);
 
-  useEffect(() => vedPosisjon(setPosisjon), []);
-
   // Sporet leses fra telefonen, høyst hvert 5. sekund.
   useEffect(() => {
     if (!tur) return;
@@ -109,18 +107,20 @@ export default function TurPagar() {
   }, [tur?.id]);
 
   useEffect(() => {
+    // Som i Apple Maps: kartet følger bilen og snur seg etter kjøreretningen. Kameraet glir like lenge
+    // som pilen, så de holder følge.
     if (!folg || !posisjon) return;
     kart.current?.animateCamera(
-      { center: { latitude: posisjon.coords.latitude, longitude: posisjon.coords.longitude }, zoom: 16 },
-      { duration: 600 },
+      { center: { latitude: posisjon.lat, longitude: posisjon.lon }, zoom: 16, ...(retning != null ? { heading: retning } : {}) },
+      { duration: GLI_MS },
     );
-  }, [folg, posisjon]);
+  }, [folg, posisjon, retning]);
 
   const stops = tur?.stops ?? [];
   const ferdige = stops.filter((s) => s.status === "ferdig" || s.status === "hoppet_over").length;
   const neste = stops.find((s) => s.status === "venter" || s.status === "besokt") ?? null;
   const avstandNeste = useMemo(
-    () => (neste && posisjon ? avstandM({ lat: posisjon.coords.latitude, lon: posisjon.coords.longitude }, neste) : null),
+    () => (neste && posisjon ? avstandM(posisjon, neste) : null),
     [neste, posisjon],
   );
 
@@ -160,14 +160,14 @@ export default function TurPagar() {
         style={StyleSheet.absoluteFill}
         initialRegion={
           posisjon
-            ? { latitude: posisjon.coords.latitude, longitude: posisjon.coords.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }
+            ? { latitude: posisjon.lat, longitude: posisjon.lon, latitudeDelta: 0.01, longitudeDelta: 0.01 }
             : stops[0]
               ? { latitude: stops[0].lat, longitude: stops[0].lon, latitudeDelta: 0.02, longitudeDelta: 0.02 }
               : NORGE
         }
         mapType={Platform.OS === "android" ? "none" : "standard"}
         userInterfaceStyle={scheme}
-        rotateEnabled={false}
+        rotateEnabled
         pitchEnabled={false}
         showsCompass={false}
         showsPointsOfInterests={false}
@@ -195,17 +195,7 @@ export default function TurPagar() {
             />
           </Marker>
         ))}
-        {posisjon && (
-          <Marker
-            coordinate={{ latitude: posisjon.coords.latitude, longitude: posisjon.coords.longitude }}
-            anchor={{ x: 0.5, y: 0.5 }}
-            flat
-            tracksViewChanges={false}
-            zIndex={10}
-          >
-            <View style={[styles.bil, { backgroundColor: c.action, borderColor: c.onAction }]} />
-          </Marker>
-        )}
+        {posisjon && <BilMarkor pos={posisjon} retning={retning} />}
       </MapView>
 
       {/* Øverst: tid, rute og framdrift. Til høyre: kartlag og følg bilen. */}
@@ -370,5 +360,4 @@ const styles = StyleSheet.create({
   hovedTekst: { fontSize: 19, fontWeight: "700" },
   stedPrikk: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
   stedPrikkNeste: { width: 24, height: 24, borderRadius: 12, borderWidth: 4 },
-  bil: { width: 22, height: 22, borderRadius: 11, borderWidth: 3 },
 });

@@ -323,6 +323,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Tur-skjermen: bilen er en pil som viser kjøreretningen og glir jevnt mellom GPS-punktene (egen posisjonsstrøm hvert sekund mens skjermen er åpen, med filter mot hopp og risting når bilen står stille). Kartet følger bilen og snur seg etter kjøreretningen, som i Apple Maps. Punktene som lagres for turen er uendret.
 - Innloggingen tar e-post eller brukernavn. Kontoer med midlertidig passord må velge eget passord før appen vises.
 
 - Velg hva du gjør på turen (brøyting, strøing, høvling, bortkjøring, annet) med ett trykk over «Ferdig med stedet». Byttet virker uten dekning, og appen husker valget til neste tur.
