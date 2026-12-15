@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
-import { Card } from "../ui";
+import { Card, PageHeader } from "../ui";
 import { KomIGang } from "./oversikt/KomIGang";
-import { Oppfolging } from "./oversikt/Oppfolging";
+import { TrengerDeg } from "./oversikt/TrengerDeg";
 import { Oversikt } from "./oversikt/Oversikt";
 
 export function Home() {
@@ -18,14 +19,32 @@ export function Home() {
 
   if (sesongdrift) return <Oversikt timer={timer} leder={leder} topp={komIGang} />;
 
+  // Uten brøyting: «I dag» er det som trenger lederen, og hovedhandlingen er «Ny oppgave».
   return (
-    <div className="max-w-4xl space-y-4">
-      <h1 className="text-2xl font-semibold">Hei, {me.user.name}</h1>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader over={`Hei, ${me.user.name.split(" ")[0]}`} title="I dag">
+        {orgId && leder && (
+          <Link
+            to="/oppgaver"
+            search={{ id: "ny" }}
+            className="flex h-14 items-center rounded-control bg-action px-6 font-semibold text-on-action"
+          >
+            Ny oppgave
+          </Link>
+        )}
+      </PageHeader>
       {komIGang}
-      {orgId && leder && (
-        <div className="flex flex-wrap gap-3.5">
-          <Oppfolging timer={timer} />
-        </div>
+      {orgId && leder && <TrengerDeg timer={timer} />}
+      {orgId && !leder && (
+        <Card>
+          <p>
+            Oppgavene dine finner du under{" "}
+            <Link to="/oppgaver" className="font-semibold text-link hover:underline">
+              Oppfølging
+            </Link>
+            .
+          </p>
+        </Card>
       )}
       {!orgId && (
         <Card>
