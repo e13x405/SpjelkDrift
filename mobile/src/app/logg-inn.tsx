@@ -59,20 +59,20 @@ export default function Login() {
         </View>
         <Text style={[styles.tittel, { color: c.text }]}>Logg inn</Text>
         <View style={styles.felt}>
-          <Text style={[styles.etikett, { color: c.muted }]}>E-post</Text>
+          <Text style={[styles.etikett, { color: c.muted }]}>E-post eller brukernavn</Text>
           <TextInput
             style={input}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
-            autoComplete="email"
+            autoComplete="username"
             textContentType="username"
             returnKeyType="next"
             onSubmitEditing={() => passordFelt.current?.focus()}
             submitBehavior="submit"
             value={email}
             onChangeText={setEmail}
-            accessibilityLabel="E-post"
+            accessibilityLabel="E-post eller brukernavn"
           />
         </View>
         <View style={styles.felt}>

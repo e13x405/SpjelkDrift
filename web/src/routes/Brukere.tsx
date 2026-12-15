@@ -16,6 +16,7 @@ type Medlem = Schemas["Member"];
 
 import { invitasjonerQuery, medlemmerQuery } from "../lib/brukere";
 import { bekreft } from "../lib/bekreft";
+import { kopier } from "../lib/kopier";
 
 export { invitasjonerQuery, medlemmerQuery };
 
@@ -59,7 +60,7 @@ export function Brukere() {
           <PrimaryButton className="sm:w-auto" onClick={() => setInviterer(true)}>
             <span className="inline-flex items-center gap-2">
               <Ikon navn="pluss" />
-              Inviter
+              Ny bruker
             </span>
           </PrimaryButton>
         )}
@@ -160,8 +161,7 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
                 <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Lenke for nytt passord" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-surface px-3 text-sm" />
                 <SecondaryButton
                   onClick={async () => {
-                    await navigator.clipboard.writeText(lenke).catch(() => {});
-                    setKopiert(true);
+                    setKopiert(await kopier(lenke));
                   }}
                 >
                   <Ikon navn="kopier" />
@@ -249,6 +249,7 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
   const epostPa = !!org.data?.email_enabled;
   const [sendEpost, setSendEpost] = useState(true);
+  const [maate, setMaate] = useState<"lenke" | "brukernavn">("lenke");
   const send = useMutation({
     mutationFn: () =>
       krev(
@@ -274,9 +275,33 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
 
   return (
     <div className="space-y-4 rounded-card border border-line bg-surface p-5">
-      <h2 className="text-lg font-bold">{fastKunde ? `Gi ${fastKunde.navn} tilgang til kundesiden` : "Inviter en person"}</h2>
+      <h2 className="text-lg font-bold">{fastKunde ? `Gi ${fastKunde.navn} tilgang til kundesiden` : "Legg til en person"}</h2>
       {fastKunde && !lenke && <p className="text-sm text-muted">Kunden ser stedene sine, når de sist ble brøytet, og kan be om ekstra tur eller sende en melding.</p>}
-      {lenke ? (
+      {!lenke && (
+        <div role="radiogroup" aria-label="Hvordan skal personen komme inn?" className="grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              { verdi: "lenke", navn: epostPa ? "Invitasjon på e-post eller lenke" : "Invitasjonslenke", hjelp: "Personen velger passord selv." },
+              { verdi: "brukernavn", navn: "Brukernavn og midlertidig passord", hjelp: "Du gir personen innloggingen. Passordet byttes første gang." },
+            ] as const
+          ).map((v) => (
+            <button
+              key={v.verdi}
+              type="button"
+              role="radio"
+              aria-checked={maate === v.verdi}
+              onClick={() => setMaate(v.verdi)}
+              className={"min-h-12 rounded-control border px-3 py-2 text-left " + (maate === v.verdi ? "border-link bg-accent-bg" : "border-line bg-surface hover:bg-raised")}
+            >
+              <div className="font-semibold">{v.navn}</div>
+              <div className="text-sm text-muted">{v.hjelp}</div>
+            </button>
+          ))}
+        </div>
+      )}
+      {maate === "brukernavn" ? (
+        <LagBruker erAdmin={erAdmin} lukk={lukk} fastKunde={fastKunde} />
+      ) : lenke ? (
         <>
           {send.data!.email_sent ? (
             <p className="rounded-control bg-ok-bg px-3 py-2 text-ok">
@@ -292,8 +317,7 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
             <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Invitasjonslenke" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-surface px-3 text-sm" />
             <SecondaryButton
               onClick={async () => {
-                await navigator.clipboard.writeText(lenke).catch(() => {});
-                setKopiert(true);
+                setKopiert(await kopier(lenke));
               }}
             >
               <Ikon navn="kopier" />
@@ -331,5 +355,89 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
         </form>
       )}
     </div>
+  );
+}
+
+/** Lager kontoen med en gang: brukernavn (eller e-post) og et midlertidig passord som lederen gir videre. */
+function LagBruker({ erAdmin, lukk, fastKunde }: { erAdmin: boolean; lukk: () => void; fastKunde?: { id: string; navn: string; epost?: string | null } }) {
+  const qc = useQueryClient();
+  const [login, setLogin] = useState(fastKunde?.epost ?? "");
+  const [navn, setNavn] = useState("");
+  const [rolle, setRolle] = useState<Rolle>(fastKunde ? "kunde" : "feltarbeider");
+  const [kunde, setKunde] = useState(fastKunde?.id ?? "");
+  const [kopiert, setKopiert] = useState(false);
+  const lag = useMutation({
+    mutationFn: () =>
+      krev(api.POST("/api/org/medlemmer", { body: { login: login.trim(), name: navn.trim(), role: rolle, customer_id: rolle === "kunde" ? kunde || null : null } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["medlemmer"] }),
+  });
+  const laget = lag.data;
+
+  function sendInn(e: FormEvent) {
+    e.preventDefault();
+    lag.mutate();
+  }
+
+  function enTil() {
+    lag.reset();
+    setLogin("");
+    setNavn("");
+    setKopiert(false);
+  }
+
+  if (laget) {
+    const tekst = `Innlogging til SpjelkDrift\nBrukernavn: ${laget.member.email}\nMidlertidig passord: ${laget.temp_password}\n${window.location.origin}`;
+    return (
+      <div className="space-y-4">
+        <p>
+          Kontoen til <b>{laget.member.name}</b> er klar. Gi personen brukernavnet og passordet, for eksempel på SMS. Passordet vises bare nå, og personen velger sitt
+          eget første gang de logger inn.
+        </p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-control border border-line bg-raised/40 p-4">
+          <dt className="text-muted">Brukernavn</dt>
+          <dd className="font-mono text-lg font-semibold break-all">{laget.member.email}</dd>
+          <dt className="text-muted">Passord</dt>
+          <dd className="font-mono text-lg font-semibold break-all">{laget.temp_password}</dd>
+        </dl>
+        <div className="flex flex-wrap gap-3">
+          <SecondaryButton onClick={async () => setKopiert(await kopier(tekst))}>
+            <Ikon navn="kopier" />
+            {kopiert ? "Kopiert" : "Kopier innloggingen"}
+          </SecondaryButton>
+          <SecondaryButton onClick={enTil}>Lag en til</SecondaryButton>
+          <TextButton onClick={lukk}>Ferdig</TextButton>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={sendInn} className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label="Brukernavn eller e-post"
+          placeholder="ola.nordmann"
+          autoCapitalize="none"
+          autoComplete="off"
+          autoFocus
+          required
+          value={login}
+          onChange={(e) => setLogin(e.target.value)}
+        />
+        <Field label="Navn" required value={navn} onChange={(e) => setNavn(e.target.value)} />
+      </div>
+      <p className="text-sm text-muted">Brukernavnet kan ha små bokstaver, tall, punktum og bindestrek.</p>
+      {!fastKunde && <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />}
+      {!fastKunde && rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
+      <ErrorText>{lag.error?.message}</ErrorText>
+      <div className="flex gap-3">
+        <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={lag.isPending || !login.trim() || !navn.trim() || (rolle === "kunde" && !kunde)}>
+          {lag.isPending ? "Lager konto …" : "Lag konto"}
+        </PrimaryButton>
+        <TextButton type="button" onClick={lukk}>
+          Avbryt
+        </TextButton>
+      </div>
+    </form>
   );
 }

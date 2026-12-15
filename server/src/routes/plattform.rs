@@ -254,8 +254,10 @@ pub async fn list_orgs(State(state): State<AppState>, admin: PlatformAdmin) -> A
              LEFT JOIN LATERAL (
                   SELECT expires_at, allow_write FROM support_grants
                    WHERE organization_id = o.id AND revoked_at IS NULL AND expires_at > now()
+                     AND (support_user_id IS NULL OR support_user_id = $1)
                    ORDER BY expires_at DESC LIMIT 1) g ON true
-            ORDER BY (g.expires_at IS NOT NULL) DESC, o.status = 'prove' DESC, o.name"#
+            ORDER BY (g.expires_at IS NOT NULL) DESC, o.status = 'prove' DESC, o.name"#,
+        admin.user.id,
     )
     .fetch_all(&mut *tx)
     .await?;

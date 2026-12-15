@@ -37,7 +37,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::endringslogg::list))
         .routes(routes!(routes::eksport::export))
         .routes(routes!(routes::org::users))
-        .routes(routes!(routes::brukere::members))
+        .routes(routes!(routes::brukere::members, routes::brukere::create_member))
         .routes(routes!(routes::brukere::update_member, routes::brukere::remove_member))
         .routes(routes!(routes::brukere::invitations, routes::brukere::invite))
         .routes(routes!(routes::brukere::revoke))

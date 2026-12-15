@@ -66,7 +66,8 @@ pub struct Epost {
 
 /// Legger e-posten i køen. Gjør ingenting når e-post ikke er satt opp. Gir true hvis den ble lagt i køen.
 pub async fn enqueue(tx: &mut Tx, org_id: Option<Uuid>, epost: &Epost) -> sqlx::Result<bool> {
-    if !enabled() {
+    // Kontoer med brukernavn i stedet for e-post har ingen adresse å sende til.
+    if !enabled() || !epost.to.contains('@') {
         return Ok(false);
     }
     let payload = serde_json::to_value(epost).unwrap_or(Value::Null);

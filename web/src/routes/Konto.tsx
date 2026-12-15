@@ -8,8 +8,9 @@ import { appRoute } from "../router";
 import { useNavigate } from "@tanstack/react-router";
 import { Card, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
+import { kopier } from "../lib/kopier";
 
-const MIN = 10;
+const MIN = 8;
 
 export function Konto() {
   const { me } = appRoute.useRouteContext();
@@ -135,8 +136,7 @@ function Kalender() {
             <SecondaryButton
               className="h-14"
               onClick={async () => {
-                await navigator.clipboard.writeText(lenke.url).catch(() => {});
-                setKopiert(true);
+                setKopiert(await kopier(lenke.url));
               }}
             >
               {kopiert ? "Kopiert" : "Kopier lenke"}

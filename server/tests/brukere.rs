@@ -804,3 +804,95 @@ async fn kom_i_gang(pool: PgPool) {
     let (s, _) = call(&app, "GET", "/api/org/kom-i-gang", Some(&ole), Some(o), None).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn brukernavn_med_midlertidig_passord(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "leder@test.no", "Leder", "driftsleder").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let (annen, _) = org(&pool, "Annen", "annen@test.no").await;
+    member(&pool, annen, "finnes@test.no", "Finnes", "feltarbeider").await;
+    let app = app(pool.clone());
+    let leder = login(&app, "leder@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+
+    let ny = json!({ "login": "Ola.Nordmann", "name": "Ola", "role": "feltarbeider" });
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/org/medlemmer",
+        Some(&kari),
+        Some(o),
+        Some(ny.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    for feil in ["ab", "ola nordmann", "øl"] {
+        let (s, _) = call(
+            &app,
+            "POST",
+            "/api/org/medlemmer",
+            Some(&leder),
+            Some(o),
+            Some(json!({ "login": feil, "name": "Ola", "role": "feltarbeider" })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::BAD_REQUEST, "{feil}");
+    }
+    // En konto som finnes i en annen bedrift må inviteres, ikke overtas.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/org/medlemmer",
+        Some(&leder),
+        Some(o),
+        Some(json!({ "login": "finnes@test.no", "name": "Finnes", "role": "feltarbeider" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+
+    let (s, svar) = call(
+        &app,
+        "POST",
+        "/api/org/medlemmer",
+        Some(&leder),
+        Some(o),
+        Some(ny.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{svar}");
+    assert_eq!(svar["member"]["email"], "ola.nordmann");
+    let passord = svar["temp_password"].as_str().unwrap().to_string();
+    assert!(passord.chars().count() >= 8);
+    let (s, _) = call(&app, "POST", "/api/org/medlemmer", Some(&leder), Some(o), Some(ny)).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+
+    // Logger inn med brukernavnet og må bytte passord.
+    let (s, inn) = call(
+        &app,
+        "POST",
+        "/api/auth/login",
+        None,
+        None,
+        Some(json!({ "email": "ola.nordmann", "password": passord, "client": "mobil" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{inn}");
+    let ola = inn["token"].as_str().unwrap().to_string();
+    let (_, meg) = call(&app, "GET", "/api/me", Some(&ola), None, None).await;
+    assert_eq!(meg["must_change_password"], true);
+    let (s, _) = call(
+        &app,
+        "PUT",
+        "/api/me/passord",
+        Some(&ola),
+        None,
+        Some(json!({ "current": passord, "new": "olas-eget" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (_, meg) = call(&app, "GET", "/api/me", Some(&ola), None, None).await;
+    assert_eq!(meg["must_change_password"], false);
+    let (_, logg) = call(&app, "GET", "/api/org/endringslogg", Some(&leder), Some(o), None).await;
+    assert!(logg.to_string().contains("member.create"), "{logg}");
+}
