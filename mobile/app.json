@@ -27,6 +27,12 @@
       "expo-secure-store",
       "expo-sqlite",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "SpjelkDrift bruker Face ID til å låse opp appen, så du slipper å skrive passord."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "SpjelkDrift bruker bildene du velger som dokumentasjon på oppgaver og avvik.",

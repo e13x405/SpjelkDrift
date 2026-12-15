@@ -1,9 +1,11 @@
 // Fanen «Meg»: timer, verktøy som trengs av og til (steder, maskiner, skann, brannøvelse), ledervalg og konto.
 // Det som ikke gjelder rollen eller bedriftens moduler, vises ikke.
 import { router, type Href } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../../components/Ikon";
+import { biometriNavn, biometriPa, lasOpp, settBiometri } from "../../lib/biometri";
 import { tomAlt } from "../../lib/lager";
 import { useSession } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
@@ -21,6 +23,20 @@ export default function Meg() {
   const maskinerMedVarsel = maskiner.filter((m) => m.service_status !== "ok" || m.eu_status !== "ok").length;
   // Punkter fra forrige tur som ikke er sendt, går tapt ved utlogging.
   const { ventende } = useTur();
+
+  // Lås med Face ID / Touch ID. Vises bare når telefonen har det satt opp.
+  const [bioNavn, setBioNavn] = useState<string | null>(null);
+  const [bioPa, setBioPa] = useState(false);
+  useEffect(() => {
+    void biometriNavn().then(setBioNavn);
+    void biometriPa().then(setBioPa);
+  }, []);
+  async function byttBiometri(pa: boolean) {
+    // Å slå på krever at den virker nå, så ingen låser seg ute.
+    if (pa && !(await lasOpp())) return;
+    await settBiometri(pa);
+    setBioPa(pa);
+  }
 
   // Ingen tur- eller GPS-data skal ligge igjen på telefonen for neste bruker.
   async function loggUt() {
@@ -81,6 +97,15 @@ export default function Meg() {
               </View>
             </View>
           ))}
+        {bioNavn && (
+          <View style={[styles.gruppe, styles.rad, { marginTop: 16, backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card, minHeight: size.touchTarget + 8 }]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Lås med {bioNavn}</Text>
+              <Text style={{ color: c.muted, fontSize: 14 }}>Ikke under tur</Text>
+            </View>
+            <Switch value={bioPa} onValueChange={byttBiometri} trackColor={{ true: c.action }} accessibilityLabel={`Lås med ${bioNavn}`} />
+          </View>
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={loggUt}

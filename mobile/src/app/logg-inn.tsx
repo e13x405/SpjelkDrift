@@ -1,12 +1,16 @@
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+// Innlogging. E-posten fra sist står ferdig utfylt, og iOS kan fylle inn passordet fra nøkkelringen.
+// Etter første innlogging tilbys lås med Face ID, så passordet sjelden trengs igjen.
+import { useRef, useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { Logo } from "../components/Logo";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
 export default function Login() {
-  const { signIn } = useSession();
+  const { signIn, sisteEpost } = useSession();
   const { c, radius, size } = useTheme();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(sisteEpost);
+  const passordFelt = useRef<TextInputInstance>(null);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,29 +37,75 @@ export default function Login() {
   }
 
   async function submit() {
+    if (busy) return;
+    if (!email.trim() || !password) return setError("Skriv e-post og passord.");
+    setError(null);
     setInfo(null);
     setBusy(true);
-    setError(await signIn(email.trim(), password));
+    try {
+      setError(await signIn(email.trim(), password));
+    } catch {
+      setError("Ingen kontakt med serveren. Sjekk dekningen og prøv igjen.");
+    }
     setBusy(false);
   }
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.screen, { backgroundColor: c.bg }]}>
       <View style={styles.form}>
-        <Text style={[styles.title, { color: c.text }]}>SpjelkDrift</Text>
-        <TextInput style={input} placeholder="E-post" placeholderTextColor={c.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} />
-        <TextInput style={input} placeholder="Passord" placeholderTextColor={c.muted} secureTextEntry autoComplete="password" value={password} onChangeText={setPassword} />
-        {error && <Text style={[styles.error, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{error}</Text>}
+        <View style={styles.topp}>
+          <Logo hoyde={44} />
+        </View>
+        <Text style={[styles.tittel, { color: c.text }]}>Logg inn</Text>
+        <View style={styles.felt}>
+          <Text style={[styles.etikett, { color: c.muted }]}>E-post</Text>
+          <TextInput
+            style={input}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="username"
+            returnKeyType="next"
+            onSubmitEditing={() => passordFelt.current?.focus()}
+            submitBehavior="submit"
+            value={email}
+            onChangeText={setEmail}
+            accessibilityLabel="E-post"
+          />
+        </View>
+        <View style={styles.felt}>
+          <Text style={[styles.etikett, { color: c.muted }]}>Passord</Text>
+          <TextInput
+            ref={passordFelt}
+            style={input}
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+            value={password}
+            onChangeText={setPassword}
+            accessibilityLabel="Passord"
+          />
+        </View>
+        {error && <Text style={[styles.melding, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{error}</Text>}
+        {info && <Text style={[styles.melding, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>{info}</Text>}
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy }}
           onPress={submit}
           disabled={busy}
-          style={[styles.button, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton, opacity: busy ? 0.5 : 1 }]}
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton, opacity: pressed ? 0.85 : 1 },
+          ]}
         >
-          <Text style={[styles.buttonText, { color: c.onAction }]}>Logg inn</Text>
+          {busy && <ActivityIndicator color={c.onAction} />}
+          <Text style={[styles.buttonText, { color: c.onAction }]}>{busy ? "Logger inn" : "Logg inn"}</Text>
         </Pressable>
-        {info && <Text style={[styles.error, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>{info}</Text>}
         <Pressable accessibilityRole="button" onPress={glemt} disabled={busy} style={{ minHeight: size.touchTarget, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: c.link, fontSize: 16 }}>Glemt passord?</Text>
+          <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Glemt passord?</Text>
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -64,10 +114,13 @@ export default function Login() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: "center", padding: 24 },
-  form: { gap: 12 },
-  title: { fontSize: 28, fontWeight: "600", marginBottom: 12 },
+  form: { gap: 16, width: "100%", maxWidth: 440, alignSelf: "center" },
+  topp: { marginBottom: 24 },
+  tittel: { fontSize: 26, fontWeight: "700" },
+  felt: { gap: 6 },
+  etikett: { fontSize: 14, fontWeight: "600" },
   input: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
-  error: { padding: 12, fontSize: 15 },
-  button: { alignItems: "center", justifyContent: "center" },
+  melding: { padding: 12, fontSize: 15, overflow: "hidden" },
+  button: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 4 },
   buttonText: { fontSize: 17, fontWeight: "600" },
 });
