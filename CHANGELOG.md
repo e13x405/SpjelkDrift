@@ -196,6 +196,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Enklere meny: fem områder (I dag, Oppfølging, Kunder og steder, Timer og faktura, Innstillinger) i stedet for opptil 24 valg. Sidene ligger som faner øverst i hvert område; avanserte sider (årshjul, sjekklister, objekter og QR, maskiner, moduler, endringslogg m.fl.) ligger under «Mer». Adressene er uendret, og hurtigsøket finner alle sidene.
 - Lønnsarter og overtid: sett normal arbeidsdag og lønnsarter under Innstillinger > Bedriften, merk timer med lønnsart, og få lønnsart, ordinær tid og overtid per person i CSV-en til lønn.
 - Fravær på Timer: registrer ferie, sykmelding, egenmelding, avspasering eller permisjon (hele dager eller timer per dag), godkjenn som timer, og få fraværet med i CSV-en for måneden.
 - Utkall: kall ut sjåfører med en ferdig melding («Brøyting nå» o.l.), valgfri rute eller sted, og se hvem som drar. Svarene oppdateres av seg selv, og den som er kalt ut kan svare fra web også.
