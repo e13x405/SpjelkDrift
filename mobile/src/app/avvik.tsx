@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
 import { Ikon } from "../components/Ikon";
+import { MeldValg } from "../components/MeldValg";
 import { meldAvvik, type Alvorlighet } from "../lib/kjerne";
 import { synkNa } from "../lib/synk";
 import { useTheme } from "../lib/theme";
@@ -21,7 +22,14 @@ const NIVAER: { verdi: Alvorlighet; tekst: string }[] = [
 
 export default function MeldAvvik() {
   // Fra en oppgave, eller fra et skannet objekt (sted, objekt og navnet som vises).
-  const { oppgave: oppgaveId, sted, objekt, navn } = useLocalSearchParams<{ oppgave?: string; sted?: string; objekt?: string; navn?: string }>();
+  const { oppgave: oppgaveId, sted, objekt, navn, meld, hms } = useLocalSearchParams<{
+    oppgave?: string;
+    sted?: string;
+    objekt?: string;
+    navn?: string;
+    meld?: string;
+    hms?: string;
+  }>();
   const { c, radius, size } = useTheme();
   const { oppgaver } = useOppgaver();
   const oppgave = oppgaver.find((o) => o.id === oppgaveId);
@@ -74,7 +82,8 @@ export default function MeldAvvik() {
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
           <Text style={{ color: c.link, fontSize: 17 }}>Avbryt</Text>
         </Pressable>
-        <Text style={[styles.tittel, { color: c.text }]}>Meld avvik</Text>
+        <Text style={[styles.tittel, { color: c.text }]}>{meld ? "Meld" : "Meld avvik"}</Text>
+        {meld && hms === "1" && <MeldValg valgt="avvik" />}
         {oppgave && <Text style={{ color: c.muted, fontSize: 15 }}>{[oppgave.title, oppgave.site_name].filter(Boolean).join(" · ")}</Text>}
         {!oppgave && navn && <Text style={{ color: c.muted, fontSize: 15 }}>{navn}</Text>}
 
@@ -87,6 +96,9 @@ export default function MeldAvvik() {
           multiline
           style={[felt, { minHeight: 88 }]}
         />
+
+        <Text style={[styles.overskrift, { color: c.muted }]}>Bilder</Text>
+        <Bilder bilder={bilder} endre={setBilder} />
 
         <Text style={[styles.overskrift, { color: c.muted }]}>Hvor alvorlig</Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -103,8 +115,11 @@ export default function MeldAvvik() {
           ))}
         </View>
 
-        <Text style={[styles.overskrift, { color: c.muted }]}>Bilder</Text>
-        <Bilder bilder={bilder} endre={setBilder} />
+        {!oppgave && !sted && !objekt && (
+          <Pressable accessibilityRole="button" onPress={() => router.replace("/skann")} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Gjelder det noe med QR-etikett? Skann den</Text>
+          </Pressable>
+        )}
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line }]}>

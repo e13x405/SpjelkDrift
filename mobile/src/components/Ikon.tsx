@@ -1,7 +1,7 @@
 // Strekikoner fra designet (24×24, strek 2). Fargen sendes inn fra temaet.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill";
+export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss";
 
 export function Ikon({ navn, farge, str = 22 }: { navn: IkonNavn; farge: string; str?: number }) {
   const p = { stroke: farge, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
@@ -29,6 +29,16 @@ export function Ikon({ navn, farge, str = 22 }: { navn: IkonNavn; farge: string;
       {navn === "hake" && <Path d="M5 12l5 5 9-10" {...p} />}
       {navn === "hopp" && <Path d="M5 6l7 6-7 6M13 6l7 6-7 6" {...p} />}
       {navn === "spill" && <Path d="M7 4l13 8-13 8z" {...p} />}
+      {navn === "hjem" && <Path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" {...p} />}
+      {navn === "liste" && <Path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" {...p} />}
+      {navn === "person" && (
+        <>
+          <Circle cx={12} cy={8} r={4} {...p} />
+          <Path d="M4 21c1-4 4-6 8-6s7 2 8 6" {...p} />
+        </>
+      )}
+      {navn === "bjelle" && <Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0" {...p} />}
+      {navn === "pluss" && <Path d="M12 5v14M5 12h14" {...p} />}
     </Svg>
   );
 }

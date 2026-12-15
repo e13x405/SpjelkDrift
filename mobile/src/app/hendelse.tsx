@@ -2,11 +2,12 @@
 // Lagres på telefonen og sendes når det er dekning. Posisjonen tas med hvis den er tilgjengelig.
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
+import { MeldValg } from "../components/MeldValg";
 import { meldHendelse, type Hendelsestype } from "../lib/kjerne";
 import { synkNa } from "../lib/synk";
 import { useTheme } from "../lib/theme";
@@ -21,6 +22,7 @@ const TYPER: { verdi: Hendelsestype; tekst: string; hint: string }[] = [
 
 export default function MeldHendelse() {
   const { c, radius, size } = useTheme();
+  const { meld } = useLocalSearchParams<{ meld?: string }>();
   const [type, setType] = useState<Hendelsestype | null>(null);
   const [tittel, setTittel] = useState("");
   const [beskrivelse, setBeskrivelse] = useState("");
@@ -69,7 +71,8 @@ export default function MeldHendelse() {
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
           <Text style={{ color: c.link, fontSize: 17 }}>Avbryt</Text>
         </Pressable>
-        <Text style={[styles.tittel, { color: c.text }]}>Meld uønsket hendelse</Text>
+        <Text style={[styles.tittel, { color: c.text }]}>{meld ? "Meld" : "Meld uønsket hendelse"}</Text>
+        {meld && <MeldValg valgt="hendelse" />}
         <Text style={{ color: c.muted, fontSize: 15 }}>Ledelsen får beskjed med en gang. Bare de og du ser meldingen.</Text>
 
         <Text style={[styles.overskrift, { color: c.muted }]}>Hva skjedde</Text>
