@@ -15,8 +15,9 @@ function RootStack() {
   return (
     // Alle skjermer må stå i en av gruppene under. En skjerm som mangler er ikke beskyttet, og da kan
     // appen havne på den når man ikke er logget inn (slik «maskin» gjorde på første iPhone-bygg).
+    // redirectTo sier hvor appen går når sperren slår til. Uten den viste appen en svart skjerm.
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={signedIn} redirectTo="logg-inn">
         <Stack.Screen name="(faner)" />
         <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
         <Stack.Screen name="timer" />
@@ -42,7 +43,7 @@ function RootStack() {
         <Stack.Screen name="maskin" />
         <Stack.Screen name="ovelse" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!signedIn} redirectTo="(faner)">
         <Stack.Screen name="logg-inn" />
       </Stack.Protected>
     </Stack>
