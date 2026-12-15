@@ -315,6 +315,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Tur-skjermen: bilen er en pil som viser kjøreretningen og glir jevnt mellom GPS-punktene (egen posisjonsstrøm hvert sekund mens skjermen er åpen, med filter mot hopp og risting når bilen står stille). Kartet følger bilen og snur seg etter kjøreretningen, som i Apple Maps. Punktene som lagres for turen er uendret.
+
 - Velg hva du gjør på turen (brøyting, strøing, høvling, bortkjøring, annet) med ett trykk over «Ferdig med stedet». Byttet virker uten dekning, og appen husker valget til neste tur.
 - Face ID-modulen lastes først når den trengs. Mangler den i bygget, starter appen likevel, bare uten Face ID.
 - Rettet: iPhone-bygget kunne fortsatt starte på «Fant ikke maskinen». Fanene er nå fast startskjerm (`anchor`), og maskinskjermen uten maskin sender deg til «Nå».
