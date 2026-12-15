@@ -10,6 +10,7 @@ import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../../components/Ikon";
+import { Gruppe, GruppeTittel, OppgaveRad, Rad } from "../../components/Liste";
 import { svarUtkall } from "../../lib/kjerne";
 import { antallVentende, avviste as lesAvviste, glemAvviste, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../../lib/lager";
 import { api, useSession } from "../../lib/session";
@@ -24,7 +25,7 @@ export default function Na() {
   const { orgId, setOrg } = useSession();
   const { c, radius, size } = useTheme();
   const { klar, tur, ruter, ventende, tilkoblet, start, oppfrisk } = useTur();
-  const { me, org, setOrgData, rolle, modul, kanKjore, kanKalleUt } = useMeg();
+  const { me, org, setOrgData, rolle, modul, kanKjore } = useMeg();
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [visRuter, setVisRuter] = useState(false);
   const [starter, setStarter] = useState(false);
@@ -136,10 +137,6 @@ export default function Na() {
     .sort((a, b) => Number(b.id === sistRute) - Number(a.id === sistRute));
 
   const kort = { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card };
-  const rad = (valgt: boolean) => [
-    styles.rad,
-    { borderRadius: radius.control, minHeight: size.touchTarget, borderColor: valgt ? c.action : c.line, backgroundColor: valgt ? c.accentBg : c.surface },
-  ];
   const sekundar = [styles.sekundar, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget + 4 }];
   const visOppgaver = aktiveOppgaver.slice(0, 3);
 
@@ -201,24 +198,17 @@ export default function Na() {
         ))}
 
         {kanKjore && (
-          <View style={[styles.kort, kort]}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: c.muted, fontSize: 14 }}>Rute</Text>
-                <Text style={{ color: c.text, fontSize: 19, fontWeight: "700" }}>{rute?.name ?? "Uten rute"}</Text>
-                {rute && (
-                  <Text style={{ color: c.muted, fontSize: 14 }}>
-                    {rute.site_ids.length} steder{rute.id === sistRute ? " · sist kjørt" : ""}
-                  </Text>
-                )}
-              </View>
-              <Pressable accessibilityRole="button" onPress={() => setVisRuter((v) => !v)} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-                <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{visRuter ? "Lukk" : "Bytt rute"}</Text>
-              </Pressable>
-            </View>
-            {visRuter && (
-              <View style={{ gap: 8, marginTop: 12 }}>
-                {ruter.length > 5 && (
+          <>
+            <GruppeTittel>Rute</GruppeTittel>
+            <Gruppe>
+              <Rad
+                tittel={rute?.name ?? "Uten rute"}
+                under={rute ? `${rute.site_ids.length} steder${rute.id === sistRute ? " · sist kjørt" : ""}` : "Velg rute, eller kjør uten"}
+                onPress={() => setVisRuter((v) => !v)}
+                tillegg={<Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{visRuter ? "Lukk" : "Bytt"}</Text>}
+              />
+              {visRuter && ruter.length > 5 && (
+                <View style={{ padding: 12 }}>
                   <TextInput
                     value={sok}
                     onChangeText={setSok}
@@ -226,74 +216,62 @@ export default function Na() {
                     placeholderTextColor={c.muted}
                     autoCorrect={false}
                     clearButtonMode="while-editing"
-                    style={[styles.sok, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }]}
+                    style={[styles.sok, { color: c.text, borderColor: c.line, backgroundColor: c.bg, borderRadius: radius.control, minHeight: size.touchTarget }]}
                   />
-                )}
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: !rute }}
-                  onPress={() => {
-                    setValgtRute(null);
-                    setVisRuter(false);
-                  }}
-                  style={rad(!rute)}
-                >
-                  <Text style={[styles.radTekst, { color: c.text }]}>Uten rute</Text>
-                </Pressable>
-                {sorterteRuter.map((r) => (
-                  <Pressable
-                    key={r.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: rute?.id === r.id }}
-                    onPress={() => {
-                      setValgtRute(r.id);
-                      setVisRuter(false);
-                    }}
-                    style={rad(rute?.id === r.id)}
-                  >
-                    <Text style={[styles.radTekst, { color: c.text }]}>{r.name}</Text>
-                    <Text style={{ color: c.muted, fontSize: 15 }}>
-                      {r.site_ids.length} steder{r.id === sistRute ? " · sist kjørt" : ""}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
+                </View>
+              )}
+              {visRuter &&
+                [null, ...sorterteRuter].map((r) => {
+                  const valgt = r ? rute?.id === r.id : !rute;
+                  return (
+                    <Pressable
+                      key={r?.id ?? "uten"}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: valgt }}
+                      onPress={() => {
+                        setValgtRute(r?.id ?? null);
+                        setVisRuter(false);
+                      }}
+                      style={({ pressed }) => [styles.valg, { minHeight: size.touchTarget + 4, backgroundColor: pressed ? c.raised : "transparent" }]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: c.text, fontSize: 17 }}>{r?.name ?? "Uten rute"}</Text>
+                        {r && (
+                          <Text style={{ color: c.muted, fontSize: 14 }}>
+                            {r.site_ids.length} steder{r.id === sistRute ? " · sist kjørt" : ""}
+                          </Text>
+                        )}
+                      </View>
+                      {valgt && <Ikon navn="hake" farge={c.link} str={22} />}
+                    </Pressable>
+                  );
+                })}
+            </Gruppe>
+          </>
         )}
 
-        {(visOppgaver.length > 0 || avvikARette > 0 || kanKalleUt) && (
-          <Text style={[styles.overskrift, { color: c.muted }]}>I dag</Text>
-        )}
-        {kanKalleUt && (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/ny-utkall")} style={rad(false)}>
-            <Text style={[styles.radTekst, { color: c.text }]}>Kall ut sjåfører</Text>
-            <Ikon navn="hopp" farge={c.muted} str={18} />
-          </Pressable>
-        )}
-        {visOppgaver.map((o) => {
-          const f = frist(o.due_date);
-          const under = [o.site_name, f?.tekst].filter(Boolean).join(" · ");
-          return (
-            <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/oppgave/[id]", params: { id: o.id } })} style={rad(false)}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.radTekst, { color: c.text }]}>{o.title}</Text>
-                {!!under && <Text style={{ color: f?.over ? c.crit : c.muted, fontSize: 14 }}>{under}</Text>}
-              </View>
-              <Ikon navn="hopp" farge={c.muted} str={18} />
-            </Pressable>
-          );
-        })}
-        {aktiveOppgaver.length > visOppgaver.length && (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/oppgaver")} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Alle {aktiveOppgaver.length} oppgaver</Text>
-          </Pressable>
+        {visOppgaver.length > 0 && (
+          <>
+            <GruppeTittel
+              lenke={aktiveOppgaver.length > visOppgaver.length ? `Alle ${aktiveOppgaver.length}` : undefined}
+              onLenke={() => router.push("/oppgaver")}
+            >
+              Oppgaver
+            </GruppeTittel>
+            <Gruppe>
+              {visOppgaver.map((o) => (
+                <OppgaveRad key={o.id} o={o} />
+              ))}
+            </Gruppe>
+          </>
         )}
         {avvikARette > 0 && (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/apne-avvik")} style={rad(false)}>
-            <Text style={[styles.radTekst, { color: c.text }]}>Avvik å rette</Text>
-            <Text style={{ color: c.muted, fontSize: 15 }}>{avvikARette}</Text>
-          </Pressable>
+          <>
+            <GruppeTittel>Følg opp</GruppeTittel>
+            <Gruppe>
+              <Rad tittel="Avvik å rette" hoyre={String(avvikARette)} onPress={() => router.push("/apne-avvik")} />
+            </Gruppe>
+          </>
         )}
 
         {avviste.length > 0 && (
@@ -359,13 +337,11 @@ const styles = StyleSheet.create({
   topp: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
   bjelle: { alignItems: "center", justifyContent: "center" },
   prikk: { position: "absolute", top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  innhold: { padding: 20, paddingTop: 8, gap: 10 },
-  tittel: { fontSize: 26, fontWeight: "800" },
+  innhold: { padding: 16, paddingTop: 4, gap: 8 },
+  tittel: { fontSize: 24, fontWeight: "700" },
   kort: { borderWidth: 1, padding: 16, gap: 4 },
-  overskrift: { fontSize: 14, fontWeight: "600", marginTop: 6 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
-  rad: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  radTekst: { fontSize: 17, fontWeight: "600" },
+  valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },

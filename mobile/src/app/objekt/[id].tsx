@@ -11,6 +11,7 @@ import { ApiFeil, hent } from "../../lib/sesongdrift";
 import { api } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
 import { frist, useOppgaver } from "../../lib/useOppgaver";
+import { Tilbake } from "../../components/Tilbake";
 
 type Detalj = Schemas["ObjektDetalj"];
 
@@ -45,9 +46,7 @@ export default function Objekt() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>{navn}</Text>
         {o && (
           <Text style={{ color: c.muted, fontSize: 16 }}>
@@ -89,7 +88,7 @@ export default function Objekt() {
                 <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{t.title}</Text>
                 {f && <Text style={{ color: f.over ? c.crit : c.muted, fontSize: 14 }}>{f.tekst}</Text>}
               </View>
-              <Ikon navn="hopp" farge={c.muted} str={18} />
+              <Ikon navn="neste" farge={c.muted} str={18} />
             </Pressable>
           );
         })}

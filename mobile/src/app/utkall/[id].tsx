@@ -12,6 +12,7 @@ import { hent } from "../../lib/sesongdrift";
 import { api } from "../../lib/session";
 import { synkNa } from "../../lib/synk";
 import { useTheme } from "../../lib/theme";
+import { Tilbake } from "../../components/Tilbake";
 
 type Utkall = Schemas["Callout"];
 
@@ -53,9 +54,7 @@ export default function UtkallSkjerm() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>{u?.route_name ? `Utkall: ${u.route_name}` : "Utkall"}</Text>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
         {u && (

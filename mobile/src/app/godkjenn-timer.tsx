@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { hent } from "../lib/sesongdrift";
 import { api } from "../lib/session";
 import { useTheme } from "../lib/theme";
+import { Tilbake } from "../components/Tilbake";
 
 type Time = Schemas["TimeEntry"];
 
@@ -59,9 +60,7 @@ export default function GodkjennTimer() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.tilbake}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Godkjenn timer</Text>
         <Text style={{ color: c.muted, fontSize: 15 }}>Ugodkjente timer de siste {UKER} ukene. Rett timer på web.</Text>
 

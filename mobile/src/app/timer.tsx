@@ -9,6 +9,7 @@ import { FRAVAER } from "../lib/kjerne";
 import { hent } from "../lib/sesongdrift";
 import { api } from "../lib/session";
 import { useTheme } from "../lib/theme";
+import { Tilbake } from "../components/Tilbake";
 
 type Time = Schemas["TimeEntry"];
 type Fravaer = Schemas["Absence"];
@@ -72,9 +73,7 @@ export default function MineTimer() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.tilbake}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Mine timer</Text>
         <Pressable
           accessibilityRole="button"

@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { tomAlt } from "../lib/lager";
 import { api, baseUrl, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
+import { Tilbake } from "../components/Tilbake";
 
 const MIN = 10;
 
@@ -129,9 +130,7 @@ export default function Konto() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         {!utenKalender && (
           <>
         <Text style={[styles.tittel, { color: c.text }]}>Oppgaver i kalenderen</Text>

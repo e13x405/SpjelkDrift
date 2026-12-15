@@ -12,6 +12,7 @@ import { api } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
 import { useTur } from "../../lib/tur";
 import { frist, useOppgaver } from "../../lib/useOppgaver";
+import { Tilbake } from "../../components/Tilbake";
 
 type Objekt = Schemas["Objekt"];
 
@@ -51,9 +52,7 @@ export default function Sted() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>{sted?.name ?? "Sted"}</Text>
         {!sted && <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke stedet på telefonen. Prøv igjen med dekning.</Text>}
         {sted && (
@@ -77,7 +76,7 @@ export default function Sted() {
                 <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{t.title}</Text>
                 {f && <Text style={{ color: f.over ? c.crit : c.muted, fontSize: 14 }}>{f.tekst}</Text>}
               </View>
-              <Ikon navn="hopp" farge={c.muted} str={18} />
+              <Ikon navn="neste" farge={c.muted} str={18} />
             </Pressable>
           );
         })}
@@ -93,7 +92,7 @@ export default function Sted() {
                     <Text style={{ color: c.muted, fontSize: 14 }}>{[o.location, o.category].filter(Boolean).join(" · ")}</Text>
                   )}
                 </View>
-                <Ikon navn="hopp" farge={c.muted} str={18} />
+                <Ikon navn="neste" farge={c.muted} str={18} />
               </Pressable>
             ))}
           </>

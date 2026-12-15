@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
+import { Tilbake } from "../components/Tilbake";
 
 type Pos = { lat: number; lon: number };
 
@@ -50,9 +51,7 @@ export default function Steder() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Steder</Text>
         <TextInput
           value={sok}
@@ -84,7 +83,7 @@ export default function Steder() {
               )}
             </View>
             {m !== null && <Text style={{ color: c.muted, fontSize: 14 }}>{visAvstand(m)}</Text>}
-            <Ikon navn="hopp" farge={c.muted} str={18} />
+            <Ikon navn="neste" farge={c.muted} str={18} />
           </Pressable>
         )}
       />
