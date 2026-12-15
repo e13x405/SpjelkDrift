@@ -312,6 +312,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Mer iOS-følelse: store titler, dato øverst på «Nå», ikoner i små fliser foran radene (rød flis når fristen er
+  passert), initialer på «Meg», og knapper som krymper litt og gir et lett dunk ved trykk (`components/Knapp.tsx`).
+  «Oppgaver» er delt i Over frist, I dag, Senere og Uten frist, med en vennlig tomvisning. Oppgaveskjermen viser
+  status og frist som merker, stedet som rad (åpner stedet), sjekklisten som kort med «2 av 3», og kommentarer nederst.
 - Rettet: appen kunne åpne «Fant ikke maskinen» i stedet for innloggingen. Avvik-, maskin- og øvelsesskjermene lå utenfor innloggingssperren.
 - Roligere utseende: lister samles i én flate per gruppe med tynne skillelinjer og små grå overskrifter (som
   iOS-innstillinger), enkel pil i stedet for dobbelpil, og pil tilbake i stedet for «Tilbake»-tekst. «Nå» viser

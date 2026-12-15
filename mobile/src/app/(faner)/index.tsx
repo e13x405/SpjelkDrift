@@ -10,7 +10,8 @@ import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../../components/Ikon";
-import { Gruppe, GruppeTittel, OppgaveRad, Rad } from "../../components/Liste";
+import { Knapp } from "../../components/Knapp";
+import { Gruppe, GruppeTittel, IkonFlis, OppgaveRad, Rad } from "../../components/Liste";
 import { svarUtkall } from "../../lib/kjerne";
 import { antallVentende, avviste as lesAvviste, glemAvviste, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../../lib/lager";
 import { api, useSession } from "../../lib/session";
@@ -144,6 +145,7 @@ export default function Na() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
         <View style={{ flex: 1 }}>
+          <Text style={[styles.dato, { color: c.muted }]}>{idag()}</Text>
           <Text style={[styles.tittel, { color: c.text }]}>{me ? `Hei, ${me.user.name.split(" ")[0]}` : " "}</Text>
           {(me?.organizations.length ?? 0) > 1 ? (
             <Pressable accessibilityRole="button" onPress={byttBedrift} style={{ minHeight: 32, justifyContent: "center" }}>
@@ -202,6 +204,7 @@ export default function Na() {
             <GruppeTittel>Rute</GruppeTittel>
             <Gruppe>
               <Rad
+                ikon={<IkonFlis navn="sted" />}
                 tittel={rute?.name ?? "Uten rute"}
                 under={rute ? `${rute.site_ids.length} steder${rute.id === sistRute ? " · sist kjørt" : ""}` : "Velg rute, eller kjør uten"}
                 onPress={() => setVisRuter((v) => !v)}
@@ -269,7 +272,7 @@ export default function Na() {
           <>
             <GruppeTittel>Følg opp</GruppeTittel>
             <Gruppe>
-              <Rad tittel="Avvik å rette" hoyre={String(avvikARette)} onPress={() => router.push("/apne-avvik")} />
+              <Rad ikon={<IkonFlis navn="avvik" tone="viktig" />} tittel="Avvik å rette" hoyre={String(avvikARette)} onPress={() => router.push("/apne-avvik")} />
             </Gruppe>
           </>
         )}
@@ -296,35 +299,20 @@ export default function Na() {
       <View style={[styles.bunn, { borderColor: c.line }]}>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
         {kanKjore ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={startTur}
-            disabled={starter || !klar}
-            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: starter ? 0.5 : 1 }]}
-          >
-            <Ikon navn="spill" farge={c.onAction} str={20} />
-            <Text style={[styles.knappTekst, { color: c.onAction }]}>{starter ? "Starter …" : "Start tur"}</Text>
-          </Pressable>
+          <Knapp tekst={starter ? "Starter …" : "Start tur"} ikon="spill" onPress={startTur} opptatt={starter} disabled={!klar} />
         ) : (
-          <Pressable
-            accessibilityRole="button"
+          <Knapp
+            tekst={aktiveOppgaver.length === 0 ? "Oppgaver" : `Oppgaver (${aktiveOppgaver.length} å gjøre)`}
             onPress={() => router.push("/oppgaver")}
-            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4 }]}
-          >
-            <Text style={[styles.knappTekst, { color: c.onAction }]}>
-              {aktiveOppgaver.length === 0 ? "Oppgaver" : `Oppgaver (${aktiveOppgaver.length} å gjøre)`}
-            </Text>
-          </Pressable>
+          />
         )}
         {rolle !== "leser" && (
-          <Pressable
-            accessibilityRole="button"
+          <Knapp
+            variant="sekundar"
+            tekst="Meld"
+            ikon="pluss"
             onPress={() => router.push({ pathname: "/avvik", params: { meld: "1", hms: modul("hms") ? "1" : "" } })}
-            style={sekundar}
-          >
-            <Ikon navn="pluss" farge={c.text} str={20} />
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld</Text>
-          </Pressable>
+          />
         )}
       </View>
     </SafeAreaView>
@@ -333,12 +321,19 @@ export default function Na() {
 
 const SIST_RUTE = "sd.sist.rute";
 
+/** «Tirsdag 15. desember», som øverst i Apples egne apper. */
+function idag() {
+  const t = new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 const styles = StyleSheet.create({
   topp: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
   bjelle: { alignItems: "center", justifyContent: "center" },
   prikk: { position: "absolute", top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 24, fontWeight: "700" },
+  tittel: { fontSize: 30, fontWeight: "700", letterSpacing: -0.5 },
+  dato: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
   kort: { borderWidth: 1, padding: 16, gap: 4 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },

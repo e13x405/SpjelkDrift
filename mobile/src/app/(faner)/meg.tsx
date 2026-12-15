@@ -4,7 +4,8 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Gruppe, GruppeTittel, Rad } from "../../components/Liste";
+import type { IkonNavn } from "../../components/Ikon";
+import { Gruppe, GruppeTittel, IkonFlis, Rad } from "../../components/Liste";
 import { biometriNavn, biometriPa, lasOpp, settBiometri } from "../../lib/biometri";
 import { tomAlt } from "../../lib/lager";
 import { useSession } from "../../lib/session";
@@ -13,7 +14,7 @@ import { useTur } from "../../lib/tur";
 import { useMaskiner } from "../../lib/useMaskiner";
 import { useMeg } from "../../lib/useMeg";
 
-type Valg = { til: Href; navn: string; under?: string };
+type Valg = { til: Href; navn: string; under?: string; ikon: IkonNavn };
 
 export default function Meg() {
   const { signOut } = useSession();
@@ -49,31 +50,40 @@ export default function Meg() {
       tittel: "Timer",
       valg: modul("timer")
         ? [
-            { til: "/timer", navn: "Mine timer", under: "Uka, før timer og meld fravær" },
-            ...(leder ? [{ til: "/godkjenn-timer" as Href, navn: "Godkjenn timer" }] : []),
+            { til: "/timer", navn: "Mine timer", ikon: "klokke" as const, under: "Uka, før timer og meld fravær" },
+            ...(leder ? [{ til: "/godkjenn-timer" as Href, navn: "Godkjenn timer", ikon: "hake" as const }] : []),
           ]
         : [],
     },
     {
       tittel: "Verktøy",
       valg: [
-        ...(rolle !== "leser" ? [{ til: "/steder" as Href, navn: "Steder", under: "Adresse, objekter og avvik uten tur" }] : []),
+        ...(rolle !== "leser" ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: "Adresse, objekter og avvik uten tur" }] : []),
         ...(maskiner.length > 0
-          ? [{ til: "/maskiner" as Href, navn: "Maskiner", under: maskinerMedVarsel ? `${maskinerMedVarsel} trenger oppfølging` : undefined }]
+          ? [{ til: "/maskiner" as Href, navn: "Maskiner", ikon: "maskin" as const, under: maskinerMedVarsel ? `${maskinerMedVarsel} trenger oppfølging` : undefined }]
           : []),
-        { til: "/skann", navn: "Skann etikett", under: "QR-kode på brannslukker, sluk og lignende" },
-        ...(modul("brannvern") && (leder || rolle === "brannvernleder") ? [{ til: "/ovelse" as Href, navn: "Før brannøvelse" }] : []),
-        ...(kanKalleUt ? [{ til: "/ny-utkall" as Href, navn: "Kall ut sjåfører" }] : []),
+        { til: "/skann", navn: "Skann etikett", ikon: "qr" as const, under: "QR-kode på brannslukker, sluk og lignende" },
+        ...(modul("brannvern") && (leder || rolle === "brannvernleder") ? [{ til: "/ovelse" as Href, navn: "Før brannøvelse", ikon: "flamme" as const }] : []),
+        ...(kanKalleUt ? [{ til: "/ny-utkall" as Href, navn: "Kall ut sjåfører", ikon: "megafon" as const }] : []),
       ],
     },
-    { tittel: "Konto", valg: [{ til: "/konto", navn: "Konto og kalender", under: "Passord, kalenderabonnement og slett konto" }] },
+    { tittel: "Konto", valg: [{ til: "/konto", navn: "Konto og kalender", ikon: "person" as const, under: "Passord, kalenderabonnement og slett konto" }] },
   ];
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Text style={[styles.tittel, { color: c.text }]}>{me?.user.name ?? " "}</Text>
-        <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
+        <View style={styles.profil}>
+          <View style={[styles.avatar, { backgroundColor: c.accentBg }]}>
+            <Text style={{ color: c.link, fontSize: 22, fontWeight: "700" }}>{initialer(me?.user.name)}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.tittel, { color: c.text }]} numberOfLines={1}>
+              {me?.user.name ?? " "}
+            </Text>
+            <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
+          </View>
+        </View>
         {grupper
           .filter((g) => g.valg.length > 0)
           .map((g) => (
@@ -81,7 +91,7 @@ export default function Meg() {
               <GruppeTittel>{g.tittel}</GruppeTittel>
               <Gruppe>
                 {g.valg.map((v) => (
-                  <Rad key={v.navn} tittel={v.navn} under={v.under} onPress={() => router.push(v.til)} />
+                  <Rad key={v.navn} ikon={<IkonFlis navn={v.ikon} />} tittel={v.navn} under={v.under} onPress={() => router.push(v.til)} />
                 ))}
               </Gruppe>
             </View>
@@ -91,6 +101,7 @@ export default function Meg() {
             <GruppeTittel>Sikkerhet</GruppeTittel>
             <Gruppe>
               <Rad
+                ikon={<IkonFlis navn="lås" />}
                 tittel={`Lås med ${bioNavn}`}
                 under="Låses ikke under tur"
                 tillegg={<Switch value={bioPa} onValueChange={byttBiometri} trackColor={{ true: c.action }} accessibilityLabel={`Lås med ${bioNavn}`} />}
@@ -117,8 +128,16 @@ export default function Meg() {
   );
 }
 
+function initialer(navn?: string) {
+  if (!navn) return "";
+  const deler = navn.trim().split(/\s+/);
+  return ((deler[0]?.[0] ?? "") + (deler.length > 1 ? deler[deler.length - 1][0] : "")).toUpperCase();
+}
+
 const styles = StyleSheet.create({
+  profil: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },
+  avatar: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   innhold: { padding: 16, paddingTop: 8, gap: 2 },
-  tittel: { fontSize: 24, fontWeight: "700" },
+  tittel: { fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },
   loggUt: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
 });

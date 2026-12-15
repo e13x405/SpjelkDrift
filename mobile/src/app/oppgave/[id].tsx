@@ -15,6 +15,15 @@ import { synkNa } from "../../lib/synk";
 import { useTheme } from "../../lib/theme";
 import { frist, useOppgaver } from "../../lib/useOppgaver";
 import { Tilbake } from "../../components/Tilbake";
+import { Knapp } from "../../components/Knapp";
+import { Gruppe, IkonFlis, Rad } from "../../components/Liste";
+
+/** Lite merke under tittelen: status og frist. */
+function Merke({ tekst, tone }: { tekst: string; tone: "ok" | "aktiv" | "viktig" | "rolig" }) {
+  const { c } = useTheme();
+  const [bg, fg] = tone === "ok" ? [c.okBg, c.ok] : tone === "aktiv" ? [c.accentBg, c.link] : tone === "viktig" ? [c.critBg, c.crit] : [c.raised, c.muted];
+  return <Text style={[styles.merke, { backgroundColor: bg, color: fg }]}>{tekst}</Text>;
+}
 
 export default function OppgaveSkjerm() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -75,7 +84,7 @@ export default function OppgaveSkjerm() {
   const f = frist(oppgave.due_date);
   const valg = (aktiv: boolean, farge: string, bg: string) => [
     styles.valg,
-    { borderRadius: radius.control, minHeight: size.touchTarget, borderColor: aktiv ? farge : c.line, backgroundColor: aktiv ? bg : c.surface },
+    { borderRadius: radius.control, minHeight: size.touchTarget, borderColor: aktiv ? farge : c.line, backgroundColor: aktiv ? bg : c.bg },
   ];
 
   return (
@@ -83,13 +92,27 @@ export default function OppgaveSkjerm() {
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
         <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>{oppgave.title}</Text>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+          <Merke tekst={ferdig ? "Utført" : apen ? "Ikke startet" : "Pågår"} tone={ferdig ? "ok" : apen ? "rolig" : "aktiv"} />
+          {f && !ferdig && <Merke tekst={f.over ? f.tekst : `Frist ${f.tekst.toLocaleLowerCase("nb")}`} tone={f.over ? "viktig" : "rolig"} />}
+        </View>
+
         {!![oppgave.site_name, oppgave.object_name].filter(Boolean).length && (
-          <Text style={{ color: c.muted, fontSize: 16 }}>{[oppgave.site_name, oppgave.object_name].filter(Boolean).join(" · ")}</Text>
+          <View style={{ marginTop: 12 }}>
+            <Gruppe>
+              {!!oppgave.site_name && (
+                <Rad
+                  ikon={<IkonFlis navn="sted" />}
+                  tittel={oppgave.site_name}
+                  under={oppgave.object_name ?? undefined}
+                  onPress={oppgave.site_id ? () => router.push({ pathname: "/sted/[id]", params: { id: oppgave.site_id! } }) : undefined}
+                />
+              )}
+              {!oppgave.site_name && !!oppgave.object_name && <Rad ikon={<IkonFlis navn="qr" />} tittel={oppgave.object_name} />}
+            </Gruppe>
+          </View>
         )}
-        {f && <Text style={{ color: f.over ? c.crit : c.muted, fontSize: 15 }}>Frist: {f.tekst}</Text>}
-        {!!oppgave.description && <Text style={{ color: c.text, fontSize: 16, marginTop: 8 }}>{oppgave.description}</Text>}
-        {!!oppgave.site_id && <Dokumenter stedId={oppgave.site_id} />}
-        <Kommentarer oppgaveId={oppgave.id} kanSkrive />
+        {!!oppgave.description && <Text style={[styles.beskrivelse, { color: c.text }]}>{oppgave.description}</Text>}
 
         {ferdig ? (
           <Text style={[styles.merknad, { color: c.ok, backgroundColor: c.okBg, borderRadius: radius.control }]}>
@@ -120,12 +143,17 @@ export default function OppgaveSkjerm() {
         {ferdig ? null : (
           <>
             {oppgave.checklist.length > 0 && (
-              <View style={{ gap: 16, marginTop: 16 }}>
-                <Text style={[styles.overskrift, { color: c.muted }]}>Sjekkliste</Text>
+              <View style={{ gap: 10, marginTop: 20 }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                  <Text style={[styles.overskrift, { color: c.muted }]}>Sjekkliste</Text>
+                  <Text style={[styles.overskrift, { color: c.muted }]}>
+                    {oppgave.checklist.filter((p) => { const sv = svarFor(p.id); return sv?.ok != null || !!sv?.value; }).length} av {oppgave.checklist.length}
+                  </Text>
+                </View>
                 {oppgave.checklist.map((p) => {
                   const s = svarFor(p.id);
                   return (
-                    <View key={p.id} style={{ gap: 8 }}>
+                    <View key={p.id} style={[styles.punkt, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }]}>
                       <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{p.text}</Text>
                       {p.kind === "sjekk" ? (
                         <>
@@ -191,29 +219,19 @@ export default function OppgaveSkjerm() {
             </Pressable>
           </>
         )}
+        {!!oppgave.site_id && <Dokumenter stedId={oppgave.site_id} />}
+        <View style={{ marginTop: 12 }}>
+          <Kommentarer oppgaveId={oppgave.id} kanSkrive />
+        </View>
       </ScrollView>
 
       {!ferdig && (
         <View style={[styles.bunn, { borderColor: c.line }]}>
           {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control, marginTop: 0 }]}>{feil}</Text>}
           {apen ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={start}
-              disabled={starter}
-              style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: starter ? 0.5 : 1 }]}
-            >
-              <Text style={[styles.knappTekst, { color: c.onAction }]}>Start</Text>
-            </Pressable>
+            <Knapp tekst="Start oppgave" ikon="spill" onPress={start} opptatt={starter} />
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={fullfor}
-              style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4 }]}
-            >
-              <Ikon navn="hake" farge={c.onAction} str={22} />
-              <Text style={[styles.knappTekst, { color: c.onAction }]}>Ferdig</Text>
-            </Pressable>
+            <Knapp tekst="Ferdig" ikon="hake" onPress={fullfor} />
           )}
         </View>
       )}
@@ -223,9 +241,12 @@ export default function OppgaveSkjerm() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
-  tittel: { fontSize: 26, fontWeight: "700" },
+  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.4 },
+  punkt: { borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
+  beskrivelse: { fontSize: 17, lineHeight: 24, marginTop: 16 },
+  merke: { fontSize: 13, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: "hidden" },
   rapport: { borderWidth: 1, paddingHorizontal: 14, justifyContent: "center", marginTop: 12 },
-  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
+  overskrift: { fontSize: 13, fontWeight: "600", letterSpacing: 0.4, textTransform: "uppercase" },
   valg: { flex: 1, borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   merknad: { padding: 12, fontSize: 15, marginTop: 12 },

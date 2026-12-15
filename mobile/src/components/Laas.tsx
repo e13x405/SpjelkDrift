@@ -8,6 +8,7 @@ import { biometriNavn, harSpurt, lasOpp, merkSpurt, settBiometri } from "../lib/
 import { useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
+import { Knapp } from "./Knapp";
 import { Logo } from "./Logo";
 
 export function Laas() {
@@ -66,14 +67,7 @@ export function Laas() {
         <Text style={[styles.tittel, { color: c.text }]}>SpjelkDrift er låst</Text>
       </View>
       <View style={styles.knapper}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={proev}
-          disabled={prover}
-          style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton, opacity: prover ? 0.6 : 1 }]}
-        >
-          <Text style={[styles.knappTekst, { color: c.onAction }]}>Lås opp{navn ? ` med ${navn}` : ""}</Text>
-        </Pressable>
+        <Knapp tekst={`Lås opp${navn ? ` med ${navn}` : ""}`} ikon="lås" onPress={proev} opptatt={prover} />
         <Pressable accessibilityRole="button" onPress={signOut} style={{ minHeight: size.touchTarget, justifyContent: "center", alignItems: "center" }}>
           <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Logg inn med passord</Text>
         </Pressable>
