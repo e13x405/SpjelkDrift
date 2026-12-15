@@ -5,7 +5,7 @@ use crate::error::AppError;
 macro_rules! text_enum {
     ($(#[$m:meta])* $name:ident { $($(#[$vm:meta])* $var:ident => $s:literal),+ $(,)? }) => {
         $(#[$m])*
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
         #[serde(rename_all = "snake_case")]
         pub enum $name { $($(#[$vm])* $var),+ }
 
@@ -68,6 +68,31 @@ text_enum!(
         HoppetOver => "hoppet_over",
     }
 );
+
+text_enum!(
+    /// Hva sjåføren gjør på turen. Kan byttes underveis.
+    TripActivity {
+        Broyting => "broyting",
+        Stroing => "stroing",
+        Hovling => "hovling",
+        /// Bortkjøring av snø.
+        Bortkjoring => "bortkjoring",
+        Annet => "annet",
+    }
+);
+
+impl TripActivity {
+    /// Navnet slik det står i fakturagrunnlag og PDF, med liten forbokstav.
+    pub fn label(self) -> &'static str {
+        match self {
+            TripActivity::Broyting => "brøyting",
+            TripActivity::Stroing => "strøing",
+            TripActivity::Hovling => "høvling",
+            TripActivity::Bortkjoring => "bortkjøring av snø",
+            TripActivity::Annet => "annet arbeid",
+        }
+    }
+}
 
 text_enum!(
     /// Status for et sted på turen, slik appen viser den.

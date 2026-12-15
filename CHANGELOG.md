@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Aktivitet på brøyteturen (modul sesongdrift): brøyting, strøing, høvling, bortkjøring av snø eller annet. `POST /api/sesongdrift/turer` tar `activity` (standard brøyting), og `POST /api/sesongdrift/turer/{id}/aktivitet` bytter underveis med tidspunkt fra telefonen (trygt å sende på nytt). Tabellen trip_activities med RLS; gamle turer er satt til brøyting. Turen viser aktiviteten nå, hvert stopp hva som ble gjort der, og live-oversikten hva sjåføren gjør.
+- Timeforslaget deler et steds tid når aktiviteten byttes, og timer lagres med aktivitet. Prislinjer for per tur og per time kan gjelde én aktivitet, så strøing kan prises for seg i fakturagrunnlaget (et besøk med både brøyting og strøing telles på begge). Turer med en aktivitet stedet ikke har pris for gir en advarsel.
 - Lønnsarter og normal arbeidsdag (modul timer): `GET/PUT /api/org/lonnsarter` (kode, navn, type normal/overtid50/overtid100/tillegg) og `GET/PUT /api/org/arbeidstid` (standard 7,5 t). Timeføringer har `wage_type_code`; ukjent kode avvises, og gamle føringer beholder koden om lønnsarten tas bort.
 - Fravær (modul timer): `GET/POST /api/fravaer`, `PUT/DELETE /api/fravaer/{id}`, `POST/DELETE /api/fravaer/{id}/godkjenn`. Ferie, sykdom, egenmelding, avspasering og permisjon per periode, med antall hverdager. Ansatte fører eget fravær (ledelsen får varsel) og kan endre det til det er godkjent; ledelsen fører for alle og godkjenner.
 - Utkall (modul sesongdrift): `GET/POST /api/utkall`, `POST /api/utkall/{id}/svar`. Push til mottakerne og til avsenderen når noen svarer. Tabellene callouts og callout_answers med RLS.
@@ -196,6 +198,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Prisavtale: velg aktivitet (f.eks. strøing) på pris per tur og per time. Live-oversikten viser hva sjåføren gjør.
 - Rettet «crypto.randomUUID is not a function» når web kjøres over http (f.eks. demoen via Tailscale): id-er lages nå med `nyId()` i lib/uuid.ts, som faller tilbake på crypto.getRandomValues.
 - Kundesiden (web og app) starter med ett statuskort: når det sist ble brøytet, om brøyteren er på vei, stedene og «Gi meg beskjed». Hovedknappen heter «Be om brøyting», «Send melding» er sekundær. Historikk og rapporter og Eiendommen (vedlikeholdsplan, brannvern, dokumenter) er sammenfoldet og vises bare når de har innhold.
 - «I dag» erstatter forsiden: kart og pågående turer til venstre, «Trenger deg» til høyre (utkall uten svar, forfalte oppgaver, åpne avvik, hendelser uten tiltak, timer å godkjenne, maskiner og dokumenter med frist). Det som er i orden vises ikke. Hovedknappen er «Kall ut sjåfører» med brøyting, ellers «Ny oppgave».
@@ -312,6 +315,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Velg hva du gjør på turen (brøyting, strøing, høvling, bortkjøring, annet) med ett trykk over «Ferdig med stedet». Byttet virker uten dekning, og appen husker valget til neste tur.
 - Face ID-modulen lastes først når den trengs. Mangler den i bygget, starter appen likevel, bare uten Face ID.
 - Rettet: iPhone-bygget kunne fortsatt starte på «Fant ikke maskinen». Fanene er nå fast startskjerm (`anchor`), og maskinskjermen uten maskin sender deg til «Nå».
 - Mer iOS-følelse: store titler, dato øverst på «Nå», ikoner i små fliser foran radene (rød flis når fristen er

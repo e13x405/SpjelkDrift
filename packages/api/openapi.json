@@ -9611,6 +9611,91 @@
         }
       }
     },
+    "/api/sesongdrift/turer/{id}/aktivitet": {
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Bytt aktivitet på turen. Trygt å sende på nytt: samme tidspunkt gir samme bytte.",
+        "operationId": "tur_set_activity",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetActivity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trip"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/turer/{id}/avslutt": {
       "post": {
         "tags": [
@@ -13197,6 +13282,17 @@
           "amount_ore"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Bare for `per_tur` og `per_time`: linjen gjelder bare denne aktiviteten (f.eks. strøing).\nTom betyr alle aktiviteter."
+              }
+            ]
+          },
           "after_visits": {
             "type": [
               "integer",
@@ -16177,6 +16273,17 @@
           "total"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Det sjåføren gjør nå (brøyting, strøing osv.)."
+              }
+            ]
+          },
           "done": {
             "type": "integer",
             "format": "int64",
@@ -18229,6 +18336,17 @@
           "end"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Aktiviteten fra forslaget."
+              }
+            ]
+          },
           "end": {
             "type": "string",
             "format": "date-time"
@@ -18306,6 +18424,25 @@
             ],
             "format": "date",
             "description": "Datoen servicen ble gjort. Standard i dag."
+          }
+        }
+      },
+      "SetActivity": {
+        "type": "object",
+        "required": [
+          "activity"
+        ],
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/TripActivity"
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når sjåføren byttet, fra telefonen. Utelatt betyr nå."
           }
         }
       },
@@ -18803,6 +18940,17 @@
           "started_at"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Hva sjåføren begynner med. Standard: brøyting."
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -18829,9 +18977,17 @@
           "kind",
           "lat",
           "lon",
-          "status"
+          "status",
+          "activities"
         ],
         "properties": {
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripActivity"
+            },
+            "description": "Det sjåføren gjorde på stedet (aktiviteten som gjaldt mens bilen var der). Tom før besøket."
+          },
           "address": {
             "type": [
               "string",
@@ -19386,6 +19542,17 @@
           "status"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Brøyting, strøing osv. for timer fra en tur."
+              }
+            ]
+          },
           "approved_at": {
             "type": [
               "string",
@@ -19525,6 +19692,17 @@
           "minutes"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Brøyting, strøing osv. Null for turer uten aktivitet."
+              }
+            ]
+          },
           "customer_name": {
             "type": [
               "string",
@@ -19626,6 +19804,17 @@
           "stops"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Aktiviteten som gjelder nå (sist valgt). Null bare for turer uten aktivitet."
+              }
+            ]
+          },
           "ended_at": {
             "type": [
               "string",
@@ -19669,6 +19858,17 @@
             "type": "string"
           }
         }
+      },
+      "TripActivity": {
+        "type": "string",
+        "description": "Hva sjåføren gjør på turen. Kan byttes underveis.",
+        "enum": [
+          "broyting",
+          "stroing",
+          "hovling",
+          "bortkjoring",
+          "annet"
+        ]
       },
       "TripSummary": {
         "type": "object",

@@ -2001,6 +2001,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/turer/{id}/aktivitet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bytt aktivitet på turen. Trygt å sende på nytt: samme tidspunkt gir samme bytte. */
+        post: operations["tur_set_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/turer/{id}/avslutt": {
         parameters: {
             query?: never;
@@ -2721,6 +2738,7 @@ export interface components {
             valid_to?: string | null;
         };
         AgreementLine: {
+            activity?: null | components["schemas"]["TripActivity"];
             /**
              * Format: int32
              * @description Bare for `per_tur`: betales først etter så mange turer i perioden.
@@ -3647,6 +3665,7 @@ export interface components {
             expires_at: string;
         };
         LiveTrip: {
+            activity?: null | components["schemas"]["TripActivity"];
             /**
              * Format: int64
              * @description Steder som er ferdige eller besøkt.
@@ -4299,6 +4318,7 @@ export interface components {
             to_date?: string | null;
         };
         SaveLine: {
+            activity?: null | components["schemas"]["TripActivity"];
             /** Format: date-time */
             end: string;
             note?: string | null;
@@ -4332,6 +4352,14 @@ export interface components {
              * @description Datoen servicen ble gjort. Standard i dag.
              */
             on?: string | null;
+        };
+        SetActivity: {
+            activity: components["schemas"]["TripActivity"];
+            /**
+             * Format: date-time
+             * @description Når sjåføren byttet, fra telefonen. Utelatt betyr nå.
+             */
+            at?: string | null;
         };
         SetModuleRequest: {
             enabled: boolean;
@@ -4496,6 +4524,7 @@ export interface components {
             started_at?: string | null;
         };
         StartTrip: {
+            activity?: null | components["schemas"]["TripActivity"];
             /**
              * Format: uuid
              * @description Laget av appen (UUID v4), så turen kan startes uten dekning.
@@ -4507,6 +4536,8 @@ export interface components {
             started_at: string;
         };
         Stop: {
+            /** @description Det sjåføren gjorde på stedet (aktiviteten som gjaldt mens bilen var der). Tom før besøket. */
+            activities: components["schemas"]["TripActivity"][];
             address?: string | null;
             /**
              * Format: date-time
@@ -4677,6 +4708,7 @@ export interface components {
             name: string;
         };
         TimeEntry: {
+            activity?: null | components["schemas"]["TripActivity"];
             /** Format: date-time */
             approved_at?: string | null;
             approved_by_name?: string | null;
@@ -4720,6 +4752,7 @@ export interface components {
             wage_type_code?: string | null;
         };
         TimeLine: {
+            activity?: null | components["schemas"]["TripActivity"];
             customer_name?: string | null;
             /** Format: date-time */
             end: string;
@@ -4752,6 +4785,7 @@ export interface components {
             } | null;
         };
         Trip: {
+            activity?: null | components["schemas"]["TripActivity"];
             /** Format: date-time */
             ended_at?: string | null;
             /** Format: uuid */
@@ -4767,6 +4801,11 @@ export interface components {
             user_id: string;
             user_name: string;
         };
+        /**
+         * @description Hva sjåføren gjør på turen. Kan byttes underveis.
+         * @enum {string}
+         */
+        TripActivity: "broyting" | "stroing" | "hovling" | "bortkjoring" | "annet";
         TripSummary: {
             /**
              * Format: double
@@ -10706,6 +10745,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Trip"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_set_activity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetActivity"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             404: {

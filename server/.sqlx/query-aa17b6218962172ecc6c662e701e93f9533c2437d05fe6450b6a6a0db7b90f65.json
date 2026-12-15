@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, s.name, s.kind, s.address,\n                  ST_Y(s.position) AS \"lat!\", ST_X(s.position) AS \"lon!\",\n                  v.arrived_at AS \"arrived_at?\", v.left_at AS \"left_at?\", v.status AS \"status?\"\n             FROM sites s\n             LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2\n             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1\n            WHERE rs.site_id IS NOT NULL OR v.site_id IS NOT NULL\n            ORDER BY rs.position NULLS LAST, v.arrived_at NULLS LAST, s.name",
+  "query": "SELECT s.id, s.name, s.kind, s.address,\n                  ST_Y(s.position) AS \"lat!\", ST_X(s.position) AS \"lon!\",\n                  v.arrived_at AS \"arrived_at?\", v.left_at AS \"left_at?\", v.status AS \"status?\",\n                  v.status_at AS \"status_at?\"\n             FROM sites s\n             LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2\n             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1\n            WHERE rs.site_id IS NOT NULL OR v.site_id IS NOT NULL\n            ORDER BY rs.position NULLS LAST, v.arrived_at NULLS LAST, s.name",
   "describe": {
     "columns": [
       {
@@ -47,6 +47,11 @@
         "ordinal": 8,
         "name": "status?",
         "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "status_at?",
+        "type_info": "Timestamptz"
       }
     ],
     "parameters": {
@@ -64,8 +69,9 @@
       null,
       true,
       true,
+      true,
       true
     ]
   },
-  "hash": "112cefd944b7dc55f42a754634c9f5c152f8b6b5080c49f014028c3ac4f7cdcd"
+  "hash": "aa17b6218962172ecc6c662e701e93f9533c2437d05fe6450b6a6a0db7b90f65"
 }

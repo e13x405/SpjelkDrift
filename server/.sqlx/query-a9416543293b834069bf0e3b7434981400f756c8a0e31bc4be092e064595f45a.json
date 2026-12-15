@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT site_id AS \"site_id!\", (started_at AT TIME ZONE 'Europe/Oslo')::date AS \"date!\",\n                  round(extract(epoch FROM ended_at - started_at) / 60)::bigint AS \"minutes!\", activity\n             FROM time_entries\n            WHERE status = 'godkjent' AND site_id IS NOT NULL\n              AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "date!",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 2,
+        "name": "minutes!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "activity",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      true,
+      null,
+      null,
+      true
+    ]
+  },
+  "hash": "a9416543293b834069bf0e3b7434981400f756c8a0e31bc4be092e064595f45a"
+}

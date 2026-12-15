@@ -4,6 +4,9 @@
 //! tiden fra forrige sted sluttet (eller turen startet) til bilen forlot stedet, men aldri lenger
 //! enn til bilen kom til neste sted. Siste sted går til turen sluttet. Kjøring mellom steder
 //! regnes altså med på stedet bilen kjører til, og summen blir hele turen.
+//!
+//! Byttet sjåføren aktivitet (f.eks. fra brøyting til strøing) mens bilen var på et sted, deles
+//! stedets tid i én linje per aktivitet, så strøing kan prises for seg.
 
 use std::collections::HashMap;
 
@@ -27,7 +30,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{PriceKind, clean},
+    kinds::{PriceKind, TripActivity, clean},
     modules::Module,
     routes::timer::{TimeEntry, fetch_entries},
 };
@@ -40,6 +43,8 @@ pub struct TimeLine {
     pub customer_name: Option<String>,
     /// For eksempel «Fastpris + per tur over 20». Uten beløp.
     pub price_label: Option<String>,
+    /// Brøyting, strøing osv. Null for turer uten aktivitet.
+    pub activity: Option<TripActivity>,
     pub start: DateTime<Utc>,
     pub end: DateTime<Utc>,
     pub minutes: i64,
@@ -108,6 +113,10 @@ async fn suggest(tx: &mut Tx, trip: &TripRow) -> AppResult<Vec<TimeLine>> {
     })
     .collect();
     let spans = split_trip(trip.started_at, trip.ended_at, visits);
+    let activities = super::aktivitet::load(tx, &[trip.id])
+        .await?
+        .remove(&trip.id)
+        .unwrap_or_default();
     let site_ids: Vec<Uuid> = spans.iter().filter_map(|s| s.0).collect();
 
     let sites: HashMap<Uuid, (String, Option<String>)> = sqlx::query!(
@@ -125,7 +134,8 @@ async fn suggest(tx: &mut Tx, trip: &TripRow) -> AppResult<Vec<TimeLine>> {
     // Prislinjer som gjelder stedet på turens dato (norsk tid).
     let mut prices: HashMap<Uuid, Vec<AgreementLine>> = HashMap::new();
     for r in sqlx::query!(
-        r#"SELECT s.id AS site_id, al.kind, al.amount_ore, al.site_id AS line_site_id, al.after_visits, al.note
+        r#"SELECT s.id AS site_id, al.kind, al.amount_ore, al.site_id AS line_site_id, al.after_visits, al.note,
+                  al.activity
              FROM sites s
              JOIN agreements a ON a.customer_id = s.customer_id AND a.archived_at IS NULL
               AND (a.valid_from IS NULL OR a.valid_from <= ($2 AT TIME ZONE 'Europe/Oslo')::date)
@@ -145,21 +155,34 @@ async fn suggest(tx: &mut Tx, trip: &TripRow) -> AppResult<Vec<TimeLine>> {
             site_id: r.line_site_id,
             after_visits: r.after_visits,
             note: r.note,
+            activity: r.activity.as_deref().map(TripActivity::from_db).transpose()?,
         });
     }
 
     Ok(spans
         .into_iter()
-        .map(|(site_id, start, end)| {
+        .flat_map(|(site_id, start, end)| {
+            super::aktivitet::split(&activities, start, end)
+                .into_iter()
+                .map(move |(activity, start, end)| (site_id, activity, start, end))
+        })
+        .map(|(site_id, activity, start, end)| {
             let site = site_id.and_then(|id| sites.get(&id));
-            let label = site_id
-                .and_then(|id| prices.get(&id))
-                .and_then(|lines| price_label(&lines.iter().collect::<Vec<_>>()));
+            // Prislinjer for en annen aktivitet gjelder ikke denne linjen.
+            let label = site_id.and_then(|id| prices.get(&id)).and_then(|lines| {
+                price_label(
+                    &lines
+                        .iter()
+                        .filter(|l| l.activity.is_none() || l.activity == activity)
+                        .collect::<Vec<_>>(),
+                )
+            });
             TimeLine {
                 site_id,
                 site_name: site.map(|s| s.0.clone()),
                 customer_name: site.and_then(|s| s.1.clone()),
                 price_label: label,
+                activity,
                 start,
                 end,
                 minutes: minutes(start, end),
@@ -200,6 +223,9 @@ pub struct SaveLine {
     pub start: DateTime<Utc>,
     pub end: DateTime<Utc>,
     pub note: Option<String>,
+    /// Aktiviteten fra forslaget.
+    #[serde(default)]
+    pub activity: Option<TripActivity>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -246,8 +272,9 @@ pub async fn save(
         .await?;
     for l in input.lines {
         sqlx::query!(
-            r#"INSERT INTO time_entries (organization_id, user_id, trip_id, site_id, started_at, ended_at, note)
-               VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
+            r#"INSERT INTO time_entries (organization_id, user_id, trip_id, site_id, started_at, ended_at, note,
+                                        activity)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"#,
             ctx.org_id,
             ctx.user.id,
             trip.id,
@@ -255,6 +282,7 @@ pub async fn save(
             l.start,
             l.end,
             clean(l.note),
+            l.activity.map(|a| a.as_str()),
         )
         .execute(&mut *tx)
         .await?;

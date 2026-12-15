@@ -22,7 +22,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{SiteKind, StopStatus, VisitMark},
+    kinds::{SiteKind, StopStatus, TripActivity, VisitMark},
     modules::Module,
 };
 
@@ -44,6 +44,8 @@ pub struct Stop {
     pub arrived_at: Option<DateTime<Utc>>,
     /// Siste gang GPS så bilen på stedet.
     pub left_at: Option<DateTime<Utc>>,
+    /// Det sjåføren gjorde på stedet (aktiviteten som gjaldt mens bilen var der). Tom før besøket.
+    pub activities: Vec<TripActivity>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -55,6 +57,8 @@ pub struct Trip {
     pub route_name: Option<String>,
     pub started_at: DateTime<Utc>,
     pub ended_at: Option<DateTime<Utc>>,
+    /// Aktiviteten som gjelder nå (sist valgt). Null bare for turer uten aktivitet.
+    pub activity: Option<TripActivity>,
     /// Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten.
     pub stops: Vec<Stop>,
 }
@@ -93,7 +97,7 @@ pub(crate) async fn load_visible(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> App
 }
 
 /// Turen, hvis du er sjåføren. Bare sjåføren kan endre sin egen tur.
-async fn load_own(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> AppResult<TripRow> {
+pub(crate) async fn load_own(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> AppResult<TripRow> {
     let trip = load(tx, id).await?.ok_or(AppError::NotFound)?;
     if trip.user_id != ctx.user.id {
         return Err(AppError::Forbidden);
@@ -105,7 +109,8 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
     let rows = sqlx::query!(
         r#"SELECT s.id, s.name, s.kind, s.address,
                   ST_Y(s.position) AS "lat!", ST_X(s.position) AS "lon!",
-                  v.arrived_at AS "arrived_at?", v.left_at AS "left_at?", v.status AS "status?"
+                  v.arrived_at AS "arrived_at?", v.left_at AS "left_at?", v.status AS "status?",
+                  v.status_at AS "status_at?"
              FROM sites s
              LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
              LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
@@ -116,8 +121,17 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
     )
     .fetch_all(&mut **tx)
     .await?;
+    let spans = super::aktivitet::load(tx, &[trip_id])
+        .await?
+        .remove(&trip_id)
+        .unwrap_or_default();
     rows.into_iter()
         .map(|r| {
+            let activities = match (r.arrived_at, r.left_at, r.status.as_deref(), r.status_at) {
+                (Some(a), Some(l), _, _) => super::aktivitet::between(&spans, a, l),
+                (_, _, Some("ferdig"), Some(t)) => super::aktivitet::at(&spans, t).into_iter().collect(),
+                _ => Vec::new(),
+            };
             let status = match r.status.as_deref().map(VisitMark::from_db).transpose()? {
                 Some(VisitMark::Ferdig) => StopStatus::Ferdig,
                 Some(VisitMark::HoppetOver) => StopStatus::HoppetOver,
@@ -134,13 +148,18 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                 status,
                 arrived_at: r.arrived_at,
                 left_at: r.left_at,
+                activities,
             })
         })
         .collect()
 }
 
-async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
+pub(crate) async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
     let stops = stops(tx, t.id, t.route_id).await?;
+    let activity = super::aktivitet::load(tx, &[t.id])
+        .await?
+        .remove(&t.id)
+        .and_then(|s| s.last().map(|s| s.activity));
     Ok(Trip {
         id: t.id,
         user_id: t.user_id,
@@ -149,6 +168,7 @@ async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
         route_name: t.route_name,
         started_at: t.started_at,
         ended_at: t.ended_at,
+        activity,
         stops,
     })
 }
@@ -159,6 +179,9 @@ pub struct StartTrip {
     pub id: Uuid,
     pub started_at: DateTime<Utc>,
     pub route_id: Option<Uuid>,
+    /// Hva sjåføren begynner med. Standard: brøyting.
+    #[serde(default)]
+    pub activity: Option<TripActivity>,
 }
 
 /// Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
@@ -223,7 +246,18 @@ pub async fn start(
         // Id-en finnes, men ikke i denne organisasjonen.
         return Err(AppError::Conflict("Tur-id-en er allerede i bruk".into()));
     }
-    let after = json!({ "route_id": input.route_id, "started_at": input.started_at });
+    let activity = input.activity.unwrap_or(TripActivity::Broyting);
+    sqlx::query!(
+        r#"INSERT INTO trip_activities (organization_id, trip_id, started_at, activity)
+           VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING"#,
+        ctx.org_id,
+        input.id,
+        input.started_at,
+        activity.as_str(),
+    )
+    .execute(&mut *tx)
+    .await?;
+    let after = json!({ "route_id": input.route_id, "started_at": input.started_at, "activity": activity });
     audit::record(
         &mut tx,
         ctx.audit("trip.start", "trip", input.id, None::<&()>, Some(&after)),

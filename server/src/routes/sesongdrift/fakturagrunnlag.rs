@@ -9,6 +9,9 @@
 //! - **Per time:** godkjente timer på stedene i perioden.
 //! - **Per jobb:** utførte oppgaver i modulen sesongdrift på stedene i perioden (sommerdrift:
 //!   gressklipp, feiing og lignende, typisk fra en ukentlig plan i årshjulet).
+//! - **Aktivitet:** en linje for per tur eller per time kan gjelde bare én aktivitet (f.eks. strøing).
+//!   Da telles bare besøk der sjåføren hadde den aktiviteten, og bare timer med den. Et besøk med
+//!   både brøyting og strøing telles på begge linjene.
 //! - **Fastpris:** tas med én gang, i perioden som inneholder avtalens startdato.
 //!   Fastpris uten startdato tas ikke med, og gir en advarsel.
 
@@ -30,7 +33,7 @@ use crate::{
     app::AppState,
     auth::OrgContext,
     error::{AppError, AppResult, ErrorBody},
-    kinds::PriceKind,
+    kinds::{PriceKind, TripActivity},
     modules::Module,
 };
 
@@ -74,11 +77,13 @@ pub struct InvoiceBasis {
     pub warnings: Vec<String>,
 }
 
-/// Et besøk: sted og dato (norsk tid).
+/// Et besøk: sted og dato (norsk tid), og hva sjåføren gjorde der.
 #[derive(Debug, Clone)]
 pub struct VisitDay {
     pub site_id: Uuid,
     pub date: NaiveDate,
+    /// Tom for besøk uten aktivitet og for jobber.
+    pub activities: Vec<TripActivity>,
 }
 
 /// Godkjente minutter på et sted en dag.
@@ -87,6 +92,7 @@ pub struct WorkDay {
     pub site_id: Uuid,
     pub date: NaiveDate,
     pub minutes: i64,
+    pub activity: Option<TripActivity>,
 }
 
 /// Alt utregningen trenger, hentet fra databasen.
@@ -114,7 +120,8 @@ fn hours(minutes: i64) -> f64 {
 pub fn compute(input: &Input) -> (Vec<InvoiceLine>, Vec<String>) {
     let mut lines = Vec::new();
     let mut warnings = Vec::new();
-    let mut billed_sites: HashSet<Uuid> = HashSet::new();
+    // Steder med avtale, og aktiviteten linjen gjelder (None = alle).
+    let mut billed: HashSet<(Uuid, Option<TripActivity>)> = HashSet::new();
 
     for a in input.agreements {
         // Avtalens del av perioden.
@@ -129,15 +136,18 @@ pub fn compute(input: &Input) -> (Vec<InvoiceLine>, Vec<String>) {
                 Some(s) => vec![s],
                 None => all_sites.clone(),
             };
-            billed_sites.extend(sites.iter().copied());
+            billed.extend(sites.iter().map(|s| (*s, l.activity)));
             let site_name = l.site_id.and_then(|s| input.site_names.get(&s).cloned());
             let count_visits = |from: NaiveDate, to: NaiveDate| -> i64 {
                 input
                     .visits
                     .iter()
                     .filter(|v| sites.contains(&v.site_id) && v.date >= from && v.date <= to)
+                    .filter(|v| l.activity.is_none_or(|a| v.activities.contains(&a)))
                     .count() as i64
             };
+            // «strøing » foran «per tur» når linjen gjelder én aktivitet.
+            let tag = l.activity.map(|a| format!("{} ", a.label())).unwrap_or_default();
             let base = |kind, description: String, quantity: f64, unit: &str, amount_ore: i64| InvoiceLine {
                 customer_id: a.customer_id,
                 customer_name: a.customer_name.clone(),
@@ -179,9 +189,9 @@ pub fn compute(input: &Input) -> (Vec<InvoiceLine>, Vec<String>) {
                             let before = start.pred_opt().map_or(0, |d| count_visits(season, d));
                             let upto = count_visits(season, end);
                             let n = (upto - limit).max(0) - (before - limit).max(0);
-                            (n, format!("{what}, turer over {limit} ({upto} turer i sesongen)"))
+                            (n, format!("{what}, {tag}turer over {limit} ({upto} turer i sesongen)"))
                         }
-                        None => (count_visits(start, end), format!("{what}, per tur")),
+                        None => (count_visits(start, end), format!("{what}, {tag}per tur")),
                     };
                     if n > 0 {
                         lines.push(base(PriceKind::PerTur, description, n as f64, "stk", n * l.amount_ore));
@@ -208,13 +218,14 @@ pub fn compute(input: &Input) -> (Vec<InvoiceLine>, Vec<String>) {
                         .work
                         .iter()
                         .filter(|w| sites.contains(&w.site_id) && w.date >= start && w.date <= end)
+                        .filter(|w| l.activity.is_none_or(|a| w.activity == Some(a)))
                         .map(|w| w.minutes)
                         .sum();
                     if minutes > 0 {
                         let amount = ((minutes * l.amount_ore) as f64 / 60.0).round() as i64;
                         lines.push(base(
                             PriceKind::PerTime,
-                            format!("{what}, per time"),
+                            format!("{what}, {tag}per time"),
                             hours(minutes),
                             "timer",
                             amount,
@@ -226,24 +237,36 @@ pub fn compute(input: &Input) -> (Vec<InvoiceLine>, Vec<String>) {
     }
 
     // Turer på steder som ingen avtale dekker, slik at ingenting faller mellom stolene.
-    let mut unbilled: BTreeMap<String, i64> = BTreeMap::new();
+    // Har stedet avtale, men ikke for aktiviteten (f.eks. strøing), varsles det per aktivitet.
+    let billed_sites: HashSet<Uuid> = billed.iter().map(|(s, _)| *s).collect();
+    let covers = |site: Uuid, a: TripActivity| billed.contains(&(site, None)) || billed.contains(&(site, Some(a)));
+    let mut unbilled: BTreeMap<(String, Option<TripActivity>), i64> = BTreeMap::new();
     for v in input
         .visits
         .iter()
         .filter(|v| v.date >= input.from && v.date <= input.to)
     {
-        if !billed_sites.contains(&v.site_id) {
-            let name = input
+        let name = || {
+            input
                 .site_names
                 .get(&v.site_id)
                 .cloned()
-                .unwrap_or_else(|| "Ukjent sted".into());
-            *unbilled.entry(name).or_default() += 1;
+                .unwrap_or_else(|| "Ukjent sted".into())
+        };
+        if !billed_sites.contains(&v.site_id) {
+            *unbilled.entry((name(), None)).or_default() += 1;
+            continue;
+        }
+        for a in v.activities.iter().filter(|a| !covers(v.site_id, **a)) {
+            *unbilled.entry((name(), Some(*a))).or_default() += 1;
         }
     }
-    for (name, n) in unbilled {
+    for ((name, activity), n) in unbilled {
         let turer = if n == 1 { "tur" } else { "turer" };
-        warnings.push(format!("{name}: {n} {turer} uten prisavtale"));
+        match activity {
+            Some(a) => warnings.push(format!("{name}: {n} {turer} med {} uten prisavtale", a.label())),
+            None => warnings.push(format!("{name}: {n} {turer} uten prisavtale")),
+        }
     }
     let mut unbilled_jobs: BTreeMap<String, i64> = BTreeMap::new();
     for j in input
@@ -310,8 +333,8 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &PeriodQuery) -> AppResult
         customer_numbers.insert(r.id, r.customer_number);
     }
 
-    let visits: Vec<VisitDay> = sqlx::query!(
-        r#"SELECT v.site_id,
+    let visit_rows = sqlx::query!(
+        r#"SELECT v.site_id, v.trip_id, v.arrived_at, v.left_at, v.status, v.status_at,
                   (COALESCE(v.arrived_at, v.status_at, t.started_at) AT TIME ZONE 'Europe/Oslo')::date AS "date!"
              FROM site_visits v JOIN trips t ON t.id = v.trip_id
             WHERE (v.status = 'ferdig' OR (v.status IS NULL AND v.arrived_at IS NOT NULL))
@@ -321,17 +344,36 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &PeriodQuery) -> AppResult
         q.til,
     )
     .fetch_all(&mut *tx)
-    .await?
-    .into_iter()
-    .map(|r| VisitDay {
-        site_id: r.site_id,
-        date: r.date,
-    })
-    .collect();
+    .await?;
+    let trip_ids: Vec<Uuid> = visit_rows
+        .iter()
+        .map(|r| r.trip_id)
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    let spans = super::aktivitet::load(&mut tx, &trip_ids).await?;
+    let visits: Vec<VisitDay> = visit_rows
+        .into_iter()
+        .map(|r| {
+            let s = spans.get(&r.trip_id).map(Vec::as_slice).unwrap_or_default();
+            let activities = match (r.arrived_at, r.left_at, r.status_at) {
+                (Some(a), Some(l), _) => super::aktivitet::between(s, a, l),
+                (_, _, Some(t)) if r.status.as_deref() == Some("ferdig") => {
+                    super::aktivitet::at(s, t).into_iter().collect()
+                }
+                _ => Vec::new(),
+            };
+            VisitDay {
+                site_id: r.site_id,
+                date: r.date,
+                activities,
+            }
+        })
+        .collect();
 
     let work: Vec<WorkDay> = sqlx::query!(
         r#"SELECT site_id AS "site_id!", (started_at AT TIME ZONE 'Europe/Oslo')::date AS "date!",
-                  round(extract(epoch FROM ended_at - started_at) / 60)::bigint AS "minutes!"
+                  round(extract(epoch FROM ended_at - started_at) / 60)::bigint AS "minutes!", activity
              FROM time_entries
             WHERE status = 'godkjent' AND site_id IS NOT NULL
               AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2"#,
@@ -341,12 +383,15 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &PeriodQuery) -> AppResult
     .fetch_all(&mut *tx)
     .await?
     .into_iter()
-    .map(|r| WorkDay {
-        site_id: r.site_id,
-        date: r.date,
-        minutes: r.minutes,
+    .map(|r| {
+        Ok(WorkDay {
+            site_id: r.site_id,
+            date: r.date,
+            minutes: r.minutes,
+            activity: r.activity.as_deref().map(TripActivity::from_db).transpose()?,
+        })
     })
-    .collect();
+    .collect::<AppResult<_>>()?;
 
     let jobs: Vec<VisitDay> = sqlx::query!(
         r#"SELECT site_id AS "site_id!", (completed_at AT TIME ZONE 'Europe/Oslo')::date AS "date!"
@@ -362,6 +407,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &PeriodQuery) -> AppResult
     .map(|r| VisitDay {
         site_id: r.site_id,
         date: r.date,
+        activities: Vec::new(),
     })
     .collect();
 
@@ -507,6 +553,15 @@ mod tests {
             site_id: None,
             after_visits,
             note: None,
+            activity: None,
+        }
+    }
+
+    fn visit(site_id: Uuid, date: NaiveDate) -> VisitDay {
+        VisitDay {
+            site_id,
+            date,
+            activities: vec![TripActivity::Broyting],
         }
     }
 
@@ -533,16 +588,14 @@ mod tests {
         // 2 turer i november, 3 i desember, og én tur på et sted uten avtale.
         let mut visits: Vec<VisitDay> = [d(11, 10), d(11, 20), d(12, 1), d(12, 2), d(12, 3)]
             .into_iter()
-            .map(|date| VisitDay { site_id: sted, date })
+            .map(|date| visit(sted, date))
             .collect();
-        visits.push(VisitDay {
-            site_id: uten_avtale,
-            date: d(12, 5),
-        });
+        visits.push(visit(uten_avtale, d(12, 5)));
         let work = vec![WorkDay {
             site_id: sted,
             date: d(12, 2),
             minutes: 50,
+            activity: Some(TripActivity::Broyting),
         }];
         let numbers = HashMap::from([(kunde, Some("10042".to_string()))]);
         let sites = HashMap::from([(kunde, vec![sted])]);
@@ -597,12 +650,9 @@ mod tests {
         // Klipping hver uke i juni på stedet, og én jobb et sted uten avtale.
         let mut jobs: Vec<VisitDay> = [d(6, 2), d(6, 9), d(6, 16), d(6, 23), d(7, 1)]
             .into_iter()
-            .map(|date| VisitDay { site_id: sted, date })
+            .map(|date| visit(sted, date))
             .collect();
-        jobs.push(VisitDay {
-            site_id: annet,
-            date: d(6, 5),
-        });
+        jobs.push(visit(annet, d(6, 5)));
         let numbers = HashMap::new();
         let sites = HashMap::from([(kunde, vec![sted])]);
         let names = HashMap::from([(sted, "Bryggen".to_string()), (annet, "Torget".to_string())]);
@@ -622,6 +672,79 @@ mod tests {
         assert_eq!(juni[0].quantity, 4.0);
         assert_eq!(juni[0].amount_ore, 260_000);
         assert_eq!(advarsler, vec!["Torget: 1 utført jobb uten prisavtale".to_string()]);
+    }
+
+    #[test]
+    fn stroing_prises_for_seg() {
+        use TripActivity::*;
+        let kunde = Uuid::new_v4();
+        let sted = Uuid::new_v4();
+        let mut broyting = line(PriceKind::PerTur, 50_000, None);
+        broyting.activity = Some(Broyting);
+        let mut stroing = line(PriceKind::PerTur, 30_000, None);
+        stroing.activity = Some(Stroing);
+        let mut stroing_time = line(PriceKind::PerTime, 60_000, None);
+        stroing_time.activity = Some(Stroing);
+        let agreements = vec![Agreement {
+            id: Uuid::new_v4(),
+            customer_id: kunde,
+            customer_name: "Lia".into(),
+            name: "Vinter".into(),
+            valid_from: Some(d(11, 1)),
+            valid_to: None,
+            terms: None,
+            lines: vec![broyting, stroing, stroing_time],
+            archived: false,
+        }];
+        let v = |date, activities: Vec<TripActivity>| VisitDay {
+            site_id: sted,
+            date,
+            activities,
+        };
+        // To turer med bare brøyting, én med begge, én med bare strøing og én med høvling.
+        let visits = vec![
+            v(d(12, 1), vec![Broyting]),
+            v(d(12, 2), vec![Broyting]),
+            v(d(12, 3), vec![Broyting, Stroing]),
+            v(d(12, 4), vec![Stroing]),
+            v(d(12, 5), vec![Hovling]),
+        ];
+        let work = vec![
+            WorkDay {
+                site_id: sted,
+                date: d(12, 3),
+                minutes: 30,
+                activity: Some(Stroing),
+            },
+            WorkDay {
+                site_id: sted,
+                date: d(12, 3),
+                minutes: 45,
+                activity: Some(Broyting),
+            },
+        ];
+        let numbers = HashMap::new();
+        let sites = HashMap::from([(kunde, vec![sted])]);
+        let names = HashMap::from([(sted, "Lia".to_string())]);
+        let (lines, advarsler) = compute(&Input {
+            from: d(12, 1),
+            to: d(12, 31),
+            agreements: &agreements,
+            customer_numbers: &numbers,
+            customer_sites: &sites,
+            site_names: &names,
+            visits: &visits,
+            work: &work,
+            jobs: &[],
+        });
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert_eq!((lines[0].quantity, lines[0].amount_ore), (3.0, 150_000));
+        assert_eq!(lines[0].description, "Vinter, brøyting per tur");
+        assert_eq!((lines[1].quantity, lines[1].amount_ore), (2.0, 60_000));
+        assert_eq!(lines[1].description, "Vinter, strøing per tur");
+        // Bare de 30 minuttene med strøing.
+        assert_eq!((lines[2].quantity, lines[2].amount_ore), (0.5, 30_000));
+        assert_eq!(advarsler, vec!["Lia: 1 tur med høvling uten prisavtale".to_string()]);
     }
 
     #[test]

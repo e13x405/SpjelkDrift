@@ -10,6 +10,16 @@ export type StoppStatus = Schemas["StopStatus"];
 export type Tur = Schemas["Trip"];
 export type Punkt = Schemas["GpsPoint"];
 export type Markering = Schemas["VisitMark"];
+export type Aktivitet = Schemas["TripActivity"];
+
+/** Det sjåføren kan velge på turen, i den rekkefølgen knappene vises. */
+export const AKTIVITETER: { verdi: Aktivitet; navn: string }[] = [
+  { verdi: "broyting", navn: "Brøyting" },
+  { verdi: "stroing", navn: "Strøing" },
+  { verdi: "hovling", navn: "Høvling" },
+  { verdi: "bortkjoring", navn: "Bortkjøring" },
+  { verdi: "annet", navn: "Annet" },
+];
 
 /** Kallet nådde ikke serveren (ingen dekning, tidsavbrudd). Prøv igjen senere. */
 export class IkkeKontakt extends Error {}
@@ -67,6 +77,10 @@ export const sesongdrift = {
   avsluttTur: (id: string, ended_at: string) =>
     hent(({ signal, header }) =>
       api.POST("/api/sesongdrift/turer/{id}/avslutt", { params: { header, path: { id } }, body: { ended_at }, signal }),
+    ),
+  settAktivitet: (id: string, activity: Aktivitet, at: string) =>
+    hent(({ signal, header }) =>
+      api.POST("/api/sesongdrift/turer/{id}/aktivitet", { params: { header, path: { id } }, body: { activity, at }, signal }),
     ),
   settStatus: (id: string, site_id: string, status: Markering | null) =>
     hent(({ signal, header }) =>

@@ -260,6 +260,10 @@ fn line_text(l: &AgreementLine) -> String {
         (PriceKind::PerTime, _) => "Per time".to_string(),
         (PriceKind::PerJobb, _) => "Per utført jobb".to_string(),
     };
+    let base = match l.activity {
+        Some(a) => format!("{base}, {}", a.label()),
+        None => base,
+    };
     match &l.note {
         Some(note) => format!("{base}. {note}"),
         None => base,
