@@ -196,6 +196,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Kundesiden (web og app) starter med ett statuskort: når det sist ble brøytet, om brøyteren er på vei, stedene og «Gi meg beskjed». Hovedknappen heter «Be om brøyting», «Send melding» er sekundær. Historikk og rapporter og Eiendommen (vedlikeholdsplan, brannvern, dokumenter) er sammenfoldet og vises bare når de har innhold.
 - «I dag» erstatter forsiden: kart og pågående turer til venstre, «Trenger deg» til høyre (utkall uten svar, forfalte oppgaver, åpne avvik, hendelser uten tiltak, timer å godkjenne, maskiner og dokumenter med frist). Det som er i orden vises ikke. Hovedknappen er «Kall ut sjåfører» med brøyting, ellers «Ny oppgave».
 - Enklere meny: fem områder (I dag, Oppfølging, Kunder og steder, Timer og faktura, Innstillinger) i stedet for opptil 24 valg. Sidene ligger som faner øverst i hvert område; avanserte sider (årshjul, sjekklister, objekter og QR, maskiner, moduler, endringslogg m.fl.) ligger under «Mer». Adressene er uendret, og hurtigsøket finner alle sidene.
 - Lønnsarter og overtid: sett normal arbeidsdag og lønnsarter under Innstillinger > Bedriften, merk timer med lønnsart, og få lønnsart, ordinær tid og overtid per person i CSV-en til lønn.
@@ -310,6 +311,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Tre faner: «Nå», «Oppgaver» og «Meg». «Nå» viser utkall (svar «Kommer» eller «Kan ikke» rett på kortet), valgt rute med «Bytt rute», dagens oppgaver og én stor knapp: «Start tur». «Meld» er en rolig knapp under. Timer, steder, maskiner, skann, brannøvelse, konto og logg ut ligger under «Meg». Varsler er en bjelle øverst.
+- «Meld» åpner avvik med valg av «Avvik» eller «Uønsket hendelse» øverst (når HMS er på). Bildet kommer før alvorlighet, og «Skann den» er en snarvei når det gjelder en QR-etikett.
 - «Meld fravær» under Mine timer: ferie, sykdom, egenmelding, avspasering eller permisjon, fra–til dato og eventuelt timer per dag. Sendes fra køen uten dekning, og uken viser fraværet med status. «Før timer» har valg av lønnsart (f.eks. overtid) når bedriften har lagt inn lønnsarter.
 - «Steder» på startskjermen: søk blant stedene uten å starte tur, nærmeste først når posisjonen er kjent. Stedet viser adresse, merknad, veibeskrivelse i kartappen, åpne oppgaver, objekter og «Meld avvik her». Virker uten dekning.
 - Bytt bedrift fra startskjermen for brukere som er med i flere bedrifter. Krever at alt er sendt først, og tømmer lister fra forrige bedrift.

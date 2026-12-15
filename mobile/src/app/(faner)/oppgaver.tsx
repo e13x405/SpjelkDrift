@@ -1,14 +1,14 @@
-// Oppgavelisten: egne og ufordelte oppgaver, de med kortest frist øverst. Virker uten dekning.
+// Fanen «Oppgaver»: egne og ufordelte oppgaver, de med kortest frist øverst. Virker uten dekning.
 import type { Schemas } from "@spjelkdrift/api";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ikon } from "../components/Ikon";
-import { lesNokkel } from "../lib/lager";
-import { useSession } from "../lib/session";
-import { useTheme } from "../lib/theme";
-import { frist, useOppgaver } from "../lib/useOppgaver";
+import { Ikon } from "../../components/Ikon";
+import { lesNokkel } from "../../lib/lager";
+import { useSession } from "../../lib/session";
+import { useTheme } from "../../lib/theme";
+import { frist, useOppgaver } from "../../lib/useOppgaver";
 
 export default function Oppgaver() {
   const { c, radius, size } = useTheme();
@@ -28,9 +28,6 @@ export default function Oppgaver() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Tilbake</Text>
-        </Pressable>
         <Text style={[styles.tittel, { color: c.text }]}>Oppgaver</Text>
       </View>
       <FlatList
@@ -80,11 +77,11 @@ export default function Oppgaver() {
         )}
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/avvik")}
+          onPress={() => router.push({ pathname: "/avvik", params: { meld: "1" } })}
           style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
         >
-          <Ikon navn="avvik" farge={c.text} str={20} />
-          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld avvik</Text>
+          <Ikon navn="pluss" farge={c.text} str={20} />
+          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -92,7 +89,7 @@ export default function Oppgaver() {
 }
 
 const styles = StyleSheet.create({
-  topp: { paddingHorizontal: 16, paddingTop: 4, gap: 2 },
+  topp: { paddingHorizontal: 16, paddingTop: 12, gap: 2 },
   tittel: { fontSize: 28, fontWeight: "700" },
   rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   radTittel: { fontSize: 17, fontWeight: "600" },

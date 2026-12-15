@@ -15,9 +15,8 @@ function RootStack() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(faner)" />
         <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
-        <Stack.Screen name="oppgaver" />
         <Stack.Screen name="timer" />
         <Stack.Screen name="ny-oppgave" />
         <Stack.Screen name="ny-time" />
@@ -34,6 +33,7 @@ function RootStack() {
         <Stack.Screen name="steder" />
         <Stack.Screen name="sted/[id]" />
         <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
+        <Stack.Screen name="hendelse" options={{ presentation: "modal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="logg-inn" />

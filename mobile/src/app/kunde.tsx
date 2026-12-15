@@ -46,6 +46,8 @@ export default function Kunde() {
   const [feil, setFeil] = useState<string | null>(null);
   const [skriver, setSkriver] = useState(false);
   const [type, setType] = useState<Type>("ekstra_tur");
+  // Historikk og eiendommen er sammenfoldet, så skjermen starter med statuskortet.
+  const [apen, setApen] = useState<"historikk" | "eiendom" | null>(null);
   const [sted, setSted] = useState<string | null>(null);
   const [tekst, setTekst] = useState("");
   const [sender, setSender] = useState(false);
@@ -142,6 +144,12 @@ export default function Kunde() {
     return alleSendt;
   }
 
+  function skriv(t: "ekstra_tur" | "melding") {
+    setType(t);
+    setSendt(false);
+    setSkriver(true);
+  }
+
   async function loggUt() {
     await tomAlt();
     await signOut();
@@ -163,22 +171,34 @@ export default function Kunde() {
         <Text style={[styles.tittel, { color: c.text }]}>{side?.customer_name ?? " "}</Text>
         <Text style={{ color: c.muted, fontSize: 15 }}>{side ? side.visits.length > 0 ? `Brøyting fra ${side.company.name}` : side.company.name : " "}</Text>
 
-        {side?.sites.map((s) => (
-          <View key={s.id} style={[styles.kort, kort]}>
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{s.name}</Text>
-            <Text style={{ color: c.muted, fontSize: 15 }}>
-              {s.last_done_at ? `Sist brøytet ${naar(s.last_done_at)}` : "Ikke brøytet ennå"}
-            </Text>
-            {s.in_progress && (
-              <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>Brøyting pågår nå, dere står på ruta</Text>
-            )}
-          </View>
-        ))}
-
-        {side && (
-          <View style={[styles.bryter, kort, { minHeight: size.touchTarget }]}>
-            <Text style={{ color: c.text, fontSize: 16, flex: 1 }}>Varsle meg når det er brøytet</Text>
-            <Switch value={side.notify_visits} onValueChange={settVarsel} accessibilityLabel="Varsle meg når det er brøytet" />
+        {side && side.sites.length > 0 && (
+          <View style={[styles.kort, kort, { padding: 18, gap: 8, borderRadius: radius.card }]}>
+            {(() => {
+              const siste = side.sites.map((s) => s.last_done_at).filter((t): t is string => !!t).sort().at(-1);
+              const paVei = side.sites.some((s) => s.in_progress);
+              return (
+                <>
+                  {(paVei || siste) && (
+                    <Text style={[styles.merke, { color: paVei ? c.text : c.ok, backgroundColor: paVei ? c.accentBg : c.okBg }]}>
+                      {paVei ? "Brøyteren er på vei" : "Brøytet"}
+                    </Text>
+                  )}
+                  <Text style={{ color: c.text, fontSize: 30, fontWeight: "800" }}>{siste ? naar(siste) : "Ikke brøytet ennå"}</Text>
+                </>
+              );
+            })()}
+            {side.sites.length > 1
+              ? side.sites.map((s) => (
+                  <View key={s.id} style={[styles.rad, { justifyContent: "space-between" }]}>
+                    <Text style={{ color: c.text, fontSize: 15, flex: 1 }}>{s.name}</Text>
+                    <Text style={{ color: c.muted, fontSize: 15 }}>{s.in_progress ? "På vei" : s.last_done_at ? naar(s.last_done_at) : "–"}</Text>
+                  </View>
+                ))
+              : <Text style={{ color: c.muted, fontSize: 15 }}>{side.sites[0].name}</Text>}
+            <View style={[styles.rad, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.line, paddingTop: 10, marginTop: 4, alignItems: "center", minHeight: size.touchTarget }]}>
+              <Text style={{ color: c.text, fontSize: 16, flex: 1 }}>Varsle meg når det er brøytet</Text>
+              <Switch value={side.notify_visits} onValueChange={settVarsel} accessibilityLabel="Varsle meg når det er brøytet" />
+            </View>
           </View>
         )}
 
@@ -197,7 +217,7 @@ export default function Kunde() {
           <View style={{ gap: 8 }}>
             <View style={styles.rad}>
               <Pressable accessibilityRole="button" onPress={() => setType("ekstra_tur")} style={valg(type === "ekstra_tur")}>
-                <Text style={{ color: c.text, fontSize: 16 }}>Ekstra tur</Text>
+                <Text style={{ color: c.text, fontSize: 16 }}>Brøyting</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => setType("melding")} style={valg(type === "melding")}>
                 <Text style={{ color: c.text, fontSize: 16 }}>Melding</Text>
@@ -223,7 +243,7 @@ export default function Kunde() {
 
         {side && side.requests.length > 0 && (
           <>
-            <Text style={[styles.overskrift, { color: c.muted }]}>Dine meldinger</Text>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Meldinger</Text>
             {side.requests.slice(0, 10).map((r) => (
               <View key={r.id} style={[styles.kort, kort]}>
                 <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{r.title}</Text>
@@ -235,6 +255,34 @@ export default function Kunde() {
               </View>
             ))}
           </>
+        )}
+
+        {side && (side.work.length > 0 || side.visits.length > 0) && (
+          <Seksjon tittel="Historikk og rapporter" apen={apen === "historikk"} bytt={() => setApen(apen === "historikk" ? null : "historikk")} />
+        )}
+        {apen === "historikk" && (
+          <>
+        {side && side.visits.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={henterRapport}
+            onPress={async () => {
+              setHenterRapport(true);
+              try {
+                await apnePdf("/api/kundeside/broyterapport", "broyterapport.pdf");
+              } catch {
+                Alert.alert("Kunne ikke hente rapporten", "Sjekk dekningen og prøv igjen.");
+              } finally {
+                setHenterRapport(false);
+              }
+            }}
+            style={[styles.kort, kort, { minHeight: size.touchTarget, justifyContent: "center" }]}
+          >
+            <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
+              {henterRapport ? "Henter rapport …" : "Brøyterapport for sesongen (PDF)"}
+            </Text>
+            <Text style={{ color: c.muted, fontSize: 14 }}>Hver gang stedene deres ble brøytet. Kan deles videre.</Text>
+          </Pressable>
         )}
 
         {side && side.work.length > 0 && (
@@ -255,6 +303,13 @@ export default function Kunde() {
           </>
         )}
 
+          </>
+        )}
+        {side && (side.fire.length > 0 || side.maintenance.length > 0 || side.documents.length > 0) && (
+          <Seksjon tittel="Eiendommen" apen={apen === "eiendom"} bytt={() => setApen(apen === "eiendom" ? null : "eiendom")} />
+        )}
+        {apen === "eiendom" && (
+          <>
         {side && side.fire.length > 0 && (
           <>
             <Text style={[styles.overskrift, { color: c.muted }]}>Brannvern</Text>
@@ -316,27 +371,7 @@ export default function Kunde() {
           </>
         )}
 
-        {side && side.visits.length > 0 && (
-          <Pressable
-            accessibilityRole="button"
-            disabled={henterRapport}
-            onPress={async () => {
-              setHenterRapport(true);
-              try {
-                await apnePdf("/api/kundeside/broyterapport", "broyterapport.pdf");
-              } catch {
-                Alert.alert("Kunne ikke hente rapporten", "Sjekk dekningen og prøv igjen.");
-              } finally {
-                setHenterRapport(false);
-              }
-            }}
-            style={[styles.kort, kort, { minHeight: size.touchTarget, justifyContent: "center", marginTop: 16 }]}
-          >
-            <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
-              {henterRapport ? "Henter rapport …" : "Brøyterapport for sesongen (PDF)"}
-            </Text>
-            <Text style={{ color: c.muted, fontSize: 14 }}>Hver gang stedene deres ble brøytet. Kan deles videre.</Text>
-          </Pressable>
+          </>
         )}
 
         <View style={[styles.rad, { marginTop: 16 }]}>
@@ -357,14 +392,23 @@ export default function Kunde() {
           {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
           <Pressable
             accessibilityRole="button"
-            onPress={skriver ? send : () => { setSendt(false); setSkriver(true); }}
+            onPress={skriver ? send : () => skriv("ekstra_tur")}
             disabled={sender}
             style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: sender ? 0.5 : 1 }]}
           >
             <Text style={[styles.knappTekst, { color: c.onAction }]}>
-              {sender ? "Sender …" : skriver ? (type === "ekstra_tur" ? "Bestill ekstra tur" : "Send melding") : "Bestill ekstra tur eller send melding"}
+              {sender ? "Sender …" : skriver ? (type === "ekstra_tur" ? "Be om brøyting" : "Send melding") : "Be om brøyting"}
             </Text>
           </Pressable>
+          {!skriver && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => skriv("melding")}
+              style={[styles.knapp, { borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget + 4 }]}
+            >
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Send melding</Text>
+            </Pressable>
+          )}
           {skriver && (
             <Pressable accessibilityRole="button" onPress={() => setSkriver(false)} style={{ minHeight: size.touchTarget, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: c.link, fontSize: 16 }}>Avbryt</Text>
@@ -381,7 +425,24 @@ export default function Kunde() {
   );
 }
 
+function Seksjon({ tittel, apen, bytt }: { tittel: string; apen: boolean; bytt: () => void }) {
+  const { c, radius, size } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: apen }}
+      onPress={bytt}
+      style={[styles.seksjon, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.card, minHeight: size.touchTarget + 8 }]}
+    >
+      <Text style={{ color: c.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{tittel}</Text>
+      <Text style={{ color: c.muted, fontSize: 16 }}>{apen ? "Skjul" : "Vis"}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  seksjon: { borderWidth: 1, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", marginTop: 8 },
+  merke: { alignSelf: "flex-start", fontSize: 14, fontWeight: "700", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, overflow: "hidden" },
   innhold: { padding: 16, paddingTop: 12, gap: 10 },
   tittel: { fontSize: 26, fontWeight: "700" },
   overskrift: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", marginTop: 12 },
