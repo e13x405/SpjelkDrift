@@ -789,13 +789,16 @@ async fn kom_i_gang(pool: PgPool) {
     };
     assert_eq!(ferdig(&k, "kunder"), Some(json!(false)));
     assert_eq!(ferdig(&k, "ansatte"), Some(json!(true)), "Ole er med");
-    assert_eq!(k["done"], 1);
+    // Bedriften er opprettet, så ingen starter på null.
+    assert_eq!(ferdig(&k, "opprettet"), Some(json!(true)));
+    assert_eq!(k["steps"][0]["key"], "opprettet");
+    assert_eq!(k["done"], 2);
     let total = k["total"].as_u64().unwrap();
     kunde_med_sted(&app, &admin, o).await;
     let (_, k) = call(&app, "GET", "/api/org/kom-i-gang", Some(&admin), Some(o), None).await;
     assert_eq!(ferdig(&k, "kunder"), Some(json!(true)));
     assert_eq!(ferdig(&k, "steder"), Some(json!(true)));
-    assert_eq!(k["done"], 3);
+    assert_eq!(k["done"], 4);
     // Med brøyting kommer ruter, avtaler og første tur i tillegg.
     common::enable(&pool, o, &["sesongdrift"]).await;
     let (_, k) = call(&app, "GET", "/api/org/kom-i-gang", Some(&admin), Some(o), None).await;

@@ -1,11 +1,13 @@
 // Før timer for hånd: arbeid som ikke var en oppgave eller tur. Dag, fra–til, hva og eventuelt sted.
-// Lagres på telefonen og sendes når det er dekning, som avvik og øvelser.
+// Lagres på telefonen og sendes når det er dekning, som avvik og øvelser. Forvalg: til = nå (rundet ned til
+// kvarteret), fra = det du skrev sist, og stedet du står på.
 import * as Haptics from "expo-haptics";
 import type { Schemas } from "@spjelkdrift/api";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { huskSist, naermesteSted, naKvarter, sist } from "../lib/forvalg";
 import { forTime, lonnsarter } from "../lib/kjerne";
 import * as lager from "../lib/lager";
 import { sesongdrift } from "../lib/sesongdrift";
@@ -13,6 +15,7 @@ import { synkNa } from "../lib/synk";
 import { useTheme } from "../lib/theme";
 
 type Sted = Awaited<ReturnType<typeof sesongdrift.steder>>[number];
+type Sist = { fra: string };
 
 /** «3.11.2026» eller «3.11» (i år) til en dato i lokal tid. */
 function lesDato(t: string): Date | null {
@@ -35,10 +38,12 @@ export default function NyTime() {
   const [steder, setSteder] = useState<Sted[]>([]);
   const [sok, setSok] = useState("");
   const [sted, setSted] = useState<string | null>(null);
+  const [stedForvalgt, setStedForvalgt] = useState(false);
   const [dag, setDag] = useState<"idag" | "igar" | "annen">("idag");
   const [annenDato, setAnnenDato] = useState("");
   const [fra, setFra] = useState("");
-  const [til, setTil] = useState("");
+  // De fleste fører timene når de er ferdige, så «til» er nå.
+  const [til, setTil] = useState(() => naKvarter());
   const [notat, setNotat] = useState("");
   const [sender, setSender] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
@@ -51,11 +56,17 @@ export default function NyTime() {
   }, []);
 
   useEffect(() => {
-    sesongdrift
-      .steder()
-      .then(setSteder)
+    void (async () => {
       // Uten dekning: siste kjente steder fra telefonen.
-      .catch(async () => setSteder((await lager.lesMellomlager()).steder));
+      const alle = await sesongdrift.steder().catch(async () => (await lager.lesMellomlager()).steder);
+      setSteder(alle);
+      const her = await naermesteSted(alle);
+      if (her) {
+        setSted((s) => s ?? her.id);
+        setStedForvalgt(true);
+      }
+    })();
+    void sist<Sist>("ny_time").then((s) => s.fra && setFra((f) => f || s.fra!));
   }, []);
 
   async function lagre() {
@@ -75,6 +86,7 @@ export default function NyTime() {
     if (!notat.trim() && !sted) return setFeil("Skriv hva du gjorde eller velg et sted");
     setSender(true);
     setFeil(null);
+    await huskSist<Sist>("ny_time", { fra: fra.trim() });
     await forTime({ start: start.toISOString(), end: slutt.toISOString(), site_id: sted, note: notat.trim() || null, wage_type_code: lonnsart });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void synkNa();
@@ -144,7 +156,10 @@ export default function NyTime() {
         <Text style={[styles.overskrift, { color: c.muted }]}>Sted (valgfritt)</Text>
         {valgtSted ? (
           <Pressable accessibilityRole="button" onPress={() => setSted(null)} style={[valg(true), { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14 }]}>
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{valgtSted.name}</Text>
+            <View style={{ flexShrink: 1, paddingVertical: 6 }}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{valgtSted.name}</Text>
+              {stedForvalgt && <Text style={{ color: c.muted, fontSize: 14 }}>Du står her</Text>}
+            </View>
             <Text style={{ color: c.link, fontSize: 15 }}>Fjern</Text>
           </Pressable>
         ) : (
@@ -157,6 +172,7 @@ export default function NyTime() {
               accessibilityRole="button"
               onPress={() => {
                 setSted(s.id);
+                setStedForvalgt(false);
                 setSok("");
               }}
               style={[valg(false), { alignItems: "flex-start", paddingHorizontal: 14 }]}
