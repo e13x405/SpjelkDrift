@@ -128,7 +128,7 @@ export function Turlogg() {
             dager.map(([dag, liste]) => (
               <section key={dag} className="space-y-2">
                 <h2 className="text-sm font-semibold text-muted">{dagNavn(dag)}</h2>
-                <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
+                <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
                   {liste.map((t) => (
                     <li key={t.id}>
                       <button
@@ -168,7 +168,7 @@ export function Turlogg() {
           )}
         </div>
         {valgtId && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_420px] rounded-card bg-surface p-5 lg:max-w-2xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_420px] rounded-card bg-surface shadow-card p-5 lg:max-w-2xl">
             <TurDetalj key={valgtId} id={valgtId} lukk={() => setValgt(null)} />
           </div>
         )}

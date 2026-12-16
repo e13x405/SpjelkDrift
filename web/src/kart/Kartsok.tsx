@@ -120,11 +120,11 @@ export function Kartsok() {
             }}
             placeholder="Søk etter sted eller adresse"
             autoComplete="off"
-            className="h-12 w-full rounded-control border border-line bg-bg pr-3 pl-10 text-text outline-none focus:border-link"
+            className="h-12 w-full rounded-control border border-line bg-surface pr-3 pl-10 text-text outline-none focus:border-link"
           />
         </label>
         {apen && treff.length > 0 && (
-          <ul role="listbox" className="mt-1 max-h-80 overflow-y-auto rounded-control border border-line bg-bg">
+          <ul role="listbox" className="mt-1 max-h-80 overflow-y-auto rounded-control border border-line bg-surface">
             {treff.map((t, i) => (
               <li key={`${t.tekst}-${t.lon}-${t.lat}`} role="option" aria-selected={i === aktiv}>
                 <button

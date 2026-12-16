@@ -87,7 +87,7 @@ export function Timer() {
         )}
       </PageHeader>
       {nyttFravaer && (
-        <section className="overflow-hidden rounded-card bg-surface">
+        <section className="overflow-hidden rounded-card bg-surface shadow-card">
           <h2 className="border-b border-line px-4 py-3 font-semibold">Registrer fravær</h2>
           <div className="px-4 py-4">
             <FravaerSkjema leder={leder} lukk={() => setNyttFravaer(false)} />
@@ -95,13 +95,13 @@ export function Timer() {
         </section>
       )}
       {ny && (
-        <section className="overflow-hidden rounded-card bg-surface">
+        <section className="overflow-hidden rounded-card bg-surface shadow-card">
           <h2 className="border-b border-line px-4 py-3 font-semibold">Før timer for deg selv</h2>
           <TimeSkjema lukk={() => setNy(false)} />
         </section>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center rounded-control border border-line bg-bg">
+        <div className="flex items-center rounded-control border border-line bg-surface">
           <button className="grid h-12 w-12 place-items-center text-muted hover:text-text" aria-label="Forrige uke" onClick={() => setUke(plussDager(uke, -7))}>
             ‹
           </button>
@@ -134,7 +134,7 @@ export function Timer() {
       <ErrorText>{timer.error?.message ?? godkjenn.error?.message ?? csv.error?.message}</ErrorText>
 
       {timer.data && timer.data.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-card bg-surface px-5 py-4">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-card bg-surface shadow-card px-5 py-4">
           <div>
             <div className="text-sm text-muted">Totalt</div>
             <div className="tall text-2xl font-semibold">{varighet(total)}</div>
@@ -152,7 +152,7 @@ export function Timer() {
       )}
 
       {grupper.map((g) => (
-        <section key={g.id} className="overflow-hidden rounded-card bg-surface">
+        <section key={g.id} className="overflow-hidden rounded-card bg-surface shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h2 className="font-semibold">
               {g.navn} <span className="tall font-normal text-muted">· {varighet(g.sum)}</span>

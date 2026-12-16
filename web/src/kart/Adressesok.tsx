@@ -69,11 +69,11 @@ export function Adressesok({
           onBlur={() => setTimeout(() => setApen(false), 150)}
           autoComplete="off"
           placeholder="Søk opp adresse"
-          className="h-12 w-full rounded-control border border-line bg-bg px-4 text-text outline-none focus:border-link"
+          className="h-12 w-full rounded-control border border-line bg-surface px-4 text-text outline-none focus:border-link"
         />
       </label>
       {apen && treff.length > 0 && (
-        <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-control border border-line bg-bg">
+        <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-control border border-line bg-surface">
           {treff.map((t) => (
             <li key={t.tekst}>
               <button

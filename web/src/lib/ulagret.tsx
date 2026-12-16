@@ -30,7 +30,7 @@ function Forkast({ hva, bli, forkast }: { hva: string; bli: () => void; forkast:
       <div
         role="alertdialog"
         aria-labelledby="ulagret-tittel"
-        className="w-full max-w-sm space-y-4 rounded-card bg-bg p-6"
+        className="w-full max-w-sm space-y-4 rounded-card bg-surface p-6 shadow-card"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="ulagret-tittel" className="text-lg font-semibold">

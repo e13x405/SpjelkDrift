@@ -94,7 +94,7 @@ export function SupportSettings() {
                       key={p.id}
                       className={
                         "flex min-h-12 cursor-pointer items-center rounded-control border px-4 " +
-                        (valgt === p.id ? "border-text bg-bg font-medium" : "border-line")
+                        (valgt === p.id ? "border-link bg-accent-bg font-medium text-link" : "border-line")
                       }
                     >
                       <input type="radio" name="person" className="sr-only" checked={valgt === p.id} onChange={() => setPerson(p.id)} />
@@ -112,7 +112,7 @@ export function SupportSettings() {
                     key={v.timer}
                     className={
                       "flex min-h-12 cursor-pointer items-center rounded-control border px-4 " +
-                      (timer === v.timer ? "border-text bg-bg font-medium" : "border-line")
+                      (timer === v.timer ? "border-link bg-accent-bg font-medium text-link" : "border-line")
                     }
                   >
                     <input

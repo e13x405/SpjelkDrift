@@ -84,7 +84,7 @@ export function Vedlikehold() {
         <div className="w-full sm:w-72">
           <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted" valg={stedvalg} verdi={sted} onVelg={setSted} />
         </div>
-        <div className="flex items-center rounded-control border border-line bg-bg">
+        <div className="flex items-center rounded-control border border-line bg-surface">
           <button className="grid h-12 w-12 place-items-center text-muted hover:text-text" aria-label="Tidligere år" onClick={() => setFraAr(fraAr - 1)}>
             ‹
           </button>
@@ -106,7 +106,7 @@ export function Vedlikehold() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[2_1_480px] space-y-4">
           {ar.length > 0 && (
-            <div className="flex items-baseline justify-between rounded-card bg-surface px-5 py-4">
+            <div className="flex items-baseline justify-between rounded-card bg-surface shadow-card px-5 py-4">
               <span className="text-muted">
                 Sum {fraAr}–{tilAr} eks. mva
               </span>
@@ -114,7 +114,7 @@ export function Vedlikehold() {
             </div>
           )}
           {ar.map((g) => (
-            <section key={g.ar} className="overflow-hidden rounded-card bg-surface">
+            <section key={g.ar} className="overflow-hidden rounded-card bg-surface shadow-card">
               <div className="flex items-baseline justify-between border-b border-line px-4 py-3">
                 <h2 className="tall text-lg font-semibold">{g.ar}</h2>
                 <span className="tall font-semibold">{visKroner(g.sum)}</span>
@@ -151,7 +151,7 @@ export function Vedlikehold() {
           {tiltak.isSuccess && ar.length === 0 && <Empty>Ingen tiltak i perioden. Trykk «Nytt tiltak» for å legge inn det første.</Empty>}
         </div>
         {redigerer && (
-          <div className="min-w-0 flex-[1_1_340px] rounded-card bg-surface p-5 lg:max-w-md">
+          <div className="min-w-0 flex-[1_1_340px] rounded-card bg-surface shadow-card p-5 lg:max-w-md">
             <TiltakSkjema key={redigerer === "ny" ? "ny" : redigerer.id} tiltak={redigerer === "ny" ? null : redigerer} stedForslag={sted} ferdig={() => setRedigerer(null)} />
           </div>
         )}

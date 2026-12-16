@@ -22,6 +22,7 @@
   --color-accent-bg: var(--sd-accent-bg);
   --radius-control: var(--sd-radius-control);
   --radius-card: var(--sd-radius-card);
+  --shadow-card: var(--sd-shadow-card);
 }
 
 html, body, #root {

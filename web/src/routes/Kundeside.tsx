@@ -139,7 +139,7 @@ function KundesideInnhold() {
 
         {side.isPending && <p className="text-muted">Henter …</p>}
         {side.isError && (
-          <div className="space-y-2 rounded-card bg-surface p-5">
+          <div className="space-y-2 rounded-card bg-surface shadow-card p-5">
             <h1 className="text-2xl font-semibold">Fant ikke kundesiden</h1>
             <p className="text-muted">{side.error.message}</p>
           </div>
@@ -150,7 +150,7 @@ function KundesideInnhold() {
             <h1 className="text-3xl font-semibold break-words">{d.customer_name}</h1>
 
             {d.sites.length === 0 ? (
-              <p className="rounded-card bg-surface p-5 text-muted">Ingen steder er registrert på deg ennå.</p>
+              <p className="rounded-card bg-surface shadow-card p-5 text-muted">Ingen steder er registrert på deg ennå.</p>
             ) : (
               <Status sites={d.sites} varsel={d.notify_visits} />
             )}
@@ -167,7 +167,7 @@ function KundesideInnhold() {
             )}
 
             {skjema && (
-              <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface p-5">
+              <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface shadow-card p-5">
                 <h2 className="text-xl font-semibold">{skjema === "ekstra_tur" ? "Be om brøyting" : "Send melding"}</h2>
                 {d.sites.length > 1 && (
                   <Velger
@@ -242,7 +242,7 @@ function KundesideInnhold() {
                 {d.requests.map((r) => {
                   const merke = statusTekst[r.status] ?? statusTekst.apen;
                   return (
-                    <div key={r.id} className="space-y-2 rounded-card bg-surface p-4">
+                    <div key={r.id} className="space-y-2 rounded-card bg-surface shadow-card p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="font-semibold break-words">{r.title}</div>
                         <Badge tone={merke.tone}>{merke.tekst}</Badge>
@@ -275,7 +275,7 @@ function KundesideInnhold() {
                   </button>
                 </div>
                 {dokFeil && <ErrorText>{dokFeil}</ErrorText>}
-                <ul className="divide-y divide-line rounded-card bg-surface">
+                <ul className="divide-y divide-line rounded-card bg-surface shadow-card">
                   {d.visits.map((v, i) => (
                     <li key={`${v.site_id}-${i}`} className="flex justify-between gap-3 px-4 py-3">
                       <span className="break-words">{v.site_name}</span>
@@ -290,7 +290,7 @@ function KundesideInnhold() {
               <section className="space-y-2">
                 <h2 className="text-lg font-semibold">Utført arbeid</h2>
                 <p className="text-sm text-muted">Trykk på en jobb for å åpne rapporten med sjekkliste og bilder.</p>
-                <ul className="divide-y divide-line rounded-card bg-surface">
+                <ul className="divide-y divide-line rounded-card bg-surface shadow-card">
                   {d.work.map((w) => (
                     <li key={w.id}>
                       <button
@@ -324,7 +324,7 @@ function KundesideInnhold() {
                   const liste = d.maintenance.filter((m) => m.planned_year === ar);
                   const sum = liste.filter((m) => m.status !== "utfort").reduce((s, m) => s + (m.estimated_cost_ore ?? 0), 0);
                   return (
-                    <div key={ar} className="rounded-card bg-surface">
+                    <div key={ar} className="rounded-card bg-surface shadow-card">
                       <div className="flex justify-between px-4 pt-3 font-semibold">
                         <span>{ar}</span>
                         {sum > 0 && <span className="text-muted">{kroner.format(sum / 100)}</span>}
@@ -357,7 +357,7 @@ function KundesideInnhold() {
                 <h2 className="text-lg font-semibold">Brannvern</h2>
                 <ErrorText>{brannFeil}</ErrorText>
                 {d.fire.map((f) => (
-                  <div key={f.site_id} className="space-y-3 rounded-card bg-surface p-4">
+                  <div key={f.site_id} className="space-y-3 rounded-card bg-surface shadow-card p-4">
                     {d.fire.length > 1 && <p className="font-semibold">{f.site_name}</p>}
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                       <dt className="text-muted">Brannansvarlig</dt>
@@ -374,7 +374,7 @@ function KundesideInnhold() {
                     </dl>
                     <button
                       onClick={() => apneBrannperm(f.site_id).catch((e: Error) => setBrannFeil(e.message))}
-                      className="min-h-12 w-full rounded-control border border-line bg-bg px-4 font-semibold hover:bg-raised"
+                      className="min-h-12 w-full rounded-control border border-line bg-surface px-4 font-semibold hover:bg-raised"
                     >
                       Last ned brannperm (PDF)
                     </button>
@@ -387,7 +387,7 @@ function KundesideInnhold() {
               <section className="space-y-2">
                 <h2 className="text-lg font-semibold">Dokumenter</h2>
                 <ErrorText>{dokFeil}</ErrorText>
-                <ul className="divide-y divide-line rounded-card bg-surface">
+                <ul className="divide-y divide-line rounded-card bg-surface shadow-card">
                   {d.documents.map((doc) => (
                     <li key={doc.id}>
                       <button
@@ -438,7 +438,7 @@ function Status({ sites, varsel }: { sites: Sted[]; varsel: boolean }) {
   const siste = sites.map((s) => s.last_done_at).filter((t): t is string => !!t).sort().at(-1);
   const paVei = sites.some((s) => s.in_progress);
   return (
-    <section className="flex flex-col gap-3 rounded-card bg-surface p-5">
+    <section className="flex flex-col gap-3 rounded-card bg-surface shadow-card p-5">
       <div>{paVei ? <Badge tone="info">Brøyteren er på vei</Badge> : siste ? <Badge tone="ok">Brøytet</Badge> : null}</div>
       <div className="text-3xl font-semibold">{siste ? naar(siste) : "Ikke brøytet ennå"}</div>
       {sites.length > 1 ? (
@@ -462,7 +462,7 @@ function Status({ sites, varsel }: { sites: Sted[]; varsel: boolean }) {
 function Mer({ tittel, vis, children }: { tittel: string; vis: boolean; children: React.ReactNode }) {
   if (!vis) return null;
   return (
-    <details className="group rounded-card bg-surface">
+    <details className="group rounded-card bg-surface shadow-card">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 font-semibold">
         {tittel}
         <span aria-hidden className="text-muted group-open:rotate-180">▾</span>

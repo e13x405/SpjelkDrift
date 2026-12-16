@@ -202,7 +202,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
-- Roligere og mer minimalistisk utseende (inspirert av SnowUI): hvit bunn med lysegrå flater uten kantlinjer, nøytrale grå i stedet for blåskjær, mindre og halvfete titler, status som liten prikk og tekst i stedet for fargede piller, og en meny der valgt side bare er markert med grå flate. Miami-blå står nå bare på hovedknappen. Gjelder også mørkt tema.
+- Nytt, lysere og mykere utseende (inspirert av Fluid UI): hvite kort med runde hjørner og myk skygge på lys blågrå bunn, nøytrale grå, lettere titler, status som liten prikk og tekst, og en meny der valgt side har lyseblå flate. Miami-blå beholdes på knappene og valgt segment. Gjelder også mørkt tema. PDF-ene bruker de nye fargene.
 
 - Brukere: «Ny bruker» kan lage brukernavn og midlertidig passord i stedet for invitasjonslenke. Personen velger eget passord ved første innlogging, også på kundesiden. Innloggingen tar e-post eller brukernavn.
 - Kopier-knappene virker også over http (demoen), ikke bare på https. Invitasjonen ber om passordet to ganger.
@@ -325,7 +325,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
-- Samme rolige stil som web: lettere titler, grupper uten kantlinje, ikoner i nøytrale fliser og gruppeoverskrifter uten store bokstaver. Hovedknappen er fortsatt stor og blå.
+- Samme stil som web: hvite grupper uten kantlinje på lys blågrå bunn, lettere titler, ikoner i grå fliser og gruppeoverskrifter uten store bokstaver. Hovedknappen er fortsatt stor og blå.
 
 - Tur-skjermen: bilen er en pil som viser kjøreretningen og glir jevnt mellom GPS-punktene (egen posisjonsstrøm hvert sekund mens skjermen er åpen, med filter mot hopp og risting når bilen står stille). Kartet følger bilen og snur seg etter kjøreretningen, som i Apple Maps. Punktene som lagres for turen er uendret.
 - Innloggingen tar e-post eller brukernavn. Kontoer med midlertidig passord må velge eget passord før appen vises.

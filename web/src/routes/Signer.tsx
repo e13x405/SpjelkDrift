@@ -32,7 +32,7 @@ export function Signer() {
         {signering.isPending && <p className="text-muted">Henter avtalen …</p>}
 
         {signering.isError && (
-          <div className="space-y-3 rounded-card bg-surface p-5">
+          <div className="space-y-3 rounded-card bg-surface shadow-card p-5">
             <h1 className="text-2xl font-semibold">Lenken virker ikke</h1>
             <p className="text-muted">
               Den kan være utløpt eller erstattet av en ny. Be den som sendte deg lenken om en ny.
@@ -47,7 +47,7 @@ export function Signer() {
               <h1 className="text-3xl font-semibold break-words">{s.org_name}</h1>
             </header>
 
-            <section className="space-y-3 rounded-card bg-surface p-5">
+            <section className="space-y-3 rounded-card bg-surface shadow-card p-5">
               <div>
                 <div className="text-sm text-muted">Avtale</div>
                 <div className="text-lg font-semibold break-words">{s.agreement_name}</div>
@@ -77,7 +77,7 @@ export function Signer() {
             </section>
 
             {s.customer_signed ? (
-              <section className="space-y-3 rounded-card bg-surface p-5">
+              <section className="space-y-3 rounded-card bg-surface shadow-card p-5">
                 <Badge tone="ok">Signert</Badge>
                 <h2 className="text-2xl font-semibold">Takk, avtalen er signert</h2>
                 <p className="text-muted">
@@ -94,7 +94,7 @@ export function Signer() {
                 </a>
               </section>
             ) : (
-              <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface p-5">
+              <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface shadow-card p-5">
                 <h2 className="text-xl font-semibold">Signer avtalen</h2>
                 <Field
                   label="Fullt navn"

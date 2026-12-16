@@ -112,7 +112,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[10vh]" onClick={lukk}>
-      <div role="dialog" aria-label="Hurtigsøk" className="w-full max-w-xl overflow-hidden rounded-card bg-bg" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label="Hurtigsøk" className="w-full max-w-xl overflow-hidden rounded-card bg-surface shadow-card" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line px-4">
           <Ikon navn="sok" className="text-muted" />
           <input
@@ -136,7 +136,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
                 data-i={i}
                 onMouseMove={() => setAktiv(i)}
                 onClick={() => ga(t)}
-                className={"flex min-h-12 w-full items-center gap-3 rounded-control px-3 py-2 text-left " + (i === aktiv ? "bg-surface" : "")}
+                className={"flex min-h-12 w-full items-center gap-3 rounded-control px-3 py-2 text-left " + (i === aktiv ? "bg-raised" : "")}
               >
                 <Ikon navn={t.ikon} className="shrink-0 text-muted" />
                 <span className="min-w-0 flex-1">

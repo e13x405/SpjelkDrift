@@ -92,7 +92,7 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
               ) : null,
             )}
           </Kart>
-          <section className="min-w-0 overflow-x-auto rounded-card bg-surface">
+          <section className="min-w-0 overflow-x-auto rounded-card bg-surface shadow-card">
             <ul className="divide-y divide-line md:hidden">
               {turer.map((t) => (
                 <li key={t.trip_id}>

@@ -111,9 +111,9 @@ function GlemtPassord() {
     }
     setBusy(false);
   }
-  if (svar) return <p className="rounded-card bg-surface p-4">{svar}</p>;
+  if (svar) return <p className="rounded-card bg-surface shadow-card p-4">{svar}</p>;
   return (
-    <form onSubmit={send} className="space-y-3 rounded-card bg-surface p-4">
+    <form onSubmit={send} className="space-y-3 rounded-card bg-surface shadow-card p-4">
       <Field label="E-post for kontoen" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" value={epost} onChange={(e) => setEpost(e.target.value)} required autoFocus />
       <ErrorText>{feil}</ErrorText>
       <SecondaryButton type="submit" disabled={busy || !epost.trim()}>

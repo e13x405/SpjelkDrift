@@ -106,7 +106,7 @@ export function Avvik() {
           ) : synlige.length === 0 && avvik.isSuccess ? (
             <Empty>{fane === "apen" ? "Ingen åpne avvik." : "Ingen lukkede avvik."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
               {synlige.map((a) => (
                 <li key={a.id}>
                   <button
@@ -133,7 +133,7 @@ export function Avvik() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface shadow-card p-5 lg:max-w-xl">
             {valgt === "nytt" ? (
               <NyttAvvik ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : valgtAvvik ? (

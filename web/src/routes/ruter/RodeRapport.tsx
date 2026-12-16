@@ -95,7 +95,7 @@ function Delinger({ ruteId }: { ruteId: string }) {
         <div className="space-y-2 rounded-control bg-accent-bg p-3">
           <div className="text-sm font-semibold">Lenke til {ny!.share.recipient}. Kopier den nå, den vises bare én gang.</div>
           <div className="flex gap-2">
-            <input readOnly aria-label="Delt lenke" value={lenke} onFocus={(e) => e.target.select()} className="h-12 min-w-0 flex-1 rounded-control border border-line bg-bg px-3 text-sm text-text" />
+            <input readOnly aria-label="Delt lenke" value={lenke} onFocus={(e) => e.target.select()} className="h-12 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-sm text-text" />
             <SecondaryButton
               onClick={async () => {
                 setKopiert(await kopier(lenke));

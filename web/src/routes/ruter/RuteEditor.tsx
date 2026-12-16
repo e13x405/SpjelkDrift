@@ -98,7 +98,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         <SecondaryButton onClick={() => navigate({ to: "/ruter" })}>Avbryt</SecondaryButton>
       </PageHeader>
       <div className="flex min-h-0 flex-1 flex-wrap gap-5">
-        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4 self-start rounded-card bg-surface p-4 lg:max-w-md">
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4 self-start rounded-card bg-surface shadow-card p-4 lg:max-w-md">
           <Field label="Navn på ruten" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!rute} />
           <div>
             <div className="mb-1 text-sm text-muted">Steder i kjørerekkefølge</div>

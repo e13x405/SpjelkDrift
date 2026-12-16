@@ -12,6 +12,7 @@ const css = `/* Generert fra tokens.json av scripts/gen-css.mjs. Ikke rediger fo
   --sd-radius-card: ${t.radius.card}px;
   --sd-size-primary-button: ${t.size.primaryButton}px;
   --sd-size-touch-target: ${t.size.touchTarget}px;
+  --sd-shadow-card: ${t.shadow.card};
   color-scheme: light;
 ${vars(t.color.light)}
 }
@@ -19,12 +20,14 @@ ${vars(t.color.light)}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --sd-shadow-card: ${t.shadow.cardDark};
 ${vars(t.color.dark).replace(/^/gm, "  ")}
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --sd-shadow-card: ${t.shadow.cardDark};
 ${vars(t.color.dark)}
 }
 `;
