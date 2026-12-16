@@ -58,7 +58,7 @@ export function Kommentarer({ oppgaveId }: { oppgaveId: string }) {
             rows={1}
             maxLength={2000}
             placeholder="Skriv en kommentar"
-            className="block min-h-12 w-full resize-y rounded-control border border-line bg-surface px-3 py-3 text-text outline-none focus:border-link"
+            className="block min-h-12 w-full resize-y rounded-control border border-line bg-bg px-3 py-3 text-text outline-none focus:border-link"
           />
         </label>
         <SecondaryButton type="submit" className="h-12" disabled={!tekst.trim() || send.isPending}>

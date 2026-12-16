@@ -1,67 +1,67 @@
 /* Generert fra tokens.json av scripts/gen-css.mjs. Ikke rediger for hånd. */
 :root {
   --sd-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --sd-radius-control: 14px;
-  --sd-radius-card: 14px;
+  --sd-radius-control: 12px;
+  --sd-radius-card: 16px;
   --sd-size-primary-button: 56px;
   --sd-size-touch-target: 48px;
   color-scheme: light;
-  --sd-bg: #F1F4F6;
-  --sd-surface: #FFFFFF;
-  --sd-raised: #F7F9FA;
-  --sd-text: #0D1B22;
-  --sd-muted: #4B5B64;
-  --sd-line: #D6DEE3;
+  --sd-bg: #FFFFFF;
+  --sd-surface: #F7F8FA;
+  --sd-raised: #EEF0F3;
+  --sd-text: #1C1C1C;
+  --sd-muted: #666A70;
+  --sd-line: #E4E6EA;
   --sd-action: #0AA2D0;
   --sd-on-action: #04212C;
   --sd-link: #006E8F;
   --sd-ok: #1E7B4A;
-  --sd-ok-bg: #DFF3E7;
+  --sd-ok-bg: #E4F5EA;
   --sd-warn: #8A5A00;
-  --sd-warn-bg: #FFF1CC;
+  --sd-warn-bg: #FFF4D6;
   --sd-crit: #B42318;
-  --sd-crit-bg: #FDE4E1;
-  --sd-accent-bg: #DDF1F8;
+  --sd-crit-bg: #FDECEA;
+  --sd-accent-bg: #E3F5FF;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --sd-bg: #0B1419;
-    --sd-surface: #14212A;
-    --sd-raised: #1A2933;
-    --sd-text: #EAF2F5;
-    --sd-muted: #9DB0BA;
-    --sd-line: #23343E;
+    --sd-bg: #151515;
+    --sd-surface: #1F1F1F;
+    --sd-raised: #2A2A2A;
+    --sd-text: #F2F2F2;
+    --sd-muted: #A1A1A6;
+    --sd-line: #2E2E2E;
     --sd-action: #0AA2D0;
     --sd-on-action: #04212C;
     --sd-link: #3CC3EC;
     --sd-ok: #5BD08C;
-    --sd-ok-bg: #12301F;
+    --sd-ok-bg: #15291D;
     --sd-warn: #F2C14E;
-    --sd-warn-bg: #33290F;
+    --sd-warn-bg: #2E2610;
     --sd-crit: #FF8A7A;
-    --sd-crit-bg: #3A1614;
-    --sd-accent-bg: #11313D;
+    --sd-crit-bg: #331716;
+    --sd-accent-bg: #13303B;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --sd-bg: #0B1419;
-  --sd-surface: #14212A;
-  --sd-raised: #1A2933;
-  --sd-text: #EAF2F5;
-  --sd-muted: #9DB0BA;
-  --sd-line: #23343E;
+  --sd-bg: #151515;
+  --sd-surface: #1F1F1F;
+  --sd-raised: #2A2A2A;
+  --sd-text: #F2F2F2;
+  --sd-muted: #A1A1A6;
+  --sd-line: #2E2E2E;
   --sd-action: #0AA2D0;
   --sd-on-action: #04212C;
   --sd-link: #3CC3EC;
   --sd-ok: #5BD08C;
-  --sd-ok-bg: #12301F;
+  --sd-ok-bg: #15291D;
   --sd-warn: #F2C14E;
-  --sd-warn-bg: #33290F;
+  --sd-warn-bg: #2E2610;
   --sd-crit: #FF8A7A;
-  --sd-crit-bg: #3A1614;
-  --sd-accent-bg: #11313D;
+  --sd-crit-bg: #331716;
+  --sd-accent-bg: #13303B;
 }

@@ -40,8 +40,8 @@ export function StedImport({ ferdig }: { ferdig: () => void }) {
   const klar = fil && sjekk.data && !sjekk.data.errors.length;
 
   return (
-    <div className="space-y-4 rounded-card border border-line bg-surface p-5">
-      <h2 className="text-lg font-bold">Importer steder</h2>
+    <div className="space-y-4 rounded-card bg-surface p-5">
+      <h2 className="text-lg font-semibold">Importer steder</h2>
       <p className="text-sm text-muted">
         Lagre regnearket som CSV i Excel («Lagre som» → CSV). Første rad er overskrifter. Kolonnen <b>Sted</b> må være med;{" "}
         <b>Adresse</b>, <b>Kunde</b>, <b>Kundenummer</b>, <b>Type</b> (vei, parkering, næring, privat), <b>Notat</b> og koordinater (

@@ -26,7 +26,7 @@ export function Ruter() {
       </PageHeader>
       <p className="text-muted">En rute er stedene en sjåfør tar i fast rekkefølge. Sjåføren velger rute når turen startes.</p>
       <ErrorText>{ruter.error?.message}</ErrorText>
-      <section className="rounded-card border border-line bg-surface">
+      <section className="rounded-card bg-surface">
         <ul className="divide-y divide-line">
           {aktive.map((r) => {
             const navn = r.site_ids

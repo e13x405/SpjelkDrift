@@ -75,11 +75,11 @@ function NyttUtkall() {
   const alleValgt = sjaforer.length > 0 && sjaforer.every((b) => valgte.has(b.id));
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-card border border-line bg-surface p-5">
-      <h2 className="text-xl font-bold">Nytt utkall</h2>
+    <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface p-5">
+      <h2 className="text-xl font-semibold">Nytt utkall</h2>
       <div className="flex flex-wrap gap-2">
         {forslag.map((f) => (
-          <button key={f} type="button" onClick={() => setMelding(f)} className={"min-h-12 rounded-control border px-4 " + (melding === f ? "border-link bg-raised font-semibold" : "border-line bg-surface hover:bg-raised")}>
+          <button key={f} type="button" onClick={() => setMelding(f)} className={"min-h-12 rounded-control border px-4 " + (melding === f ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}>
             {f}
           </button>
         ))}
@@ -107,7 +107,7 @@ function NyttUtkall() {
                 role="checkbox"
                 aria-checked={pa}
                 onClick={() => veksle(b.id)}
-                className={"min-h-12 rounded-control border px-4 " + (pa ? "border-link bg-raised font-semibold" : "border-line bg-surface hover:bg-raised")}
+                className={"min-h-12 rounded-control border px-4 " + (pa ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
               >
                 {b.name}
               </button>
@@ -140,7 +140,7 @@ function UtkallKort({ u, megId, valgt }: { u: UtkallT; megId: string; valgt: boo
     <section className={"overflow-hidden rounded-card border bg-surface " + (valgt ? "border-link" : "border-line")}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0">
-          <h2 className="font-bold">{u.message}</h2>
+          <h2 className="font-semibold">{u.message}</h2>
           <p className="text-sm text-muted">{[tid(u.created_at), u.created_by_name, sted].filter(Boolean).join(" · ")}</p>
         </div>
         <span className="tall text-sm text-muted">

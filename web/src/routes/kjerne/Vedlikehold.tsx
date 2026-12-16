@@ -84,7 +84,7 @@ export function Vedlikehold() {
         <div className="w-full sm:w-72">
           <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted" valg={stedvalg} verdi={sted} onVelg={setSted} />
         </div>
-        <div className="flex items-center rounded-control border border-line bg-surface">
+        <div className="flex items-center rounded-control border border-line bg-bg">
           <button className="grid h-12 w-12 place-items-center text-muted hover:text-text" aria-label="Tidligere år" onClick={() => setFraAr(fraAr - 1)}>
             ‹
           </button>
@@ -106,17 +106,17 @@ export function Vedlikehold() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[2_1_480px] space-y-4">
           {ar.length > 0 && (
-            <div className="flex items-baseline justify-between rounded-card border border-line bg-surface px-5 py-4">
+            <div className="flex items-baseline justify-between rounded-card bg-surface px-5 py-4">
               <span className="text-muted">
                 Sum {fraAr}–{tilAr} eks. mva
               </span>
-              <span className="tall text-2xl font-extrabold">{visKroner(totalt)}</span>
+              <span className="tall text-2xl font-semibold">{visKroner(totalt)}</span>
             </div>
           )}
           {ar.map((g) => (
-            <section key={g.ar} className="overflow-hidden rounded-card border border-line bg-surface">
+            <section key={g.ar} className="overflow-hidden rounded-card bg-surface">
               <div className="flex items-baseline justify-between border-b border-line px-4 py-3">
-                <h2 className="tall text-lg font-bold">{g.ar}</h2>
+                <h2 className="tall text-lg font-semibold">{g.ar}</h2>
                 <span className="tall font-semibold">{visKroner(g.sum)}</span>
               </div>
               <ul className="divide-y divide-line">
@@ -151,7 +151,7 @@ export function Vedlikehold() {
           {tiltak.isSuccess && ar.length === 0 && <Empty>Ingen tiltak i perioden. Trykk «Nytt tiltak» for å legge inn det første.</Empty>}
         </div>
         {redigerer && (
-          <div className="min-w-0 flex-[1_1_340px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+          <div className="min-w-0 flex-[1_1_340px] rounded-card bg-surface p-5 lg:max-w-md">
             <TiltakSkjema key={redigerer === "ny" ? "ny" : redigerer.id} tiltak={redigerer === "ny" ? null : redigerer} stedForslag={sted} ferdig={() => setRedigerer(null)} />
           </div>
         )}
@@ -222,7 +222,7 @@ function TiltakSkjema({ tiltak, stedForslag, ferdig }: { tiltak: Tiltak | null; 
   return (
     <form onSubmit={send} className="space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-bold">{tiltak ? "Tiltak" : "Nytt tiltak"}</h2>
+        <h2 className="text-lg font-semibold">{tiltak ? "Tiltak" : "Nytt tiltak"}</h2>
         <button type="button" aria-label="Lukk" onClick={ferdig} className="grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised">
           <Ikon navn="fjern" />
         </button>

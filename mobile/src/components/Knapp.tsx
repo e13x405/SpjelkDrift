@@ -34,7 +34,7 @@ export function Knapp({ tekst, onPress, ikon, opptatt, disabled, variant = "hove
         styles.knapp,
         hoved
           ? { backgroundColor: c.action, minHeight: size.primaryButton + 4 }
-          : { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth * 2, minHeight: size.touchTarget + 4 },
+          : { backgroundColor: c.bg, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth * 2, minHeight: size.touchTarget + 4 },
         { borderRadius: radius.control, opacity: disabled ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
     >
@@ -46,6 +46,6 @@ export function Knapp({ tekst, onPress, ikon, opptatt, disabled, variant = "hove
 
 const styles = StyleSheet.create({
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
-  hovedTekst: { fontSize: 18, fontWeight: "700", letterSpacing: -0.2 },
+  hovedTekst: { fontSize: 18, fontWeight: "600", letterSpacing: -0.2 },
   sekTekst: { fontSize: 17, fontWeight: "600" },
 });

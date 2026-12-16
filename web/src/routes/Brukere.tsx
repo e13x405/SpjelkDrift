@@ -70,8 +70,8 @@ export function Brukere() {
 
       {!!invitasjoner.data?.length && (
         <section className="space-y-2">
-          <h2 className="font-bold">Venter på svar</h2>
-          <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+          <h2 className="font-semibold">Venter på svar</h2>
+          <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
             {invitasjoner.data.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
                 <div className="min-w-0 flex-1">
@@ -93,10 +93,10 @@ export function Brukere() {
       )}
 
       <section className="space-y-2">
-        <h2 className="font-bold">Med i bedriften</h2>
+        <h2 className="font-semibold">Med i bedriften</h2>
         {(medlemmer.data?.length ?? 0) > 8 && <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Navn, e-post, rolle eller kunde" />}
         <ErrorText>{medlemmer.error?.message}</ErrorText>
-        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+        <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
           {synlige.map((m) => (
             <MedlemRad key={m.id} medlem={m} megSelv={m.id === me.user.id} erAdmin={erAdmin} />
           ))}
@@ -153,12 +153,12 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
           {rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
           <ErrorText>{lagre.error?.message ?? fjern.error?.message ?? passordlenke.error?.message}</ErrorText>
           {lenke ? (
-            <div className="space-y-2 rounded-control border border-line bg-surface p-3">
+            <div className="space-y-2 rounded-control border border-line bg-bg p-3">
               <p className="text-sm">
                 Send lenken til <b>{medlem.name}</b>, for eksempel på SMS. Der velger personen nytt passord. Den virker én gang i 48 timer og vises bare nå.
               </p>
               <div className="flex flex-wrap gap-2">
-                <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Lenke for nytt passord" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-surface px-3 text-sm" />
+                <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Lenke for nytt passord" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-bg px-3 text-sm" />
                 <SecondaryButton
                   onClick={async () => {
                     setKopiert(await kopier(lenke));
@@ -219,7 +219,7 @@ function RolleValg({ verdi, onVelg, erAdmin }: { verdi: Rolle; onVelg: (r: Rolle
               role="radio"
               aria-checked={pa}
               onClick={() => onVelg(r.verdi)}
-              className={"min-h-12 rounded-control border px-3 py-2 text-left " + (pa ? "border-link bg-accent-bg" : "border-line bg-surface hover:bg-raised")}
+              className={"min-h-12 rounded-control border px-3 py-2 text-left " + (pa ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
             >
               <div className="font-semibold">{r.navn}</div>
               <div className="text-sm text-muted">{r.hjelp}</div>
@@ -274,8 +274,8 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
   };
 
   return (
-    <div className="space-y-4 rounded-card border border-line bg-surface p-5">
-      <h2 className="text-lg font-bold">{fastKunde ? `Gi ${fastKunde.navn} tilgang til kundesiden` : "Legg til en person"}</h2>
+    <div className="space-y-4 rounded-card bg-surface p-5">
+      <h2 className="text-lg font-semibold">{fastKunde ? `Gi ${fastKunde.navn} tilgang til kundesiden` : "Legg til en person"}</h2>
       {fastKunde && !lenke && <p className="text-sm text-muted">Kunden ser stedene sine, når de sist ble brøytet, og kan be om ekstra tur eller sende en melding.</p>}
       {!lenke && (
         <div role="radiogroup" aria-label="Hvordan skal personen komme inn?" className="grid gap-2 sm:grid-cols-2">
@@ -291,7 +291,7 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
               role="radio"
               aria-checked={maate === v.verdi}
               onClick={() => setMaate(v.verdi)}
-              className={"min-h-12 rounded-control border px-3 py-2 text-left " + (maate === v.verdi ? "border-link bg-accent-bg" : "border-line bg-surface hover:bg-raised")}
+              className={"min-h-12 rounded-control border px-3 py-2 text-left " + (maate === v.verdi ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
             >
               <div className="font-semibold">{v.navn}</div>
               <div className="text-sm text-muted">{v.hjelp}</div>
@@ -314,7 +314,7 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Invitasjonslenke" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-surface px-3 text-sm" />
+            <input readOnly value={lenke} onFocus={(e) => e.target.select()} aria-label="Invitasjonslenke" className="h-12 min-w-0 flex-[1_1_240px] rounded-control border border-line bg-bg px-3 text-sm" />
             <SecondaryButton
               onClick={async () => {
                 setKopiert(await kopier(lenke));

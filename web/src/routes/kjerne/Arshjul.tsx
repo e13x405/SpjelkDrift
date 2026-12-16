@@ -85,7 +85,7 @@ export function Arshjul() {
             aria-label={`${m.navn} ${m.ar}: ${m.forfall.length} forfall`}
             aria-pressed={maned === i}
             onClick={() => setManed(maned === i ? null : i)}
-            className={"flex min-h-24 flex-col justify-end gap-1 rounded-control border p-2 text-left " + (maned === i ? "border-link bg-raised" : "border-line bg-surface hover:bg-raised")}
+            className={"flex min-h-24 flex-col justify-end gap-1 rounded-control border p-2 text-left " + (maned === i ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
           >
             <div className="flex flex-1 items-end">
               <div className="w-full bg-accent-bg" style={{ height: `${(m.forfall.length / mest) * 100}%`, minHeight: m.forfall.length ? 4 : 0 }} />
@@ -99,7 +99,7 @@ export function Arshjul() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[1_1_380px]">
           {vist ? (
-            <section className="overflow-hidden rounded-card border border-line bg-surface">
+            <section className="overflow-hidden rounded-card bg-surface">
               <div className="flex items-center justify-between border-b border-line px-4 py-2">
                 <h2 className="font-semibold">
                   Forfall i {vist.navn} {vist.ar}
@@ -119,7 +119,7 @@ export function Arshjul() {
           ) : planer.data?.length === 0 ? (
             <Empty>Ingen faste oppgaver ennå.</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {[...(planer.data ?? [])]
                 .sort((a, b) => Number(b.active) - Number(a.active) || a.next_due.localeCompare(b.next_due))
                 .map((p) => (
@@ -129,7 +129,7 @@ export function Arshjul() {
           )}
         </div>
         {redigerer && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             <PlanSkjema key={redigerer === "ny" ? "ny" : redigerer.id} plan={redigerer === "ny" ? null : redigerer} ferdig={() => setRedigerer(null)} />
           </div>
         )}
@@ -223,7 +223,7 @@ function PlanSkjema({ plan, ferdig }: { plan: Plan | null; ferdig: () => void })
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-xl font-bold">{plan ? "Endre fast oppgave" : "Ny fast oppgave"}</h2>
+      <h2 className="text-xl font-semibold">{plan ? "Endre fast oppgave" : "Ny fast oppgave"}</h2>
       <Field label="Hva skal gjøres" value={tittel} onChange={(e) => setTittel(e.target.value)} required autoFocus={!plan} placeholder="For eksempel Månedskontroll brannslukkere" />
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-24">
@@ -237,7 +237,7 @@ function PlanSkjema({ plan, ferdig }: { plan: Plan | null; ferdig: () => void })
               role="radio"
               aria-checked={enhet === v.verdi}
               onClick={() => setEnhet(v.verdi)}
-              className={"min-h-12 rounded-control border px-4 text-text " + (enhet === v.verdi ? "border-link bg-raised font-semibold" : "border-line bg-surface hover:bg-raised")}
+              className={"min-h-12 rounded-control border px-4 text-text " + (enhet === v.verdi ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
             >
               {n === 1 ? v.navn : v.flertall}
             </button>

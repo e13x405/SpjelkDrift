@@ -72,7 +72,7 @@ export function Maskiner() {
           ) : synlige.length === 0 && maskiner.isSuccess ? (
             <Empty>{sok ? "Ingen maskiner passer søket." : "Ingen maskiner ennå. Legg inn den første med «Ny maskin»."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((m) => {
                 const service = serviceTekst(m);
                 return (
@@ -103,7 +103,7 @@ export function Maskiner() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             {valgt === "ny" ? (
               <MaskinSkjema ferdig={(id) => setValgt(id)} lukk={() => setValgt(null)} />
             ) : valgtMaskin ? (
@@ -132,7 +132,7 @@ function MaskinDetalj({ m, lukk }: { m: Maskin; lukk: () => void }) {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-xl font-bold">{m.name}</h2>
+          <h2 className="truncate text-xl font-semibold">{m.name}</h2>
           <p className="text-sm text-muted">{[m.category, m.reg_number, m.model_year && `Årsmodell ${m.model_year}`].filter(Boolean).join(" · ") || "Ingen detaljer"}</p>
         </div>
         <Lukk lukk={lukk} />
@@ -380,7 +380,7 @@ function MaskinSkjema({ m, ferdig, lukk }: { m?: Maskin; ferdig: (id: string) =>
   return (
     <form onSubmit={send} className="space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-xl font-bold">{m ? `Endre ${m.name}` : "Ny maskin"}</h2>
+        <h2 className="text-xl font-semibold">{m ? `Endre ${m.name}` : "Ny maskin"}</h2>
         <Lukk lukk={lukk} />
       </div>
       <Field label="Navn" value={navn} onChange={(ev) => setNavn(ev.target.value)} placeholder="F.eks. Traktor JD 6R" required autoFocus />

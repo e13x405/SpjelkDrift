@@ -224,8 +224,8 @@ export default function NyOppgave() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
-  tittel: { fontSize: 26, fontWeight: "700" },
-  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase", marginTop: 8 },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  overskrift: { fontSize: 14, fontWeight: "500", marginTop: 8 },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   valg: { flex: 1, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   mellom: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14 },
@@ -233,5 +233,5 @@ const styles = StyleSheet.create({
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 19, fontWeight: "700" },
+  knappTekst: { fontSize: 19, fontWeight: "600" },
 });

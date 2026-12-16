@@ -75,7 +75,7 @@ export default function Meg() {
       <ScrollView contentContainerStyle={styles.innhold}>
         <View style={styles.profil}>
           <View style={[styles.avatar, { backgroundColor: c.accentBg }]}>
-            <Text style={{ color: c.link, fontSize: 22, fontWeight: "700" }}>{initialer(me?.user.name)}</Text>
+            <Text style={{ color: c.link, fontSize: 22, fontWeight: "600" }}>{initialer(me?.user.name)}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.tittel, { color: c.text }]} numberOfLines={1}>
@@ -138,6 +138,6 @@ const styles = StyleSheet.create({
   profil: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },
   avatar: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   innhold: { padding: 16, paddingTop: 8, gap: 2 },
-  tittel: { fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
   loggUt: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
 });

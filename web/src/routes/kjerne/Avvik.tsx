@@ -106,7 +106,7 @@ export function Avvik() {
           ) : synlige.length === 0 && avvik.isSuccess ? (
             <Empty>{fane === "apen" ? "Ingen åpne avvik." : "Ingen lukkede avvik."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((a) => (
                 <li key={a.id}>
                   <button
@@ -133,7 +133,7 @@ export function Avvik() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             {valgt === "nytt" ? (
               <NyttAvvik ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : valgtAvvik ? (
@@ -280,7 +280,7 @@ function NyttAvvik({ ferdig, avbryt }: { ferdig: (id: string) => void; avbryt: (
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-xl font-bold">Meld avvik</h2>
+      <h2 className="text-xl font-semibold">Meld avvik</h2>
       <Field label="Hva er galt" value={tittel} onChange={(e) => setTittel(e.target.value)} required autoFocus />
       <Velger etikett="Sted" husk="sted" tomValg="Uten sted" plassholder="Søk sted" valg={stedvalg} verdi={sted} onVelg={(id) => { setSted(id); setObjekt(""); }} />
       <Velger

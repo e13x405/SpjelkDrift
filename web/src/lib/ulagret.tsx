@@ -30,10 +30,10 @@ function Forkast({ hva, bli, forkast }: { hva: string; bli: () => void; forkast:
       <div
         role="alertdialog"
         aria-labelledby="ulagret-tittel"
-        className="w-full max-w-sm space-y-4 rounded-card border border-line bg-surface p-5"
+        className="w-full max-w-sm space-y-4 rounded-card bg-bg p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="ulagret-tittel" className="text-lg font-bold">
+        <h2 id="ulagret-tittel" className="text-lg font-semibold">
           Forkaste {hva}?
         </h2>
         <p className="text-muted">Du har {hva} som ikke er lagret. Går du videre, blir de borte.</p>

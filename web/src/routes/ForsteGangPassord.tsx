@@ -37,7 +37,7 @@ export function ForsteGangPassord({ navn }: { navn: string }) {
       <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-9 self-start dark:block" />
       <form onSubmit={send} className="space-y-4">
         <header className="space-y-1">
-          <h1 className="text-2xl font-extrabold break-words">Hei, {navn.split(" ")[0]}</h1>
+          <h1 className="text-2xl font-semibold break-words">Hei, {navn.split(" ")[0]}</h1>
           <p className="text-muted">Du logget inn med et midlertidig passord. Velg ditt eget før du går videre.</p>
         </header>
         <Field label="Det midlertidige passordet" type="password" autoComplete="current-password" value={naa} onChange={(e) => setNaa(e.target.value)} required autoFocus />

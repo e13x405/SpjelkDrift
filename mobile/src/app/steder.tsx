@@ -94,7 +94,7 @@ export default function Steder() {
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 16, paddingTop: 4, gap: 8 },
   innhold: { padding: 16, gap: 8 },
-  tittel: { fontSize: 26, fontWeight: "700" },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
 });

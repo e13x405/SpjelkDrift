@@ -183,7 +183,7 @@ export default function Kunde() {
                       {paVei ? "Brøyteren er på vei" : "Brøytet"}
                     </Text>
                   )}
-                  <Text style={{ color: c.text, fontSize: 30, fontWeight: "800" }}>{siste ? naar(siste) : "Ikke brøytet ennå"}</Text>
+                  <Text style={{ color: c.text, fontSize: 30, fontWeight: "600" }}>{siste ? naar(siste) : "Ikke brøytet ennå"}</Text>
                 </>
               );
             })()}
@@ -442,10 +442,10 @@ function Seksjon({ tittel, apen, bytt }: { tittel: string; apen: boolean; bytt: 
 
 const styles = StyleSheet.create({
   seksjon: { borderWidth: 1, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", marginTop: 8 },
-  merke: { alignSelf: "flex-start", fontSize: 14, fontWeight: "700", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, overflow: "hidden" },
+  merke: { alignSelf: "flex-start", fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, overflow: "hidden" },
   innhold: { padding: 16, paddingTop: 12, gap: 10 },
-  tittel: { fontSize: 26, fontWeight: "700" },
-  overskrift: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", marginTop: 12 },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  overskrift: { fontSize: 14, fontWeight: "500", marginTop: 12 },
   kort: { borderWidth: 1, padding: 14, gap: 4 },
   bryter: { borderWidth: 1, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   rad: { flexDirection: "row", gap: 8, justifyContent: "space-between" },
@@ -454,5 +454,5 @@ const styles = StyleSheet.create({
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 18, fontWeight: "700" },
+  knappTekst: { fontSize: 18, fontWeight: "600" },
 });

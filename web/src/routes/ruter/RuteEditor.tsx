@@ -98,7 +98,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         <SecondaryButton onClick={() => navigate({ to: "/ruter" })}>Avbryt</SecondaryButton>
       </PageHeader>
       <div className="flex min-h-0 flex-1 flex-wrap gap-5">
-        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4 self-start rounded-card border border-line bg-surface p-4 lg:max-w-md">
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4 self-start rounded-card bg-surface p-4 lg:max-w-md">
           <Field label="Navn på ruten" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!rute} />
           <div>
             <div className="mb-1 text-sm text-muted">Steder i kjørerekkefølge</div>
@@ -108,7 +108,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               <ol className="divide-y divide-line rounded-control border border-line">
                 {iRuta.map((s, i) => (
                   <li key={s.id} className="flex items-center gap-2 py-1 pr-1 pl-3">
-                    <span className="tall w-6 text-sm font-bold text-muted">{i + 1}</span>
+                    <span className="tall w-6 text-sm font-semibold text-muted">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold">{s.name}</div>
                       <div className="truncate text-xs text-muted">{stedTypeNavn(s.kind)}</div>
@@ -149,7 +149,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
           {iRuta.map((s, i) =>
             s.lat != null && s.lon != null ? (
               <Markor key={s.id} lon={s.lon} lat={s.lat}>
-                <span className="tall grid size-7 -translate-y-5 place-items-center rounded-full border-2 border-on-action bg-surface text-sm font-bold text-text">
+                <span className="tall grid size-7 -translate-y-5 place-items-center rounded-full border-2 border-on-action bg-surface text-sm font-semibold text-text">
                   {i + 1}
                 </span>
               </Markor>

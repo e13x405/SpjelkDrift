@@ -53,7 +53,7 @@ export function Feilmelding({ stedId, stedNavn }: { stedId: string; stedNavn: st
       {url ? (
         <>
           <div className="flex flex-wrap gap-2">
-            <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Lenke for å melde feil" className="h-12 min-w-0 flex-[1_1_200px] rounded-control border border-line bg-surface px-3 text-sm text-text" />
+            <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Lenke for å melde feil" className="h-12 min-w-0 flex-[1_1_200px] rounded-control border border-line bg-bg px-3 text-sm text-text" />
             <SecondaryButton
               onClick={async () => {
                 setKopiert(await kopier(url));

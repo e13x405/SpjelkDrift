@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: "center", padding: 24 },
   form: { gap: 16, width: "100%", maxWidth: 440, alignSelf: "center" },
   topp: { marginBottom: 24 },
-  tittel: { fontSize: 30, fontWeight: "700", letterSpacing: -0.5 },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
   felt: { gap: 6 },
   etikett: { fontSize: 14, fontWeight: "600" },
   input: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },

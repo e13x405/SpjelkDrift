@@ -103,7 +103,7 @@ export function Oppgaver() {
           ) : synlige.length === 0 && oppgaver.isSuccess ? (
             <Empty>{fane === "aktive" ? "Ingen åpne oppgaver." : "Ingen oppgaver her."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((o) => (
                 <li key={o.id}>
                   <button
@@ -133,7 +133,7 @@ export function Oppgaver() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             {valgt === "ny" ? (
               <OppgaveSkjema key="ny" oppgave={null} ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : (
@@ -167,7 +167,7 @@ function OppgaveDetalj({ id, lukk }: { id: string; lukk: () => void }) {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold break-words">{o.title}</h2>
+          <h2 className="text-xl font-semibold break-words">{o.title}</h2>
           <div className="text-sm text-muted">{[o.site_name, o.object_name].filter(Boolean).join(" · ") || "Uten sted"}</div>
         </div>
         <button type="button" aria-label="Lukk" onClick={lukk} className="grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised">
@@ -333,7 +333,7 @@ function OppgaveSkjema({ oppgave, ferdig, avbryt }: { oppgave: Oppgave | null; f
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-xl font-bold">{oppgave ? "Endre oppgave" : "Ny oppgave"}</h2>
+      <h2 className="text-xl font-semibold">{oppgave ? "Endre oppgave" : "Ny oppgave"}</h2>
       <Field label="Hva skal gjøres" value={tittel} onChange={(e) => setTittel(e.target.value)} required autoFocus={!oppgave} />
       <Velger
         etikett="Sted"

@@ -131,7 +131,7 @@ export function Signering({ filId, avtaleId }: { filId: string; avtaleId: string
                   readOnly
                   value={lenke}
                   onFocus={(e) => e.target.select()}
-                  className="h-12 min-w-0 flex-[1_1_260px] rounded-control border border-line bg-surface px-3 text-sm text-text"
+                  className="h-12 min-w-0 flex-[1_1_260px] rounded-control border border-line bg-bg px-3 text-sm text-text"
                 />
                 <SecondaryButton onClick={kopier}>
                   <Ikon navn="kopier" />

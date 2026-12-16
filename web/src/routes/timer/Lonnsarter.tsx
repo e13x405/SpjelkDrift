@@ -54,7 +54,7 @@ export function Lonnsarter({ admin }: { admin: boolean }) {
 
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-bold">Lønnsarter og overtid</h2>
+      <h2 className="mb-1 text-lg font-semibold">Lønnsarter og overtid</h2>
       <p className="mb-3 text-sm text-muted">
         Timer utover en normal arbeidsdag vises som overtid i CSV-en til lønn. Lønnsartene kan velges på hver time, og nummeret kommer med i CSV-en, så det kan legges rett inn i lønnssystemet.
       </p>

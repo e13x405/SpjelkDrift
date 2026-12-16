@@ -166,7 +166,7 @@ export default function Na() {
           <Ikon navn="bjelle" farge={c.text} str={24} />
           {uleste > 0 && (
             <View style={[styles.prikk, { backgroundColor: c.crit }]}>
-              <Text style={{ color: c.surface, fontSize: 11, fontWeight: "700" }}>{uleste > 9 ? "9+" : uleste}</Text>
+              <Text style={{ color: c.surface, fontSize: 11, fontWeight: "600" }}>{uleste > 9 ? "9+" : uleste}</Text>
             </View>
           )}
         </Pressable>
@@ -182,7 +182,7 @@ export default function Na() {
         {ubesvarteUtkall.map((u) => (
           <View key={u.id} style={[styles.kort, kort, { borderColor: c.action }]}>
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/utkall/[id]", params: { id: u.id } })} style={{ gap: 4 }}>
-              <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>
                 {u.route_name ? `Utkall: ${u.route_name}` : "Utkall"}
                 {u.created_by_name ? ` fra ${u.created_by_name.split(" ")[0]}` : ""}
               </Text>
@@ -190,7 +190,7 @@ export default function Na() {
             </Pressable>
             <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
               <Pressable accessibilityRole="button" onPress={() => void svar(u, "ja")} style={[sekundar, { flex: 1 }]}>
-                <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>Kommer</Text>
+                <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Kommer</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => void svar(u, "nei")} style={[sekundar, { flex: 1 }]}>
                 <Text style={{ color: c.muted, fontSize: 17, fontWeight: "600" }}>Kan ikke</Text>
@@ -279,7 +279,7 @@ export default function Na() {
 
         {avviste.length > 0 && (
           <View style={[styles.kort, { backgroundColor: c.critBg, borderColor: c.critBg, borderRadius: radius.card }]}>
-            <Text style={{ color: c.crit, fontSize: 16, fontWeight: "700" }}>
+            <Text style={{ color: c.crit, fontSize: 16, fontWeight: "600" }}>
               {avviste.length === 1 ? "Dette ble ikke lagret" : `${avviste.length} ting ble ikke lagret`}
             </Text>
             {avviste.slice(0, 5).map((a) => (
@@ -332,14 +332,14 @@ const styles = StyleSheet.create({
   bjelle: { alignItems: "center", justifyContent: "center" },
   prikk: { position: "absolute", top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 30, fontWeight: "700", letterSpacing: -0.5 },
-  dato: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  dato: { fontSize: 14, fontWeight: "500" },
   kort: { borderWidth: 1, padding: 16, gap: 4 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 19, fontWeight: "700" },
+  knappTekst: { fontSize: 19, fontWeight: "600" },
   sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

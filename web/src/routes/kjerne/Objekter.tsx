@@ -64,7 +64,7 @@ export function Objekter() {
           {objekter.isPending && <Laster />}
           {grupper.length === 0 && objekter.isSuccess && <Empty>{sok ? "Ingen treff." : "Ingen objekter ennå."}</Empty>}
           {grupper.map((g) => (
-            <section key={g.id} className="overflow-hidden rounded-card border border-line bg-surface">
+            <section key={g.id} className="overflow-hidden rounded-card bg-surface">
               <div className="flex items-center justify-between gap-3 border-b border-line pl-4 pr-1">
                 <h2 className="py-2 text-sm font-semibold text-muted">{g.sted}</h2>
                 <TextButton disabled={etiketter.isPending} onClick={() => etiketter.mutate({ site_id: g.id, navn: g.sted })}>
@@ -87,12 +87,12 @@ export function Objekter() {
           ))}
         </div>
         {redigerer === "import" && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card bg-surface p-5 lg:max-w-md">
             <Import ferdig={lukk} />
           </div>
         )}
         {redigerer && redigerer !== "import" && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card bg-surface p-5 lg:max-w-md">
             <ObjektSkjema key={redigerer === "ny" ? "ny" : redigerer.id} objekt={redigerer === "ny" ? null : redigerer} ferdig={lukk} />
           </div>
         )}
@@ -122,7 +122,7 @@ function Import({ ferdig }: { ferdig: () => void }) {
   const ferdigLagret = lagre.data && !lagre.data.dry_run;
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-bold">Importer objekter</h2>
+      <h2 className="text-lg font-semibold">Importer objekter</h2>
       <p className="text-sm text-muted">
         Lagre regnearket som CSV i Excel («Lagre som» → CSV). Første rad er overskrifter. Kolonnene <b>Sted</b> og <b>Objekt</b> må være med;{" "}
         <b>Kategori</b>, <b>Plassering</b> og <b>Notat</b> kan være med. Stedene må finnes fra før, med samme navn.
@@ -193,7 +193,7 @@ function ObjektSkjema({ objekt, ferdig }: { objekt: Objekt | null; ferdig: () =>
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-xl font-bold">{objekt ? "Endre objekt" : "Nytt objekt"}</h2>
+      <h2 className="text-xl font-semibold">{objekt ? "Endre objekt" : "Nytt objekt"}</h2>
       {detalj.data && (
         <dl className="grid gap-x-4 gap-y-1 rounded-control bg-raised px-4 py-3 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="text-muted">Sist utført</dt>

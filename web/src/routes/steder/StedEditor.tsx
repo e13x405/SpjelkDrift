@@ -185,8 +185,8 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
         <SecondaryButton onClick={() => navigate({ to: "/steder" })}>Avbryt</SecondaryButton>
       </PageHeader>
       <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
-        <div className="flex w-full flex-col gap-1 self-start rounded-card border border-line bg-surface p-3 sm:w-[220px] sm:flex-none">
-          <div className="px-1.5 pt-1 pb-2 text-xs font-bold tracking-wider text-muted uppercase">Tegn</div>
+        <div className="flex w-full flex-col gap-1 self-start rounded-card bg-surface p-3 sm:w-[220px] sm:flex-none">
+          <div className="px-1.5 pt-1 pb-2 text-xs font-semibold tracking-wider text-muted uppercase">Tegn</div>
           <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-col">
           {verktoyListe.map((v) => (
             <button
@@ -197,7 +197,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
               className={
                 "flex h-12 items-center gap-2.5 rounded-control border px-3.5 text-left " +
                 (tegning.verktoy === v.id
-                  ? "border-action bg-accent-bg font-bold"
+                  ? "border-text bg-bg font-medium"
                   : "border-transparent font-medium hover:bg-raised")
               }
             >
@@ -237,7 +237,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
         </Kart>
         </div>
 
-        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card border border-line bg-surface p-4 lg:max-w-sm">
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card bg-surface p-4 lg:max-w-sm">
           <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!sted} />
           <Valgknapper
             etikett="Type"

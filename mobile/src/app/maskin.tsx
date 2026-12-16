@@ -82,7 +82,7 @@ export default function MaskinSkjerm() {
                   placeholder={m.meter_value != null ? `Sist ${m.meter_value}` : "F.eks. 4410"}
                   placeholderTextColor={c.muted}
                   keyboardType="decimal-pad"
-                  style={[felt, { fontSize: 28, fontWeight: "700", minHeight: 64 }]}
+                  style={[felt, { fontSize: 28, fontWeight: "600", minHeight: 64 }]}
                   autoFocus
                 />
                 <Pressable accessibilityRole="button" onPress={() => setService(true)} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
@@ -117,11 +117,11 @@ export default function MaskinSkjerm() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
-  tittel: { fontSize: 26, fontWeight: "700" },
-  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase", marginTop: 8 },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  overskrift: { fontSize: 14, fontWeight: "500", marginTop: 8 },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   merknad: { padding: 12, fontSize: 15, fontWeight: "600" },
   bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 19, fontWeight: "700" },
+  knappTekst: { fontSize: 19, fontWeight: "600" },
 });

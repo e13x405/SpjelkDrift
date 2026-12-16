@@ -1,4 +1,4 @@
-// Små byggeklosser. Holdt bevisst nakne til designet er ferdig: alt styres av tokens.
+// Små byggeklosser. Rolig og nesten svart-hvitt: flater uten kanter, små etiketter, alt styres av tokens.
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -21,17 +21,17 @@ export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
 export function Field({ label, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <span className="mb-1.5 block text-sm text-muted">{label}</span>
       <input
         {...input}
-        className="h-12 w-full rounded-control border border-line bg-surface px-4 text-text outline-none focus:border-link"
+        className="h-12 w-full rounded-control border border-line bg-bg px-4 text-text outline-none placeholder:text-muted focus:border-text"
       />
     </label>
   );
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <div className="rounded-card border border-line bg-surface p-5">{children}</div>;
+  return <div className="rounded-card bg-surface p-6">{children}</div>;
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
@@ -44,7 +44,7 @@ export function SecondaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) 
       type="button"
       {...props}
       className={
-        "inline-flex h-12 items-center justify-center gap-2 rounded-control border border-line bg-surface px-5 font-semibold text-text hover:bg-raised disabled:opacity-50 " +
+        "inline-flex h-12 items-center justify-center gap-2 rounded-control border border-line bg-bg px-5 font-medium text-text hover:bg-raised disabled:opacity-50 " +
         (props.className ?? "")
       }
     />
@@ -58,7 +58,7 @@ export function TextButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
       type="button"
       {...props}
       className={
-        "inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised disabled:opacity-50 " +
+        "inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-medium text-link hover:bg-raised disabled:opacity-50 " +
         (props.className ?? "")
       }
     />
@@ -68,11 +68,11 @@ export function TextButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
 export function TextArea({ label, ...area }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <span className="mb-1.5 block text-sm text-muted">{label}</span>
       <textarea
         rows={3}
         {...area}
-        className="w-full rounded-control border border-line bg-surface px-4 py-3 text-text outline-none focus:border-link"
+        className="w-full rounded-control border border-line bg-bg px-4 py-3 text-text outline-none placeholder:text-muted focus:border-text"
       />
     </label>
   );
@@ -83,7 +83,7 @@ export function PageHeader({ over, title, children }: { over?: ReactNode; title:
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         {over && <div className="text-sm text-muted">{over}</div>}
-        <h1 className="text-3xl font-extrabold">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2.5">{children}</div>}
     </div>
@@ -91,17 +91,26 @@ export function PageHeader({ over, title, children }: { over?: ReactNode; title:
 }
 
 type Tone = "info" | "ok" | "warn" | "crit" | "neutral";
-const toner: Record<Tone, string> = {
-  info: "bg-accent-bg text-link",
-  ok: "bg-ok-bg text-ok",
-  warn: "bg-warn-bg text-warn",
-  crit: "bg-crit-bg text-crit",
-  neutral: "bg-raised text-muted",
+// Status vises som en liten prikk og tekst, ikke som fargede piller.
+const prikker: Record<Tone, string> = {
+  info: "bg-link",
+  ok: "bg-ok",
+  warn: "bg-warn",
+  crit: "bg-crit",
+  neutral: "bg-muted",
+};
+const tekster: Record<Tone, string> = {
+  info: "text-text",
+  ok: "text-text",
+  warn: "text-text",
+  crit: "text-crit",
+  neutral: "text-muted",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={"inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold " + toner[tone]}>
+    <span className={"inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium " + tekster[tone]}>
+      <span aria-hidden className={"size-1.5 shrink-0 rounded-full " + prikker[tone]} />
       {children}
     </span>
   );
@@ -109,8 +118,8 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
 
 export function Progress({ verdi }: { verdi: number }) {
   return (
-    <div className="h-2 w-30 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={Math.round(verdi * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-2 bg-ok" style={{ width: `${Math.round(verdi * 100)}%` }} />
+    <div className="h-1.5 w-30 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={Math.round(verdi * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-1.5 bg-text" style={{ width: `${Math.round(verdi * 100)}%` }} />
     </div>
   );
 }
@@ -118,7 +127,7 @@ export function Progress({ verdi }: { verdi: number }) {
 /** Grå plassholderrader mens en liste lastes. `ramme={false}` når lista alt står i et kort. */
 export function Laster({ rader = 3, ramme = true }: { rader?: number; ramme?: boolean }) {
   return (
-    <div role="status" aria-label="Laster" className={ramme ? "divide-y divide-line overflow-hidden rounded-card border border-line bg-surface" : "divide-y divide-line"}>
+    <div role="status" aria-label="Laster" className={ramme ? "divide-y divide-line overflow-hidden rounded-card bg-surface" : "divide-y divide-line"}>
       {Array.from({ length: rader }, (_, i) => (
         <div key={i} className="space-y-2 px-4 py-3.5 motion-safe:animate-pulse">
           <div className="h-4 rounded bg-raised" style={{ width: `${55 - i * 8}%` }} />
@@ -157,12 +166,12 @@ export function Switch({
     >
       <span
         className={
-          "relative block h-7 w-12 rounded-full border " + (checked ? "border-link bg-link" : "border-muted bg-line")
+          "relative block h-7 w-12 rounded-full " + (checked ? "bg-text" : "bg-muted/40")
         }
       >
         <span
           className={
-            "absolute top-0.5 left-0.5 block size-[22px] rounded-full bg-surface " + (checked ? "translate-x-5" : "")
+            "absolute top-[3px] left-[3px] block size-[22px] rounded-full bg-bg " + (checked ? "translate-x-5" : "")
           }
         />
       </span>

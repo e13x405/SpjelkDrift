@@ -85,7 +85,7 @@ export function Kommentarer({ oppgaveId, kanSkrive }: { oppgaveId: string; kanSk
 }
 
 const styles = StyleSheet.create({
-  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
+  overskrift: { fontSize: 14, fontWeight: "500" },
   kort: { borderWidth: 1, padding: 12, gap: 2 },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16 },
   send: { borderWidth: 1, paddingHorizontal: 16, justifyContent: "center" },
