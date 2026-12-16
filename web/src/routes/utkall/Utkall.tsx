@@ -75,11 +75,11 @@ function NyttUtkall() {
   const alleValgt = sjaforer.length > 0 && sjaforer.every((b) => valgte.has(b.id));
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface shadow-card p-5">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface p-5">
       <h2 className="text-xl font-semibold">Nytt utkall</h2>
       <div className="flex flex-wrap gap-2">
         {forslag.map((f) => (
-          <button key={f} type="button" onClick={() => setMelding(f)} className={"min-h-12 rounded-control border px-4 " + (melding === f ? "border-link bg-accent-bg font-medium text-link" : "border-line bg-surface hover:bg-raised")}>
+          <button key={f} type="button" onClick={() => setMelding(f)} className={"min-h-12 rounded-control border px-4 " + (melding === f ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}>
             {f}
           </button>
         ))}
@@ -107,7 +107,7 @@ function NyttUtkall() {
                 role="checkbox"
                 aria-checked={pa}
                 onClick={() => veksle(b.id)}
-                className={"min-h-12 rounded-control border px-4 " + (pa ? "border-link bg-accent-bg font-medium text-link" : "border-line bg-surface hover:bg-raised")}
+                className={"min-h-12 rounded-control border px-4 " + (pa ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
               >
                 {b.name}
               </button>

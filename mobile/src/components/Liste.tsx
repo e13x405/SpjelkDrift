@@ -13,7 +13,7 @@ import { Ikon, type IkonNavn } from "./Ikon";
 export function IkonFlis({ navn, tone = "vanlig" }: { navn: IkonNavn; tone?: "vanlig" | "viktig" | "ok" | "rolig" }) {
   const { c } = useTheme();
   const [bg, fg] =
-    tone === "viktig" ? [c.critBg, c.crit] : tone === "ok" ? [c.okBg, c.ok] : tone === "rolig" ? [c.raised, c.muted] : [c.raised, c.text];
+    tone === "viktig" ? [c.critBg, c.crit] : tone === "ok" ? [c.okBg, c.ok] : tone === "rolig" ? [c.raised, c.muted] : [c.bg, c.text];
   return (
     <View style={[styles.flis, { backgroundColor: bg }]}>
       <Ikon navn={navn} farge={fg} str={20} />
@@ -150,7 +150,7 @@ export function Tom({ ikon, tittel, tekst }: { ikon: IkonNavn; tittel: string; t
   return (
     <View style={styles.tom}>
       <View style={[styles.flis, { width: 56, height: 56, borderRadius: 16, backgroundColor: c.surface }]}>
-        <Ikon navn={ikon} farge={c.link} str={28} />
+        <Ikon navn={ikon} farge={c.muted} str={28} />
       </View>
       <Text style={{ color: c.text, fontSize: 17, fontWeight: "600", textAlign: "center" }}>{tittel}</Text>
       {!!tekst && <Text style={{ color: c.muted, fontSize: 15, textAlign: "center" }}>{tekst}</Text>}

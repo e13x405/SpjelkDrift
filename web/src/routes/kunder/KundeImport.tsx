@@ -91,7 +91,7 @@ export function KundeImport({ lukk }: { lukk: () => void }) {
   const ferdig = kjor.data && !kjor.data.dry_run;
 
   return (
-    <section className="space-y-4 rounded-card bg-surface shadow-card p-4">
+    <section className="space-y-4 rounded-card bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Importer kunder</h2>

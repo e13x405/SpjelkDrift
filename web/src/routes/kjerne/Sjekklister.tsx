@@ -31,7 +31,7 @@ export function Sjekklister() {
           <ErrorText>{maler.error?.message}</ErrorText>
           {maler.data?.length === 0 && <Empty>Ingen sjekklister ennå.</Empty>}
           {!!maler.data?.length && (
-            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {maler.data.map((m) => (
                 <li key={m.id}>
                   <button type="button" onClick={() => setRedigerer(m)} className="flex w-full min-h-12 items-center gap-3 px-4 py-3 text-left hover:bg-raised">
@@ -49,7 +49,7 @@ export function Sjekklister() {
           <Bibliotek brukte={new Set(maler.data?.map((m) => m.name))} apne={setRedigerer} />
         </div>
         {redigerer && (
-          <div className="min-w-0 flex-[2_1_420px] rounded-card bg-surface shadow-card p-5">
+          <div className="min-w-0 flex-[2_1_420px] rounded-card bg-surface p-5">
             <MalSkjema key={redigerer === "ny" ? "ny" : redigerer.id} mal={redigerer === "ny" ? null : redigerer} ferdig={() => setRedigerer(null)} />
           </div>
         )}
@@ -77,7 +77,7 @@ function Bibliotek({ brukte, apne }: { brukte: Set<string>; apne: (m: Sjekkliste
       <h2 className="font-semibold">Ferdige sjekklister</h2>
       <p className="text-sm text-muted">Klare til bruk. Du kan endre dem etterpå.</p>
       <ErrorText>{ta.error?.message}</ErrorText>
-      <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+      <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
         {bibliotek.data.map((f) => (
           <li key={f.key} className="flex min-h-12 items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
@@ -149,13 +149,13 @@ function MalSkjema({ mal, ferdig }: { mal: Sjekkliste | null; ferdig: () => void
               }}
               autoFocus={i > 0 && i === punkter.length - 1 && !p.text}
               placeholder="Hva skal sjekkes"
-              className="h-12 min-w-0 flex-[1_1_200px] rounded-control border border-line bg-surface px-3 text-text outline-none focus:border-link"
+              className="h-12 min-w-0 flex-[1_1_200px] rounded-control border border-line bg-bg px-3 text-text outline-none focus:border-link"
             />
             <select
               aria-label={`Svartype for punkt ${i + 1}`}
               value={p.kind}
               onChange={(e) => endre(i, { kind: e.target.value as Sjekkpunkt["kind"] })}
-              className="h-12 rounded-control border border-line bg-surface px-2 text-text"
+              className="h-12 rounded-control border border-line bg-bg px-2 text-text"
             >
               {sjekkpunktTyper.map((t) => (
                 <option key={t.verdi} value={t.verdi}>

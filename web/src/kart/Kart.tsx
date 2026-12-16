@@ -95,7 +95,7 @@ export function Kart({
         <div
           role="radiogroup"
           aria-label="Kartlag"
-          className="absolute bottom-3 left-3 z-10 flex gap-0.5 rounded-control border border-line bg-surface p-1"
+          className="absolute bottom-3 left-3 z-10 flex gap-0.5 rounded-control border border-line bg-bg p-1"
         >
           {kartkilder.map((k) => (
             <button

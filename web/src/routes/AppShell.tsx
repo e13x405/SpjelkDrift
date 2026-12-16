@@ -65,7 +65,7 @@ export function AppShell() {
           </button>
         </div>
       )}
-      <div className="flex items-center gap-2 border-b border-line bg-surface px-2 md:hidden">
+      <div className="flex items-center gap-2 border-b border-line bg-bg px-2 md:hidden">
         <button onClick={() => setMeny(true)} aria-label="Meny" className="grid h-12 w-12 place-items-center rounded-control hover:bg-raised">
           <Ikon navn="meny" />
         </button>
@@ -82,7 +82,7 @@ export function AppShell() {
         <nav
           onClick={(e) => (e.target as HTMLElement).closest("a") && setMeny(false)}
           className={
-            "fixed inset-y-0 left-0 z-40 w-72 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-surface p-4 md:static md:flex md:w-60 " +
+            "fixed inset-y-0 left-0 z-40 w-72 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-bg p-4 md:static md:flex md:w-60 " +
             (meny ? "flex" : "hidden")
           }
         >
@@ -99,7 +99,7 @@ export function AppShell() {
               setMeny(false);
               setSokApen(true);
             }}
-            className="mb-3 flex min-h-12 items-center gap-3 rounded-control bg-raised px-3 text-left text-[15px] text-muted hover:bg-raised"
+            className="mb-3 flex min-h-12 items-center gap-3 rounded-control bg-surface px-3 text-left text-[15px] text-muted hover:bg-raised"
           >
             <Ikon navn="sok" />
             <span className="flex-1">Søk</span>
@@ -120,8 +120,8 @@ export function AppShell() {
               key={o.id}
               to={o.faner[0].til}
               className={
-                "flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] " +
-                (aktiv?.omrade.id === o.id ? "bg-accent-bg font-medium text-text [&_svg]:text-link" : "text-muted hover:bg-raised hover:text-text")
+                "flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] hover:bg-surface " +
+                (aktiv?.omrade.id === o.id ? "bg-surface font-medium text-text" : "text-muted hover:text-text")
               }
             >
               <Ikon navn={o.ikon} />
@@ -129,7 +129,7 @@ export function AppShell() {
             </Link>
           ))}
           <div className="mt-auto flex flex-col gap-1 pt-4">
-            <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-[15px] text-muted hover:bg-raised hover:text-text">
+            <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-[15px] text-muted hover:bg-surface hover:text-text">
               Logg ut
             </button>
           </div>
@@ -159,8 +159,8 @@ function NavLink({
   return (
     <Link
       to={to}
-      className="flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] text-muted hover:bg-raised hover:text-text"
-      activeProps={{ className: "bg-accent-bg !font-medium !text-text [&_svg]:text-link" }}
+      className="flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] text-muted hover:bg-surface hover:text-text"
+      activeProps={{ className: "bg-surface !font-medium !text-text" }}
       activeOptions={{ exact: !!exact }}
     >
       <Ikon navn={ikon} />

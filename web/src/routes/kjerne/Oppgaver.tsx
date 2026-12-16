@@ -103,7 +103,7 @@ export function Oppgaver() {
           ) : synlige.length === 0 && oppgaver.isSuccess ? (
             <Empty>{fane === "aktive" ? "Ingen åpne oppgaver." : "Ingen oppgaver her."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((o) => (
                 <li key={o.id}>
                   <button
@@ -133,7 +133,7 @@ export function Oppgaver() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface shadow-card p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             {valgt === "ny" ? (
               <OppgaveSkjema key="ny" oppgave={null} ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : (

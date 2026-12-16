@@ -60,7 +60,7 @@ export function Kunder() {
             value={sok}
             onChange={(e) => setSok(e.target.value)}
             placeholder="Søk på navn eller adresse"
-            className="h-12 w-full rounded-control border border-line bg-surface pr-3 pl-10 text-text outline-none focus:border-link"
+            className="h-12 w-full rounded-control border border-line bg-bg pr-3 pl-10 text-text outline-none focus:border-link"
           />
         </label>
         <label className="flex min-h-12 items-center gap-2 text-muted">
@@ -68,7 +68,7 @@ export function Kunder() {
           Vis arkiverte
         </label>
       </div>
-      <section className="overflow-x-auto rounded-card bg-surface shadow-card">
+      <section className="overflow-x-auto rounded-card bg-surface">
         <ul className="divide-y divide-line md:hidden">
           {rader.map(({ kunde, steder, avtale }) => (
             <li key={kunde.id}>

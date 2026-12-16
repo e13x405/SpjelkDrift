@@ -53,7 +53,7 @@ export function Steder() {
       <ErrorText>{steder.error?.message}</ErrorText>
       {importerer && <StedImport ferdig={() => setImporterer(false)} />}
       <div className="flex min-h-0 flex-1 flex-wrap gap-5">
-        <section className="flex max-h-full min-w-0 flex-[1_1_320px] flex-col rounded-card bg-surface shadow-card lg:max-w-sm">
+        <section className="flex max-h-full min-w-0 flex-[1_1_320px] flex-col rounded-card bg-surface lg:max-w-sm">
           <div className="space-y-2 border-b border-line p-3">
             <label className="relative block">
               <span className="sr-only">Søk</span>
@@ -62,7 +62,7 @@ export function Steder() {
                 value={sok}
                 onChange={(e) => setSok(e.target.value)}
                 placeholder="Søk på navn, adresse eller kunde"
-                className="h-12 w-full rounded-control border border-line bg-surface pr-3 pl-10 text-text outline-none focus:border-link"
+                className="h-12 w-full rounded-control border border-line bg-bg pr-3 pl-10 text-text outline-none focus:border-link"
               />
             </label>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Type">
@@ -75,7 +75,7 @@ export function Steder() {
                   onClick={() => setType(t.verdi)}
                   className={
                     "h-10 rounded-full border px-3 text-sm " +
-                    (type === t.verdi ? "border-link bg-accent-bg font-medium text-link" : "border-line hover:bg-raised")
+                    (type === t.verdi ? "border-text bg-bg font-medium" : "border-line hover:bg-raised")
                   }
                 >
                   {t.navn}

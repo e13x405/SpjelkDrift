@@ -49,7 +49,7 @@ export function Bekreftelser() {
       <div
         role="alertdialog"
         aria-labelledby="bekreft-tekst"
-        className="w-full max-w-sm space-y-4 rounded-card bg-surface p-6 shadow-card"
+        className="w-full max-w-sm space-y-4 rounded-card bg-bg p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="bekreft-tekst" className="text-lg font-semibold">

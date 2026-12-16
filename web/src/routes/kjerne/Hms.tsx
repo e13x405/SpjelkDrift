@@ -116,7 +116,7 @@ export function Hms() {
           ) : synlige.length === 0 && hendelser.isSuccess ? (
             <Empty>{fane === "apen" ? "Ingen åpne hendelser." : "Ingen lukkede hendelser."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((h) => (
                 <li key={h.id}>
                   <button
@@ -144,7 +144,7 @@ export function Hms() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface shadow-card p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             {valgt === "ny" ? (
               <NyHendelse ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : valgtHendelse ? (

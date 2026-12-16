@@ -26,7 +26,7 @@ export function FravaerListe({ fra, til, person, leder, bareApne }: { fra: strin
   if (liste.error) return <ErrorText>{liste.error.message}</ErrorText>;
   if (!rader.length) return null;
   return (
-    <section className="overflow-hidden rounded-card bg-surface shadow-card">
+    <section className="overflow-hidden rounded-card bg-surface">
       <h2 className="border-b border-line px-4 py-3 font-semibold">Fravær</h2>
       <ul>
         {rader.map((f) => (

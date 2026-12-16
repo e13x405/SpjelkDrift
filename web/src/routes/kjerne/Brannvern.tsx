@@ -52,7 +52,7 @@ export function Brannvern() {
           <h2 className="font-semibold">
             Bygg <span className="font-normal text-muted">· {iOrden} av {bygg.length} i orden</span>
           </h2>
-          <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+          <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
             {bygg.map((b) => (
               <li key={b.site_id}>
                 <Link to="/steder/$id" params={{ id: b.site_id }} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-raised">
@@ -83,7 +83,7 @@ export function Brannvern() {
         <h2 className="font-semibold">Øvelser</h2>
         {ovelser.isSuccess && ovelser.data.length === 0 && <Empty>Ingen øvelser registrert ennå. Det skal holdes minst én øvelse i året.</Empty>}
         {!!ovelser.data?.length && (
-          <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+          <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
             {ovelser.data.map((o) => (
               <li key={o.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
@@ -135,7 +135,7 @@ function OvelseSkjema({ stedForslag, ferdig }: { stedForslag: string; ferdig: ()
     if (sted && dag) lagre.mutate();
   };
   return (
-    <form onSubmit={send} className="max-w-2xl space-y-4 rounded-card bg-surface shadow-card p-5">
+    <form onSubmit={send} className="max-w-2xl space-y-4 rounded-card bg-surface p-5">
       <h2 className="text-lg font-semibold">Registrer øvelse</h2>
       <Velger etikett="Bygg" husk="sted" plassholder="Søk sted" valg={stedvalg} verdi={sted} onVelg={setSted} />
       <Valgknapper etikett="Type" valg={ovelseTyper} verdi={type} onVelg={setType} />

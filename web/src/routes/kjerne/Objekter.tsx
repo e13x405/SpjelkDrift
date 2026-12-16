@@ -64,7 +64,7 @@ export function Objekter() {
           {objekter.isPending && <Laster />}
           {grupper.length === 0 && objekter.isSuccess && <Empty>{sok ? "Ingen treff." : "Ingen objekter ennå."}</Empty>}
           {grupper.map((g) => (
-            <section key={g.id} className="overflow-hidden rounded-card bg-surface shadow-card">
+            <section key={g.id} className="overflow-hidden rounded-card bg-surface">
               <div className="flex items-center justify-between gap-3 border-b border-line pl-4 pr-1">
                 <h2 className="py-2 text-sm font-semibold text-muted">{g.sted}</h2>
                 <TextButton disabled={etiketter.isPending} onClick={() => etiketter.mutate({ site_id: g.id, navn: g.sted })}>
@@ -87,12 +87,12 @@ export function Objekter() {
           ))}
         </div>
         {redigerer === "import" && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card bg-surface shadow-card p-5 lg:max-w-md">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card bg-surface p-5 lg:max-w-md">
             <Import ferdig={lukk} />
           </div>
         )}
         {redigerer && redigerer !== "import" && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card bg-surface shadow-card p-5 lg:max-w-md">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_320px] rounded-card bg-surface p-5 lg:max-w-md">
             <ObjektSkjema key={redigerer === "ny" ? "ny" : redigerer.id} objekt={redigerer === "ny" ? null : redigerer} ferdig={lukk} />
           </div>
         )}

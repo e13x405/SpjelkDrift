@@ -71,7 +71,7 @@ export function Invitasjon() {
 
       {info.isPending && <p className="text-muted">Henter …</p>}
       {info.isError && (
-        <div className="space-y-2 rounded-card bg-surface shadow-card p-5">
+        <div className="space-y-2 rounded-card bg-surface p-5">
           <h1 className="text-2xl font-semibold">Lenken virker ikke</h1>
           <p className="text-muted">Den kan være brukt, utløpt eller trukket tilbake. Be om en ny invitasjon.</p>
         </div>

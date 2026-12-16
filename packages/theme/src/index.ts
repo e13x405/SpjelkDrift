@@ -11,4 +11,3 @@ export const colors: Record<Scheme, Palette> = tokens.color;
 export const radius = tokens.radius;
 export const size = tokens.size;
 export const font = tokens.font;
-export const shadow = tokens.shadow;

@@ -34,7 +34,7 @@ export function Knapp({ tekst, onPress, ikon, opptatt, disabled, variant = "hove
         styles.knapp,
         hoved
           ? { backgroundColor: c.action, minHeight: size.primaryButton + 4 }
-          : { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth * 2, minHeight: size.touchTarget + 4 },
+          : { backgroundColor: c.bg, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth * 2, minHeight: size.touchTarget + 4 },
         { borderRadius: radius.control, opacity: disabled ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
     >

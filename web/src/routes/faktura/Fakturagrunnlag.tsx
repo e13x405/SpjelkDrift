@@ -94,13 +94,13 @@ export function Fakturagrunnlag() {
         </div>
       )}
       {grunnlag.data && (
-        <div className="flex items-baseline justify-between rounded-card bg-surface shadow-card px-5 py-4">
+        <div className="flex items-baseline justify-between rounded-card bg-surface px-5 py-4">
           <span className="text-muted">Totalt eks. mva</span>
           <span className="tall text-2xl font-semibold">{visKroner(grunnlag.data.total_ore)}</span>
         </div>
       )}
       {perKunde.map((k) => (
-        <section key={k.id} className="overflow-x-auto rounded-card bg-surface shadow-card">
+        <section key={k.id} className="overflow-x-auto rounded-card bg-surface">
           <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
             <h2 className="font-semibold">
               {k.navn}

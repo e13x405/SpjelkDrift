@@ -25,7 +25,7 @@ Gjelder både mennesker og AI-assistenter. Skriv kommentarer, commit-meldinger o
 - Farger, radius og mål kommer bare fra `packages/theme/tokens.json`. Ingen hardkodede farger.
 - Designregler: Miami-blå (`action`) aldri som stor flate eller som tekst på hvit bunn, alltid mørk tekst
   (`onAction`) på knapper, primærknapp minst 56 px, trykkflater minst 48 px, én hovedhandling per skjerm.
-  Lyst og mykt (Fluid UI-retning): hvite kort med den myke skyggen fra tokens (`shadow-card`), ellers ingen glød, gradienter eller andre skygger.
+  Flatt og rolig: ingen glød, gradienter eller pynteskygger.
 - API-kall går gjennom `@spjelkdrift/api`. Ikke skriv typer for API-et for hånd.
 - Mobil: se `mobile/AGENTS.md` for Expo-regler. Bruk `npx expo install` for nye pakker.
 

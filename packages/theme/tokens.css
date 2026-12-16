@@ -2,17 +2,16 @@
 :root {
   --sd-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --sd-radius-control: 12px;
-  --sd-radius-card: 20px;
+  --sd-radius-card: 16px;
   --sd-size-primary-button: 56px;
   --sd-size-touch-target: 48px;
-  --sd-shadow-card: 0 1px 2px rgba(22, 30, 60, 0.04), 0 8px 24px rgba(22, 30, 60, 0.06);
   color-scheme: light;
-  --sd-bg: #EEF1F8;
-  --sd-surface: #FFFFFF;
-  --sd-raised: #F3F4F7;
-  --sd-text: #161A23;
-  --sd-muted: #626876;
-  --sd-line: #E5E7EE;
+  --sd-bg: #FFFFFF;
+  --sd-surface: #F7F8FA;
+  --sd-raised: #EEF0F3;
+  --sd-text: #1C1C1C;
+  --sd-muted: #666A70;
+  --sd-line: #E4E6EA;
   --sd-action: #0AA2D0;
   --sd-on-action: #04212C;
   --sd-link: #006E8F;
@@ -22,19 +21,18 @@
   --sd-warn-bg: #FFF4D6;
   --sd-crit: #B42318;
   --sd-crit-bg: #FDECEA;
-  --sd-accent-bg: #E6F4FA;
+  --sd-accent-bg: #E3F5FF;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --sd-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --sd-bg: #111318;
-    --sd-surface: #1C1E23;
-    --sd-raised: #262930;
-    --sd-text: #F2F3F5;
-    --sd-muted: #A0A5B0;
-    --sd-line: #2D3037;
+    --sd-bg: #151515;
+    --sd-surface: #1F1F1F;
+    --sd-raised: #2A2A2A;
+    --sd-text: #F2F2F2;
+    --sd-muted: #A1A1A6;
+    --sd-line: #2E2E2E;
     --sd-action: #0AA2D0;
     --sd-on-action: #04212C;
     --sd-link: #3CC3EC;
@@ -50,13 +48,12 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --sd-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --sd-bg: #111318;
-  --sd-surface: #1C1E23;
-  --sd-raised: #262930;
-  --sd-text: #F2F3F5;
-  --sd-muted: #A0A5B0;
-  --sd-line: #2D3037;
+  --sd-bg: #151515;
+  --sd-surface: #1F1F1F;
+  --sd-raised: #2A2A2A;
+  --sd-text: #F2F2F2;
+  --sd-muted: #A1A1A6;
+  --sd-line: #2E2E2E;
   --sd-action: #0AA2D0;
   --sd-on-action: #04212C;
   --sd-link: #3CC3EC;

@@ -77,7 +77,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
         {kunde && !endrer ? (
           <Opplysninger kunde={kunde} endre={() => setEndrer(true)} />
         ) : (
-        <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card bg-surface shadow-card p-5 lg:max-w-md">
+        <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card bg-surface p-5 lg:max-w-md">
           <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
           <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
           <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
@@ -272,7 +272,7 @@ function Opplysninger({ kunde, endre }: { kunde: KundeT; endre: () => void }) {
     ["Adresse", kunde.address],
   ];
   return (
-    <section className="min-w-0 flex-[1_1_320px] rounded-card bg-surface shadow-card p-5 lg:max-w-md">
+    <section className="min-w-0 flex-[1_1_320px] rounded-card bg-surface p-5 lg:max-w-md">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Opplysninger</h2>
         <TextButton onClick={endre}>Endre</TextButton>

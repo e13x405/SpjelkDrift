@@ -72,7 +72,7 @@ export function Maskiner() {
           ) : synlige.length === 0 && maskiner.isSuccess ? (
             <Empty>{sok ? "Ingen maskiner passer søket." : "Ingen maskiner ennå. Legg inn den første med «Ny maskin»."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((m) => {
                 const service = serviceTekst(m);
                 return (
@@ -103,7 +103,7 @@ export function Maskiner() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface shadow-card p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             {valgt === "ny" ? (
               <MaskinSkjema ferdig={(id) => setValgt(id)} lukk={() => setValgt(null)} />
             ) : valgtMaskin ? (
