@@ -219,7 +219,7 @@ export function Velger({
           }}
           onBlur={() => setTimeout(lukk, 120)}
           onKeyDown={tast}
-          className="h-12 w-full rounded-control border border-line bg-surface pr-10 pl-4 text-text outline-none focus:border-link"
+          className="h-12 w-full rounded-control border border-line bg-bg pr-10 pl-4 text-text outline-none focus:border-link"
         />
         <span aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted">
           <Pil />
@@ -231,7 +231,7 @@ export function Velger({
           ref={listeRef}
           role="listbox"
           aria-label={etikett}
-          className="absolute z-30 mt-1 max-h-[22rem] w-full min-w-[16rem] overflow-y-auto overscroll-contain rounded-control border border-line bg-surface p-1"
+          className="absolute z-30 mt-1 max-h-[22rem] w-full min-w-[16rem] overflow-y-auto overscroll-contain rounded-control border border-line bg-bg p-1"
         >
           {visSist && <Overskrift>Sist brukt</Overskrift>}
           {rader.map((rad, i) => {
@@ -315,7 +315,7 @@ export function Valgknapper<T extends string>({
               onClick={() => onVelg(v.verdi)}
               className={
                 "min-h-12 rounded-control border px-4 text-text " +
-                (pa ? "border-link bg-raised font-semibold" : "border-line bg-surface hover:bg-raised")
+                (pa ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")
               }
             >
               {v.navn}
@@ -343,7 +343,7 @@ export function Segmenter<T extends string>({
     <div
       role="radiogroup"
       aria-label={etikett}
-      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-control border border-line bg-surface p-1 sm:w-auto"
+      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-control bg-surface p-1 sm:w-auto"
     >
       {valg.map((v) => {
         const pa = v.verdi === verdi;
@@ -355,8 +355,8 @@ export function Segmenter<T extends string>({
             aria-checked={pa}
             onClick={() => onVelg(v.verdi)}
             className={
-              "min-h-12 truncate rounded-control px-2 sm:px-4 " +
-              (pa ? "bg-accent-bg font-semibold text-text" : "text-muted hover:bg-raised hover:text-text")
+              "min-h-12 truncate rounded-control border px-2 sm:px-4 " +
+              (pa ? "border-line bg-bg font-medium text-text" : "border-transparent text-muted hover:text-text")
             }
           >
             {v.navn}

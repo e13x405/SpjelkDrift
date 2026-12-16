@@ -104,9 +104,9 @@ export function RapportSide() {
             )}
           </div>
 
-          <section className="space-y-3 rounded-card border border-line bg-surface p-4">
+          <section className="space-y-3 rounded-card bg-surface p-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="font-bold">Per måned: {m.kort.toLowerCase()}</h2>
+              <h2 className="font-semibold">Per måned: {m.kort.toLowerCase()}</h2>
               <Valgknapper etikett="Vis" valg={maler.map(({ verdi, navn }) => ({ verdi, navn }))} verdi={mal} onVelg={setMal} />
             </div>
             <Soyler maneder={n.months} mal={m} />
@@ -134,11 +134,11 @@ function Flis({ navn, verdi, under, til }: { navn: string; verdi: string; under:
   const innhold = (
     <>
       <div className="text-[13px] text-muted">{navn}</div>
-      <div className="tall text-[26px] font-extrabold">{verdi}</div>
+      <div className="tall text-[26px] font-semibold">{verdi}</div>
       <div className="truncate text-sm text-muted">{under}</div>
     </>
   );
-  const klasse = "flex min-w-36 flex-1 flex-col gap-1 rounded-card border border-line bg-surface px-4.5 py-4 sm:min-w-44";
+  const klasse = "flex min-w-36 flex-1 flex-col gap-1 rounded-card bg-surface px-4.5 py-4 sm:min-w-44";
   return til ? (
     <Link to={til} className={klasse + " hover:bg-raised"}>
       {innhold}
@@ -192,11 +192,11 @@ function Tabell({ tittel, tom, rader }: { tittel: string; tom: string; rader: { 
   const medKost = rader.some((r) => r.tall.labor_cost_kr != null);
   return (
     <section className="space-y-2">
-      <h2 className="font-bold">{tittel}</h2>
+      <h2 className="font-semibold">{tittel}</h2>
       {sortert.length === 0 ? (
         <Empty>{tom}</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-line bg-surface">
+        <div className="overflow-x-auto rounded-card bg-surface">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-[13px] whitespace-nowrap text-muted">

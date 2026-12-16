@@ -75,6 +75,6 @@ export function Dokumenter({ stedId }: { stedId: string }) {
 }
 
 const styles = StyleSheet.create({
-  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
+  overskrift: { fontSize: 14, fontWeight: "500" },
   rad: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", gap: 2 },
 });

@@ -25,8 +25,8 @@ export function Faner({ omrade, aktiv }: { omrade: Omrade; aktiv: Fane }) {
           key={f.til}
           to={f.til}
           className={
-            "-mb-px flex min-h-12 items-center border-b-2 px-3 font-medium " +
-            (f === aktiv ? "border-text font-semibold text-text" : "border-transparent text-muted hover:text-text")
+            "-mb-px flex min-h-12 items-center border-b-2 px-3 text-[15px] " +
+            (f === aktiv ? "border-text font-medium text-text" : "border-transparent text-muted hover:text-text")
           }
         >
           {f.navn}
@@ -37,13 +37,13 @@ export function Faner({ omrade, aktiv }: { omrade: Omrade; aktiv: Fane }) {
           <button
             onClick={() => setApen((v) => !v)}
             aria-expanded={apen}
-            className="flex min-h-12 items-center gap-1 px-3 font-medium text-muted hover:text-text"
+            className="flex min-h-12 items-center gap-1 px-3 text-[15px] text-muted hover:text-text"
           >
             Mer
             <span aria-hidden>▾</span>
           </button>
           {apen && (
-            <div className="absolute left-0 z-20 mt-1 flex min-w-56 flex-col rounded-card border border-line bg-surface p-1">
+            <div className="absolute left-0 z-20 mt-1 flex min-w-56 flex-col rounded-card border border-line bg-bg p-1">
               {mer.map((f) => (
                 <Link key={f.til} to={f.til} onClick={() => setApen(false)} className="flex min-h-12 items-center rounded-control px-3 hover:bg-raised">
                   {f.navn}

@@ -23,9 +23,9 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
   };
 
   return (
-    <section className="rounded-card border border-line bg-surface p-4">
+    <section className="rounded-card bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-center gap-3">
-        <h2 className="font-bold">Kom i gang</h2>
+        <h2 className="font-semibold">Kom i gang</h2>
         <Progress verdi={gjort / status.data.total} />
         <span className="text-sm text-muted">
           {gjort} av {status.data.total}

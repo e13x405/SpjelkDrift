@@ -196,7 +196,7 @@ function LeadKort({ lead, orgs, apenFraStart }: { lead: Lead; orgs: Org[]; apenF
                 type="date"
                 value={oppfolging}
                 onChange={(e) => setOppfolging(e.target.value)}
-                className="h-12 w-full rounded-control border border-line bg-surface px-4 text-text"
+                className="h-12 w-full rounded-control border border-line bg-bg px-4 text-text"
               />
             </label>
             {(status === "prove" || status === "kunde") && (
@@ -216,7 +216,7 @@ function LeadKort({ lead, orgs, apenFraStart }: { lead: Lead; orgs: Org[]; apenF
               value={notat}
               onChange={(e) => setNotat(e.target.value)}
               rows={3}
-              className="w-full rounded-control border border-line bg-surface p-3 text-text"
+              className="w-full rounded-control border border-line bg-bg p-3 text-text"
             />
           </label>
           <ErrorText>{lagre.error?.message}</ErrorText>
@@ -261,7 +261,7 @@ function OrgRad({ org }: { org: Org }) {
           aria-label="Status"
           value={org.status}
           onChange={(e) => endre.mutate({ status: e.target.value as OrgStatus, prove_slutter: org.prove_slutter ?? null })}
-          className="h-12 rounded-control border border-line bg-surface px-3 text-text"
+          className="h-12 rounded-control border border-line bg-bg px-3 text-text"
         >
           {ORG_STATUS.map((s) => (
             <option key={s.verdi} value={s.verdi}>
@@ -280,7 +280,7 @@ function OrgRad({ org }: { org: Org }) {
                 prove_slutter: e.target.value ? new Date(`${e.target.value}T23:59:00`).toISOString() : null,
               })
             }
-            className="h-12 rounded-control border border-line bg-surface px-3 text-text"
+            className="h-12 rounded-control border border-line bg-bg px-3 text-text"
           />
         )}
       </div>
@@ -325,7 +325,7 @@ function Velg({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-12 w-full rounded-control border border-line bg-surface px-3 text-text"
+        className="h-12 w-full rounded-control border border-line bg-bg px-3 text-text"
       >
         {children}
       </select>
@@ -367,7 +367,7 @@ function Drift() {
             <Tall tekst="Jobber i kø" verdi={d.jobs_waiting} varsle={henger} />
             <Tall tekst="Ferdige siste døgn" verdi={ferdige} />
             <Tall tekst="Feiler nå" verdi={d.failed.length} varsle={d.failed.length > 0} />
-            <div className="rounded-card border border-line bg-surface p-4">
+            <div className="rounded-card bg-surface p-4">
               <div className="tall text-3xl font-semibold">{storrelse(d.database_bytes)}</div>
               <div className="text-sm text-muted">Databasen</div>
             </div>

@@ -77,7 +77,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
         {kunde && !endrer ? (
           <Opplysninger kunde={kunde} endre={() => setEndrer(true)} />
         ) : (
-        <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card border border-line bg-surface p-5 lg:max-w-md">
+        <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card bg-surface p-5 lg:max-w-md">
           <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
           <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
           <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
@@ -121,7 +121,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
           <div className="min-w-0 flex-[2_1_420px] space-y-5">
             <Card>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold">Prisavtaler</h2>
+                <h2 className="text-lg font-semibold">Prisavtaler</h2>
                 {redigerer === null && (
                   <TextButton onClick={() => setRedigerer("ny")}>
                     <Ikon navn="pluss" />
@@ -174,7 +174,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
 
             <Card>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold">Steder</h2>
+                <h2 className="text-lg font-semibold">Steder</h2>
                 <Link
                   to="/steder/$id"
                   params={{ id: "ny" }}
@@ -220,7 +220,7 @@ function KundeTilgang({ kunde }: { kunde: KundeT }) {
   return (
     <Card>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Kundesiden</h2>
+        <h2 className="text-lg font-semibold">Kundesiden</h2>
         <button type="button" onClick={() => setInviterer(true)} className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised">
           <Ikon navn="pluss" />
           Gi tilgang
@@ -272,9 +272,9 @@ function Opplysninger({ kunde, endre }: { kunde: KundeT; endre: () => void }) {
     ["Adresse", kunde.address],
   ];
   return (
-    <section className="min-w-0 flex-[1_1_320px] rounded-card border border-line bg-surface p-5 lg:max-w-md">
+    <section className="min-w-0 flex-[1_1_320px] rounded-card bg-surface p-5 lg:max-w-md">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Opplysninger</h2>
+        <h2 className="text-lg font-semibold">Opplysninger</h2>
         <TextButton onClick={endre}>Endre</TextButton>
       </div>
       {kunde.archived && <p className="mb-2 rounded-control bg-warn-bg px-3 py-2 text-sm text-warn">Kunden er arkivert.</p>}

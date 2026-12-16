@@ -116,7 +116,7 @@ export function Hms() {
           ) : synlige.length === 0 && hendelser.isSuccess ? (
             <Empty>{fane === "apen" ? "Ingen åpne hendelser." : "Ingen lukkede hendelser."}</Empty>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((h) => (
                 <li key={h.id}>
                   <button
@@ -144,7 +144,7 @@ export function Hms() {
           )}
         </div>
         {valgt && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card border border-line bg-surface p-5 lg:max-w-xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
             {valgt === "ny" ? (
               <NyHendelse ferdig={(id) => setValgt(id)} avbryt={() => setValgt(null)} />
             ) : valgtHendelse ? (
@@ -323,7 +323,7 @@ function NyHendelse({ ferdig, avbryt }: { ferdig: (id: string) => void; avbryt: 
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-xl font-bold">Meld uønsket hendelse</h2>
+      <h2 className="text-xl font-semibold">Meld uønsket hendelse</h2>
       <Valgknapper etikett="Type" valg={hendelseTyper} verdi={type} onVelg={setType} />
       <Field label="Hva skjedde" value={tittel} onChange={(e) => setTittel(e.target.value)} required autoFocus />
       <Field label="Når" type="datetime-local" value={tid} onChange={(e) => setTid(e.target.value)} required />

@@ -115,8 +115,8 @@ export default function Sted() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 26, fontWeight: "700" },
-  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  overskrift: { fontSize: 14, fontWeight: "500" },
   kort: { borderWidth: 1, padding: 14, gap: 2, marginTop: 8 },
   rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   bunn: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth },

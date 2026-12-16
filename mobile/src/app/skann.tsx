@@ -51,7 +51,7 @@ export default function Skann() {
             onPress={() => void spor()}
             style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton }]}
           >
-            <Text style={{ color: c.onAction, fontSize: 18, fontWeight: "700" }}>Gi tilgang til kameraet</Text>
+            <Text style={{ color: c.onAction, fontSize: 18, fontWeight: "600" }}>Gi tilgang til kameraet</Text>
           </Pressable>
           {!tillatelse.canAskAgain && (
             <Text style={{ color: c.muted, fontSize: 15 }}>Har du sagt nei før, slår du det på i Innstillinger for SpjelkDrift.</Text>
@@ -68,7 +68,7 @@ export default function Skann() {
 
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 16, paddingTop: 4, gap: 2 },
-  tittel: { fontSize: 28, fontWeight: "700" },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
   kamera: { flex: 1, margin: 16, overflow: "hidden", borderWidth: 1 },
   knapp: { alignItems: "center", justifyContent: "center" },
 });

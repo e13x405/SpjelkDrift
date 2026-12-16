@@ -13,7 +13,7 @@ import { Ikon, type IkonNavn } from "./Ikon";
 export function IkonFlis({ navn, tone = "vanlig" }: { navn: IkonNavn; tone?: "vanlig" | "viktig" | "ok" | "rolig" }) {
   const { c } = useTheme();
   const [bg, fg] =
-    tone === "viktig" ? [c.critBg, c.crit] : tone === "ok" ? [c.okBg, c.ok] : tone === "rolig" ? [c.raised, c.muted] : [c.accentBg, c.link];
+    tone === "viktig" ? [c.critBg, c.crit] : tone === "ok" ? [c.okBg, c.ok] : tone === "rolig" ? [c.raised, c.muted] : [c.bg, c.text];
   return (
     <View style={[styles.flis, { backgroundColor: bg }]}>
       <Ikon navn={navn} farge={fg} str={20} />
@@ -41,7 +41,7 @@ export function Gruppe({ children }: { children: ReactNode }) {
   const { c, radius } = useTheme();
   const barn = Children.toArray(children).filter(Boolean);
   return (
-    <View style={[styles.gruppe, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }]}>
+    <View style={[styles.gruppe, { backgroundColor: c.surface, borderRadius: radius.card }]}>
       {barn.map((b, i) => (
         <Fragment key={i}>
           {i > 0 && <View style={[styles.skille, { backgroundColor: c.line }]} />}
@@ -133,8 +133,8 @@ export function OppgaveRad({ o }: { o: Schemas["Task"] }) {
 
 const styles = StyleSheet.create({
   tittelRad: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28, marginTop: 12, marginBottom: 4, paddingHorizontal: 4 },
-  tittel: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
-  gruppe: { borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  tittel: { fontSize: 14, fontWeight: "500" },
+  gruppe: { overflow: "hidden" },
   skille: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   tom: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 24 },
   rad: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
@@ -149,8 +149,8 @@ export function Tom({ ikon, tittel, tekst }: { ikon: IkonNavn; tittel: string; t
   const { c } = useTheme();
   return (
     <View style={styles.tom}>
-      <View style={[styles.flis, { width: 56, height: 56, borderRadius: 16, backgroundColor: c.accentBg }]}>
-        <Ikon navn={ikon} farge={c.link} str={28} />
+      <View style={[styles.flis, { width: 56, height: 56, borderRadius: 16, backgroundColor: c.surface }]}>
+        <Ikon navn={ikon} farge={c.muted} str={28} />
       </View>
       <Text style={{ color: c.text, fontSize: 17, fontWeight: "600", textAlign: "center" }}>{tittel}</Text>
       {!!tekst && <Text style={{ color: c.muted, fontSize: 15, textAlign: "center" }}>{tekst}</Text>}

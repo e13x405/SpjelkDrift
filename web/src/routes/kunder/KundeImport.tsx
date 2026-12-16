@@ -91,10 +91,10 @@ export function KundeImport({ lukk }: { lukk: () => void }) {
   const ferdig = kjor.data && !kjor.data.dry_run;
 
   return (
-    <section className="space-y-4 rounded-card border border-line bg-surface p-4">
+    <section className="space-y-4 rounded-card bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">Importer kunder</h2>
+          <h2 className="text-lg font-semibold">Importer kunder</h2>
           <p className="max-w-2xl text-sm text-muted">
             Ta ut kundelisten fra regnskapssystemet eller Excel som CSV. Første rad må ha overskrifter, minst «Navn». Vi forstår også Kundenr, Adresse, Postnr, Poststed, E-post, Telefon, Org.nr. og
             Type. Kunder som finnes fra før (samme kundenummer eller navn) hoppes over.

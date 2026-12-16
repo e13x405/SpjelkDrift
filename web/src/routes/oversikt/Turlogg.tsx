@@ -128,7 +128,7 @@ export function Turlogg() {
             dager.map(([dag, liste]) => (
               <section key={dag} className="space-y-2">
                 <h2 className="text-sm font-semibold text-muted">{dagNavn(dag)}</h2>
-                <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+                <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
                   {liste.map((t) => (
                     <li key={t.id}>
                       <button
@@ -168,7 +168,7 @@ export function Turlogg() {
           )}
         </div>
         {valgtId && (
-          <div ref={detaljRef} className="min-w-0 flex-[1_1_420px] rounded-card border border-line bg-surface p-5 lg:max-w-2xl">
+          <div ref={detaljRef} className="min-w-0 flex-[1_1_420px] rounded-card bg-surface p-5 lg:max-w-2xl">
             <TurDetalj key={valgtId} id={valgtId} lukk={() => setValgt(null)} />
           </div>
         )}
@@ -203,7 +203,7 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-bold">
+          <h2 className="truncate text-lg font-semibold">
             {t.user_name} · {t.route_name ?? "Uten rute"}
           </h2>
           <p className="tall text-sm text-muted">
@@ -214,14 +214,14 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
           <Ikon navn="fjern" />
         </button>
       </div>
-      <Kart className="h-80 overflow-hidden rounded-card border border-line" avgrens={omfang} sok={false}>
+      <Kart className="h-80 overflow-hidden rounded-card" avgrens={omfang} sok={false}>
         <GeoJsonLag id="turspor" data={sporData} lag={sporLag("turspor")} />
         {t.stops.map((s, i) => (
           <Markor key={s.site_id} lon={s.lon} lat={s.lat}>
             <span
               title={s.name}
               className={
-                "tall grid size-7 place-items-center rounded-full border-2 border-on-action text-sm font-bold " +
+                "tall grid size-7 place-items-center rounded-full border-2 border-on-action text-sm font-semibold " +
                 (s.status === "ferdig" || s.status === "besokt" ? "bg-ok-bg text-ok" : s.status === "hoppet_over" ? "bg-warn-bg text-warn" : "bg-surface text-muted")
               }
             >
@@ -239,7 +239,7 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
 function Stopp({ tur }: { tur: Tur }) {
   if (tur.stops.length === 0) return <Empty>Turen hadde ingen steder.</Empty>;
   return (
-    <ol className="divide-y divide-line overflow-hidden rounded-card border border-line">
+    <ol className="divide-y divide-line overflow-hidden rounded-card">
       {tur.stops.map((s, i) => (
         <li key={s.site_id} className="flex min-h-12 items-center gap-3 px-4 py-2.5">
           <span className="tall w-6 shrink-0 text-right text-sm text-muted">{i + 1}</span>

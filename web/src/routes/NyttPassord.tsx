@@ -48,8 +48,8 @@ export function NyttPassord() {
 
       {info.isPending && <p className="text-muted">Henter …</p>}
       {info.isError && (
-        <div className="space-y-2 rounded-card border border-line bg-surface p-5">
-          <h1 className="text-2xl font-extrabold">Lenken virker ikke</h1>
+        <div className="space-y-2 rounded-card bg-surface p-5">
+          <h1 className="text-2xl font-semibold">Lenken virker ikke</h1>
           <p className="text-muted">Den kan være brukt eller utløpt. Be driftslederen din om en ny.</p>
         </div>
       )}
@@ -57,7 +57,7 @@ export function NyttPassord() {
       {d && (
         <form onSubmit={onSubmit} className="space-y-4">
           <header className="space-y-1">
-            <h1 className="text-2xl font-extrabold break-words">Nytt passord</h1>
+            <h1 className="text-2xl font-semibold break-words">Nytt passord</h1>
             <p className="text-muted">
               Hei, {d.name}! Velg et nytt passord for kontoen din i {d.organization_name}.
             </p>

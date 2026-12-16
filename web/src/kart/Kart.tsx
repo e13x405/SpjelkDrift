@@ -88,14 +88,14 @@ export function Kart({
   }, [kart, markor]);
 
   return (
-    <div className={"relative overflow-hidden rounded-card border border-line " + (className ?? "")}>
+    <div className={"relative overflow-hidden rounded-card " + (className ?? "")}>
       {/* Inline stil fordi MapLibre setter position: relative på kartboksen. */}
       <div ref={boks} style={{ position: "absolute", inset: 0 }} />
       {kartkilder.length > 1 && (
         <div
           role="radiogroup"
           aria-label="Kartlag"
-          className="absolute bottom-3 left-3 z-10 flex gap-0.5 rounded-control border border-line bg-surface p-1"
+          className="absolute bottom-3 left-3 z-10 flex gap-0.5 rounded-control border border-line bg-bg p-1"
         >
           {kartkilder.map((k) => (
             <button
@@ -106,7 +106,7 @@ export function Kart({
               onClick={() => setGrunnkart(k.id)}
               className={
                 "h-10 rounded-[10px] px-3.5 text-sm " +
-                (grunnkart === k.id ? "bg-action font-bold text-on-action" : "font-medium text-text hover:bg-raised")
+                (grunnkart === k.id ? "bg-action font-semibold text-on-action" : "font-medium text-text hover:bg-raised")
               }
             >
               {k.navn}

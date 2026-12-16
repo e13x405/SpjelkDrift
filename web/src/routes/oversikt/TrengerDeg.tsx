@@ -135,8 +135,8 @@ export function TrengerDeg({ timer, sesongdrift = false }: { timer: boolean; ses
   ];
 
   return (
-    <section className="flex flex-col rounded-card border border-line bg-surface px-5 py-4">
-      <h2 className="text-lg font-bold">Trenger deg</h2>
+    <section className="flex flex-col rounded-card bg-surface px-5 py-4">
+      <h2 className="text-lg font-semibold">Trenger deg</h2>
       {rader.length === 0 ? (
         <p className="py-4 text-muted">Ingenting venter på deg. Alt er i orden.</p>
       ) : (

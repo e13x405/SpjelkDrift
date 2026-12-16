@@ -71,8 +71,8 @@ export function Invitasjon() {
 
       {info.isPending && <p className="text-muted">Henter …</p>}
       {info.isError && (
-        <div className="space-y-2 rounded-card border border-line bg-surface p-5">
-          <h1 className="text-2xl font-extrabold">Lenken virker ikke</h1>
+        <div className="space-y-2 rounded-card bg-surface p-5">
+          <h1 className="text-2xl font-semibold">Lenken virker ikke</h1>
           <p className="text-muted">Den kan være brukt, utløpt eller trukket tilbake. Be om en ny invitasjon.</p>
         </div>
       )}
@@ -80,7 +80,7 @@ export function Invitasjon() {
       {d && (
         <form onSubmit={onSubmit} className="space-y-4">
           <header className="space-y-1">
-            <h1 className="text-2xl font-extrabold break-words">Bli med i {d.organization_name}</h1>
+            <h1 className="text-2xl font-semibold break-words">Bli med i {d.organization_name}</h1>
             <p className="text-muted">
               Du er invitert som {rolleTekst[d.role] ?? d.role}
               {d.customer_name ? ` for ${d.customer_name}` : ""}.

@@ -251,11 +251,11 @@ export default function Konto() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
-  tittel: { fontSize: 26, fontWeight: "700" },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   sekundar: { borderWidth: 1, paddingHorizontal: 16, justifyContent: "center" },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 19, fontWeight: "700" },
+  knappTekst: { fontSize: 19, fontWeight: "600" },
 });

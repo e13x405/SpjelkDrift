@@ -44,8 +44,8 @@ export function Meld() {
         {sted.isPending && <p className="text-muted">Henter …</p>}
 
         {sted.isError && (
-          <div className="space-y-3 rounded-card border border-line bg-surface p-5">
-            <h1 className="text-2xl font-extrabold">Koden virker ikke</h1>
+          <div className="space-y-3 rounded-card bg-surface p-5">
+            <h1 className="text-2xl font-semibold">Koden virker ikke</h1>
             <p className="text-muted">Den kan være byttet ut. Si fra til den som har ansvar for stedet.</p>
           </div>
         )}
@@ -54,10 +54,10 @@ export function Meld() {
           <>
             <header className="space-y-1">
               <div className="text-sm text-muted">{sted.data.org_name}</div>
-              <h1 className="text-3xl font-extrabold break-words">Meld feil</h1>
+              <h1 className="text-3xl font-semibold break-words">Meld feil</h1>
               <p className="text-lg font-semibold break-words">{sted.data.site_name}</p>
             </header>
-            <form onSubmit={onSubmit} className="space-y-4 rounded-card border border-line bg-surface p-5">
+            <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface p-5">
               <TextArea
                 label="Hva er feil?"
                 value={beskrivelse}
@@ -100,8 +100,8 @@ export function Meld() {
         )}
 
         {kvittering && (
-          <div className="space-y-4 rounded-card border border-line bg-surface p-5">
-            <h1 className="text-2xl font-extrabold">Takk, meldingen er sendt</h1>
+          <div className="space-y-4 rounded-card bg-surface p-5">
+            <h1 className="text-2xl font-semibold">Takk, meldingen er sendt</h1>
             <p>Du kan følge saken på denne lenken. Ta vare på den, for eksempel med et bokmerke eller et skjermbilde.</p>
             <a href={kvittering} className="block break-all font-semibold text-link underline">
               {kvittering}
@@ -138,8 +138,8 @@ export function Kvittering() {
       <main className="mx-auto flex min-h-full max-w-lg flex-col gap-5 px-4 py-6 sm:py-10">
         {status.isPending && <p className="text-muted">Henter …</p>}
         {status.isError && (
-          <div className="space-y-3 rounded-card border border-line bg-surface p-5">
-            <h1 className="text-2xl font-extrabold">Fant ikke meldingen</h1>
+          <div className="space-y-3 rounded-card bg-surface p-5">
+            <h1 className="text-2xl font-semibold">Fant ikke meldingen</h1>
             <p className="text-muted">Sjekk at du har hele lenken.</p>
           </div>
         )}
@@ -147,10 +147,10 @@ export function Kvittering() {
           <>
             <header className="space-y-1">
               <div className="text-sm text-muted">{s.org_name}</div>
-              <h1 className="text-3xl font-extrabold">Din melding</h1>
+              <h1 className="text-3xl font-semibold">Din melding</h1>
               {s.site_name && <p className="text-lg font-semibold break-words">{s.site_name}</p>}
             </header>
-            <section className="space-y-4 rounded-card border border-line bg-surface p-5">
+            <section className="space-y-4 rounded-card bg-surface p-5">
               <Badge tone={merke.tone}>{merke.tekst}</Badge>
               {s.description && <p className="whitespace-pre-wrap break-words">{s.description}</p>}
               <dl className="space-y-1 text-sm">

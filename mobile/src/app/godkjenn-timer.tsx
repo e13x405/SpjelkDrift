@@ -75,7 +75,7 @@ export default function GodkjennTimer() {
             <View key={navn} style={{ gap: 6, marginTop: 20 }}>
               <View style={styles.hode}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: c.text, fontSize: 18, fontWeight: "700" }}>{navn}</Text>
+                  <Text style={{ color: c.text, fontSize: 18, fontWeight: "600" }}>{navn}</Text>
                   <Text style={{ color: c.muted, fontSize: 14 }}>
                     {liste.length} {liste.length === 1 ? "time" : "timer"} · {varighet(liste.reduce((s, t) => s + t.minutes, 0))}
                   </Text>
@@ -86,7 +86,7 @@ export default function GodkjennTimer() {
                   onPress={() => godkjenn(ider)}
                   style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, opacity: alleOpptatt ? 0.5 : 1 }]}
                 >
-                  <Text style={{ color: c.onAction, fontSize: 16, fontWeight: "700" }}>Godkjenn alle</Text>
+                  <Text style={{ color: c.onAction, fontSize: 16, fontWeight: "600" }}>Godkjenn alle</Text>
                 </Pressable>
               </View>
               {liste.map((t) => (
@@ -121,7 +121,7 @@ export default function GodkjennTimer() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4, paddingBottom: 32 },
   tilbake: { minHeight: 48, justifyContent: "center" },
-  tittel: { fontSize: 26, fontWeight: "700" },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
   hode: { flexDirection: "row", alignItems: "center", gap: 12 },
   knapp: { minHeight: 48, paddingHorizontal: 16, justifyContent: "center" },
   rad: { borderWidth: 1, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },

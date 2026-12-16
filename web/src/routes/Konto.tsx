@@ -66,7 +66,7 @@ function ByttPassord() {
     <Card>
       <form onSubmit={send} className="space-y-4">
         <div>
-          <h2 className="text-lg font-bold">Bytt passord</h2>
+          <h2 className="text-lg font-semibold">Bytt passord</h2>
           <p className="text-sm text-muted">Du blir logget ut på andre enheter, men ikke her.</p>
         </div>
         <Field label="Passordet du har nå" type="password" autoComplete="current-password" value={naa} onChange={(e) => setNaa(e.target.value)} required />
@@ -116,7 +116,7 @@ function Kalender() {
 
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-bold">Oppgaver i kalenderen</h2>
+      <h2 className="mb-1 text-lg font-semibold">Oppgaver i kalenderen</h2>
       <p className="mb-3 text-sm text-muted">
         Få oppgavene dine med frist inn i Kalender på iPhone, Outlook eller Google Kalender. Kalenderen henter endringer selv.
       </p>
@@ -191,7 +191,7 @@ function SlettKonto() {
         }}
       >
         <div>
-          <h2 className="text-lg font-bold">Slett kontoen min</h2>
+          <h2 className="text-lg font-semibold">Slett kontoen min</h2>
           <p className="text-sm text-muted">
             Navnet og e-posten din fjernes, og du tas ut av alle bedrifter. Timer, oppgaver og avvik du har ført, blir stående hos bedriften uten
             navnet ditt. Er du eneste administrator, må du først gi en annen administrator-rollen.

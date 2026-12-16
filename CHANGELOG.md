@@ -202,6 +202,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Roligere og mer minimalistisk utseende (inspirert av SnowUI): hvit bunn med lysegrå flater uten kantlinjer, nøytrale grå i stedet for blåskjær, mindre og halvfete titler, status som liten prikk og tekst i stedet for fargede piller, og en meny der valgt side bare er markert med grå flate. Miami-blå står nå bare på hovedknappen. Gjelder også mørkt tema.
+
 - Brukere: «Ny bruker» kan lage brukernavn og midlertidig passord i stedet for invitasjonslenke. Personen velger eget passord ved første innlogging, også på kundesiden. Innloggingen tar e-post eller brukernavn.
 - Kopier-knappene virker også over http (demoen), ikke bare på https. Invitasjonen ber om passordet to ganger.
 - Support-tilgang: velg hvem i supporten som får tilgang.
@@ -322,6 +324,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Objekter (brannslukker, sluk, lekeplass) per sted, og sjekklister med punkter (OK / ikke OK, tall, tekst). Enter i siste punkt gir et nytt punkt.
 
 ### Sjåførappen (mobil)
+
+- Samme rolige stil som web: lettere titler, grupper uten kantlinje, ikoner i nøytrale fliser og gruppeoverskrifter uten store bokstaver. Hovedknappen er fortsatt stor og blå.
 
 - Tur-skjermen: bilen er en pil som viser kjøreretningen og glir jevnt mellom GPS-punktene (egen posisjonsstrøm hvert sekund mens skjermen er åpen, med filter mot hopp og risting når bilen står stille). Kartet følger bilen og snur seg etter kjøreretningen, som i Apple Maps. Punktene som lagres for turen er uendret.
 - Innloggingen tar e-post eller brukernavn. Kontoer med midlertidig passord må velge eget passord før appen vises.

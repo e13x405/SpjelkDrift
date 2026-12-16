@@ -95,7 +95,7 @@ export default function MineTimer() {
             <Text style={{ color: c.link, fontSize: 16 }}>Forrige</Text>
           </Pressable>
           <View style={{ flex: 1, alignItems: "center" }}>
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "700" }}>{tittel}</Text>
+            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{tittel}</Text>
             <Text style={{ color: c.muted, fontSize: 15 }}>{timer ? `Sum ${varighet(sum)}` : " "}</Text>
           </View>
           <Pressable accessibilityRole="button" disabled={uke === 0} onPress={() => setUke(uke - 1)} style={styles.pil}>
@@ -150,11 +150,11 @@ export default function MineTimer() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
   tilbake: { minHeight: 48, justifyContent: "center" },
-  tittel: { fontSize: 26, fontWeight: "700" },
+  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
   forKnapp: { minHeight: 48, borderWidth: 1, justifyContent: "center", alignItems: "center", marginTop: 8 },
   ukevalg: { flexDirection: "row", alignItems: "center", marginTop: 12 },
   pil: { minHeight: 48, minWidth: 64, justifyContent: "center", alignItems: "center" },
-  overskrift: { fontSize: 12, fontWeight: "700", letterSpacing: 0.7, textTransform: "uppercase" },
+  overskrift: { fontSize: 14, fontWeight: "500" },
   rad: { borderWidth: 1, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   merknad: { padding: 12, fontSize: 15, marginTop: 12 },
 });

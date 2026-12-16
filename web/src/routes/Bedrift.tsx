@@ -73,7 +73,7 @@ function Opplysninger({ profil, admin }: { profil: Profil; admin: boolean }) {
 
   return (
     <Card>
-      <h2 className="mb-3 text-lg font-bold">Opplysninger</h2>
+      <h2 className="mb-3 text-lg font-semibold">Opplysninger</h2>
       <form onSubmit={onSubmit} className="space-y-4">
         <fieldset disabled={!admin} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -114,7 +114,7 @@ function Logo({ profil, admin }: { profil: Profil; admin: boolean }) {
 
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-bold">Logo</h2>
+      <h2 className="mb-1 text-lg font-semibold">Logo</h2>
       <p className="mb-3 text-sm text-muted">Står øverst til venstre på avtalene. PNG, JPG eller SVG, maks 2 MB. Uten logo står bedriftsnavnet der.</p>
       <div className="flex flex-wrap items-center gap-4">
         {/* Lys bunn som på avtalen, også i mørkt tema. */}
@@ -125,7 +125,7 @@ function Logo({ profil, admin }: { profil: Profil; admin: boolean }) {
           {profil.has_logo && logo.data ? (
             <img src={logo.data} alt={`Logoen til ${profil.name}`} className="max-h-full max-w-full object-contain" />
           ) : (
-            <span className="text-center font-bold">{profil.name}</span>
+            <span className="text-center font-semibold">{profil.name}</span>
           )}
         </div>
         {admin && (
@@ -171,7 +171,7 @@ function Maler() {
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Vilkårsmaler for avtaler</h2>
+        <h2 className="text-lg font-semibold">Vilkårsmaler for avtaler</h2>
         {!redigerer && (
           <div className="flex flex-wrap">
             {forslag.data?.map((f) => (
@@ -282,7 +282,7 @@ function Timepris({ admin }: { admin: boolean }) {
 
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-bold">Intern timepris</h2>
+      <h2 className="mb-1 text-lg font-semibold">Intern timepris</h2>
       <p className="mb-3 text-sm text-muted">
         Hva en arbeidstime koster bedriften (lønn, sosiale kostnader og påslag). Brukes til arbeidskostnad i Nøkkeltall, ikke på fakturaen.
       </p>
@@ -319,7 +319,7 @@ function Eksport({ navn }: { navn: string }) {
   });
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-bold">Last ned alle data</h2>
+      <h2 className="mb-1 text-lg font-semibold">Last ned alle data</h2>
       <p className="mb-3 text-sm text-muted">
         En ZIP-fil med regneark (CSV) av kunder, steder, oppgaver, avvik, timer og resten av det dere har lagt inn.
         Opplastede filer og rå GPS-spor er ikke med.
