@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+
+- «Kom i gang» starter ikke på null: første steg, «Opprett bedriften», er alltid gjort (`key` = `opprettet`).
 - Ny bruker uten invitasjon: `POST /api/org/medlemmer` lager kontoen med brukernavn (eller e-post) og et midlertidig passord som vises én gang. `users.must_change_password` (i `/api/me`) gjør at personen må velge eget passord første gang. En konto som finnes fra før må inviteres. Brukernavn uten @ får aldri e-post.
 - Passord må nå ha minst 8 tegn (var 10).
 - Support-tilgang til én person: kunden velger hvem i supporten som får tilgang (`support_person`, listen står i `personer` i `GET /api/org/support`). Andre i supporten slipper ikke inn og ser ikke tilgangen i oversikten.
@@ -202,6 +204,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+
+- «Kom i gang» viser hvor mange steg som er igjen og markerer neste steg, så det er lett å fortsette.
 - Roligere og mer minimalistisk utseende (inspirert av SnowUI): hvit bunn med lysegrå flater uten kantlinjer, nøytrale grå i stedet for blåskjær, mindre og halvfete titler, status som liten prikk og tekst i stedet for fargede piller, og en meny der valgt side bare er markert med grå flate. Miami-blå står nå bare på hovedknappen. Gjelder også mørkt tema.
 
 - Brukere: «Ny bruker» kan lage brukernavn og midlertidig passord i stedet for invitasjonslenke. Personen velger eget passord ved første innlogging, også på kundesiden. Innloggingen tar e-post eller brukernavn.
@@ -325,6 +329,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+
+- Smarte forvalg: «Ny oppgave» og «Før timer» velger stedet du står på (innen 250 m, «Du står her»). «Før timer» fyller inn til = nå (rundet ned til kvarteret) og fra = det du skrev sist. «Ny oppgave» husker hvem og frist fra sist.
 - Samme rolige stil som web: lettere titler, grupper uten kantlinje, ikoner i nøytrale fliser og gruppeoverskrifter uten store bokstaver. Hovedknappen er fortsatt stor og blå.
 
 - Tur-skjermen: bilen er en pil som viser kjøreretningen og glir jevnt mellom GPS-punktene (egen posisjonsstrøm hvert sekund mens skjermen er åpen, med filter mot hopp og risting når bilen står stille). Kartet følger bilen og snur seg etter kjøreretningen, som i Apple Maps. Punktene som lagres for turen er uendret.

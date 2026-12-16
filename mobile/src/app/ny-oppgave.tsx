@@ -1,5 +1,6 @@
 // Ny oppgave fra driftsleder i felt: hva, hvor, hvem og når, med bilder. Virker uten dekning;
-// sted, folk og sjekklister huskes fra sist appen hadde kontakt.
+// sted, folk og sjekklister huskes fra sist appen hadde kontakt. Forvalg: stedet du står på, og hvem og
+// frist som du valgte sist.
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -7,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
+import { huskSist, naermesteSted, sist } from "../lib/forvalg";
 import { nyOppgave } from "../lib/kjerne";
 import * as lager from "../lib/lager";
 import { hent, sesongdrift } from "../lib/sesongdrift";
@@ -18,6 +20,8 @@ type Sted = Awaited<ReturnType<typeof sesongdrift.steder>>[number];
 type Person = Pick<Schemas["Member"], "id" | "name">;
 type Mal = Pick<Schemas["ChecklistTemplate"], "id" | "name">;
 type Valg = { personer: Person[]; maler: Mal[]; meg: string | null };
+type Frist = "ingen" | "idag" | "imorgen" | "annen";
+type Sist = { hvem: string; frist: Frist };
 const VALG = "ny_oppgave_valg";
 
 const iso = (d: Date) =>
@@ -62,20 +66,33 @@ export default function NyOppgave() {
   const [beskrivelse, setBeskrivelse] = useState("");
   const [sok, setSok] = useState("");
   const [sted, setSted] = useState<string | null>(null);
+  const [stedForvalgt, setStedForvalgt] = useState(false);
   const [mal, setMal] = useState<string | null>(null);
   const [hvem, setHvem] = useState<"meg" | "ufordelt" | string>("ufordelt");
-  const [frist, setFrist] = useState<"ingen" | "idag" | "imorgen" | "annen">("ingen");
+  const [frist, setFrist] = useState<Frist>("ingen");
   const [annenDato, setAnnenDato] = useState("");
   const [bilder, setBilder] = useState<string[]>([]);
   const [sender, setSender] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
 
   useEffect(() => {
-    sesongdrift
-      .steder()
-      .then(setSteder)
-      .catch(async () => setSteder((await lager.lesMellomlager()).steder));
-    void hentValg().then(setValg);
+    void (async () => {
+      const alle = await sesongdrift.steder().catch(async () => (await lager.lesMellomlager()).steder);
+      setSteder(alle);
+      // Står du på et sted, er det trolig der oppgaven gjelder.
+      const her = await naermesteSted(alle);
+      if (her) {
+        setSted((s) => s ?? her.id);
+        setStedForvalgt(true);
+      }
+    })();
+    void (async () => {
+      const [v, s] = await Promise.all([hentValg(), sist<Sist>("ny_oppgave")]);
+      setValg(v);
+      // Samme som sist, så lenge personen fortsatt kan få oppgaver.
+      if (s.hvem && (s.hvem === "meg" || s.hvem === "ufordelt" || v.personer.some((p) => p.id === s.hvem))) setHvem(s.hvem);
+      if (s.frist && s.frist !== "annen") setFrist(s.frist);
+    })();
   }, []);
 
   async function lagre() {
@@ -95,6 +112,7 @@ export default function NyOppgave() {
     if (hvem === "meg" && !valg.meg) return setFeil("Appen vet ikke hvem du er ennå. Prøv igjen med dekning.");
     setSender(true);
     setFeil(null);
+    await huskSist<Sist>("ny_oppgave", { hvem, frist });
     await nyOppgave(
       { title: tittel.trim(), description: beskrivelse.trim() || null, site_id: sted, template_id: mal, assigned_to, due_date },
       bilder,
@@ -131,7 +149,10 @@ export default function NyOppgave() {
         <Text style={[styles.overskrift, { color: c.muted }]}>Sted</Text>
         {valgtSted ? (
           <Pressable accessibilityRole="button" onPress={() => setSted(null)} style={[knapp(true), styles.mellom]}>
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{valgtSted.name}</Text>
+            <View style={{ flexShrink: 1, paddingVertical: 6 }}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{valgtSted.name}</Text>
+              {stedForvalgt && <Text style={{ color: c.muted, fontSize: 14 }}>Du står her</Text>}
+            </View>
             <Text style={{ color: c.link, fontSize: 15 }}>Fjern</Text>
           </Pressable>
         ) : (
@@ -144,6 +165,7 @@ export default function NyOppgave() {
               accessibilityRole="button"
               onPress={() => {
                 setSted(s.id);
+                setStedForvalgt(false);
                 setSok("");
               }}
               style={[knapp(false), { alignItems: "flex-start", paddingHorizontal: 14 }]}

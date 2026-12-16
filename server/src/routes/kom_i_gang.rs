@@ -67,7 +67,16 @@ pub async fn status(State(state): State<AppState>, ctx: OrgContext) -> AppResult
     .await?;
     tx.commit().await?;
 
+    // Første steg er alltid gjort: bedriften finnes. Ingen skal starte på null, og det er lettere å
+    // fullføre en liste man allerede er i gang med.
     let mut steps = vec![
+        step(
+            "opprettet",
+            "Opprett bedriften",
+            "Bedriften er klar i SpjelkDrift.",
+            true,
+            "/innstillinger/bedrift",
+        ),
         step(
             "bedriften",
             "Legg inn firmaopplysninger og logo",

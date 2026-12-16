@@ -1,5 +1,6 @@
 // «Kom i gang» for en ny bedrift: de første stegene, krysset av etter hvert som de er gjort. Kan skjules.
-// Stegene og om de er gjort, kommer fra serveren, så web og mobil viser det samme.
+// Stegene og om de er gjort, kommer fra serveren, så web og mobil viser det samme. Første steg («Opprett
+// bedriften») er alltid gjort, så lista aldri står på null, og neste steg er markert så det er lett å fortsette.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -16,6 +17,8 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
   const steg = status.data.steps;
   const gjort = status.data.done;
   if (gjort >= status.data.total) return null;
+  const igjen = status.data.total - gjort;
+  const neste = steg.find((s) => !s.done)?.key;
 
   const skjul = () => {
     localStorage.setItem(nokkel, "1");
@@ -28,7 +31,7 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
         <h2 className="font-semibold">Kom i gang</h2>
         <Progress verdi={gjort / status.data.total} />
         <span className="text-sm text-muted">
-          {gjort} av {status.data.total}
+          {gjort} av {status.data.total} gjort · {igjen === 1 ? "bare ett steg igjen" : `${igjen} steg igjen`}
         </span>
         <TextButton className="ml-auto" onClick={skjul}>
           Skjul
@@ -37,12 +40,19 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
       <ol className="grid gap-1 sm:grid-cols-2">
         {steg.map((s) => (
           <li key={s.key}>
-            <Link to={s.path as never} className="flex min-h-12 items-start gap-3 rounded-control px-2 py-2 hover:bg-raised">
+            <Link
+              to={s.path as never}
+              aria-current={s.key === neste ? "step" : undefined}
+              className={"flex min-h-12 items-start gap-3 rounded-control px-2 py-2 hover:bg-raised " + (s.key === neste ? "bg-raised" : "")}
+            >
               <span className={"mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border " + (s.done ? "border-ok bg-ok-bg text-ok" : "border-line text-muted")}>
                 {s.done ? <Ikon navn="lagre" className="size-4" /> : null}
               </span>
               <span>
-                <span className={"block font-semibold " + (s.done ? "text-muted line-through" : "")}>{s.title}</span>
+                <span className={"block font-semibold " + (s.done ? "text-muted line-through" : "")}>
+                  {s.title}
+                  {s.key === neste && <span className="ml-2 text-sm font-normal text-muted">Neste</span>}
+                </span>
                 {!s.done && <span className="block text-sm text-muted">{s.hint}</span>}
               </span>
             </Link>
