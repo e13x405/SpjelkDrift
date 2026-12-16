@@ -29,11 +29,12 @@ static LOGO: &str = include_str!("../assets/spjelkdrift-logo-lys.svg");
 
 /// Farger fra `packages/theme/tokens.json` (lyst tema). En test sjekker at de er like.
 pub mod color {
-    pub const TEXT: &str = "#0D1B22";
-    pub const MUTED: &str = "#4B5B64";
-    pub const LINE: &str = "#D6DEE3";
+    pub const TEXT: &str = "#1C1C1C";
+    pub const MUTED: &str = "#666A70";
+    pub const LINE: &str = "#E4E6EA";
     pub const ACTION: &str = "#0AA2D0";
-    pub const BG: &str = "#F1F4F6";
+    /// Lysegrå flate, brukt bak tabelloverskrifter.
+    pub const SURFACE: &str = "#F7F8FA";
     pub const LINK: &str = "#006E8F";
 }
 
@@ -589,7 +590,7 @@ impl Pdf {
                 y,
                 w: CONTENT_W,
                 h: 20.0,
-                color: color::BG,
+                color: color::SURFACE,
             });
             let mut x = MARGIN;
             for c in columns {
@@ -847,7 +848,7 @@ mod tests {
             ("muted", color::MUTED),
             ("line", color::LINE),
             ("action", color::ACTION),
-            ("bg", color::BG),
+            ("surface", color::SURFACE),
             ("link", color::LINK),
         ] {
             assert_eq!(light[key].as_str().unwrap().to_uppercase(), value, "{key}");
