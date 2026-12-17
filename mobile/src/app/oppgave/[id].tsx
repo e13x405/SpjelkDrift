@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../../components/Bilder";
+import { AvvikDetaljer } from "../../components/AvvikDetaljer";
 import { Dokumenter } from "../../components/Dokumenter";
 import { Ikon } from "../../components/Ikon";
 import { Kommentarer } from "../../components/Kommentarer";
@@ -186,22 +187,14 @@ export default function OppgaveSkjerm() {
                               <Text style={{ color: c.crit, fontSize: 14, fontWeight: "600" }}>
                                 {s.fixed ? "Blir avvik, fikset på stedet" : "Blir avvik"}
                               </Text>
-                              <TextInput
-                                value={s.note ?? ""}
-                                onChangeText={(t) => settSvar(p.id, { note: t })}
-                                placeholder="Hva er feil?"
-                                placeholderTextColor={c.muted}
-                                style={[styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.bg, borderRadius: radius.control, minHeight: size.touchTarget }]}
+                              <AvvikDetaljer
+                                notat={s.note ?? ""}
+                                settNotat={(t) => settSvar(p.id, { note: t })}
+                                bilder={punktBilder(p.id)}
+                                settBilder={(b) => settPunktBilder(p.id, b)}
+                                fikset={!!s.fixed}
+                                settFikset={(f) => settSvar(p.id, { fixed: f })}
                               />
-                              <Bilder bilder={punktBilder(p.id)} endre={(b) => settPunktBilder(p.id, b)} />
-                              <View style={{ flexDirection: "row", gap: 8 }}>
-                                <Pressable accessibilityRole="radio" accessibilityState={{ selected: !s.fixed }} onPress={() => settSvar(p.id, { fixed: false })} style={valg(!s.fixed, c.text, c.bg)}>
-                                  <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>Må følges opp</Text>
-                                </Pressable>
-                                <Pressable accessibilityRole="radio" accessibilityState={{ selected: !!s.fixed }} onPress={() => settSvar(p.id, { fixed: true })} style={valg(!!s.fixed, c.text, c.bg)}>
-                                  <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>Fikset på stedet</Text>
-                                </Pressable>
-                              </View>
                             </View>
                           )}
                         </>
