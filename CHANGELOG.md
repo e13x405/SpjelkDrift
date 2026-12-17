@@ -334,7 +334,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
-- Avvik på et punkt er enklere: ett felt «Hva er feil?» med kameraknapp ved siden av (trykk tar bilde, hold inne velger fra bildene) og én bryter for «Fikset på stedet». Gjelder både runden og oppgaver.
+- Avvik på et punkt er enklere: ett felt «Hva er feil?» med kameraknapp ved siden av (trykk tar bilde, hold inne velger fra bildene) og én avkrysningsknapp «Fikset på stedet». Gjelder både runden og oppgaver.
 - Kontroll av utstyret: «Start kontroll» på stedet åpner runden etasje for etasje. Neste enhet står nederst med «OK» (ett trykk, så går runden videre) og «Avvik» (bare feilene merkes, med notat, bilde og «Fikset på stedet»). «Endret?» melder flyttet, byttet, fjernet eller finnes ikke med ett trykk til, og «Ny enhet» legger til det som mangler. Alt virker uten dekning, runden kan fortsettes senere, og etasjen som er ferdig foreslår neste.
 - Sjekklisten: «Avvik» på et punkt viser «Blir avvik» med notat, bilder av feilen og valget «Må følges opp» eller «Fikset på stedet». «Resten er OK» svarer OK på alle punkter som står igjen, og «Ferdig» viser hvor mange avvik som blir laget.
 - Smarte forvalg: «Ny oppgave» og «Før timer» velger stedet du står på (innen 250 m, «Du står her»). «Før timer» fyller inn til = nå (rundet ned til kvarteret) og fra = det du skrev sist. «Ny oppgave» husker hvem og frist fra sist.
