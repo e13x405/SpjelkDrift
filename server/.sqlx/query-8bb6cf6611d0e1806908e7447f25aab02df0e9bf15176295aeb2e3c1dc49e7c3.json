@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.title, t.status, t.due_date AS \"due_date!\", t.completed_at, t.plan_id AS \"plan_id!\",\n                  p.module, t.site_id, s.name AS \"site_name?\"\n             FROM tasks t JOIN task_plans p ON p.id = t.plan_id\n             LEFT JOIN sites s ON s.id = t.site_id\n            WHERE t.due_date BETWEEN $1 AND $2 AND t.status <> 'avbrutt'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "due_date!",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 4,
+        "name": "completed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "plan_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "module",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 8,
+        "name": "site_name?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "8bb6cf6611d0e1806908e7447f25aab02df0e9bf15176295aeb2e3c1dc49e7c3"
+}

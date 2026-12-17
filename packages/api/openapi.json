@@ -9,6 +9,72 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/arshjul": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Året: faste oppgaver og kontroll av utstyret per sted, måned for måned.",
+        "operationId": "arshjul_year",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ar",
+            "in": "query",
+            "description": "Året. Standard i år.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Year"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/glemt-passord": {
       "post": {
         "tags": [
@@ -4140,6 +4206,76 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/kundeside/runder/{id}/rapport": {
+      "get": {
+        "tags": [
+          "kundeside"
+        ],
+        "summary": "Kontrollrapport (PDF) for en kontroll av utstyret på et av stedene dine.",
+        "operationId": "kundeside_round_report",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
                 }
               }
             }
@@ -8918,6 +9054,85 @@
         }
       }
     },
+    "/api/runder/{id}/rapport": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Kontrollrapporten for en runde som PDF. Kort som standard; `detaljer=true` tar med tegninger og alle enheter.",
+        "operationId": "runder_report",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "detaljer",
+            "in": "query",
+            "description": "Ta med tegningene og alle enhetene med klokkeslett. Standard er den korte rapporten på én side.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/avtaler": {
       "get": {
         "tags": [
@@ -13062,6 +13277,64 @@
         }
       }
     },
+    "/api/steder/{id}/runder": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Rundene på stedet, nyeste først (høyst 50).",
+        "operationId": "runder_list",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoundSummary"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steder/{id}/vedlikeholdsplan": {
       "get": {
         "tags": [
@@ -15532,6 +15805,7 @@
           "visits",
           "requests",
           "work",
+          "rounds",
           "documents",
           "maintenance",
           "fire"
@@ -15575,6 +15849,13 @@
               "$ref": "#/components/schemas/CustomerRequest"
             },
             "description": "Forespørsler og meldinger, nyeste først (høyst 30)."
+          },
+          "rounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerRound"
+            },
+            "description": "Kontrollrapporter for utstyret i byggene, nyeste først. Lastes ned fra /api/kundeside/runder/{id}/rapport."
           },
           "sites": {
             "type": "array",
@@ -15653,6 +15934,39 @@
           },
           "title": {
             "type": "string"
+          }
+        }
+      },
+      "CustomerRound": {
+        "type": "object",
+        "description": "En kontroll av utstyret på et av kundens steder.",
+        "required": [
+          "id",
+          "site_name",
+          "started_at",
+          "checked",
+          "deviations"
+        ],
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deviations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Punkter som må følges opp fra kontrollen."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -20079,6 +20393,42 @@
           }
         }
       },
+      "RoundSummary": {
+        "type": "object",
+        "description": "En kontrollrunde i lista over rapporter.",
+        "required": [
+          "id",
+          "started_at",
+          "checked",
+          "deviations"
+        ],
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deviations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Punkter som fortsatt må følges opp fra runden."
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Route": {
         "type": "object",
         "required": [
@@ -22223,6 +22573,122 @@
             "description": "Normal arbeidsdag i minutter (standard 450 = 7,5 t). Tid utover dette per dag regnes som overtid."
           }
         }
+      },
+      "Year": {
+        "type": "object",
+        "required": [
+          "year",
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearRow"
+            }
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "YearEntry": {
+        "type": "object",
+        "required": [
+          "date",
+          "title",
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/YearKind"
+          },
+          "module": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Module",
+                "description": "Modulen det hører til. Kontrollen av utstyret er brannvern."
+              }
+            ]
+          },
+          "plan_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "round_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/YearStatus"
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "YearKind": {
+        "type": "string",
+        "enum": [
+          "kontroll",
+          "plan"
+        ]
+      },
+      "YearRow": {
+        "type": "object",
+        "description": "Ett sted i årsvisningen. Faste oppgaver uten sted samles i en rad uten `site_id`.",
+        "required": [
+          "site_name",
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearEntry"
+            }
+          },
+          "site_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
+          }
+        }
+      },
+      "YearStatus": {
+        "type": "string",
+        "enum": [
+          "utfort",
+          "forfalt",
+          "planlagt"
+        ]
       }
     },
     "securitySchemes": {

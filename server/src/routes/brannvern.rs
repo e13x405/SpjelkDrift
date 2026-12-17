@@ -435,7 +435,7 @@ pub async fn overview(State(state): State<AppState>, ctx: OrgContext) -> AppResu
     ))
 }
 
-fn col(title: &'static str, share: f32, right: bool) -> Column {
+fn col(title: &'static str, share: f32, right: bool) -> Column<'static> {
     Column {
         title,
         width: CONTENT_W * share,

@@ -80,6 +80,8 @@ pub struct CustomerPage {
     pub requests: Vec<CustomerRequest>,
     /// Utført arbeid og kontroller på stedene, nyeste først (høyst 30). Uten navn på hvem som gjorde det.
     pub work: Vec<CustomerWork>,
+    /// Kontrollrapporter for utstyret i byggene, nyeste først. Lastes ned fra /api/kundeside/runder/{id}/rapport.
+    pub rounds: Vec<CustomerRound>,
     /// FDV-dokumenter for stedene.
     pub documents: Vec<CustomerDocument>,
     /// Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av).
@@ -105,6 +107,17 @@ pub struct CustomerWork {
     pub title: String,
     pub site_name: Option<String>,
     pub completed_at: DateTime<Utc>,
+}
+
+/// En kontroll av utstyret på et av kundens steder.
+#[derive(Serialize, ToSchema)]
+pub struct CustomerRound {
+    pub id: Uuid,
+    pub site_name: String,
+    pub started_at: DateTime<Utc>,
+    pub checked: i64,
+    /// Punkter som må følges opp fra kontrollen.
+    pub deviations: i64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -264,6 +277,28 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
         completed_at: r.completed_at,
     })
     .collect();
+    let rounds = sqlx::query!(
+        r#"SELECT r.id, s.name AS site_name, r.started_at,
+                  (SELECT count(*) FROM object_checks c WHERE c.round_id = r.id) AS "checked!",
+                  (SELECT count(*) FROM object_checks c, jsonb_array_elements(c.answers) a
+                    WHERE c.round_id = r.id AND (a->>'fixed')::boolean IS NOT TRUE) AS "deviations!"
+             FROM control_rounds r JOIN sites s ON s.id = r.site_id
+            WHERE s.customer_id = $1 AND r.finished_at IS NOT NULL
+            ORDER BY r.started_at DESC
+            LIMIT 30"#,
+        customer_id,
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|r| CustomerRound {
+        id: r.id,
+        site_name: r.site_name,
+        started_at: r.started_at,
+        checked: r.checked,
+        deviations: r.deviations,
+    })
+    .collect();
     let documents = sqlx::query!(
         r#"SELECT f.id, COALESCE(f.title, f.filename) AS "title!", f.category, s.name AS site_name, f.valid_until,
                   f.filename
@@ -369,6 +404,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
             .collect(),
         requests: reqs,
         work,
+        rounds,
         documents,
         maintenance,
         fire,
@@ -541,6 +577,33 @@ pub async fn work_report(
     .await?
     .ok_or(AppError::NotFound)?;
     let (title, data) = crate::routes::kjerne::rapport::build_task_report(&mut tx, ctx.org_id, id, false).await?;
+    tx.commit().await?;
+    Ok(crate::routes::brannvern::pdf_response(&title, data))
+}
+
+/// Kontrollrapport (PDF) for en kontroll av utstyret på et av stedene dine.
+#[utoipa::path(get, operation_id = "kundeside_round_report", path = "/api/kundeside/runder/{id}/rapport",
+    tag = "kundeside",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+           ("id" = Uuid, Path)),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody)))]
+pub async fn round_report(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+) -> AppResult<impl axum::response::IntoResponse> {
+    let mut tx = ctx.begin(&state.pool).await?;
+    let customer_id = my_customer(&mut tx, &ctx).await?;
+    sqlx::query_scalar!(
+        "SELECT r.id FROM control_rounds r JOIN sites s ON s.id = r.site_id WHERE r.id = $1 AND s.customer_id = $2",
+        id,
+        customer_id,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    let (title, data) = crate::routes::kjerne::kontrollrapport::build(&mut tx, ctx.org_id, id, false).await?;
     tx.commit().await?;
     Ok(crate::routes::brannvern::pdf_response(&title, data))
 }

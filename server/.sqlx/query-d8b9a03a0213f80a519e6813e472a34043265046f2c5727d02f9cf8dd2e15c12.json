@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.site_id, r.started_at, r.finished_at, s.name AS site_name, s.address AS \"address?\",\n                  k.name AS \"customer?\", u.name AS \"controller?\"\n             FROM control_rounds r\n             JOIN sites s ON s.id = r.site_id\n             LEFT JOIN customers k ON k.id = s.customer_id\n             LEFT JOIN users u ON u.id = r.created_by\n            WHERE r.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "finished_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "address?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "customer?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "controller?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "d8b9a03a0213f80a519e6813e472a34043265046f2c5727d02f9cf8dd2e15c12"
+}

@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.id, f.name, f.drawing_width_px AS \"w?\", f.drawing_height_px AS \"h?\",\n                  f.drawing_m_per_px AS \"s?\", f.drawing_rotation AS \"rot?\",\n                  f.drawing_origin_x_m AS \"ox?\", f.drawing_origin_y_m AS \"oy?\",\n                  d.content_type AS \"content_type?\", d.data AS \"data?\"\n             FROM site_floors f LEFT JOIN files d ON d.id = f.drawing_file_id\n            WHERE f.site_id = $1 ORDER BY f.sort_order, f.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "w?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "h?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "s?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "rot?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 6,
+        "name": "ox?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 7,
+        "name": "oy?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 8,
+        "name": "content_type?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "data?",
+        "type_info": "Bytea"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "457c7c5b76fec8efe22bb6f66f4eeac065a28aa8af488175d7e853974755b41e"
+}

@@ -26,6 +26,8 @@ static REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.otf");
 static SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Inter-SemiBold.otf");
 static BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-Bold.otf");
 static LOGO: &str = include_str!("../assets/spjelkdrift-logo-lys.svg");
+/// Bredde og høyde på logoen (viewBox), for plassering.
+const LOGO_SIZE: (f32, f32) = (514.0, 120.0);
 
 /// Farger fra `packages/theme/tokens.json` (lyst tema). En test sjekker at de er like.
 pub mod color {
@@ -36,6 +38,14 @@ pub mod color {
     /// Lysegrå flate, brukt bak tabelloverskrifter.
     pub const SURFACE: &str = "#F7F8FA";
     pub const LINK: &str = "#006E8F";
+    /// I orden.
+    pub const OK: &str = "#1E7B4A";
+    /// Avvik.
+    pub const CRIT: &str = "#B42318";
+    pub const BG: &str = "#FFFFFF";
+    pub const OK_BG: &str = "#E4F5EA";
+    pub const CRIT_BG: &str = "#FDECEA";
+    pub const ACCENT_BG: &str = "#E3F5FF";
 }
 
 const PAGE_W: f32 = 595.0;
@@ -144,6 +154,24 @@ enum Op {
         h: f32,
         img: Image,
     },
+    /// Fylt sirkel med sentrum i (x, y).
+    Dot {
+        x: f32,
+        y: f32,
+        r: f32,
+        color: &'static str,
+    },
+}
+
+/// En prikk på en tegning, som andel av tegningens bredde og høyde (0–1).
+pub struct PlanDot {
+    pub fx: f32,
+    pub fy: f32,
+    pub color: &'static str,
+    /// Hul ring: ikke kontrollert.
+    pub hollow: bool,
+    /// Tekst ved siden av prikken, f.eks. «Slange 3».
+    pub label: Option<String>,
 }
 
 /// Oppsett for SVG med Inter som skrift, så tekst i en logo blir tegnet (vi har ingen systemskrifter).
@@ -205,8 +233,8 @@ pub struct Label {
 }
 
 /// En kolonne i en tabell.
-pub struct Column {
-    pub title: &'static str,
+pub struct Column<'a> {
+    pub title: &'a str,
     pub width: f32,
     pub right: bool,
 }
@@ -218,6 +246,7 @@ pub struct Pdf {
     pages: Vec<Vec<Op>>,
     y: f32,
     org_logo: Option<OrgLogo>,
+    branded: bool,
 }
 
 fn rgb(hex: &str) -> rgb::Color {
@@ -242,6 +271,7 @@ impl Pdf {
             pages: vec![Vec::new()],
             y: TOP,
             org_logo: None,
+            branded: false,
         }
     }
 
@@ -510,8 +540,17 @@ impl Pdf {
     /// stående alene nederst på siden.
     /// Bilder (JPEG eller PNG) to og to i bredden. Filer som ikke kan leses hoppes over.
     pub fn photos(&mut self, files: &[(String, Vec<u8>)]) {
+        self.photo_grid(files, 2);
+    }
+
+    /// Små bilder, fire i bredden, f.eks. under hvert avvik.
+    pub fn thumbnails(&mut self, files: &[(String, Vec<u8>)]) {
+        self.photo_grid(files, 4);
+    }
+
+    fn photo_grid(&mut self, files: &[(String, Vec<u8>)], cols: usize) {
         let gap = 10.0;
-        let w = (CONTENT_W - gap) / 2.0;
+        let w = (CONTENT_W - gap * (cols as f32 - 1.0)) / cols as f32;
         let images: Vec<Image> = files
             .iter()
             .filter_map(|(ct, data)| match ct.as_str() {
@@ -520,12 +559,12 @@ impl Pdf {
                 _ => None,
             })
             .collect();
-        for pair in images.chunks(2) {
+        for pair in images.chunks(cols) {
             let h = pair
                 .iter()
                 .map(|img| {
                     let (iw, ih) = img.size();
-                    (w * ih as f32 / iw.max(1) as f32).min(w * 1.4)
+                    (w * ih as f32 / iw.max(1) as f32).min(if cols > 2 { w * 0.9 } else { w * 1.4 })
                 })
                 .fold(0.0_f32, f32::max);
             self.ensure(h + gap);
@@ -545,6 +584,146 @@ impl Pdf {
                 });
             }
             self.y += h + gap;
+        }
+    }
+
+    /// Profilert dokument: Miami-blå stripe øverst og SpjelkDrift-logoen øverst til høyre på hver side.
+    pub fn branded(&mut self) {
+        self.branded = true;
+    }
+
+    /// Statusfelt over hele bredden: en tydelig overskrift og en linje under, med en kraftig strek til venstre.
+    pub fn banner(&mut self, headline: &str, sub: &str, fg: &'static str, bg: &'static str) {
+        let h = 58.0;
+        self.ensure(h + 8.0);
+        let y = self.y;
+        self.ops().push(Op::Rect {
+            x: MARGIN,
+            y,
+            w: CONTENT_W,
+            h,
+            color: bg,
+        });
+        self.ops().push(Op::Rect {
+            x: MARGIN,
+            y,
+            w: 5.0,
+            h,
+            color: fg,
+        });
+        self.ops().push(Op::Text {
+            x: MARGIN + 20.0,
+            y: y + 27.0,
+            weight: Weight::Bold,
+            size: 17.0,
+            color: fg,
+            text: headline.to_string(),
+        });
+        self.ops().push(Op::Text {
+            x: MARGIN + 20.0,
+            y: y + 44.0,
+            weight: Weight::Regular,
+            size: 9.5,
+            color: color::TEXT,
+            text: sub.to_string(),
+        });
+        self.y += h + 10.0;
+    }
+
+    /// Nøkkeltall i like store bokser på én rad: stort tall og en kort tekst under. Hver boks har egen
+    /// tallfarge og bakgrunn.
+    pub fn figures(&mut self, items: &[(String, String, &'static str, &'static str)]) {
+        if items.is_empty() {
+            return;
+        }
+        let gap = 8.0;
+        let h = 64.0;
+        let w = (CONTENT_W - gap * (items.len() as f32 - 1.0)) / items.len() as f32;
+        self.ensure(h + 6.0);
+        let y = self.y;
+        for (i, (value, label, value_color, bg)) in items.iter().enumerate() {
+            let x = MARGIN + i as f32 * (w + gap);
+            self.ops().push(Op::Rect { x, y, w, h, color: bg });
+            self.ops().push(Op::Text {
+                x: x + 12.0,
+                y: y + 32.0,
+                weight: Weight::Bold,
+                size: 24.0,
+                color: value_color,
+                text: value.clone(),
+            });
+            self.ops().push(Op::Text {
+                x: x + 12.0,
+                y: y + 51.0,
+                weight: Weight::Regular,
+                size: 8.5,
+                color: color::MUTED,
+                text: label.clone(),
+            });
+        }
+        self.y += h + 8.0;
+    }
+
+    /// Tegning av en etasje (JPEG eller PNG) over hele bredden, med prikker for enhetene. Lar tegningen
+    /// være hvis den ikke kan leses.
+    pub fn plan(&mut self, content_type: &str, data: &[u8], dots: &[PlanDot]) {
+        let img = match content_type {
+            "image/jpeg" => Image::from_jpeg(data.to_vec().into(), true).ok(),
+            "image/png" => Image::from_png(data.to_vec().into(), true).ok(),
+            _ => None,
+        };
+        let Some(img) = img else { return };
+        let (iw, ih) = img.size();
+        let (iw, ih) = (iw.max(1) as f32, ih.max(1) as f32);
+        let scale = (CONTENT_W / iw).min(420.0 / ih);
+        let (w, h) = (iw * scale, ih * scale);
+        self.ensure(h + 8.0);
+        let (x0, y0) = (MARGIN + (CONTENT_W - w) / 2.0, self.y);
+        self.ops().push(Op::Image {
+            x: x0,
+            y: y0,
+            w,
+            h,
+            img,
+        });
+        for d in dots {
+            if !(0.0..=1.0).contains(&d.fx) || !(0.0..=1.0).contains(&d.fy) {
+                continue;
+            }
+            let (x, y) = (x0 + d.fx * w, y0 + d.fy * h);
+            self.ops().push(Op::Dot {
+                x,
+                y,
+                r: 4.5,
+                color: d.color,
+            });
+            if d.hollow {
+                self.ops().push(Op::Dot {
+                    x,
+                    y,
+                    r: 2.8,
+                    color: color::BG,
+                });
+            }
+            if let Some(l) = &d.label {
+                self.ops().push(Op::Text {
+                    x: x + 6.5,
+                    y: y + 3.0,
+                    weight: Weight::SemiBold,
+                    size: 7.0,
+                    color: d.color,
+                    text: l.clone(),
+                });
+            }
+        }
+        self.y += h + 8.0;
+    }
+
+    /// Neste innhold begynner på en ny side.
+    pub fn page_break(&mut self) {
+        if !self.ops().is_empty() {
+            self.pages.push(Vec::new());
+            self.y = TOP;
         }
     }
 
@@ -744,6 +923,26 @@ impl Pdf {
             let settings = PageSettings::from_wh(PAGE_W, PAGE_H).ok_or_else(|| anyhow::anyhow!("sidestørrelse"))?;
             let mut page = doc.start_page_with(settings);
             let mut s = page.surface();
+            if self.branded {
+                let h = 20.0;
+                let w = h * LOGO_SIZE.0 / LOGO_SIZE.1;
+                for op in [
+                    Op::Rect {
+                        x: 0.0,
+                        y: 0.0,
+                        w: PAGE_W,
+                        h: 8.0,
+                        color: color::ACTION,
+                    },
+                    Op::Logo {
+                        x: MARGIN + CONTENT_W - w,
+                        y: 24.0,
+                        h,
+                    },
+                ] {
+                    draw(&mut s, &fonts, &logo, None, &op);
+                }
+            }
             for op in &ops {
                 draw(&mut s, &fonts, &logo, self.org_logo.as_ref(), op);
             }
@@ -826,6 +1025,22 @@ fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, org_logo: Opt
             }
             s.pop();
         }
+        Op::Dot { x, y, r, color } => {
+            let mut pb = PathBuilder::new();
+            // Sirkel av fire Bézier-kurver.
+            let (x, y, r) = (*x, *y, *r);
+            let k = 0.552_284_8 * r;
+            pb.move_to(x + r, y);
+            pb.cubic_to(x + r, y + k, x + k, y + r, x, y + r);
+            pb.cubic_to(x - k, y + r, x - r, y + k, x - r, y);
+            pb.cubic_to(x - r, y - k, x - k, y - r, x, y - r);
+            pb.cubic_to(x + k, y - r, x + r, y - k, x + r, y);
+            pb.close();
+            if let Some(path) = pb.finish() {
+                s.set_fill(Some(fill(color)));
+                s.draw_path(&path);
+            }
+        }
         Op::Image { x, y, w, h, img } => {
             let Some(sz) = Size::from_wh(*w, *h) else { return };
             s.push_transform(&krilla::geom::Transform::from_translate(*x, *y));
@@ -850,6 +1065,12 @@ mod tests {
             ("action", color::ACTION),
             ("surface", color::SURFACE),
             ("link", color::LINK),
+            ("ok", color::OK),
+            ("crit", color::CRIT),
+            ("bg", color::BG),
+            ("okBg", color::OK_BG),
+            ("critBg", color::CRIT_BG),
+            ("accentBg", color::ACCENT_BG),
         ] {
             assert_eq!(light[key].as_str().unwrap().to_uppercase(), value, "{key}");
         }

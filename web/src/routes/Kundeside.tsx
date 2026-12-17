@@ -45,6 +45,9 @@ const apneBrannperm = (site_id: string) =>
 const apneArbeidsrapport = (id: string) =>
   apneFil(() => api.GET("/api/kundeside/arbeid/{id}/rapport", { params: { path: { id } }, parseAs: "blob" }));
 
+const apneKontrollrapport = (id: string) =>
+  apneFil(() => api.GET("/api/kundeside/runder/{id}/rapport", { params: { path: { id } }, parseAs: "blob" }));
+
 const apneBroyterapport = () => apneFil(() => api.GET("/api/kundeside/broyterapport", { parseAs: "blob" }));
 
 const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { dateStyle: "medium" });
@@ -261,7 +264,7 @@ function KundesideInnhold() {
               </section>
             )}
 
-            <Mer tittel="Historikk og rapporter" vis={d.visits.length > 0 || d.work.length > 0}>
+            <Mer tittel="Historikk og rapporter" vis={d.visits.length > 0 || d.work.length > 0 || d.rounds.length > 0}>
             {d.visits.length > 0 && (
               <section className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -280,6 +283,36 @@ function KundesideInnhold() {
                     <li key={`${v.site_id}-${i}`} className="flex justify-between gap-3 px-4 py-3">
                       <span className="break-words">{v.site_name}</span>
                       <span className="whitespace-nowrap text-muted">{naar(v.done_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {d.rounds.length > 0 && (
+              <section className="space-y-2">
+                <h2 className="text-lg font-semibold">Kontroll av brannutstyret</h2>
+                <p className="text-sm text-muted">Rapportene dokumenterer egenkontrollen. Vis dem fram ved tilsyn.</p>
+                {d.visits.length === 0 && dokFeil && <ErrorText>{dokFeil}</ErrorText>}
+                <ul className="divide-y divide-line rounded-card bg-surface">
+                  {d.rounds.map((r) => (
+                    <li key={r.id}>
+                      <button
+                        type="button"
+                        onClick={() => apneKontrollrapport(r.id).catch((e: Error) => setDokFeil(e.message))}
+                        className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"
+                        title="Åpne kontrollrapport (PDF)"
+                      >
+                        <span className="min-w-0 break-words">
+                          {r.checked} enheter kontrollert
+                          {r.deviations > 0 && <span className="text-crit"> · {r.deviations} må følges opp</span>}
+                          {d.sites.length > 1 && <span className="text-muted"> · {r.site_name}</span>}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted">
+                          {naar(r.started_at)}
+                          <Ikon navn="dokument" />
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ul>

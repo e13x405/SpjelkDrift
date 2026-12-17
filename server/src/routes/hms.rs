@@ -434,7 +434,7 @@ pub async fn add_image(
     Ok(Json(image))
 }
 
-fn col(title: &'static str, share: f32, right: bool) -> Column {
+fn col(title: &'static str, share: f32, right: bool) -> Column<'static> {
     Column {
         title,
         width: CONTENT_W * share,

@@ -430,7 +430,7 @@ fn kroner(ore: i64) -> String {
     format!("{}{out} kr", if kr < 0 { "-" } else { "" })
 }
 
-fn col(title: &'static str, share: f32, right: bool) -> Column {
+fn col(title: &'static str, share: f32, right: bool) -> Column<'static> {
     Column {
         title,
         width: CONTENT_W * share,

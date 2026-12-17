@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT t.equipment_type AS \"kind!\", t.interval_months\n             FROM objects o JOIN checklist_templates t ON t.id = o.template_id\n            WHERE o.site_id = $1 AND o.archived_at IS NULL AND t.equipment_type IS NOT NULL\n            ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "interval_months",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "d28467621637c11a52c49e8adcfcc45e9d047a1d05d7f2f6dcb58c350f66f463"
+}

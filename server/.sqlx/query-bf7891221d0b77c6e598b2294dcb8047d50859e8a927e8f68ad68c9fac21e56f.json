@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, s.name AS site_name, r.started_at,\n                  (SELECT count(*) FROM object_checks c WHERE c.round_id = r.id) AS \"checked!\",\n                  (SELECT count(*) FROM object_checks c, jsonb_array_elements(c.answers) a\n                    WHERE c.round_id = r.id AND (a->>'fixed')::boolean IS NOT TRUE) AS \"deviations!\"\n             FROM control_rounds r JOIN sites s ON s.id = r.site_id\n            WHERE s.customer_id = $1 AND r.finished_at IS NOT NULL\n            ORDER BY r.started_at DESC\n            LIMIT 30",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 3,
+        "name": "checked!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "deviations!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "bf7891221d0b77c6e598b2294dcb8047d50859e8a927e8f68ad68c9fac21e56f"
+}
