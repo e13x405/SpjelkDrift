@@ -9059,7 +9059,7 @@
         "tags": [
           "kjerne"
         ],
-        "summary": "Kontrollrapporten for en runde som PDF.",
+        "summary": "Kontrollrapporten for en runde som PDF. Kort som standard; `detaljer=true` tar med tegninger og alle enheter.",
         "operationId": "runder_report",
         "parameters": [
           {
@@ -9082,6 +9082,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "detaljer",
+            "in": "query",
+            "description": "Ta med tegningene og alle enhetene med klokkeslett. Standard er den korte rapporten på én side.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],

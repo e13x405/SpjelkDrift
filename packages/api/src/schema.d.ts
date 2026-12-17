@@ -1908,7 +1908,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kontrollrapporten for en runde som PDF. */
+        /** Kontrollrapporten for en runde som PDF. Kort som standard; `detaljer=true` tar med tegninger og alle enheter. */
         get: operations["runder_report"];
         put?: never;
         post?: never;
@@ -11181,7 +11181,10 @@ export interface operations {
     };
     runder_report: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Ta med tegningene og alle enhetene med klokkeslett. Standard er den korte rapporten på én side. */
+                detaljer?: boolean;
+            };
             header?: {
                 /** @description Organisasjonen. Settes av API-klienten. */
                 "x-org-id"?: string | null;

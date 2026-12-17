@@ -158,9 +158,9 @@ export const runderQuery = (stedId: string) =>
   });
 
 /** Kontrollrapporten for en runde som PDF. */
-export async function kontrollrapport(rundeId: string, stedNavn: string, dato: string) {
-  const { data, response } = await api.GET("/api/runder/{id}/rapport", { params: { path: { id: rundeId } }, parseAs: "blob" });
+export async function kontrollrapport(rundeId: string, stedNavn: string, dato: string, detaljer = false) {
+  const { data, response } = await api.GET("/api/runder/{id}/rapport", { params: { path: { id: rundeId }, query: { detaljer } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
   const navn = stedNavn.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase();
-  lagreFil(data as Blob, `kontrollrapport-${navn}-${dato.slice(0, 10)}.pdf`);
+  lagreFil(data as Blob, `kontrollrapport${detaljer ? "-detaljert" : ""}-${navn}-${dato.slice(0, 10)}.pdf`);
 }

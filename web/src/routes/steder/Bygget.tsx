@@ -444,14 +444,14 @@ function Rapporter({ stedId, stedNavn }: { stedId: string; stedNavn: string }) {
       <ErrorText>{feil}</ErrorText>
       <ul className="divide-y divide-line rounded-card border border-line">
         {runder.data.slice(0, 12).map((r) => (
-          <li key={r.id}>
+          <li key={r.id} className="flex items-center">
             <button
               type="button"
               onClick={() => {
                 setFeil(null);
                 kontrollrapport(r.id, stedNavn, r.started_at).catch((e: Error) => setFeil(e.message));
               }}
-              className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-raised"
+              className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-raised"
             >
               <span>
                 {dato(r.started_at)}
@@ -462,6 +462,17 @@ function Rapporter({ stedId, stedNavn }: { stedId: string; stedNavn: string }) {
                 {r.deviations > 0 && <span className="text-crit"> · {r.deviations} må følges opp</span>}
                 <span className="ml-3 text-link">PDF</span>
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFeil(null);
+                kontrollrapport(r.id, stedNavn, r.started_at, true).catch((e: Error) => setFeil(e.message));
+              }}
+              className="min-h-12 shrink-0 px-4 text-[13px] text-link hover:bg-raised"
+              title="Med tegninger og alle enhetene med klokkeslett"
+            >
+              Detaljert
             </button>
           </li>
         ))}

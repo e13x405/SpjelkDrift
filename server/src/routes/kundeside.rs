@@ -603,7 +603,7 @@ pub async fn round_report(
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(AppError::NotFound)?;
-    let (title, data) = crate::routes::kjerne::kontrollrapport::build(&mut tx, ctx.org_id, id).await?;
+    let (title, data) = crate::routes::kjerne::kontrollrapport::build(&mut tx, ctx.org_id, id, false).await?;
     tx.commit().await?;
     Ok(crate::routes::brannvern::pdf_response(&title, data))
 }

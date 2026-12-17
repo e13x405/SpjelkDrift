@@ -8,12 +8,12 @@ use std::collections::{BTreeMap, HashMap};
 
 use axum::{
     Json,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::IntoResponse,
 };
 use chrono::{DateTime, Months, Utc};
-use serde::Serialize;
-use utoipa::ToSchema;
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use super::{oppgaver::Answer, sjekklister::items_from_db};
@@ -118,19 +118,27 @@ pub(crate) async fn summaries(
     .collect())
 }
 
-/// Kontrollrapporten for en runde som PDF.
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ReportQuery {
+    /// Ta med tegningene og alle enhetene med klokkeslett. Standard er den korte rapporten på én side.
+    pub detaljer: Option<bool>,
+}
+
+/// Kontrollrapporten for en runde som PDF. Kort som standard; `detaljer=true` tar med tegninger og alle enheter.
 #[utoipa::path(get, operation_id = "runder_report", path = "/api/runder/{id}/rapport", tag = "kjerne",
-    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), ReportQuery),
     responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody)))]
 pub async fn report(
     State(state): State<AppState>,
     ctx: OrgContext,
     Path(id): Path<Uuid>,
+    Query(q): Query<ReportQuery>,
 ) -> AppResult<impl IntoResponse> {
     ctx.require_staff()?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let (title, data) = build(&mut tx, ctx.org_id, id).await?;
+    let (title, data) = build(&mut tx, ctx.org_id, id, q.detaljer == Some(true)).await?;
     tx.commit().await?;
     Ok(pdf_response(&title, data))
 }
@@ -154,7 +162,7 @@ struct Unit {
 }
 
 /// Lager rapporten. Kontrollørens navn er med, andre ansatte ikke.
-pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(String, Vec<u8>)> {
+pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid, detailed: bool) -> AppResult<(String, Vec<u8>)> {
     let r = sqlx::query!(
         r#"SELECT r.site_id, r.started_at, r.finished_at, s.name AS site_name, s.address AS "address?",
                   k.name AS "customer?", u.name AS "controller?"
@@ -329,10 +337,6 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(Str
     if let Some(c) = r.controller {
         facts.push(("Kontrollør", c));
     }
-    facts.push((
-        "Hjemmel",
-        "Forskrift om brannforebygging § 5 (kontroll og vedlikehold) og § 10 (dokumentasjon)".into(),
-    ));
     pdf.facts(&facts);
     pdf.space(8.0);
     let n_open = open.len();
@@ -360,14 +364,14 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(Str
         for (u, (point, note, dev, _)) in &open {
             // Teksten og bildene holdes sammen på siden.
             let pics = dev.and_then(|d| photos.get(&d));
-            pdf.ensure(if pics.is_some() { 220.0 } else { 50.0 });
+            pdf.ensure(if pics.is_some() { 150.0 } else { 50.0 });
             pdf.text(
                 &format!("{} · {}", u.name, u.floor),
                 Weight::SemiBold,
                 10.5,
                 color::TEXT,
             );
-            pdf.text(&format!("Ikke i orden: {point}"), Weight::Regular, 9.5, color::TEXT);
+            pdf.text(&format!("Avvik: {point}"), Weight::Regular, 9.5, color::TEXT);
             let state = match dev.and_then(|d| status.get(&d)) {
                 Some((s, closing, closed)) if s == "lukket" => format!(
                     "Rettet{}{}",
@@ -385,25 +389,24 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(Str
             pdf.text(&line, Weight::Regular, 9.5, color::MUTED);
             pdf.space(4.0);
             if let Some(p) = pics {
-                pdf.thumbnails(p);
+                pdf.thumbnails(&p[..p.len().min(if detailed { 4 } else { 2 })]);
             }
         }
     }
-    let fixed: Vec<Vec<String>> = checked
+    let fixed: Vec<String> = checked
         .iter()
         .flat_map(|u| {
             u.faults.iter().filter(|f| f.3).map(|(p, n, _, _)| {
-                vec![
-                    format!("{} · {}", u.name, u.floor),
-                    p.clone(),
-                    n.clone().unwrap_or_default(),
-                ]
+                let note = n.as_ref().map(|n| format!(" ({n})")).unwrap_or_default();
+                format!("{} · {}: {p}{note}", u.name, u.floor)
             })
         })
         .collect();
     if !fixed.is_empty() {
         pdf.heading("Fikset på stedet");
-        pdf.table(&[col("Enhet", 0.32), col("Punkt", 0.34), col("Merknad", 0.34)], &fixed);
+        for line in &fixed {
+            pdf.text(line, Weight::Regular, 9.5, color::TEXT);
+        }
     }
 
     // Utstyret per etasje og type: etasjene nedover, typene bortover.
@@ -427,14 +430,7 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(Str
         e.2 += u.faults.iter().filter(|f| !f.3).count();
     }
     if !grid.is_empty() && kinds.len() <= 6 {
-        pdf.heading("Utstyr per etasje");
-        pdf.text(
-            "Kontrollert av antall. Tall i parentes må følges opp.",
-            Weight::Regular,
-            9.0,
-            color::MUTED,
-        );
-        pdf.space(4.0);
+        pdf.heading("Utstyr per etasje (kontrollert/antall, avvik i parentes)");
         let first = 0.22;
         let share = (1.0 - first) / kinds.len() as f32;
         let mut cols = vec![col("Etasje", first)];
@@ -457,40 +453,37 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(Str
     }
 
     if !types.is_empty() {
-        pdf.heading("Neste kontroll");
         let base = r.finished_at.unwrap_or(r.started_at);
         let base = base.with_timezone(&oslo_offset(base)).date_naive();
-        let rows: Vec<Vec<String>> = types
+        let next = |m: i32| {
+            base.checked_add_months(Months::new(m.max(1) as u32))
+                .map(dato)
+                .unwrap_or_default()
+        };
+        let months: Vec<i32> = types
             .iter()
-            .map(|t| {
-                let m = t.interval_months.unwrap_or(STANDARD_MANEDER);
-                let next = base
-                    .checked_add_months(Months::new(m.max(1) as u32))
-                    .map(dato)
-                    .unwrap_or_default();
-                vec![t.kind.clone(), intervall(m), next]
-            })
+            .map(|t| t.interval_months.unwrap_or(STANDARD_MANEDER))
             .collect();
-        pdf.table(
-            &[
-                col("Type", 0.4),
-                col("Egenkontroll", 0.3),
-                col("Neste egenkontroll", 0.3),
-            ],
-            &rows,
-        );
-        pdf.space(4.0);
-        pdf.text(
-            "Egenkontrollen kommer i tillegg til fagkyndig kontroll og service, for eksempel av håndslokkere etter \
-             NS 3910 og av brannalarmanlegget.",
-            Weight::Regular,
-            9.0,
-            color::MUTED,
-        );
+        pdf.heading("Neste kontroll");
+        if months.iter().all(|m| *m == months[0]) {
+            pdf.text(
+                &format!("{}, senest {}", intervall(months[0]), next(months[0])),
+                Weight::Regular,
+                10.0,
+                color::TEXT,
+            );
+        } else {
+            let rows: Vec<Vec<String>> = types
+                .iter()
+                .zip(&months)
+                .map(|(t, m)| vec![t.kind.clone(), intervall(*m), next(*m)])
+                .collect();
+            pdf.table(&[col("Type", 0.4), col("Egenkontroll", 0.3), col("Senest", 0.3)], &rows);
+        }
     }
 
     // Tegningene for etasjene med noe som må følges opp.
-    for f in &floors {
+    for f in floors.iter().filter(|_| detailed) {
         let (Some(w), Some(h), Some(s), Some(rot), Some(ox), Some(oy), Some(ct), Some(data)) = (
             f.w,
             f.h,
@@ -538,45 +531,56 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid) -> AppResult<(Str
         pdf.plan(ct, data, &dots);
     }
 
-    // Bakerst: hver enhet med klokkeslett.
-    pdf.page_break();
-    pdf.heading("Alle enheter");
-    let rows: Vec<Vec<String>> = units
-        .iter()
-        .map(|u| {
-            let result = match (u.checked_at, u.faults.is_empty()) {
-                (None, _) => "Ikke kontrollert".to_string(),
-                (Some(_), true) => "OK".to_string(),
-                (Some(_), false) => u
-                    .faults
-                    .iter()
-                    .map(|(p, _, _, fixed)| {
-                        if *fixed {
-                            format!("Fikset: {p}")
-                        } else {
-                            format!("Ikke i orden: {p}")
-                        }
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; "),
-            };
-            vec![
-                u.floor.clone(),
-                u.name.clone(),
-                result,
-                u.checked_at.map(klokke).unwrap_or_default(),
-            ]
-        })
-        .collect();
-    pdf.table(
-        &[
-            col("Etasje", 0.2),
-            col("Enhet", 0.25),
-            col("Resultat", 0.43),
-            col("Kl.", 0.12),
-        ],
-        &rows,
+    pdf.space(10.0);
+    pdf.text(
+        "Egenkontroll etter forskrift om brannforebygging § 5 og § 10. Kommer i tillegg til fagkyndig kontroll og \
+         service, for eksempel av håndslokkere etter NS 3910.",
+        Weight::Regular,
+        8.5,
+        color::MUTED,
     );
+
+    // Bakerst, bare i den lange rapporten: hver enhet med klokkeslett.
+    if detailed {
+        pdf.page_break();
+        pdf.heading("Alle enheter");
+        let rows: Vec<Vec<String>> = units
+            .iter()
+            .map(|u| {
+                let result = match (u.checked_at, u.faults.is_empty()) {
+                    (None, _) => "Ikke kontrollert".to_string(),
+                    (Some(_), true) => "OK".to_string(),
+                    (Some(_), false) => u
+                        .faults
+                        .iter()
+                        .map(|(p, _, _, fixed)| {
+                            if *fixed {
+                                format!("Fikset: {p}")
+                            } else {
+                                format!("Ikke i orden: {p}")
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join("; "),
+                };
+                vec![
+                    u.floor.clone(),
+                    u.name.clone(),
+                    result,
+                    u.checked_at.map(klokke).unwrap_or_default(),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &[
+                col("Etasje", 0.2),
+                col("Enhet", 0.25),
+                col("Resultat", 0.43),
+                col("Kl.", 0.12),
+            ],
+            &rows,
+        );
+    }
 
     Ok((title, pdf.render()?))
 }

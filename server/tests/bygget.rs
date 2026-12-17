@@ -470,6 +470,9 @@ async fn runden_med_ok_avvik_fikset_og_ny_enhet(pool: PgPool) {
     assert_eq!(ct, "application/pdf");
     assert!(cd.contains("Kontrollrapport"), "{cd}");
     assert!(pdf.starts_with(b"%PDF-"));
+    let (s, _, _, lang) = get_bytes(&app, &format!("{rapport}?detaljer=true"), &admin, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(lang.len() > pdf.len(), "den detaljerte rapporten har alle enhetene");
 
     // Eieren får rapporten på kundesiden, men bare for sine steder.
     let kunde: Uuid =

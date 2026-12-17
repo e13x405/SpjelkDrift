@@ -557,7 +557,7 @@ impl Pdf {
                 .iter()
                 .map(|img| {
                     let (iw, ih) = img.size();
-                    (w * ih as f32 / iw.max(1) as f32).min(w * 1.4)
+                    (w * ih as f32 / iw.max(1) as f32).min(if cols > 2 { w * 0.9 } else { w * 1.4 })
                 })
                 .fold(0.0_f32, f32::max);
             self.ensure(h + gap);
