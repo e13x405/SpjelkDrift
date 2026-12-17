@@ -6,6 +6,7 @@
 pub mod avvik;
 pub mod bibliotek;
 pub mod bilder;
+pub mod bygget;
 pub mod dokumenter;
 pub mod import;
 pub mod kommentarer;

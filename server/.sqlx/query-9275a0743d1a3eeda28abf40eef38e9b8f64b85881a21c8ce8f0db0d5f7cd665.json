@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM objects\n                    WHERE floor_id = $1 AND template_id = $2 AND archived_at IS NULL\n                    ORDER BY created_at DESC, name DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9275a0743d1a3eeda28abf40eef38e9b8f64b85881a21c8ce8f0db0d5f7cd665"
+}

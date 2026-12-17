@@ -1068,6 +1068,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/objekter/{id}/hendelser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historikken til en enhet, nyeste først. */
+        get: operations["objekter_events"];
+        put?: never;
+        /**
+         * Meld en endring på en enhet fra runden: flyttet, byttet, fjernet eller finnes ikke. Endringen gjelder
+         *     med en gang. «Finnes ikke» blir et avvik. «Gjenopprettet» angrer «fjernet». Trygt å sende flere ganger.
+         */
+        post: operations["objekter_add_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/oppgaver": {
         parameters: {
             query?: never;
@@ -2386,6 +2407,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/bygget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hva som finnes hvor på stedet: etasjer, typer og enheter. */
+        get: operations["bygget_get"];
+        /**
+         * Lagrer tabellen: etasjene i rekkefølge og antall per etasje og type. Mangler det enheter, lages de
+         *     («Slange 7»); er det for mange, tas de sist lagt til ut av bruk. Historikken følger med.
+         */
+        put: operations["bygget_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}/dokumenter": {
         parameters: {
             query?: never;
@@ -2559,6 +2601,23 @@ export interface paths {
         put?: never;
         /** Svar på et utkall: ja (drar nå) eller nei. Kan endres. Den som sendte utkallet får push. */
         post: operations["utkall_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/utstyrstyper/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Endre hvor ofte en utstyrstype kontrolleres. */
+        put: operations["utstyrstyper_update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2806,6 +2865,23 @@ export interface components {
              */
             next_before?: number | null;
         };
+        Bygget: {
+            floors: components["schemas"]["Floor"][];
+            /** Format: uuid */
+            site_id: string;
+            /** @description Ferdige typer som ikke er tatt i bruk ennå, for modulene som er på. */
+            suggestions: components["schemas"]["SuggestedType"][];
+            /** Format: int64 */
+            total: number;
+            /** @description Typene bedriften har, også de uten enheter her. */
+            types: components["schemas"]["EquipmentType"][];
+            /** @description Enhetene som er i bruk, i rekkefølgen i runden. */
+            units: components["schemas"]["Unit"][];
+        };
+        ByggetInput: {
+            /** @description Alle etasjene, i rekkefølgen de skal vises. Etasjer som ikke er med, slettes hvis de er tomme. */
+            floors: components["schemas"]["FloorInput"][];
+        };
         CalendarFeed: {
             /** @description Om brukeren har en aktiv lenke. */
             active: boolean;
@@ -2891,6 +2967,17 @@ export interface components {
              */
             completed_at?: string | null;
             note?: string | null;
+        };
+        CountInput: {
+            /** Format: int32 */
+            count: number;
+            /** @description Eller en ferdig type (`suggestions`), som tas i bruk når bygget lagres. */
+            library_key?: string | null;
+            /**
+             * Format: uuid
+             * @description En type bedriften har.
+             */
+            type_id?: string | null;
         };
         CreatedInvitation: {
             /** @description Lenken ble lagt i køen for e-post. */
@@ -3238,6 +3325,20 @@ export interface components {
          * @enum {string}
          */
         EquipmentLogKind: "avlesning" | "service";
+        EquipmentType: {
+            /** @description Kort navn i tabellen og på enhetene, for eksempel «Slange». */
+            equipment_type: string;
+            /**
+             * Format: uuid
+             * @description Id-en til malen.
+             */
+            id: string;
+            /** Format: int32 */
+            interval_months: number;
+            items: components["schemas"]["ChecklistItem"][];
+            /** @description Navnet på sjekklisten. */
+            name: string;
+        };
         /** @description Feilsvar fra API-et. `code` er stabil og kan brukes i koden, `message` er til brukeren. */
         ErrorBody: {
             code: string;
@@ -3412,6 +3513,25 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             site_name: string;
+        };
+        Floor: {
+            counts: components["schemas"]["TypeCount"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            sort_order: number;
+            /** Format: int64 */
+            total: number;
+        };
+        FloorInput: {
+            counts?: components["schemas"]["CountInput"][];
+            /**
+             * Format: uuid
+             * @description Etasjen som endres. Uten: ny etasje (eller den med samme navn).
+             */
+            id?: string | null;
+            name: string;
         };
         ForgotInput: {
             email: string;
@@ -3982,6 +4102,53 @@ export interface components {
             /** Format: int64 */
             unread: number;
         };
+        ObjectEvent: {
+            /** Format: date-time */
+            created_at: string;
+            created_by_name?: string | null;
+            /** Format: uuid */
+            deviation_id?: string | null;
+            /** Format: uuid */
+            floor_id?: string | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ObjectEventKind"];
+            note?: string | null;
+            /** Format: uuid */
+            object_id: string;
+            /** Format: double */
+            pos_x_m?: number | null;
+            /** Format: double */
+            pos_y_m?: number | null;
+        };
+        ObjectEventInput: {
+            /**
+             * Format: uuid
+             * @description Ved «flyttet»: ny etasje (samme sted) og plassering i meter. Alt er valgfritt.
+             */
+            floor_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Id fra appen, så samme endring sendt flere ganger lagres én gang.
+             */
+            id: string;
+            kind: components["schemas"]["ObjectEventKind"];
+            note?: string | null;
+            /**
+             * Format: date-time
+             * @description Når det skjedde, hvis det ble meldt uten dekning. Standard nå.
+             */
+            occurred_at?: string | null;
+            /** Format: double */
+            pos_x_m?: number | null;
+            /** Format: double */
+            pos_y_m?: number | null;
+        };
+        /**
+         * @description Hva som har skjedd med en enhet.
+         * @enum {string}
+         */
+        ObjectEventKind: "lagt_til" | "flyttet" | "byttet" | "fjernet" | "finnes_ikke" | "gjenopprettet";
         ObjectFigures: components["schemas"]["Figures"] & {
             /** Format: int64 */
             deviations_open: number;
@@ -4601,6 +4768,12 @@ export interface components {
          * @enum {string}
          */
         StopStatus: "venter" | "besokt" | "ferdig" | "hoppet_over";
+        SuggestedType: {
+            equipment_type: string;
+            /** @description Brukes som `library_key` i `PUT /api/steder/{id}/bygget`. */
+            key: string;
+            name: string;
+        };
         SupportGrantDto: {
             gitt_av?: string | null;
             /** @description Personen i supporten som har tilgangen. Tom for eldre tilganger som gjelder hele supporten. */
@@ -4877,6 +5050,34 @@ export interface components {
              * @description Steder markert ferdig eller sett av GPS.
              */
             visited: number;
+        };
+        TypeCount: {
+            /** Format: int64 */
+            count: number;
+            /** Format: uuid */
+            type_id: string;
+        };
+        TypeInput: {
+            /**
+             * Format: int32
+             * @description Hvor ofte enhetene kontrolleres, i måneder (1–60).
+             */
+            interval_months: number;
+        };
+        Unit: {
+            /** Format: uuid */
+            floor_id?: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: double */
+            pos_x_m?: number | null;
+            /** Format: double */
+            pos_y_m?: number | null;
+            /** Format: int32 */
+            round_order?: number | null;
+            /** Format: uuid */
+            type_id?: string | null;
         };
         UpdateLead: {
             /** Format: date */
@@ -8005,6 +8206,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Objekt"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    objekter_events: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectEvent"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    objekter_add_event: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectEventInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectEvent"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             403: {
@@ -11936,6 +12229,98 @@ export interface operations {
             };
         };
     };
+    bygget_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bygget"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bygget_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ByggetInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bygget"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     fdv_list: {
         parameters: {
             query?: never;
@@ -12581,6 +12966,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Callout"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    utstyrstyper_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypeInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentType"];
                 };
             };
             400: {

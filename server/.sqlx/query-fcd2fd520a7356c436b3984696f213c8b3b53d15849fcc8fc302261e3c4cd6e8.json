@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, equipment_type AS \"equipment_type!\", name, interval_months, items\n             FROM checklist_templates\n            WHERE equipment_type IS NOT NULL AND archived_at IS NULL\n            ORDER BY created_at, name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "equipment_type!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "interval_months",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "items",
+        "type_info": "Jsonb"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "fcd2fd520a7356c436b3984696f213c8b3b53d15849fcc8fc302261e3c4cd6e8"
+}

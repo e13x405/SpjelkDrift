@@ -5061,6 +5061,157 @@
         }
       }
     },
+    "/api/objekter/{id}/hendelser": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Historikken til en enhet, nyeste først.",
+        "operationId": "objekter_events",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ObjectEvent"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Meld en endring på en enhet fra runden: flyttet, byttet, fjernet eller finnes ikke. Endringen gjelder\nmed en gang. «Finnes ikke» blir et avvik. «Gjenopprettet» angrer «fjernet». Trygt å sende flere ganger.",
+        "operationId": "objekter_add_event",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjectEventInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/oppgaver": {
       "get": {
         "tags": [
@@ -11478,6 +11629,154 @@
         }
       }
     },
+    "/api/steder/{id}/bygget": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Hva som finnes hvor på stedet: etasjer, typer og enheter.",
+        "operationId": "bygget_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bygget"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Lagrer tabellen: etasjene i rekkefølge og antall per etasje og type. Mangler det enheter, lages de\n(«Slange 7»); er det for mange, tas de sist lagt til ut av bruk. Historikken følger med.",
+        "operationId": "bygget_update",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ByggetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bygget"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steder/{id}/dokumenter": {
       "get": {
         "tags": [
@@ -12655,6 +12954,81 @@
         }
       }
     },
+    "/api/utstyrstyper/{id}": {
+      "put": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Endre hvor ofte en utstyrstype kontrolleres.",
+        "operationId": "utstyrstyper_update",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentType"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/varsler": {
       "get": {
         "tags": [
@@ -13535,6 +13909,69 @@
           }
         }
       },
+      "Bygget": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "floors",
+          "types",
+          "suggestions",
+          "units",
+          "total"
+        ],
+        "properties": {
+          "floors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Floor"
+            }
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestedType"
+            },
+            "description": "Ferdige typer som ikke er tatt i bruk ennå, for modulene som er på."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentType"
+            },
+            "description": "Typene bedriften har, også de uten enheter her."
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unit"
+            },
+            "description": "Enhetene som er i bruk, i rekkefølgen i runden."
+          }
+        }
+      },
+      "ByggetInput": {
+        "type": "object",
+        "required": [
+          "floors"
+        ],
+        "properties": {
+          "floors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FloorInput"
+            },
+            "description": "Alle etasjene, i rekkefølgen de skal vises. Etasjer som ikke er med, slettes hvis de er tomme."
+          }
+        }
+      },
       "CalendarFeed": {
         "type": "object",
         "required": [
@@ -13828,6 +14265,33 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "CountInput": {
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "library_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Eller en ferdig type (`suggestions`), som tas i bruk når bygget lagres."
+          },
+          "type_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "En type bedriften har."
           }
         }
       },
@@ -15040,6 +15504,41 @@
           "service"
         ]
       },
+      "EquipmentType": {
+        "type": "object",
+        "required": [
+          "id",
+          "equipment_type",
+          "name",
+          "interval_months",
+          "items"
+        ],
+        "properties": {
+          "equipment_type": {
+            "type": "string",
+            "description": "Kort navn i tabellen og på enhetene, for eksempel «Slange»."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id-en til malen."
+          },
+          "interval_months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "Navnet på sjekklisten."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Feilsvar fra API-et. `code` er stabil og kan brukes i koden, `message` er til brukeren.",
@@ -15540,6 +16039,64 @@
             "format": "uuid"
           },
           "site_name": {
+            "type": "string"
+          }
+        }
+      },
+      "Floor": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sort_order",
+          "counts",
+          "total"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeCount"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sort_order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FloorInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountInput"
+            }
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Etasjen som endres. Uten: ny etasje (eller den med samme navn)."
+          },
+          "name": {
             "type": "string"
           }
         }
@@ -17291,6 +17848,137 @@
             "format": "int64"
           }
         }
+      },
+      "ObjectEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "object_id",
+          "kind",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deviation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "floor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ObjectEventKind"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pos_x_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "pos_y_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ObjectEventInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "properties": {
+          "floor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Ved «flyttet»: ny etasje (samme sted) og plassering i meter. Alt er valgfritt."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id fra appen, så samme endring sendt flere ganger lagres én gang."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ObjectEventKind"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurred_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når det skjedde, hvis det ble meldt uten dekning. Standard nå."
+          },
+          "pos_x_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "pos_y_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ObjectEventKind": {
+        "type": "string",
+        "description": "Hva som har skjedd med en enhet.",
+        "enum": [
+          "lagt_til",
+          "flyttet",
+          "byttet",
+          "fjernet",
+          "finnes_ikke",
+          "gjenopprettet"
+        ]
       },
       "ObjectFigures": {
         "allOf": [
@@ -19205,6 +19893,26 @@
           "hoppet_over"
         ]
       },
+      "SuggestedType": {
+        "type": "object",
+        "required": [
+          "key",
+          "equipment_type",
+          "name"
+        ],
+        "properties": {
+          "equipment_type": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "Brukes som `library_key` i `PUT /api/steder/{id}/bygget`."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "SupportGrantDto": {
         "type": "object",
         "required": [
@@ -20110,6 +20818,87 @@
             "type": "integer",
             "format": "int64",
             "description": "Steder markert ferdig eller sett av GPS."
+          }
+        }
+      },
+      "TypeCount": {
+        "type": "object",
+        "required": [
+          "type_id",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TypeInput": {
+        "type": "object",
+        "required": [
+          "interval_months"
+        ],
+        "properties": {
+          "interval_months": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hvor ofte enhetene kontrolleres, i måneder (1–60)."
+          }
+        }
+      },
+      "Unit": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "floor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pos_x_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "pos_y_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "round_order": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "type_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },

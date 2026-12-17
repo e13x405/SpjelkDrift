@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO object_events (id, organization_id, object_id, kind, note, created_by)\n                           VALUES ($1, $2, $3, 'fjernet', 'Antallet ble satt ned', $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b08db5680438048fbab508470f27703656070080a66b3af9674e3db204d4e8b"
+}
