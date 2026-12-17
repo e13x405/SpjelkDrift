@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, name, sort_order, drawing_file_id, drawing_width_px, drawing_height_px, drawing_m_per_px,\n                drawing_rotation, drawing_origin_x_m, drawing_origin_y_m\n           FROM site_floors WHERE site_id = $1 ORDER BY sort_order, name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "sort_order",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "drawing_file_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "drawing_width_px",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "drawing_height_px",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "drawing_m_per_px",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 7,
+        "name": "drawing_rotation",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 8,
+        "name": "drawing_origin_x_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 9,
+        "name": "drawing_origin_y_m",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "c34f04558395200cc6f644779a631bfd5cf088197beb13386ace0de0271c6de1"
+}

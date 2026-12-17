@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT drawing_file_id, drawing_width_px, drawing_m_per_px, drawing_rotation, drawing_origin_x_m, drawing_origin_y_m\n           FROM site_floors WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "drawing_file_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "drawing_width_px",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "drawing_m_per_px",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 3,
+        "name": "drawing_rotation",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 4,
+        "name": "drawing_origin_x_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "drawing_origin_y_m",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "a59ea4b93024c43b78b8ffb7e31542cb35d5f94a8d85be227a296d138b52a97b"
+}

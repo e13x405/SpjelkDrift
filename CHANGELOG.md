@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Tegninger per etasje: `POST /api/etasjer/{id}/tegning/fil` (bilde), `PUT/GET /api/etasjer/{id}/tegning`. Etasjen husker skala, rotasjon og origo, og en ny tegning plasseres med to ankerpunkter så enhetene står der de stod. `PUT /api/steder/{id}/bygget/plasseringer` (klikkrekkefølgen blir rekkefølgen i runden), `GET /api/steder/{id}/bygget/endringer` og `POST /api/objekthendelser/{id}/angre`. Hendelsene husker forrige etasje og plassering.
 - Runden: `POST /api/kontroller` lagrer én kontrollert enhet (OK, eller bare punktene med avvik), med id-er fra appen så køen kan sende på nytt. Runden (control_rounds) lages av første enhet, `POST /api/runder/{id}/ferdig` avslutter, `GET /api/runder/{id}` gir antall kontrollert, OK, fikset og avvik. Samme feil på en enhet som allerede har et åpent avvik blir ikke et nytt avvik. `POST /api/steder/{id}/bygget/enheter` legger til en enhet funnet i runden. Bygget viser sist kontrollert, neste kontroll og åpne avvik per enhet. Tabellene control_rounds og object_checks med RLS.
 - Bygget (kjernen): `GET/PUT /api/steder/{id}/bygget` med etasjer (site_floors) og antall per etasje og utstyrstype. Mangler det enheter, lages de med neste nummer («Slange 7»); er det for mange, tas de sist lagt til ut av bruk. En utstyrstype er en sjekklistemal med `equipment_type` og `interval_months` (kvartalsvis som standard, `PUT /api/utstyrstyper/{id}`). Ferdige typer for brannvern (slange, dør, nødlys, slukker, røykvarsler) tas i bruk fra tabellen med `library_key`. Objektene har etasje, type, rekkefølge i runden og plassering i meter.
 - Historikk per enhet: `GET/POST /api/objekter/{id}/hendelser` (lagt til, flyttet, byttet, fjernet, finnes ikke, gjenopprettet), id fra appen så det tåler køen. «Finnes ikke» lager et avvik, «fjernet» tar enheten ut av runden. Tabellen object_events med RLS.
@@ -208,6 +209,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Bygget › Plasser: last opp plantegning (PDF eller bilde, PDF gjøres om i nettleseren), velg type og klikk der enhetene står. Ny tegning: klikk der to kjente enheter står, og «Sjekk plasseringen». Status viser tegningen med grønn/rød/hul prikk og når enheten sist ble kontrollert. Endringer viser det som er meldt i runden, med «Angre».
 - «Bygget» på stedet (`/steder/{id}/bygget`): «Antall» er en tabell med etasjer og typer utstyr der du skriver antall, legger til etasjer «som forrige» og limer inn rett fra Excel. «Kontroller som følger med» viser sjekklisten og intervallet per type. «Status» viser enhetene per etasje med historikk og «Fjern enheten». Stedssiden har et kort med lenke.
 
 - «Kom i gang» viser hvor mange steg som er igjen og markerer neste steg, så det er lett å fortsette.
@@ -334,6 +336,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Runden har «Tegning» og «Liste» per etasje. Tegningen viser enhetene i statusfargene og den neste i blått, trykk på en prikk for å velge den. Tegningen lagres på telefonen, så den virker uten dekning.
 - Avvik på et punkt er enklere: ett felt «Hva er feil?» med kameraknapp ved siden av (trykk tar bilde, hold inne velger fra bildene) og én avkrysningsknapp «Fikset på stedet». Gjelder både runden og oppgaver.
 - Kontroll av utstyret: «Start kontroll» på stedet åpner runden etasje for etasje. Neste enhet står nederst med «OK» (ett trykk, så går runden videre) og «Avvik» (bare feilene merkes, med notat, bilde og «Fikset på stedet»). «Endret?» melder flyttet, byttet, fjernet eller finnes ikke med ett trykk til, og «Ny enhet» legger til det som mangler. Alt virker uten dekning, runden kan fortsettes senere, og etasjen som er ferdig foreslår neste.
 - Sjekklisten: «Avvik» på et punkt viser «Blir avvik» med notat, bilder av feilen og valget «Må følges opp» eller «Fikset på stedet». «Resten er OK» svarer OK på alle punkter som står igjen, og «Ferdig» viser hvor mange avvik som blir laget.

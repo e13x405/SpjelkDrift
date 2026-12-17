@@ -287,6 +287,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/etasjer/{id}/tegning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tegningen til etasjen, som bilde. */
+        get: operations["tegning_get"];
+        /** Ta i bruk en tegning for etasjen, plassert med to ankerpunkter. */
+        put: operations["tegning_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etasjer/{id}/tegning/fil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Last opp et bilde av tegningen (PNG, JPEG eller WebP). PDF gjøres om til bilde i nettleseren først.
+         *     Tegningen tas i bruk med `PUT /api/etasjer/{id}/tegning`.
+         */
+        post: operations["tegning_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feilmelding/kvittering/{receipt}": {
         parameters: {
             query?: never;
@@ -1103,6 +1141,26 @@ export interface paths {
          *     med en gang. «Finnes ikke» blir et avvik. «Gjenopprettet» angrer «fjernet». Trygt å sende flere ganger.
          */
         post: operations["objekter_add_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/objekthendelser/{id}/angre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Angre en endring: fjernet kommer tilbake, flyttet flyttes tilbake, lagt til tas ut, og «finnes ikke»
+         *     lukker avviket som ble laget.
+         */
+        post: operations["bygget_undo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2482,6 +2540,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/bygget/endringer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Endringer på enhetene i bygget, nyeste først (de siste 200). Enheter som antall-tabellen la til eller
+         *     tok bort er ikke med: det er det driftsleder selv gjorde, og det står i endringsloggen.
+         */
+        get: operations["bygget_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}/bygget/enheter": {
         parameters: {
             query?: never;
@@ -2493,6 +2571,23 @@ export interface paths {
         put?: never;
         /** Ny enhet funnet i runden: legges sist i etasjen med neste nummer for typen. Trygt å sende flere ganger. */
         post: operations["bygget_add_unit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}/bygget/plasseringer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Plasser enheter på tegningen. Første plassering er ikke en flytting, så den står ikke i endringene. */
+        put: operations["bygget_place"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2890,6 +2985,17 @@ export interface components {
              * @description Tom betyr alle kundens steder.
              */
             site_id?: string | null;
+        };
+        /** @description Et punkt på den nye tegningen (piksler) og hvor det står i meter (fra den gamle tegningen eller en enhet). */
+        Anchor: {
+            /** Format: double */
+            px: number;
+            /** Format: double */
+            py: number;
+            /** Format: double */
+            x_m: number;
+            /** Format: double */
+            y_m: number;
         };
         Answer: {
             /**
@@ -3327,6 +3433,45 @@ export interface components {
             valid_until?: string | null;
         };
         /**
+         * @description Tegningen av en etasje, og hvordan pikslene ligger i meterne enhetene står i:
+         *     x_m = origin_x_m + m_per_px · (cos r · px − sin r · py), y_m = origin_y_m + m_per_px · (sin r · px + cos r · py).
+         */
+        Drawing: {
+            /** Format: uuid */
+            file_id: string;
+            /** Format: int32 */
+            height_px: number;
+            /** Format: double */
+            m_per_px: number;
+            /** Format: double */
+            origin_x_m: number;
+            /** Format: double */
+            origin_y_m: number;
+            /**
+             * Format: double
+             * @description Rotasjon r i radianer.
+             */
+            rotation: number;
+            /** Format: int32 */
+            width_px: number;
+        };
+        DrawingInput: {
+            /**
+             * @description To punkter som binder den nye tegningen til meterne. Uten: første tegning får standard skala, og en ny
+             *     tegning antas å vise det samme utsnittet som den gamle.
+             */
+            anchors?: components["schemas"]["Anchor"][];
+            /**
+             * Format: uuid
+             * @description Bildet lastet opp med `POST /api/etasjer/{id}/tegning/fil`.
+             */
+            file_id: string;
+            /** Format: int32 */
+            height_px: number;
+            /** Format: int32 */
+            width_px: number;
+        };
+        /**
          * @description Type brannøvelse.
          * @enum {string}
          */
@@ -3615,6 +3760,7 @@ export interface components {
         };
         Floor: {
             counts: components["schemas"]["TypeCount"][];
+            drawing?: null | components["schemas"]["Drawing"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -4242,6 +4388,11 @@ export interface components {
             pos_x_m?: number | null;
             /** Format: double */
             pos_y_m?: number | null;
+            /**
+             * Format: date-time
+             * @description Når endringen ble angret.
+             */
+            undone_at?: string | null;
         };
         ObjectEventInput: {
             /**
@@ -4397,6 +4548,22 @@ export interface components {
             current: string;
             /** @description Det nye passordet, minst 8 tegn. */
             new: string;
+        };
+        PlacementInput: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: double
+             * @description Tom: ta enheten av tegningen.
+             */
+            pos_x_m?: number | null;
+            /** Format: double */
+            pos_y_m?: number | null;
+        };
+        PlacementsInput: {
+            /** @description Rekkefølgen i listen blir rekkefølgen i runden (innen hver etasje). */
+            set_order?: boolean;
+            units: components["schemas"]["PlacementInput"][];
         };
         Plan: {
             active: boolean;
@@ -4804,6 +4971,28 @@ export interface components {
             note?: string | null;
             /** Format: int32 */
             radius_m: number;
+        };
+        SiteChange: {
+            /** Format: date-time */
+            created_at: string;
+            created_by_name?: string | null;
+            floor_name?: string | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ObjectEventKind"];
+            note?: string | null;
+            /** Format: uuid */
+            object_id: string;
+            object_name: string;
+            prev_floor_name?: string | null;
+            /** Format: date-time */
+            undone_at?: string | null;
+        };
+        SiteChangeUndone: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            undone_at: string;
         };
         SiteFigures: components["schemas"]["Figures"] & {
             customer_name?: string | null;
@@ -6005,6 +6194,129 @@ export interface operations {
                 content?: never;
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tegning_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tegning_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawingInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Drawing"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tegning_upload: {
+        parameters: {
+            query: {
+                /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
+                id: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8536,6 +8848,54 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bygget_undo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteChangeUndone"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12632,6 +12992,46 @@ export interface operations {
             };
         };
     };
+    bygget_changes: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteChange"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     bygget_add_unit: {
         parameters: {
             query?: never;
@@ -12675,6 +13075,50 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bygget_place: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlacementsInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bygget"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

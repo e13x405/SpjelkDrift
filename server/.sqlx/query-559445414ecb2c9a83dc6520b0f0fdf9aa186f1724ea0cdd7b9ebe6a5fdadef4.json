@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE object_events SET note = 'Funnet i runden' WHERE object_id = $1 AND kind = 'lagt_til'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "559445414ecb2c9a83dc6520b0f0fdf9aa186f1724ea0cdd7b9ebe6a5fdadef4"
+}

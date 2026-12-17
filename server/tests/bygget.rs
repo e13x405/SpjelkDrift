@@ -3,7 +3,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{app, call, enable, login, member, org};
+use common::{app, call, enable, get_bytes, login, member, org, post_bytes};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -456,5 +456,148 @@ async fn runden_med_ok_avvik_fikset_og_ny_enhet(pool: PgPool) {
         None,
     )
     .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn tegning_plassering_og_angre(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    enable(&pool, o, &["brannvern"]).await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+    let (_, sted) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "name": "Storgata", "kind": "naering", "lat": 60.8, "lon": 10.7 })),
+    )
+    .await;
+    let url = format!("/api/steder/{}/bygget", sted["id"].as_str().unwrap());
+    let (_, b) = call(
+        &app,
+        "PUT",
+        &url,
+        Some(&admin),
+        Some(o),
+        Some(json!({ "floors": [
+            { "name": "1. etg.", "counts": [{ "library_key": "slange", "count": 2 }] },
+            { "name": "2. etg.", "counts": [] }
+        ] })),
+    )
+    .await;
+    let etg1 = b["floors"][0]["id"].as_str().unwrap().to_string();
+    let etg2 = b["floors"][1]["id"].as_str().unwrap().to_string();
+    let s1 = b["units"][0]["id"].as_str().unwrap().to_string();
+    let s2 = b["units"][1]["id"].as_str().unwrap().to_string();
+
+    // Tegning: last opp, så ta i bruk. Feltarbeider kan ikke.
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+    let fil = Uuid::new_v4();
+    let opp = format!("/api/etasjer/{etg1}/tegning/fil?id={fil}");
+    let (s, _) = post_bytes(&app, &opp, &kari, o, "image/png", png.clone()).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = post_bytes(&app, &opp, &admin, o, "image/png", png.clone()).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, t) = call(
+        &app,
+        "PUT",
+        &format!("/api/etasjer/{etg1}/tegning"),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "file_id": fil, "width_px": 1000, "height_px": 700 })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{t}");
+    assert_eq!(t["m_per_px"], 0.02);
+    let (s, _, _, bytes) = get_bytes(&app, &format!("/api/etasjer/{etg1}/tegning"), &kari, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(bytes, png);
+
+    // Plasser i omvendt rekkefølge: klikkrekkefølgen blir rekkefølgen i runden.
+    let (s, b) = call(
+        &app,
+        "PUT",
+        &format!("{url}/plasseringer"),
+        Some(&admin),
+        Some(o),
+        Some(json!({ "set_order": true, "units": [
+            { "id": s2, "pos_x_m": 2.0, "pos_y_m": 3.0 },
+            { "id": s1, "pos_x_m": 10.0, "pos_y_m": 3.0 }
+        ] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert_eq!(b["units"][0]["id"], json!(s2));
+    assert_eq!(b["floors"][0]["drawing"]["width_px"], 1000);
+
+    // Ny tegning i dobbel oppløsning plassert med to ankerpunkter: enhetene står der de stod.
+    let fil2 = Uuid::new_v4();
+    post_bytes(
+        &app,
+        &format!("/api/etasjer/{etg1}/tegning/fil?id={fil2}"),
+        &admin,
+        o,
+        "image/png",
+        png,
+    )
+    .await;
+    let (s, t) = call(
+        &app,
+        "PUT",
+        &format!("/api/etasjer/{etg1}/tegning"),
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "file_id": fil2, "width_px": 2000, "height_px": 1400, "anchors": [
+            { "px": 200.0, "py": 300.0, "x_m": 2.0, "y_m": 3.0 },
+            { "px": 1000.0, "py": 300.0, "x_m": 10.0, "y_m": 3.0 }
+        ] }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{t}");
+    assert!((t["m_per_px"].as_f64().unwrap() - 0.01).abs() < 1e-9, "{t}");
+
+    // Flyttet til 2. etg. i runden, og angret på web.
+    let (s, _) = call(
+        &app,
+        "POST",
+        &format!("/api/objekter/{s1}/hendelser"),
+        Some(&kari),
+        Some(o),
+        Some(json!({ "id": Uuid::new_v4(), "kind": "flyttet", "floor_id": etg2 })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (_, endringer) = call(&app, "GET", &format!("{url}/endringer"), Some(&admin), Some(o), None).await;
+    let flytt = &endringer[0];
+    assert_eq!(flytt["kind"], "flyttet");
+    assert_eq!(flytt["floor_name"], "2. etg.");
+    assert_eq!(flytt["prev_floor_name"], "1. etg.");
+    let angre = format!("/api/objekthendelser/{}/angre", flytt["id"].as_str().unwrap());
+    let (s, _) = call(&app, "POST", &angre, Some(&kari), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = call(&app, "POST", &angre, Some(&admin), Some(o), None).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = call(&app, "POST", &angre, Some(&admin), Some(o), None).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    let (_, b) = call(&app, "GET", &url, Some(&admin), Some(o), None).await;
+    let enhet = b["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|u| u["id"] == json!(s1))
+        .unwrap();
+    assert_eq!(enhet["floor_id"], json!(etg1));
+    assert_eq!(enhet["pos_x_m"], 10.0);
+
+    // En annen bedrift får ikke tegningen.
+    let (o2, _) = org(&pool, "Andre", "andre@test.no").await;
+    let andre = login(&app, "andre@test.no").await;
+    let (s, _, _, _) = get_bytes(&app, &format!("/api/etasjer/{etg1}/tegning"), &andre, o2).await;
     assert_eq!(s, StatusCode::NOT_FOUND);
 }

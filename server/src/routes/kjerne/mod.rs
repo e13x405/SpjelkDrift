@@ -16,6 +16,7 @@ pub mod planer;
 pub mod rapport;
 pub mod runder;
 pub mod sjekklister;
+pub mod tegning;
 
 use uuid::Uuid;
 

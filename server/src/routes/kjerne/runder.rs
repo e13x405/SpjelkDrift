@@ -394,6 +394,13 @@ pub async fn add_unit(
                 &type_name,
             )
             .await?;
+            // Skiller enheter funnet i runden fra dem tabellen lager, så de vises under «Endringer».
+            sqlx::query!(
+                "UPDATE object_events SET note = 'Funnet i runden' WHERE object_id = $1 AND kind = 'lagt_til'",
+                input.id
+            )
+            .execute(&mut *tx)
+            .await?;
             audit::record(
                 &mut tx,
                 ctx.audit(

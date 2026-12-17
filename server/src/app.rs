@@ -93,6 +93,11 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::kjerne::bygget::add_event
         ))
         .routes(routes!(routes::kjerne::runder::add_unit))
+        .routes(routes!(routes::kjerne::tegning::upload))
+        .routes(routes!(routes::kjerne::tegning::set, routes::kjerne::tegning::get))
+        .routes(routes!(routes::kjerne::tegning::place))
+        .routes(routes!(routes::kjerne::tegning::changes))
+        .routes(routes!(routes::kjerne::tegning::undo))
         .routes(routes!(routes::kjerne::runder::check))
         .routes(routes!(routes::kjerne::runder::get))
         .routes(routes!(routes::kjerne::runder::finish))

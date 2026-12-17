@@ -5,13 +5,16 @@
 // enheter gjelder med en gang og stopper aldri runden.
 import type { Schemas } from "@spjelkdrift/api";
 import * as Crypto from "expo-crypto";
+import { Platform } from "react-native";
+import { Directory, File, Paths } from "expo-file-system";
 import * as lager from "./lager";
 import { IkkeKontakt, hent } from "./sesongdrift";
-import { api } from "./session";
+import { api, baseUrl, hentLegitimasjon } from "./session";
 
 export type Bygget = Schemas["Bygget"];
 export type Enhet = Schemas["Unit"];
 export type Utstyrstype = Schemas["EquipmentType"];
+export type Tegning = Schemas["Drawing"];
 export type Endring = Exclude<Schemas["ObjectEventKind"], "lagt_til" | "gjenopprettet">;
 
 /** Det som er gjort i runden så langt, per enhet. */
@@ -190,4 +193,40 @@ export async function avsluttRunde(r: LokalRunde) {
   }
   await lager.slettNokkel(rundeNokkel(r.sted_id));
   lager.varsle();
+}
+
+// ---------- Tegningen ----------
+
+/** Fra meter til piksler på etasjens tegning. */
+export function tilPiksel(t: Tegning, x: number, y: number): [number, number] {
+  const dx = (x - t.origin_x_m) / t.m_per_px;
+  const dy = (y - t.origin_y_m) / t.m_per_px;
+  const sin = Math.sin(t.rotation);
+  const cos = Math.cos(t.rotation);
+  return [cos * dx + sin * dy, -sin * dx + cos * dy];
+}
+
+/** Tegningen som fil på telefonen, så den kan vises uten dekning. Hentes én gang per tegning. */
+export async function tegningsfil(etasjeId: string, t: Tegning): Promise<string | null> {
+  if (Platform.OS === "web") {
+    // Forhåndsvisning i nettleser: ingen filer, bare en objekt-URL.
+    const leg = await hentLegitimasjon();
+    const svar = await fetch(`${baseUrl}/api/etasjer/${etasjeId}/tegning`, { headers: { "x-org-id": leg?.orgId ?? "", Authorization: `Bearer ${leg?.token ?? ""}` } });
+    return svar.ok ? URL.createObjectURL(await svar.blob()) : null;
+  }
+  const mappe = new Directory(Paths.document, "tegninger");
+  if (!mappe.exists) mappe.create({ intermediates: true });
+  const fil = new File(mappe, `${t.file_id}.img`);
+  if (fil.exists) return fil.uri;
+  const leg = await hentLegitimasjon();
+  if (!leg) return null;
+  try {
+    await File.downloadFileAsync(`${baseUrl}/api/etasjer/${etasjeId}/tegning`, fil, {
+      headers: { Authorization: `Bearer ${leg.token}`, "x-org-id": leg.orgId },
+      idempotent: true,
+    });
+    return fil.uri;
+  } catch {
+    return null;
+  }
 }

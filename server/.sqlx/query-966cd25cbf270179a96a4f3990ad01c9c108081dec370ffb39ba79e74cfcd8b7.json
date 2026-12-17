@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT object_id, kind, prev_floor_id, prev_pos_x_m, prev_pos_y_m, deviation_id, undone_at\n           FROM object_events WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "prev_floor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "prev_pos_x_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 4,
+        "name": "prev_pos_y_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "deviation_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "undone_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "966cd25cbf270179a96a4f3990ad01c9c108081dec370ffb39ba79e74cfcd8b7"
+}
