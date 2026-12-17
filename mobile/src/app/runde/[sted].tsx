@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bilder } from "../../components/Bilder";
+import { AvvikDetaljer } from "../../components/AvvikDetaljer";
 import { Ikon } from "../../components/Ikon";
 import { Knapp } from "../../components/Knapp";
 import { Tilbake } from "../../components/Tilbake";
@@ -318,27 +318,14 @@ export default function Runde() {
                       </Pressable>
                       {a && (
                         <>
-                          <TextInput
-                            value={a.note}
-                            onChangeText={(note) => settAvvik(p.id, { note })}
-                            placeholder="Hva er feil? (valgfritt)"
-                            placeholderTextColor={c.muted}
-                            style={[styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.bg, borderRadius: radius.control, minHeight: size.touchTarget }]}
+                          <AvvikDetaljer
+                            notat={a.note}
+                            settNotat={(note) => settAvvik(p.id, { note })}
+                            bilder={a.bilder}
+                            settBilder={(bilder) => settAvvik(p.id, { bilder })}
+                            fikset={a.fixed}
+                            settFikset={(fixed) => settAvvik(p.id, { fixed })}
                           />
-                          <Bilder bilder={a.bilder} endre={(bilder) => settAvvik(p.id, { bilder })} />
-                          <View style={{ flexDirection: "row", gap: 8 }}>
-                            {[false, true].map((f) => (
-                              <Pressable
-                                key={String(f)}
-                                accessibilityRole="radio"
-                                accessibilityState={{ selected: a.fixed === f }}
-                                onPress={() => settAvvik(p.id, { fixed: f })}
-                                style={[styles.valg, { borderRadius: radius.control, minHeight: size.touchTarget, borderColor: a.fixed === f ? c.text : c.line, backgroundColor: c.bg }]}
-                              >
-                                <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>{f ? "Fikset på stedet" : "Må følges opp"}</Text>
-                              </Pressable>
-                            ))}
-                          </View>
                         </>
                       )}
                     </View>

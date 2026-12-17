@@ -3,12 +3,47 @@
 import * as ImagePicker from "expo-image-picker";
 import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { taVarePaBilde } from "../lib/kjerne";
+import { Ikon } from "./Ikon";
 import { useTheme } from "../lib/theme";
 
-export function Bilder({ bilder, endre }: { bilder: string[]; endre: (b: string[]) => void }) {
-  const { c, radius, size } = useTheme();
+type Props = { bilder: string[]; endre: (b: string[]) => void };
 
-  async function hent(kamera: boolean) {
+/** Bare en kameraknapp: trykk tar bilde, hold inne velger fra bildene. Bildene vises med `BildeRad`. */
+export function Kameraknapp({ bilder, endre }: Props) {
+  const { c, radius, size } = useTheme();
+  const hent = useHent(bilder, endre);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Ta bilde"
+      accessibilityHint="Hold inne for å velge fra bildene"
+      onPress={() => void hent(true)}
+      onLongPress={() => void hent(false)}
+      style={[styles.kamera, { width: size.touchTarget, height: size.touchTarget, borderColor: c.line, backgroundColor: c.bg, borderRadius: radius.control }]}
+    >
+      <Ikon navn="kamera" farge={c.text} str={22} />
+      {bilder.length > 0 && <Text style={[styles.antall, { backgroundColor: c.text, color: c.bg }]}>{bilder.length}</Text>}
+    </Pressable>
+  );
+}
+
+/** Små bilder på rad. Hold inne for å fjerne. */
+export function BildeRad({ bilder, endre }: Props) {
+  const { c, radius } = useTheme();
+  if (bilder.length === 0) return null;
+  return (
+    <View style={styles.rad}>
+      {bilder.map((b) => (
+        <Pressable key={b} accessibilityLabel="Fjern bildet" onLongPress={() => endre(bilder.filter((x) => x !== b))}>
+          <Image source={{ uri: b }} style={[styles.liten, { borderRadius: radius.control, borderColor: c.line }]} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function useHent(bilder: string[], endre: (b: string[]) => void) {
+  return async function hent(kamera: boolean) {
     const tillatelse = kamera
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -20,7 +55,13 @@ export function Bilder({ bilder, endre }: { bilder: string[]; endre: (b: string[
     const svar = kamera ? await ImagePicker.launchCameraAsync(valg) : await ImagePicker.launchImageLibraryAsync(valg);
     if (svar.canceled || !svar.assets[0]) return;
     endre([...bilder, await taVarePaBilde(svar.assets[0].uri)]);
-  }
+  };
+}
+
+export function Bilder({ bilder, endre }: Props) {
+  const { c, radius, size } = useTheme();
+
+  const hent = useHent(bilder, endre);
 
   const knapp = [styles.knapp, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }];
 
@@ -54,6 +95,9 @@ export function Bilder({ bilder, endre }: { bilder: string[]; endre: (b: string[
 
 const styles = StyleSheet.create({
   rad: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  kamera: { borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  antall: { position: "absolute", top: -6, right: -6, minWidth: 20, height: 20, borderRadius: 10, overflow: "hidden", fontSize: 12, fontWeight: "600", textAlign: "center", lineHeight: 20 },
+  liten: { width: 64, height: 64, borderWidth: StyleSheet.hairlineWidth },
   bilde: { width: 88, height: 88, borderWidth: StyleSheet.hairlineWidth },
   knapp: { flex: 1, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   tekst: { fontSize: 16, fontWeight: "600" },
