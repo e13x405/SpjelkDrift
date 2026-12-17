@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE objects\n                      SET floor_id = $2, pos_x_m = $3, pos_y_m = $4,\n                          location = COALESCE((SELECT name FROM site_floors WHERE id = $2), location)\n                    WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f329248956203bd01037137e92fce4c809eb8256f57fdb31acc9d7d78c5b6cc1"
+}

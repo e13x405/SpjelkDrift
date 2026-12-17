@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AvvikDetaljer } from "../../components/AvvikDetaljer";
 import { Ikon } from "../../components/Ikon";
 import { Knapp } from "../../components/Knapp";
+import { RundeTegning } from "../../components/RundeTegning";
 import { Tilbake } from "../../components/Tilbake";
 import {
   angre,
@@ -53,6 +54,8 @@ export default function Runde() {
   const [ark, setArk] = useState<"avvik" | "endret" | "ny" | null>(null);
   const [avvik, setAvvik] = useState<PunktAvvik[]>([]);
   const [flyttTil, setFlyttTil] = useState(false);
+  // Tegningen er standard der etasjen har en. Listen er alltid et trykk unna.
+  const [visning, setVisning] = useState<"tegning" | "liste">("tegning");
   // Hvor radene står i listen, så den neste alltid rulles fram.
   const rulle = useRef<ScrollViewInstance>(null);
   const radY = useRef<Record<string, number>>({});
@@ -167,6 +170,8 @@ export default function Runde() {
     });
 
   const iEtasjeFerdig = iEtasjen.filter((u) => runde.kontrollert[u.id]);
+  const medTegning = visning === "tegning" && !!etasje.drawing;
+  const vises = medTegning ? iEtasjen.filter((u) => u.pos_x_m == null) : iEtasjen;
   const etasjeAvvik = iEtasjeFerdig.reduce((n, u) => n + runde.kontrollert[u.id].avvik, 0);
 
   return (
@@ -201,9 +206,28 @@ export default function Runde() {
       </ScrollView>
 
       <ScrollView ref={rulle} contentContainerStyle={styles.innhold}>
+        {etasje.drawing && (
+          <View style={[styles.bytt, { backgroundColor: c.raised, borderRadius: radius.control }]}>
+            {(["tegning", "liste"] as const).map((v) => (
+              <Pressable
+                key={v}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: medTegning === (v === "tegning") }}
+                onPress={() => setVisning(v)}
+                style={[styles.byttValg, { borderRadius: radius.control - 2, backgroundColor: medTegning === (v === "tegning") ? c.bg : "transparent" }]}
+              >
+                <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>{v === "tegning" ? "Tegning" : "Liste"}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {medTegning && etasje.drawing && (
+          <RundeTegning etasjeId={etasje.id} tegning={etasje.drawing} enheter={iEtasjen} runde={runde} nesteId={neste?.id ?? null} velg={setValgt} />
+        )}
+        {medTegning && vises.length > 0 && <Text style={{ color: c.muted, fontSize: 14, marginTop: 4 }}>Ikke på tegningen</Text>}
         <View style={[styles.gruppe, { backgroundColor: c.surface, borderRadius: radius.card }]}>
           {iEtasjen.length === 0 && <Text style={{ color: c.muted, fontSize: 16, padding: 14 }}>Ingen enheter i {etasje.name}.</Text>}
-          {iEtasjen.map((u, i) => {
+          {vises.map((u, i) => {
             const k = runde.kontrollert[u.id];
             const borte = runde.endret[u.id] === "fjernet" || runde.endret[u.id] === "finnes_ikke";
             const erNeste = neste?.id === u.id;
@@ -400,6 +424,8 @@ const styles = StyleSheet.create({
   skille: { height: StyleSheet.hairlineWidth, marginLeft: 44 },
   rad: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 10 },
   prikk: { width: 16, height: 16, borderRadius: 8, borderWidth: 2 },
+  bytt: { flexDirection: "row", padding: 2, alignSelf: "flex-start" },
+  byttValg: { minHeight: 44, paddingHorizontal: 18, justifyContent: "center" },
   lenke: { flexDirection: "row", gap: 8, alignItems: "center" },
   bunn: { padding: 16, paddingBottom: 8, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
   arkTopp: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 16 },

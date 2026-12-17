@@ -1,6 +1,7 @@
 // Bygget på et sted: hva som finnes hvor. «Antall» er tabellen der utstyret registreres (etasjer × typer),
 // «Status» viser etasjene og enhetene med historikk. Typen bestemmer sjekklisten og hvor ofte enhetene
-// kontrolleres, så kontrollene følger av seg selv. Tegningen («Plasser») kommer i et senere steg.
+// kontrolleres, så kontrollene følger av seg selv. «Plasser» setter enhetene på etasjens tegning, og
+// «Endringer» viser det som er meldt fra runden, med «Angre».
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState, type ClipboardEvent } from "react";
@@ -10,8 +11,9 @@ import { useUlagret } from "../../lib/ulagret";
 import { byggetRoute } from "../../router";
 import { Empty, ErrorText, Laster, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter } from "../../Velger";
+import { EtasjeTegning, Endringer, Plasser, statusFarge } from "./ByggTegning";
 
-type Visning = "status" | "antall";
+type Visning = "status" | "plasser" | "antall" | "endringer";
 
 export function Bygget() {
   const { id } = byggetRoute.useParams();
@@ -35,7 +37,9 @@ export function Bygget() {
           etikett="Visning"
           valg={[
             { verdi: "status", navn: "Status" },
+            { verdi: "plasser", navn: "Plasser" },
             { verdi: "antall", navn: "Antall" },
+            { verdi: "endringer", navn: "Endringer" },
           ]}
           verdi={valgt}
           onVelg={setVisning}
@@ -46,6 +50,10 @@ export function Bygget() {
         <Laster rader={5} />
       ) : valgt === "antall" ? (
         <Antall key={bygget.dataUpdatedAt} stedId={id} bygget={bygget.data} ferdig={() => setVisning("status")} />
+      ) : valgt === "plasser" ? (
+        <Plasser bygget={bygget.data} />
+      ) : valgt === "endringer" ? (
+        <Endringer stedId={id} />
       ) : (
         <Status bygget={bygget.data} tilAntall={() => setVisning("antall")} />
       )}
@@ -317,6 +325,14 @@ function Status({ bygget, tilAntall }: { bygget: ByggetData; tilAntall: () => vo
       </aside>
 
       <div className="min-w-0 flex-[999_1_420px] space-y-4">
+        {valgtEtasje?.drawing && (
+          <EtasjeTegning
+            etasje={{ ...valgtEtasje, drawing: valgtEtasje.drawing }}
+            enheter={enheter}
+            tone={(u) => (u.id === enhetId ? "valgt" : statusFarge(u))}
+            velg={setEnhetId}
+          />
+        )}
         {perType.length === 0 && <Empty>Ingen utstyr i denne etasjen.</Empty>}
         {perType.map(({ type, enheter }) => (
           <section key={type.id} className="space-y-2">
@@ -330,10 +346,17 @@ function Status({ bygget, tilAntall }: { bygget: ByggetData; tilAntall: () => vo
                   type="button"
                   onClick={() => setEnhetId(u.id)}
                   className={
-                    "min-h-12 rounded-control border px-3.5 text-[15px] " +
+                    "inline-flex min-h-12 items-center gap-2 rounded-control border px-3.5 text-[15px] " +
                     (u.id === enhetId ? "border-link bg-accent-bg text-link" : "border-line bg-bg hover:bg-raised")
                   }
                 >
+                  <span
+                    aria-hidden
+                    className={
+                      "h-2.5 w-2.5 rounded-full border-2 " +
+                      (statusFarge(u) === "ok" ? "border-ok bg-ok" : statusFarge(u) === "avvik" ? "border-crit bg-crit" : "border-muted")
+                    }
+                  />
                   {u.name}
                 </button>
               ))}
@@ -341,7 +364,7 @@ function Status({ bygget, tilAntall }: { bygget: ByggetData; tilAntall: () => vo
           </section>
         ))}
         <p className="text-[13px] text-muted">
-          Enhetene står i rekkefølgen i runden. Status fra kontrollene og plassering på tegningen kommer her.
+          Enhetene står i rekkefølgen i runden. Grønn: i orden ved siste kontroll. Rød: avvik. Hul: ikke kontrollert ennå.
         </p>
       </div>
 
@@ -355,6 +378,8 @@ function Status({ bygget, tilAntall }: { bygget: ByggetData; tilAntall: () => vo
     </div>
   );
 }
+
+const dato = (s: string) => new Date(s).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
 
 function EnhetPanel({ enhet, type, etasje, stedId }: { enhet: Enhet; type: string; etasje: string; stedId: string }) {
   const qc = useQueryClient();
@@ -376,6 +401,15 @@ function EnhetPanel({ enhet, type, etasje, stedId }: { enhet: Enhet; type: strin
           {etasje}
           {type ? ` · ${type}` : ""}
         </div>
+      </div>
+      <div className="space-y-0.5 text-sm">
+        <div>
+          {enhet.last_checked_at
+            ? `Sist kontrollert ${dato(enhet.last_checked_at)}: ${enhet.last_ok ? "i orden" : "avvik"}`
+            : "Ikke kontrollert ennå"}
+        </div>
+        {enhet.open_deviations > 0 && <div className="text-crit">{enhet.open_deviations} åpne avvik</div>}
+        <div className="text-muted">Neste kontroll: {enhet.next_due ? dato(enhet.next_due) : "nå"}</div>
       </div>
       <div className="space-y-1.5 text-sm">
         <div className="font-semibold">Historikk</div>

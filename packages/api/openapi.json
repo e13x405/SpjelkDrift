@@ -1211,6 +1211,229 @@
         }
       }
     },
+    "/api/etasjer/{id}/tegning": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Tegningen til etasjen, som bilde.",
+        "operationId": "tegning_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Ta i bruk en tegning for etasjen, plassert med to ankerpunkter.",
+        "operationId": "tegning_set",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Drawing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/etasjer/{id}/tegning/fil": {
+      "post": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Last opp et bilde av tegningen (PNG, JPEG eller WebP). PDF gjøres om til bilde i nettleseren først.\nTegningen tas i bruk med `PUT /api/etasjer/{id}/tegning`.",
+        "operationId": "tegning_upload",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Id laget av appen. Samme id sendt to ganger lagres én gang.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/feilmelding/kvittering/{receipt}": {
       "get": {
         "tags": [
@@ -5286,6 +5509,81 @@
             }
           },
           "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/objekthendelser/{id}/angre": {
+      "post": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Angre en endring: fjernet kommer tilbake, flyttet flyttes tilbake, lagt til tas ut, og «finnes ikke»\nlukker avviket som ble laget.",
+        "operationId": "bygget_undo",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteChangeUndone"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "",
             "content": {
               "application/json": {
@@ -12003,6 +12301,74 @@
         }
       }
     },
+    "/api/steder/{id}/bygget/endringer": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Endringer på enhetene i bygget, nyeste først (de siste 200). Enheter som antall-tabellen la til eller\ntok bort er ikke med: det er det driftsleder selv gjorde, og det står i endringsloggen.",
+        "operationId": "bygget_changes",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteChange"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steder/{id}/bygget/enheter": {
       "post": {
         "tags": [
@@ -12076,6 +12442,81 @@
             }
           },
           "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/steder/{id}/bygget/plasseringer": {
+      "put": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Plasser enheter på tegningen. Første plassering er ikke en flytting, så den står ikke i endringene.",
+        "operationId": "bygget_place",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bygget"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -14084,6 +14525,34 @@
           }
         }
       },
+      "Anchor": {
+        "type": "object",
+        "description": "Et punkt på den nye tegningen (piksler) og hvor det står i meter (fra den gamle tegningen eller en enhet).",
+        "required": [
+          "px",
+          "py",
+          "x_m",
+          "y_m"
+        ],
+        "properties": {
+          "px": {
+            "type": "number",
+            "format": "double"
+          },
+          "py": {
+            "type": "number",
+            "format": "double"
+          },
+          "x_m": {
+            "type": "number",
+            "format": "double"
+          },
+          "y_m": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Answer": {
         "type": "object",
         "required": [
@@ -15550,6 +16019,80 @@
           }
         }
       },
+      "Drawing": {
+        "type": "object",
+        "description": "Tegningen av en etasje, og hvordan pikslene ligger i meterne enhetene står i:\nx_m = origin_x_m + m_per_px · (cos r · px − sin r · py), y_m = origin_y_m + m_per_px · (sin r · px + cos r · py).",
+        "required": [
+          "file_id",
+          "width_px",
+          "height_px",
+          "m_per_px",
+          "rotation",
+          "origin_x_m",
+          "origin_y_m"
+        ],
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "height_px": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "m_per_px": {
+            "type": "number",
+            "format": "double"
+          },
+          "origin_x_m": {
+            "type": "number",
+            "format": "double"
+          },
+          "origin_y_m": {
+            "type": "number",
+            "format": "double"
+          },
+          "rotation": {
+            "type": "number",
+            "format": "double",
+            "description": "Rotasjon r i radianer."
+          },
+          "width_px": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DrawingInput": {
+        "type": "object",
+        "required": [
+          "file_id",
+          "width_px",
+          "height_px"
+        ],
+        "properties": {
+          "anchors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Anchor"
+            },
+            "description": "To punkter som binder den nye tegningen til meterne. Uten: første tegning får standard skala, og en ny\ntegning antas å vise det samme utsnittet som den gamle."
+          },
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Bildet lastet opp med `POST /api/etasjer/{id}/tegning/fil`."
+          },
+          "height_px": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "width_px": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DrillKind": {
         "type": "string",
         "description": "Type brannøvelse.",
@@ -16421,6 +16964,16 @@
             "items": {
               "$ref": "#/components/schemas/TypeCount"
             }
+          },
+          "drawing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Drawing"
+              }
+            ]
           },
           "id": {
             "type": "string",
@@ -18336,6 +18889,14 @@
               "null"
             ],
             "format": "double"
+          },
+          "undone_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når endringen ble angret."
           }
         }
       },
@@ -18812,6 +19373,51 @@
           "new": {
             "type": "string",
             "description": "Det nye passordet, minst 8 tegn."
+          }
+        }
+      },
+      "PlacementInput": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pos_x_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Tom: ta enheten av tegningen."
+          },
+          "pos_y_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "PlacementsInput": {
+        "type": "object",
+        "required": [
+          "units"
+        ],
+        "properties": {
+          "set_order": {
+            "type": "boolean",
+            "description": "Rekkefølgen i listen blir rekkefølgen i runden (innen hver etasje)."
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacementInput"
+            }
           }
         }
       },
@@ -20034,6 +20640,84 @@
           "radius_m": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SiteChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "object_id",
+          "object_name",
+          "kind",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "floor_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ObjectEventKind"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object_name": {
+            "type": "string"
+          },
+          "prev_floor_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undone_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SiteChangeUndone": {
+        "type": "object",
+        "required": [
+          "id",
+          "undone_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "undone_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

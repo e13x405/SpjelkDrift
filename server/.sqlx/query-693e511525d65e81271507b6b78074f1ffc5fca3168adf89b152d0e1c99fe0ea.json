@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE deviations SET status = 'lukket', closed_at = now(), closed_by = $2,\n                              closing_note = 'Meldt ved en feil'\n                        WHERE id = $1 AND status = 'apen'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "693e511525d65e81271507b6b78074f1ffc5fca3168adf89b152d0e1c99fe0ea"
+}

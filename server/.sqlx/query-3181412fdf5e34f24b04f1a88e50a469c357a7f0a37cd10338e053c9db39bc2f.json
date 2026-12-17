@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE objects SET pos_x_m = $2, pos_y_m = $3, round_order = CASE WHEN $4 THEN $5 ELSE round_order END WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8",
+        "Float8",
+        "Bool",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3181412fdf5e34f24b04f1a88e50a469c357a7f0a37cd10338e053c9db39bc2f"
+}

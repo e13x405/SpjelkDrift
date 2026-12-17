@@ -35,6 +35,9 @@ use crate::{
 
 /// Standard intervall for nye typer: hvert kvartal.
 pub const STANDARD_INTERVALL: i32 = 3;
+/// Meter per piksel for den første tegningen i en etasje. Meterne trenger ikke være ekte: de holder bare
+/// plasseringene fast når tegningen byttes.
+pub const STANDARD_SKALA: f64 = 0.02;
 /// Høyeste antall av én type i én etasje. Vern mot skrivefeil («3000» i stedet for «30»).
 const MAKS_PER_RUTE: i32 = 500;
 
@@ -146,11 +149,26 @@ pub struct TypeCount {
     pub count: i64,
 }
 
+/// Tegningen av en etasje, og hvordan pikslene ligger i meterne enhetene står i:
+/// x_m = origin_x_m + m_per_px · (cos r · px − sin r · py), y_m = origin_y_m + m_per_px · (sin r · px + cos r · py).
+#[derive(Serialize, ToSchema, Clone)]
+pub struct Drawing {
+    pub file_id: Uuid,
+    pub width_px: i32,
+    pub height_px: i32,
+    pub m_per_px: f64,
+    /// Rotasjon r i radianer.
+    pub rotation: f64,
+    pub origin_x_m: f64,
+    pub origin_y_m: f64,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct Floor {
     pub id: Uuid,
     pub name: String,
     pub sort_order: i32,
+    pub drawing: Option<Drawing>,
     pub counts: Vec<TypeCount>,
     pub total: i64,
 }
@@ -236,7 +254,9 @@ async fn types(tx: &mut Tx) -> AppResult<Vec<EquipmentType>> {
 pub(crate) async fn fetch(tx: &mut Tx, ctx: &OrgContext, site_id: Uuid) -> AppResult<Bygget> {
     let types = types(tx).await?;
     let floors = sqlx::query!(
-        "SELECT id, name, sort_order FROM site_floors WHERE site_id = $1 ORDER BY sort_order, name",
+        "SELECT id, name, sort_order, drawing_file_id, drawing_width_px, drawing_height_px, drawing_m_per_px,
+                drawing_rotation, drawing_origin_x_m, drawing_origin_y_m
+           FROM site_floors WHERE site_id = $1 ORDER BY sort_order, name",
         site_id
     )
     .fetch_all(&mut **tx)
@@ -274,10 +294,23 @@ pub(crate) async fn fetch(tx: &mut Tx, ctx: &OrgContext, site_id: Uuid) -> AppRe
                     count: counts.get(&(f.id, t.id)).copied().unwrap_or(0),
                 })
                 .collect();
+            let drawing = match (f.drawing_file_id, f.drawing_width_px, f.drawing_height_px) {
+                (Some(file_id), Some(width_px), Some(height_px)) => Some(Drawing {
+                    file_id,
+                    width_px,
+                    height_px,
+                    m_per_px: f.drawing_m_per_px.unwrap_or(STANDARD_SKALA),
+                    rotation: f.drawing_rotation.unwrap_or(0.0),
+                    origin_x_m: f.drawing_origin_x_m.unwrap_or(0.0),
+                    origin_y_m: f.drawing_origin_y_m.unwrap_or(0.0),
+                }),
+                _ => None,
+            };
             Floor {
                 id: f.id,
                 name: f.name,
                 sort_order: f.sort_order,
+                drawing,
                 total: counts.iter().map(|c| c.count).sum(),
                 counts,
             }
@@ -688,7 +721,7 @@ pub enum ObjectEventKind {
 }
 
 impl ObjectEventKind {
-    fn key(self) -> &'static str {
+    pub(crate) fn key(self) -> &'static str {
         match self {
             Self::LagtTil => "lagt_til",
             Self::Flyttet => "flyttet",
@@ -698,7 +731,7 @@ impl ObjectEventKind {
             Self::Gjenopprettet => "gjenopprettet",
         }
     }
-    fn parse(s: &str) -> Self {
+    pub(crate) fn parse(s: &str) -> Self {
         match s {
             "flyttet" => Self::Flyttet,
             "byttet" => Self::Byttet,
@@ -722,6 +755,8 @@ pub struct ObjectEvent {
     pub deviation_id: Option<Uuid>,
     pub created_by_name: Option<String>,
     pub created_at: DateTime<Utc>,
+    /// Når endringen ble angret.
+    pub undone_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -741,7 +776,7 @@ pub struct ObjectEventInput {
 async fn events(tx: &mut Tx, object_id: Uuid) -> AppResult<Vec<ObjectEvent>> {
     let rows = sqlx::query!(
         r#"SELECT e.id, e.object_id, e.kind, e.note, e.floor_id, e.pos_x_m, e.pos_y_m, e.deviation_id,
-                  u.name AS "created_by_name?", e.created_at
+                  u.name AS "created_by_name?", e.created_at, e.undone_at
              FROM object_events e LEFT JOIN users u ON u.id = e.created_by
             WHERE e.object_id = $1
             ORDER BY e.created_at DESC"#,
@@ -762,6 +797,7 @@ async fn events(tx: &mut Tx, object_id: Uuid) -> AppResult<Vec<ObjectEvent>> {
             deviation_id: r.deviation_id,
             created_by_name: r.created_by_name,
             created_at: r.created_at,
+            undone_at: r.undone_at,
         })
         .collect())
 }
@@ -918,8 +954,8 @@ pub async fn add_event(
     }
     sqlx::query!(
         r#"INSERT INTO object_events (id, organization_id, object_id, kind, note, floor_id, pos_x_m, pos_y_m,
-                                      deviation_id, created_by, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)"#,
+                                      deviation_id, created_by, created_at, prev_floor_id, prev_pos_x_m, prev_pos_y_m)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)"#,
         input.id,
         ctx.org_id,
         object_id,
@@ -931,6 +967,9 @@ pub async fn add_event(
         deviation_id,
         ctx.user.id,
         at,
+        obj.floor_id,
+        obj.pos_x_m,
+        obj.pos_y_m,
     )
     .execute(&mut *tx)
     .await?;
