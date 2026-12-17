@@ -911,3 +911,84 @@ async fn oppgave_med_id_fra_appen_er_idempotent(pool: PgPool) {
     let (s, _) = call(&app, "POST", "/api/oppgaver", Some(&fremmed), Some(annen), Some(body)).await;
     assert_ne!(s, StatusCode::OK);
 }
+
+/// Avvik på et punkt får id fra appen (så bildene kan sendes etterpå), og «Fikset på stedet» blir et lukket avvik.
+#[sqlx::test]
+async fn avvik_paa_punkt_med_bilde_og_fikset_paa_stedet(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+    let sted = sted(&app, &admin, o).await;
+    let (_, mal) = call(
+        &app,
+        "POST",
+        "/api/sjekklister",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "name": "Nødlys", "items": [
+            { "id": "p1", "text": "Lyser ved test", "kind": "sjekk" },
+            { "id": "p2", "text": "Skilt er helt", "kind": "sjekk" },
+            { "id": "p3", "text": "Festet godt", "kind": "sjekk" }
+        ] })),
+    )
+    .await;
+    let (s, oppgave) = call(
+        &app,
+        "POST",
+        "/api/oppgaver",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "title": "Kontroll nødlys", "site_id": sted["id"], "template_id": mal["id"] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{oppgave}");
+    let id = oppgave["id"].as_str().unwrap();
+
+    let fikset = Uuid::new_v4();
+    let apent = Uuid::new_v4();
+    let body = json!({ "answers": [
+        { "item_id": "p1", "ok": false, "note": "Batteri tomt", "deviation_id": fikset, "fixed": true },
+        { "item_id": "p2", "ok": false, "note": "Knust", "deviation_id": apent },
+        { "item_id": "p3", "ok": true, "fixed": true }
+    ] });
+    for _ in 0..2 {
+        let (s, ferdig) = call(
+            &app,
+            "POST",
+            &format!("/api/oppgaver/{id}/ferdig"),
+            Some(&kari),
+            Some(o),
+            Some(body.clone()),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{ferdig}");
+        assert_eq!(ferdig["open_deviations"], 1, "det fiksede avviket er lukket");
+    }
+
+    // Bildet av feilen sendes til avviket etter «Ferdig», med id-en appen laget.
+    let (s, b) = post_bytes(
+        &app,
+        &format!("/api/avvik/{apent}/bilder?id={}", Uuid::new_v4()),
+        &kari,
+        o,
+        "image/jpeg",
+        JPEG.to_vec(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+
+    let (_, apne) = call(&app, "GET", "/api/avvik", Some(&admin), Some(o), None).await;
+    let apne = apne.as_array().unwrap();
+    assert_eq!(apne.len(), 1);
+    assert_eq!(apne[0]["id"], json!(apent));
+    assert_eq!(apne[0]["image_ids"].as_array().unwrap().len(), 1);
+
+    let (_, lukkede) = call(&app, "GET", "/api/avvik?status=lukket", Some(&admin), Some(o), None).await;
+    let lukkede = lukkede.as_array().unwrap();
+    assert_eq!(lukkede.len(), 1);
+    assert_eq!(lukkede[0]["id"], json!(fikset));
+    assert_eq!(lukkede[0]["closing_note"], "Fikset på stedet");
+    assert_eq!(lukkede[0]["closed_by_name"], "Kari");
+}

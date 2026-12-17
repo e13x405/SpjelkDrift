@@ -37,6 +37,12 @@ pub struct Answer {
     /// For tekst- og tallpunkter.
     pub value: Option<String>,
     pub note: Option<String>,
+    /// Bare ved avvik: id på avviket, laget av appen, så bildene av feilen kan sendes til avviket etterpå.
+    #[serde(default)]
+    pub deviation_id: Option<Uuid>,
+    /// Bare ved avvik: feilen ble rettet med en gang. Avviket lagres som lukket, så ingen må følge det opp.
+    #[serde(default)]
+    pub fixed: Option<bool>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -494,15 +500,19 @@ fn check_answers(checklist: &[ChecklistItem], answers: Vec<Answer>) -> AppResult
             return Err(AppError::BadRequest(format!("«{}» må være et tall", item.text)));
         }
         out.retain(|o| o.item_id != a.item_id);
+        let ok = if item.kind == ChecklistItemKind::Sjekk {
+            a.ok
+        } else {
+            None
+        };
+        let avvik = ok == Some(false);
         out.push(Answer {
             item_id: a.item_id,
-            ok: if item.kind == ChecklistItemKind::Sjekk {
-                a.ok
-            } else {
-                None
-            },
+            ok,
             value,
             note: clean(a.note),
+            deviation_id: a.deviation_id.filter(|_| avvik),
+            fixed: a.fixed.filter(|f| avvik && *f),
         });
     }
     for item in checklist.iter().filter(|i| i.kind == ChecklistItemKind::Sjekk) {
@@ -555,20 +565,25 @@ pub async fn complete(
     )
     .execute(&mut *tx)
     .await?;
-    // Avvik for sjekkpunkter som ikke er OK. Unik indeks på (oppgave, punkt) hindrer doble.
+    // Avvik for sjekkpunkter som ikke er OK. Unik indeks på (oppgave, punkt) og id fra appen hindrer doble.
+    // «Fikset på stedet» lagres som et lukket avvik, så det står i historikken uten at noen må følge det opp.
     for a in answers.iter().filter(|a| a.ok == Some(false)) {
         let item = before
             .checklist
             .iter()
             .find(|i| i.id == a.item_id)
             .expect("sjekket over");
-        let dev_id = Uuid::new_v4();
+        let dev_id = a.deviation_id.unwrap_or_else(Uuid::new_v4);
+        let fixed = a.fixed == Some(true);
         let inserted = sqlx::query_scalar!(
             r#"INSERT INTO deviations (id, organization_id, title, description, task_id, checklist_item_id, site_id,
-                                       object_id, reported_by, reported_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-               ON CONFLICT (task_id, checklist_item_id) WHERE task_id IS NOT NULL AND checklist_item_id IS NOT NULL
-               DO NOTHING
+                                       object_id, reported_by, reported_at, status, closed_at, closed_by, closing_note)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                       CASE WHEN $11 THEN 'lukket' ELSE 'apen' END,
+                       CASE WHEN $11 THEN $10::timestamptz END,
+                       CASE WHEN $11 THEN $9::uuid END,
+                       CASE WHEN $11 THEN 'Fikset på stedet' END)
+               ON CONFLICT DO NOTHING
                RETURNING id"#,
             dev_id,
             ctx.org_id,
@@ -580,6 +595,7 @@ pub async fn complete(
             before.object_id,
             ctx.user.id,
             completed_at,
+            fixed,
         )
         .fetch_optional(&mut *tx)
         .await?;
@@ -592,7 +608,7 @@ pub async fn complete(
                     dev_id,
                     None::<&()>,
                     Some(&serde_json::json!({
-                        "title": item.text, "task_id": id, "checklist_item_id": item.id,
+                        "title": item.text, "task_id": id, "checklist_item_id": item.id, "fixed": fixed,
                     })),
                 ),
             )
@@ -700,6 +716,8 @@ mod tests {
 
     fn answer(id: &str, ok: Option<bool>, value: Option<&str>) -> Answer {
         Answer {
+            deviation_id: None,
+            fixed: None,
             item_id: id.into(),
             ok,
             value: value.map(Into::into),
@@ -726,6 +744,23 @@ mod tests {
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].value.as_deref(), Some("2,5"));
         assert_eq!(out[0].ok, None);
+    }
+
+    #[test]
+    fn fikset_og_avviks_id_bare_ved_avvik() {
+        let list = [item("a", ChecklistItemKind::Sjekk), item("b", ChecklistItemKind::Sjekk)];
+        let id = Uuid::new_v4();
+        let mut avvik = answer("a", Some(false), None);
+        avvik.deviation_id = Some(id);
+        avvik.fixed = Some(true);
+        let mut ok = answer("b", Some(true), None);
+        ok.deviation_id = Some(Uuid::new_v4());
+        ok.fixed = Some(true);
+        let out = check_answers(&list, vec![avvik, ok]).unwrap();
+        assert_eq!(out[0].deviation_id, Some(id));
+        assert_eq!(out[0].fixed, Some(true));
+        assert_eq!(out[1].deviation_id, None);
+        assert_eq!(out[1].fixed, None);
     }
 
     #[test]

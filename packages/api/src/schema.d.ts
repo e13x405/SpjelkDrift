@@ -2762,6 +2762,13 @@ export interface components {
             site_id?: string | null;
         };
         Answer: {
+            /**
+             * Format: uuid
+             * @description Bare ved avvik: id på avviket, laget av appen, så bildene av feilen kan sendes til avviket etterpå.
+             */
+            deviation_id?: string | null;
+            /** @description Bare ved avvik: feilen ble rettet med en gang. Avviket lagres som lukket, så ingen må følge det opp. */
+            fixed?: boolean | null;
             item_id: string;
             note?: string | null;
             /** @description For sjekkpunkter: `true` = OK, `false` = avvik. */
