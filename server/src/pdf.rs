@@ -246,6 +246,7 @@ pub struct Pdf {
     pages: Vec<Vec<Op>>,
     y: f32,
     org_logo: Option<OrgLogo>,
+    branded: bool,
 }
 
 fn rgb(hex: &str) -> rgb::Color {
@@ -270,6 +271,7 @@ impl Pdf {
             pages: vec![Vec::new()],
             y: TOP,
             org_logo: None,
+            branded: false,
         }
     }
 
@@ -585,16 +587,9 @@ impl Pdf {
         }
     }
 
-    /// SpjelkDrift-logoen diskré øverst til høyre, i toppmargen på siden.
-    pub fn brand_mark(&mut self) {
-        let h = 15.0;
-        let size = LOGO_SIZE;
-        let w = h * size.0 / size.1;
-        self.ops().push(Op::Logo {
-            x: MARGIN + CONTENT_W - w,
-            y: 24.0,
-            h,
-        });
+    /// Profilert dokument: Miami-blå stripe øverst og SpjelkDrift-logoen øverst til høyre på hver side.
+    pub fn branded(&mut self) {
+        self.branded = true;
     }
 
     /// Statusfelt over hele bredden: en tydelig overskrift og en linje under, med en kraftig strek til venstre.
@@ -928,6 +923,26 @@ impl Pdf {
             let settings = PageSettings::from_wh(PAGE_W, PAGE_H).ok_or_else(|| anyhow::anyhow!("sidestørrelse"))?;
             let mut page = doc.start_page_with(settings);
             let mut s = page.surface();
+            if self.branded {
+                let h = 20.0;
+                let w = h * LOGO_SIZE.0 / LOGO_SIZE.1;
+                for op in [
+                    Op::Rect {
+                        x: 0.0,
+                        y: 0.0,
+                        w: PAGE_W,
+                        h: 8.0,
+                        color: color::ACTION,
+                    },
+                    Op::Logo {
+                        x: MARGIN + CONTENT_W - w,
+                        y: 24.0,
+                        h,
+                    },
+                ] {
+                    draw(&mut s, &fonts, &logo, None, &op);
+                }
+            }
             for op in &ops {
                 draw(&mut s, &fonts, &logo, self.org_logo.as_ref(), op);
             }
