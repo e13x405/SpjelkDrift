@@ -18,6 +18,7 @@ import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea 
 import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 import { BrannvernPanel } from "./BrannvernPanel";
+import { ByggetPanel } from "./ByggetPanel";
 import { Dokumenter } from "./Dokumenter";
 import { Rapport } from "./Rapport";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
@@ -283,6 +284,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
           <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
           {sted && <SisteTurer stedId={sted.id} />}
           {sted && feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
+          {sted && <ByggetPanel stedId={sted.id} />}
           {sted && brannvernPa && <BrannvernPanel stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Dokumenter stedId={sted.id} />}
           {sted && vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}

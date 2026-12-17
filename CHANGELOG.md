@@ -6,6 +6,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Bygget (kjernen): `GET/PUT /api/steder/{id}/bygget` med etasjer (site_floors) og antall per etasje og utstyrstype. Mangler det enheter, lages de med neste nummer («Slange 7»); er det for mange, tas de sist lagt til ut av bruk. En utstyrstype er en sjekklistemal med `equipment_type` og `interval_months` (kvartalsvis som standard, `PUT /api/utstyrstyper/{id}`). Ferdige typer for brannvern (slange, dør, nødlys, slukker, røykvarsler) tas i bruk fra tabellen med `library_key`. Objektene har etasje, type, rekkefølge i runden og plassering i meter.
+- Historikk per enhet: `GET/POST /api/objekter/{id}/hendelser` (lagt til, flyttet, byttet, fjernet, finnes ikke, gjenopprettet), id fra appen så det tåler køen. «Finnes ikke» lager et avvik, «fjernet» tar enheten ut av runden. Tabellen object_events med RLS.
 - Avvik på et sjekkpunkt: svaret i `POST /api/oppgaver/{id}/ferdig` tar `deviation_id` (id fra appen, så bildene av feilen kan sendes til `/api/avvik/{id}/bilder` etterpå) og `fixed` («Fikset på stedet»), som lagrer avviket som lukket med merknaden «Fikset på stedet».
 
 - «Kom i gang» starter ikke på null: første steg, «Opprett bedriften», er alltid gjort (`key` = `opprettet`).
@@ -205,6 +207,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- «Bygget» på stedet (`/steder/{id}/bygget`): «Antall» er en tabell med etasjer og typer utstyr der du skriver antall, legger til etasjer «som forrige» og limer inn rett fra Excel. «Kontroller som følger med» viser sjekklisten og intervallet per type. «Status» viser enhetene per etasje med historikk og «Fjern enheten». Stedssiden har et kort med lenke.
 
 - «Kom i gang» viser hvor mange steg som er igjen og markerer neste steg, så det er lett å fortsette.
 - Roligere og mer minimalistisk utseende (inspirert av SnowUI): hvit bunn med lysegrå flater uten kantlinjer, nøytrale grå i stedet for blåskjær, mindre og halvfete titler, status som liten prikk og tekst i stedet for fargede piller, og en meny der valgt side bare er markert med grå flate. Miami-blå står nå bare på hovedknappen. Gjelder også mørkt tema.

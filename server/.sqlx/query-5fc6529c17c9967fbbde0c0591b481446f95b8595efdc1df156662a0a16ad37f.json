@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id, o.name, o.floor_id, o.template_id AS type_id, o.round_order, o.pos_x_m, o.pos_y_m\n             FROM objects o LEFT JOIN site_floors f ON f.id = o.floor_id\n            WHERE o.site_id = $1 AND o.archived_at IS NULL AND o.template_id IS NOT NULL\n            ORDER BY f.sort_order NULLS LAST, o.round_order NULLS LAST, o.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "floor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "type_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "round_order",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "pos_x_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 6,
+        "name": "pos_y_m",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "5fc6529c17c9967fbbde0c0591b481446f95b8595efdc1df156662a0a16ad37f"
+}

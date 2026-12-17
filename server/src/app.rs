@@ -86,6 +86,12 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(routes::kjerne::objekter::update, routes::kjerne::objekter::get))
         .routes(routes!(routes::kjerne::objekter::labels))
+        .routes(routes!(routes::kjerne::bygget::get, routes::kjerne::bygget::update))
+        .routes(routes!(routes::kjerne::bygget::update_type))
+        .routes(routes!(
+            routes::kjerne::bygget::list_events,
+            routes::kjerne::bygget::add_event
+        ))
         .routes(routes!(
             routes::kjerne::sjekklister::list,
             routes::kjerne::sjekklister::create

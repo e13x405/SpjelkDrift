@@ -115,6 +115,12 @@ const stedEditorRoute = createRoute({
   // ?kunde=… fyller inn kunden når stedet lages fra kundesiden.
   validateSearch: (s: Record<string, unknown>): { kunde?: string } => (typeof s.kunde === "string" ? { kunde: s.kunde } : {}),
 });
+// Bygget på et sted: etasjer, utstyr og kontroller.
+const byggetRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/steder/$id/bygget",
+  component: lazyRouteComponent(() => import("./routes/steder/Bygget"), "Bygget"),
+});
 const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter") });
 const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
 const kunderRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder", component: lazyRouteComponent(() => import("./routes/kunder/Kunder"), "Kunder") });
@@ -248,6 +254,7 @@ const routeTree = rootRoute.addChildren([
     plattformRoute,
     stederRoute,
     stedEditorRoute,
+    byggetRoute,
     turloggRoute,
     utkallRoute,
     ruterRoute,
@@ -268,4 +275,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, invitasjonRoute, kundeRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute };
+export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute };

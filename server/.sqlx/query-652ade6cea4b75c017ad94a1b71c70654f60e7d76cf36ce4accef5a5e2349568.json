@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE objects SET archived_at = COALESCE(archived_at, $2) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "652ade6cea4b75c017ad94a1b71c70654f60e7d76cf36ce4accef5a5e2349568"
+}

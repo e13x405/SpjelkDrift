@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE objects\n                      SET floor_id = COALESCE($2, floor_id),\n                          location = COALESCE((SELECT name FROM site_floors WHERE id = $2), location),\n                          pos_x_m = CASE WHEN $3::float8 IS NOT NULL OR $5 THEN $3 ELSE pos_x_m END,\n                          pos_y_m = CASE WHEN $4::float8 IS NOT NULL OR $5 THEN $4 ELSE pos_y_m END,\n                          round_order = CASE WHEN $5\n                              THEN (SELECT COALESCE(max(round_order), 0) + 1 FROM objects WHERE floor_id = $2)\n                              ELSE round_order END\n                    WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Float8",
+        "Float8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f2b708cadf3dd9089f94e0188bbd7f648c1b3e6409749b84d97fc5cd47e2d7a8"
+}

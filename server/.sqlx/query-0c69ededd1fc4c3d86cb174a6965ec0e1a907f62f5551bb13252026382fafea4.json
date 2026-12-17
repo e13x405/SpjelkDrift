@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT site_id, name, floor_id, pos_x_m, pos_y_m, archived_at IS NOT NULL AS \"archived!\" FROM objects WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "floor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "pos_x_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 4,
+        "name": "pos_y_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "archived!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "0c69ededd1fc4c3d86cb174a6965ec0e1a907f62f5551bb13252026382fafea4"
+}
