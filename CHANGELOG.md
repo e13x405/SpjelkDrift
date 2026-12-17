@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Avvik på et sjekkpunkt: svaret i `POST /api/oppgaver/{id}/ferdig` tar `deviation_id` (id fra appen, så bildene av feilen kan sendes til `/api/avvik/{id}/bilder` etterpå) og `fixed` («Fikset på stedet»), som lagrer avviket som lukket med merknaden «Fikset på stedet».
 
 - «Kom i gang» starter ikke på null: første steg, «Opprett bedriften», er alltid gjort (`key` = `opprettet`).
 - Ny bruker uten invitasjon: `POST /api/org/medlemmer` lager kontoen med brukernavn (eller e-post) og et midlertidig passord som vises én gang. `users.must_change_password` (i `/api/me`) gjør at personen må velge eget passord første gang. En konto som finnes fra før må inviteres. Brukernavn uten @ får aldri e-post.
@@ -329,7 +330,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
-
+- Sjekklisten: «Avvik» på et punkt viser «Blir avvik» med notat, bilder av feilen og valget «Må følges opp» eller «Fikset på stedet». «Resten er OK» svarer OK på alle punkter som står igjen, og «Ferdig» viser hvor mange avvik som blir laget.
 - Smarte forvalg: «Ny oppgave» og «Før timer» velger stedet du står på (innen 250 m, «Du står her»). «Før timer» fyller inn til = nå (rundet ned til kvarteret) og fra = det du skrev sist. «Ny oppgave» husker hvem og frist fra sist.
 - Samme rolige stil som web: lettere titler, grupper uten kantlinje, ikoner i nøytrale fliser og gruppeoverskrifter uten store bokstaver. Hovedknappen er fortsatt stor og blå.
 

@@ -127,10 +127,11 @@ export async function forService(maskinId: string, notat: string) {
   } satisfies Schemas["ServiceInput"]);
 }
 
-export type Utkast = { svar: Svar[]; notat: string; bilder: string[] };
+/** Det som er fylt ut så langt. `punktBilder` er bilder av feilen på et punkt med avvik, per punkt-id. */
+export type Utkast = { svar: Svar[]; notat: string; bilder: string[]; punktBilder?: Record<string, string[]> };
 
 export async function lesUtkast(id: string): Promise<Utkast> {
-  return (await lager.lesNokkel<Utkast>(utkastNokkel(id))) ?? { svar: [], notat: "", bilder: [] };
+  return (await lager.lesNokkel<Utkast>(utkastNokkel(id))) ?? { svar: [], notat: "", bilder: [], punktBilder: {} };
 }
 
 export async function lagreUtkast(id: string, u: Utkast) {
@@ -150,16 +151,26 @@ export async function startOppgave(id: string) {
   await lager.leggIOppgaveKo("start", id, { started_at: new Date().toISOString() } satisfies Schemas["StartInput"]);
 }
 
-/** Legger «Ferdig» og bildene i køen, og sletter utkastet. */
+/** Legger «Ferdig» og bildene i køen, og sletter utkastet. Hvert punkt med avvik får en avviks-id her, så
+ * bildene av feilen kan sendes til avviket etter at «Ferdig» har laget det på serveren. */
 export async function fullforOppgave(id: string, u: Utkast) {
   for (const fil of u.bilder) {
     await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "oppgave", id }, fil);
   }
+  const svar = u.svar.map((s) =>
+    s.ok === false ? { ...s, deviation_id: s.deviation_id ?? Crypto.randomUUID() } : { ...s, deviation_id: null, fixed: null },
+  );
   await lager.leggIOppgaveKo("ferdig", id, {
-    answers: u.svar,
+    answers: svar,
     note: u.notat.trim() || null,
     completed_at: new Date().toISOString(),
   } satisfies Schemas["CompleteInput"]);
+  for (const s of svar) {
+    if (s.ok !== false || !s.deviation_id) continue;
+    for (const fil of u.punktBilder?.[s.item_id] ?? []) {
+      await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "avvik", id: s.deviation_id }, fil);
+    }
+  }
   await lager.slettNokkel(utkastNokkel(id));
 }
 

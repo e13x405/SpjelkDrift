@@ -1,5 +1,7 @@
 // Én oppgave: hva som skal gjøres, sjekklisten, bilder og «Ferdig». Svarene lagres på telefonen mens man
 // fyller ut, så ingenting forsvinner om appen lukkes. «Ferdig» legges i køen og sendes når det er dekning.
+// «Avvik» på et punkt åpner notat og bilde der og da, og viser «Blir avvik», så ingenting overrasker ved
+// «Ferdig». «Fikset på stedet» lagrer avviket som lukket. «Resten er OK» svarer OK på det som står igjen.
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -67,6 +69,18 @@ export default function OppgaveSkjerm() {
     const gammelt = svarFor(itemId) ?? { item_id: itemId };
     endre({ ...utkast, svar: [...utkast.svar.filter((s) => s.item_id !== itemId), { ...gammelt, ...del }] });
   };
+
+  const ubesvart = oppgave.checklist.filter((p) => p.kind === "sjekk" && svarFor(p.id)?.ok == null);
+  const antallAvvik = oppgave.checklist.filter((p) => svarFor(p.id)?.ok === false).length;
+  /** Svarer OK på alle sjekkpunkter som ikke er besvart, med ett trykk. */
+  function restenOk() {
+    const nye = ubesvart.map((p) => ({ ...(svarFor(p.id) ?? { item_id: p.id }), ok: true }));
+    const ider = new Set(nye.map((n) => n.item_id));
+    endre({ ...utkast!, svar: [...utkast!.svar.filter((x) => !ider.has(x.item_id)), ...nye] });
+    void Haptics.selectionAsync();
+  }
+  const punktBilder = (itemId: string) => utkast.punktBilder?.[itemId] ?? [];
+  const settPunktBilder = (itemId: string, b: string[]) => endre({ ...utkast, punktBilder: { ...utkast.punktBilder, [itemId]: b } });
 
   async function fullfor() {
     const mangler = oppgave!.checklist.find((p) => p.kind === "sjekk" && svarFor(p.id)?.ok == null);
@@ -168,13 +182,27 @@ export default function OppgaveSkjerm() {
                             </Pressable>
                           </View>
                           {s?.ok === false && (
-                            <TextInput
-                              value={s.note ?? ""}
-                              onChangeText={(t) => settSvar(p.id, { note: t })}
-                              placeholder="Hva er feil?"
-                              placeholderTextColor={c.muted}
-                              style={[styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }]}
-                            />
+                            <View style={[styles.avvik, { backgroundColor: c.critBg, borderRadius: radius.control }]}>
+                              <Text style={{ color: c.crit, fontSize: 14, fontWeight: "600" }}>
+                                {s.fixed ? "Blir avvik, fikset på stedet" : "Blir avvik"}
+                              </Text>
+                              <TextInput
+                                value={s.note ?? ""}
+                                onChangeText={(t) => settSvar(p.id, { note: t })}
+                                placeholder="Hva er feil?"
+                                placeholderTextColor={c.muted}
+                                style={[styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.bg, borderRadius: radius.control, minHeight: size.touchTarget }]}
+                              />
+                              <Bilder bilder={punktBilder(p.id)} endre={(b) => settPunktBilder(p.id, b)} />
+                              <View style={{ flexDirection: "row", gap: 8 }}>
+                                <Pressable accessibilityRole="radio" accessibilityState={{ selected: !s.fixed }} onPress={() => settSvar(p.id, { fixed: false })} style={valg(!s.fixed, c.text, c.bg)}>
+                                  <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>Må følges opp</Text>
+                                </Pressable>
+                                <Pressable accessibilityRole="radio" accessibilityState={{ selected: !!s.fixed }} onPress={() => settSvar(p.id, { fixed: true })} style={valg(!!s.fixed, c.text, c.bg)}>
+                                  <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }}>Fikset på stedet</Text>
+                                </Pressable>
+                              </View>
+                            </View>
                           )}
                         </>
                       ) : (
@@ -231,7 +259,22 @@ export default function OppgaveSkjerm() {
           {apen ? (
             <Knapp tekst="Start oppgave" ikon="spill" onPress={start} opptatt={starter} />
           ) : (
-            <Knapp tekst="Ferdig" ikon="hake" onPress={fullfor} />
+            <>
+              {ubesvart.length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={restenOk}
+                  style={[styles.resten, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+                >
+                  <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Resten er OK ({ubesvart.length})</Text>
+                </Pressable>
+              )}
+              <Knapp
+                tekst={antallAvvik === 0 ? "Ferdig" : `Ferdig · ${antallAvvik} avvik`}
+                ikon="hake"
+                onPress={fullfor}
+              />
+            </>
           )}
         </View>
       )}
@@ -247,6 +290,8 @@ const styles = StyleSheet.create({
   merke: { fontSize: 13, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: "hidden" },
   rapport: { borderWidth: 1, paddingHorizontal: 14, justifyContent: "center", marginTop: 12 },
   overskrift: { fontSize: 14, fontWeight: "500" },
+  avvik: { padding: 12, gap: 10 },
+  resten: { borderWidth: 1, alignItems: "center", justifyContent: "center" },
   valg: { flex: 1, borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   merknad: { padding: 12, fontSize: 15, marginTop: 12 },
