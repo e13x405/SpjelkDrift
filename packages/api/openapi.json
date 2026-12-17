@@ -2985,6 +2985,92 @@
         }
       }
     },
+    "/api/kontroller": {
+      "post": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Én enhet kontrollert i runden: OK, eller punktene med avvik. Avvikene lages med en gang (med id-en fra\nappen, så bildene kan sendes etterpå). Trygt å sende flere ganger.",
+        "operationId": "runder_check",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kunder": {
       "get": {
         "tags": [
@@ -8394,6 +8480,146 @@
         }
       }
     },
+    "/api/runder/{id}": {
+      "get": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Runden: hvor mange som er kontrollert så langt.",
+        "operationId": "runder_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Round"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runder/{id}/ferdig": {
+      "post": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Runden er ferdig. Trygt å sende flere ganger; første tidspunkt gjelder.",
+        "operationId": "runder_finish",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishRoundInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Round"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/avtaler": {
       "get": {
         "tags": [
@@ -11777,6 +12003,91 @@
         }
       }
     },
+    "/api/steder/{id}/bygget/enheter": {
+      "post": {
+        "tags": [
+          "kjerne"
+        ],
+        "summary": "Ny enhet funnet i runden: legges sist i etasjen med neste nummer for typen. Trygt å sende flere ganger.",
+        "operationId": "bygget_add_unit",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewUnitInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steder/{id}/dokumenter": {
       "get": {
         "tags": [
@@ -14115,6 +14426,45 @@
           }
         }
       },
+      "CheckInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "round_id",
+          "object_id"
+        ],
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            },
+            "description": "Bare punktene med avvik (`ok: false`), med avviks-id, notat og «fikset på stedet». Tom: alt i orden."
+          },
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Klokkeslettet på telefonen. Standard nå."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id fra appen."
+          },
+          "object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "round_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Runden, med id fra appen. Lages av første enhet som kommer inn."
+          }
+        }
+      },
       "ChecklistItem": {
         "type": "object",
         "required": [
@@ -15725,6 +16075,19 @@
             "type": "integer",
             "format": "int64",
             "description": "Steder brøytet eller besøkt på tur."
+          }
+        }
+      },
+      "FinishRoundInput": {
+        "type": "object",
+        "properties": {
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Klokkeslettet på telefonen. Standard nå."
           }
         }
       },
@@ -17793,6 +18156,29 @@
           }
         }
       },
+      "NewUnitInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "floor_id",
+          "type_id"
+        ],
+        "properties": {
+          "floor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id fra appen, så samme enhet sendt flere ganger lages én gang."
+          },
+          "type_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Notification": {
         "type": "object",
         "required": [
@@ -17846,6 +18232,44 @@
           "unread": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "ObjectCheck": {
+        "type": "object",
+        "required": [
+          "id",
+          "round_id",
+          "object_id",
+          "ok",
+          "answers",
+          "checked_at"
+        ],
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            }
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "round_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -18995,6 +19419,59 @@
           "leser",
           "kunde"
         ]
+      },
+      "Round": {
+        "type": "object",
+        "required": [
+          "id",
+          "site_id",
+          "started_at",
+          "checked",
+          "ok",
+          "fixed",
+          "deviations"
+        ],
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Enheter kontrollert i runden."
+          },
+          "deviations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Punkter som må følges opp."
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "fixed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Punkter som ble fikset på stedet."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ok": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Av dem: i orden."
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "Route": {
         "type": "object",
@@ -20855,7 +21332,8 @@
         "type": "object",
         "required": [
           "id",
-          "name"
+          "name",
+          "open_deviations"
         ],
         "properties": {
           "floor_id": {
@@ -20869,8 +21347,36 @@
             "type": "string",
             "format": "uuid"
           },
+          "last_checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Sist kontrollert i en runde."
+          },
+          "last_ok": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Om alt var i orden sist (avvik fikset på stedet teller som i orden)."
+          },
           "name": {
             "type": "string"
+          },
+          "next_due": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Neste kontroll etter typens intervall. Tom: aldri kontrollert, altså nå."
+          },
+          "open_deviations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Åpne avvik på enheten."
           },
           "pos_x_m": {
             "type": [

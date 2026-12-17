@@ -44,6 +44,7 @@ function RootStack() {
           <Stack.Screen name="ny-utkall" />
           <Stack.Screen name="steder" />
           <Stack.Screen name="sted/[id]" />
+          <Stack.Screen name="runde/[sted]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="avvik" options={{ presentation: "modal" }} />
           <Stack.Screen name="hendelse" options={{ presentation: "modal" }} />
           <Stack.Screen name="apne-avvik" />

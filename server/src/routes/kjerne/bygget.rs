@@ -11,7 +11,7 @@ use axum::{
     Json,
     extract::{Path, State},
 };
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -164,6 +164,14 @@ pub struct Unit {
     pub round_order: Option<i32>,
     pub pos_x_m: Option<f64>,
     pub pos_y_m: Option<f64>,
+    /// Sist kontrollert i en runde.
+    pub last_checked_at: Option<DateTime<Utc>>,
+    /// Om alt var i orden sist (avvik fikset på stedet teller som i orden).
+    pub last_ok: Option<bool>,
+    /// Neste kontroll etter typens intervall. Tom: aldri kontrollert, altså nå.
+    pub next_due: Option<NaiveDate>,
+    /// Åpne avvik på enheten.
+    pub open_deviations: i64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -235,8 +243,15 @@ pub(crate) async fn fetch(tx: &mut Tx, ctx: &OrgContext, site_id: Uuid) -> AppRe
     .await?;
     let units = sqlx::query_as!(
         Unit,
-        r#"SELECT o.id, o.name, o.floor_id, o.template_id AS type_id, o.round_order, o.pos_x_m, o.pos_y_m
-             FROM objects o LEFT JOIN site_floors f ON f.id = o.floor_id
+        r#"SELECT o.id, o.name, o.floor_id, o.template_id AS type_id, o.round_order, o.pos_x_m, o.pos_y_m,
+                  c.checked_at AS "last_checked_at?", c.ok AS "last_ok?",
+                  (c.checked_at + make_interval(months => COALESCE(t.interval_months, 3)))::date AS "next_due?",
+                  (SELECT count(*) FROM deviations d WHERE d.object_id = o.id AND d.status = 'apen') AS "open_deviations!"
+             FROM objects o
+             LEFT JOIN site_floors f ON f.id = o.floor_id
+             LEFT JOIN checklist_templates t ON t.id = o.template_id
+             LEFT JOIN LATERAL (SELECT checked_at, ok FROM object_checks
+                                 WHERE object_id = o.id ORDER BY checked_at DESC LIMIT 1) c ON true
             WHERE o.site_id = $1 AND o.archived_at IS NULL AND o.template_id IS NOT NULL
             ORDER BY f.sort_order NULLS LAST, o.round_order NULLS LAST, o.created_at"#,
         site_id
@@ -486,7 +501,17 @@ pub async fn update(
                 .fetch_one(&mut *tx)
                 .await?;
                 for _ in have..c.count {
-                    create_unit(&mut tx, &ctx, site_id, *floor_id, floor_name, type_id, &type_name).await?;
+                    create_unit(
+                        &mut tx,
+                        &ctx,
+                        Uuid::new_v4(),
+                        site_id,
+                        *floor_id,
+                        floor_name,
+                        type_id,
+                        &type_name,
+                    )
+                    .await?;
                     created += 1;
                 }
             } else {
@@ -547,9 +572,11 @@ fn summary(b: &Bygget) -> serde_json::Value {
 }
 
 /// Ny enhet: neste nummer for typen på stedet («Slange 7»), sist i runden i etasjen.
-async fn create_unit(
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn create_unit(
     tx: &mut Tx,
     ctx: &OrgContext,
+    id: Uuid,
     site_id: Uuid,
     floor_id: Uuid,
     floor_name: &str,
@@ -564,11 +591,10 @@ async fn create_unit(
     )
     .fetch_one(&mut **tx)
     .await?;
-    let id = sqlx::query_scalar!(
-        r#"INSERT INTO objects (organization_id, site_id, name, category, location, floor_id, template_id, round_order)
-           VALUES ($1, $2, $3, $4, $5, $6, $7,
-                   (SELECT COALESCE(max(round_order), 0) + 1 FROM objects WHERE floor_id = $6))
-           RETURNING id"#,
+    sqlx::query!(
+        r#"INSERT INTO objects (id, organization_id, site_id, name, category, location, floor_id, template_id, round_order)
+           VALUES ($8, $1, $2, $3, $4, $5, $6, $7,
+                   (SELECT COALESCE(max(round_order), 0) + 1 FROM objects WHERE floor_id = $6))"#,
         ctx.org_id,
         site_id,
         format!("{type_name} {}", n + 1),
@@ -576,8 +602,9 @@ async fn create_unit(
         floor_name,
         floor_id,
         type_id,
+        id,
     )
-    .fetch_one(&mut **tx)
+    .execute(&mut **tx)
     .await?;
     sqlx::query!(
         r#"INSERT INTO object_events (id, organization_id, object_id, kind, floor_id, created_by)

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT equipment_type AS \"t!\" FROM checklist_templates\n                    WHERE id = $1 AND equipment_type IS NOT NULL AND archived_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "t!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "7f0e4eb4ff0474eb3bf51a1061e10af447ee404163c0609d0f7b4f1cb744bdd2"
+}

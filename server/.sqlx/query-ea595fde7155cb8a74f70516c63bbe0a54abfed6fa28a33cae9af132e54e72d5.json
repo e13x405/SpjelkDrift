@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO deviations (id, organization_id, title, description, checklist_item_id, site_id,\n                                       object_id, reported_by, reported_at, status, closed_at, closed_by, closing_note)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,\n                       CASE WHEN $10 THEN 'lukket' ELSE 'apen' END,\n                       CASE WHEN $10 THEN $9::timestamptz END,\n                       CASE WHEN $10 THEN $8::uuid END,\n                       CASE WHEN $10 THEN 'Fikset på stedet' END)\n               ON CONFLICT DO NOTHING\n               RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ea595fde7155cb8a74f70516c63bbe0a54abfed6fa28a33cae9af132e54e72d5"
+}

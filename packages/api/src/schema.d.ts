@@ -609,6 +609,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kontroller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Én enhet kontrollert i runden: OK, eller punktene med avvik. Avvikene lages med en gang (med id-en fra
+         *     appen, så bildene kan sendes etterpå). Trygt å sende flere ganger.
+         */
+        post: operations["runder_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kunder": {
         parameters: {
             query?: never;
@@ -1755,6 +1775,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runden: hvor mange som er kontrollert så langt. */
+        get: operations["runder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runder/{id}/ferdig": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Runden er ferdig. Trygt å sende flere ganger; første tidspunkt gjelder. */
+        post: operations["runder_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/avtaler": {
         parameters: {
             query?: never;
@@ -2428,6 +2482,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/bygget/enheter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ny enhet funnet i runden: legges sist i etasjen med neste nummer for typen. Trygt å sende flere ganger. */
+        post: operations["bygget_add_unit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}/dokumenter": {
         parameters: {
             query?: never;
@@ -2925,6 +2996,27 @@ export interface components {
             /** Format: uuid */
             user_id: string;
         };
+        CheckInput: {
+            /** @description Bare punktene med avvik (`ok: false`), med avviks-id, notat og «fikset på stedet». Tom: alt i orden. */
+            answers?: components["schemas"]["Answer"][];
+            /**
+             * Format: date-time
+             * @description Klokkeslettet på telefonen. Standard nå.
+             */
+            checked_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Id fra appen.
+             */
+            id: string;
+            /** Format: uuid */
+            object_id: string;
+            /**
+             * Format: uuid
+             * @description Runden, med id fra appen. Lages av første enhet som kommer inn.
+             */
+            round_id: string;
+        };
         ChecklistItem: {
             /** @description Stabil id for punktet (lages av klienten, for eksempel «p1»). Svar og avvik peker hit. */
             id: string;
@@ -3409,6 +3501,13 @@ export interface components {
              * @description Steder brøytet eller besøkt på tur.
              */
             visits: number;
+        };
+        FinishRoundInput: {
+            /**
+             * Format: date-time
+             * @description Klokkeslettet på telefonen. Standard nå.
+             */
+            finished_at?: string | null;
         };
         FireDrill: {
             created_by_name?: string | null;
@@ -4085,6 +4184,17 @@ export interface components {
             /** @description Lønnsart (kode fra `/api/org/lonnsarter`). Utelatt = ordinær tid. */
             wage_type_code?: string | null;
         };
+        NewUnitInput: {
+            /** Format: uuid */
+            floor_id: string;
+            /**
+             * Format: uuid
+             * @description Id fra appen, så samme enhet sendt flere ganger lages én gang.
+             */
+            id: string;
+            /** Format: uuid */
+            type_id: string;
+        };
         Notification: {
             body: string;
             /** Format: date-time */
@@ -4101,6 +4211,18 @@ export interface components {
             items: components["schemas"]["Notification"][];
             /** Format: int64 */
             unread: number;
+        };
+        ObjectCheck: {
+            answers: components["schemas"]["Answer"][];
+            /** Format: date-time */
+            checked_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            object_id: string;
+            ok: boolean;
+            /** Format: uuid */
+            round_id: string;
         };
         ObjectEvent: {
             /** Format: date-time */
@@ -4463,6 +4585,36 @@ export interface components {
         RequestKind: "ekstra_tur" | "melding";
         /** @enum {string} */
         Role: "administrator" | "driftsleder" | "feltarbeider" | "forvalter" | "brannvernleder" | "leverandor" | "leser" | "kunde";
+        Round: {
+            /**
+             * Format: int64
+             * @description Enheter kontrollert i runden.
+             */
+            checked: number;
+            /**
+             * Format: int64
+             * @description Punkter som må følges opp.
+             */
+            deviations: number;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /**
+             * Format: int64
+             * @description Punkter som ble fikset på stedet.
+             */
+            fixed: number;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description Av dem: i orden.
+             */
+            ok: number;
+            /** Format: uuid */
+            site_id: string;
+            /** Format: date-time */
+            started_at: string;
+        };
         Route: {
             archived: boolean;
             /** Format: uuid */
@@ -5069,7 +5221,24 @@ export interface components {
             floor_id?: string | null;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: date-time
+             * @description Sist kontrollert i en runde.
+             */
+            last_checked_at?: string | null;
+            /** @description Om alt var i orden sist (avvik fikset på stedet teller som i orden). */
+            last_ok?: boolean | null;
             name: string;
+            /**
+             * Format: date
+             * @description Neste kontroll etter typens intervall. Tom: aldri kontrollert, altså nå.
+             */
+            next_due?: string | null;
+            /**
+             * Format: int64
+             * @description Åpne avvik på enheten.
+             */
+            open_deviations: number;
             /** Format: double */
             pos_x_m?: number | null;
             /** Format: double */
@@ -6945,6 +7114,64 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    runder_check: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectCheck"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10296,6 +10523,90 @@ export interface operations {
             };
         };
     };
+    runder_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Round"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    runder_finish: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishRoundInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Round"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     avtaler_list: {
         parameters: {
             query?: {
@@ -12293,6 +12604,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Bygget"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    bygget_add_unit: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewUnitInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unit"];
                 };
             };
             400: {

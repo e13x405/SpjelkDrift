@@ -275,6 +275,10 @@ const NAVN: Record<lager.OppgaveKoRad["kind"], string> = {
   utkall_svar: "Svar på utkall",
   fravaer: "Fravær",
   bilde: "Bilde",
+  kontroll: "Kontroll av en enhet",
+  runde_ferdig: "Avslutning av runden",
+  enhet_hendelse: "Endring på en enhet",
+  ny_enhet: "Ny enhet",
 };
 
 /** Kort tekst om hva som ikke ble lagret, så personen kjenner det igjen. */
@@ -328,8 +332,28 @@ async function sendOp(op: lager.OppgaveKoRad) {
       await hent(({ signal, header }) => api.POST("/api/timer", { params: { header }, body, signal }));
     } else if (op.kind === "hendelse") {
       await hent(({ signal, header }) => api.POST("/api/hms/hendelser", { params: { header }, body, signal }));
+    } else if (op.kind === "kontroll") {
+      const svar = await hent(({ signal, header }) => api.POST("/api/kontroller", { params: { header }, body, signal }));
+      // Samme feil som allerede er åpen blir ikke et nytt avvik. Bildene skal da til avviket som finnes.
+      for (const [i, a] of svar.answers.entries()) {
+        const sendt = body.answers?.[i]?.deviation_id;
+        if (sendt && a.deviation_id && a.deviation_id !== sendt) await lager.skrivMellomlager(`avviksid:${sendt}`, a.deviation_id);
+      }
+    } else if (op.kind === "runde_ferdig") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/runder/{id}/ferdig", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
+    } else if (op.kind === "enhet_hendelse") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/objekter/{id}/hendelser", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
+    } else if (op.kind === "ny_enhet") {
+      await hent(({ signal, header }) =>
+        api.POST("/api/steder/{id}/bygget/enheter", { params: { header, path: { id: op.ref } }, body, signal }),
+      );
     } else if (op.kind === "bilde" && op.fil) {
-      await lastOppBilde(body.mal, body.id, op.ref, op.fil);
+      const id = body.mal === "avvik" ? ((await lager.lesNokkel<string>(`avviksid:${body.id}`)) ?? body.id) : body.id;
+      await lastOppBilde(body.mal, id, op.ref, op.fil);
     }
   } catch (e) {
     // 4xx (unntatt 401/429) blir ikke bedre av nye forsøk. Hopp over så køen ikke låser seg.
