@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/arshjul": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Året: faste oppgaver og kontroll av utstyret per sted, måned for måned. */
+        get: operations["arshjul_year"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/glemt-passord": {
         parameters: {
             query?: never;
@@ -856,6 +873,23 @@ export interface paths {
          *     Går bare mens forespørselen er åpen og høyst ett døgn etter at den ble sendt.
          */
         post: operations["kundeside_request_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kundeside/runder/{id}/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kontrollrapport (PDF) for en kontroll av utstyret på et av stedene dine. */
+        get: operations["kundeside_round_report"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1867,6 +1901,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runder/{id}/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kontrollrapporten for en runde som PDF. */
+        get: operations["runder_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/avtaler": {
         parameters: {
             query?: never;
@@ -2668,6 +2719,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/runder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rundene på stedet, nyeste først (høyst 50). */
+        get: operations["runder_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}/vedlikeholdsplan": {
         parameters: {
             query?: never;
@@ -3305,6 +3373,8 @@ export interface components {
             notify_visits: boolean;
             /** @description Forespørsler og meldinger, nyeste først (høyst 30). */
             requests: components["schemas"]["CustomerRequest"][];
+            /** @description Kontrollrapporter for utstyret i byggene, nyeste først. Lastes ned fra /api/kundeside/runder/{id}/rapport. */
+            rounds: components["schemas"]["CustomerRound"][];
             sites: components["schemas"]["CustomerSite"][];
             /** @description Siste besøk, nyeste først (høyst 30). */
             visits: components["schemas"]["CustomerVisit"][];
@@ -3326,6 +3396,21 @@ export interface components {
             site_name?: string | null;
             status: components["schemas"]["TaskStatus"];
             title: string;
+        };
+        /** @description En kontroll av utstyret på et av kundens steder. */
+        CustomerRound: {
+            /** Format: int64 */
+            checked: number;
+            /**
+             * Format: int64
+             * @description Punkter som må følges opp fra kontrollen.
+             */
+            deviations: number;
+            /** Format: uuid */
+            id: string;
+            site_name: string;
+            /** Format: date-time */
+            started_at: string;
         };
         CustomerSite: {
             address?: string | null;
@@ -4782,6 +4867,22 @@ export interface components {
             /** Format: date-time */
             started_at: string;
         };
+        /** @description En kontrollrunde i lista over rapporter. */
+        RoundSummary: {
+            /** Format: int64 */
+            checked: number;
+            /**
+             * Format: int64
+             * @description Punkter som fortsatt må følges opp fra runden.
+             */
+            deviations: number;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            started_at: string;
+        };
         Route: {
             archived: boolean;
             /** Format: uuid */
@@ -5486,6 +5587,36 @@ export interface components {
              */
             normal_day_minutes: number;
         };
+        Year: {
+            rows: components["schemas"]["YearRow"][];
+            /** Format: int32 */
+            year: number;
+        };
+        YearEntry: {
+            /** Format: date */
+            date: string;
+            kind: components["schemas"]["YearKind"];
+            module?: null | components["schemas"]["Module"];
+            /** Format: uuid */
+            plan_id?: string | null;
+            /** Format: uuid */
+            round_id?: string | null;
+            status: components["schemas"]["YearStatus"];
+            /** Format: uuid */
+            task_id?: string | null;
+            title: string;
+        };
+        /** @enum {string} */
+        YearKind: "kontroll" | "plan";
+        /** @description Ett sted i årsvisningen. Faste oppgaver uten sted samles i en rad uten `site_id`. */
+        YearRow: {
+            entries: components["schemas"]["YearEntry"][];
+            /** Format: uuid */
+            site_id?: string | null;
+            site_name: string;
+        };
+        /** @enum {string} */
+        YearStatus: "utfort" | "forfalt" | "planlagt";
     };
     responses: never;
     parameters: never;
@@ -5495,6 +5626,47 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    arshjul_year: {
+        parameters: {
+            query?: {
+                /** @description Året. Standard i år. */
+                ar?: number;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Year"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     passord_forgot: {
         parameters: {
             query?: never;
@@ -7980,6 +8152,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundeside_round_report: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
                 };
             };
             403: {
@@ -10967,6 +11179,46 @@ export interface operations {
             };
         };
     };
+    runder_report: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     avtaler_list: {
         parameters: {
             query?: {
@@ -13409,6 +13661,38 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    runder_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundSummary"][];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

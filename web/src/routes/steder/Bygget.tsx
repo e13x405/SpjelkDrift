@@ -5,7 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState, type ClipboardEvent } from "react";
-import { byggetQuery, endreIntervall, HENDELSE, hendelserQuery, INTERVALLER, lagreBygget, meldEndring, visIntervall, type Bygget as ByggetData, type Enhet } from "../../lib/bygget";
+import { byggetQuery, endreIntervall, HENDELSE, hendelserQuery, INTERVALLER, kontrollrapport, lagreBygget, meldEndring, runderQuery, visIntervall, type Bygget as ByggetData, type Enhet } from "../../lib/bygget";
 import { stederQuery } from "../../lib/drift";
 import { useUlagret } from "../../lib/ulagret";
 import { byggetRoute } from "../../router";
@@ -55,7 +55,10 @@ export function Bygget() {
       ) : valgt === "endringer" ? (
         <Endringer stedId={id} />
       ) : (
-        <Status bygget={bygget.data} tilAntall={() => setVisning("antall")} />
+        <>
+          <Status bygget={bygget.data} tilAntall={() => setVisning("antall")} />
+          <Rapporter stedId={id} stedNavn={sted?.name ?? "stedet"} />
+        </>
       )}
     </div>
   );
@@ -426,5 +429,43 @@ function EnhetPanel({ enhet, type, etasje, stedId }: { enhet: Enhet; type: strin
         Fjern enheten
       </TextButton>
     </div>
+  );
+}
+
+/** Rundene på stedet med kontrollrapporten som PDF. Det eieren viser fram ved tilsyn. */
+function Rapporter({ stedId, stedNavn }: { stedId: string; stedNavn: string }) {
+  const runder = useQuery(runderQuery(stedId));
+  const [feil, setFeil] = useState<string | null>(null);
+  if (!runder.data?.length) return null;
+  return (
+    <section className="space-y-2 border-t border-line pt-5">
+      <h2 className="font-semibold">Kontrollrapporter</h2>
+      <p className="text-sm text-muted">Egenkontrollen dokumentert etter forskrift om brannforebygging § 10. Eieren ser dem også på kundesiden.</p>
+      <ErrorText>{feil}</ErrorText>
+      <ul className="divide-y divide-line rounded-card border border-line">
+        {runder.data.slice(0, 12).map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              onClick={() => {
+                setFeil(null);
+                kontrollrapport(r.id, stedNavn, r.started_at).catch((e: Error) => setFeil(e.message));
+              }}
+              className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-raised"
+            >
+              <span>
+                {dato(r.started_at)}
+                {!r.finished_at && <span className="text-muted"> · ikke avsluttet</span>}
+              </span>
+              <span className="tall text-[13px] text-muted">
+                {r.checked} kontrollert
+                {r.deviations > 0 && <span className="text-crit"> · {r.deviations} må følges opp</span>}
+                <span className="ml-3 text-link">PDF</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

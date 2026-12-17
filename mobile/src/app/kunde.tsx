@@ -257,7 +257,7 @@ export default function Kunde() {
           </>
         )}
 
-        {side && (side.work.length > 0 || side.visits.length > 0) && (
+        {side && (side.work.length > 0 || side.visits.length > 0 || side.rounds.length > 0) && (
           <Seksjon tittel="Historikk og rapporter" apen={apen === "historikk"} bytt={() => setApen(apen === "historikk" ? null : "historikk")} />
         )}
         {apen === "historikk" && (
@@ -283,6 +283,26 @@ export default function Kunde() {
             </Text>
             <Text style={{ color: c.muted, fontSize: 14 }}>Hver gang stedene deres ble brøytet. Kan deles videre.</Text>
           </Pressable>
+        )}
+
+        {side && side.rounds.length > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Kontroll av brannutstyret</Text>
+            {side.rounds.slice(0, 10).map((r) => (
+              <Pressable
+                key={r.id}
+                accessibilityRole="button"
+                onPress={() => apneTrygt(`/api/kundeside/runder/${r.id}/rapport`, `kontrollrapport-${r.started_at.slice(0, 10)}.pdf`)}
+                style={[styles.kort, kort, { minHeight: size.touchTarget }]}
+              >
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
+                  {r.checked} enheter kontrollert{r.deviations > 0 ? ` · ${r.deviations} må følges opp` : ""}
+                </Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>{[side.sites.length > 1 ? r.site_name : null, naar(r.started_at)].filter(Boolean).join(" · ")}</Text>
+                <Text style={{ color: c.link, fontSize: 15 }}>Kontrollrapport (PDF)</Text>
+              </Pressable>
+            ))}
+          </>
         )}
 
         {side && side.work.length > 0 && (

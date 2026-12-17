@@ -15,49 +15,82 @@ import {
   leggTil,
   objekterQuery,
   planerQuery,
+  arshjulQuery,
   sjekklisterQuery,
+  type Arspost,
+  type Arsrad,
   type Intervall,
   type Plan,
 } from "../../lib/kjerne";
-import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
-import { Velger } from "../../Velger";
+import { Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Segmenter, Velger } from "../../Velger";
+import { useNavigate } from "@tanstack/react-router";
 import { useSnarvei } from "../../lib/snarvei";
 
 const MANEDER = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"];
 
-/** Forfall for planen de neste tolv månedene, fra neste forfall. */
-function forfallAret(p: Plan): string[] {
-  const slutt = leggTil(idag(), 12, "maaned");
-  const ut: string[] = [];
-  for (let d = p.next_due; d < slutt && ut.length < 400; d = leggTil(d, p.interval_count, p.interval_unit)) ut.push(d);
-  return ut;
+type Filter = "alle" | "brannvern" | "vedlikehold" | "sesongdrift";
+const FILTER: { verdi: Filter; navn: string }[] = [
+  { verdi: "alle", navn: "Alle" },
+  { verdi: "brannvern", navn: "Brannvern" },
+  { verdi: "vedlikehold", navn: "Vedlikehold" },
+  { verdi: "sesongdrift", navn: "Sesong" },
+];
+
+const STATUS: Record<Arspost["status"], string> = { utfort: "Utført", forfalt: "Forfalt", planlagt: "Planlagt" };
+
+/** Prikk for en post: fylt grønn = utført, fylt rød = forfalt, hul = planlagt. */
+function Prikk({ status }: { status: Arspost["status"] }) {
+  return (
+    <span
+      aria-hidden
+      className={
+        "inline-block h-2.5 w-2.5 shrink-0 rounded-full border-2 " +
+        (status === "utfort" ? "border-ok bg-ok" : status === "forfalt" ? "border-crit bg-crit" : "border-muted")
+      }
+    />
+  );
 }
 
 export function Arshjul() {
+  const navigate = useNavigate();
+  const [ar, setAr] = useState(() => new Date().getFullYear());
+  const aret = useQuery(arshjulQuery(ar));
   const planer = useQuery(planerQuery);
+  const [filter, setFilter] = useState<Filter>("alle");
+  const [celle, setCelle] = useState<{ rad: string; maned: number } | null>(null);
   const [redigerer, setRedigerer] = useState<Plan | "ny" | null>(null);
-  const detaljRef = useRullTilValgt<HTMLDivElement>(redigerer);
+  const [visPlaner, setVisPlaner] = useState(false);
+  const detaljRef = useRullTilValgt<HTMLDivElement>(redigerer ?? celle);
   useSnarvei("n", () => setRedigerer("ny"));
-  useSnarvei("escape", () => setRedigerer(null));
-  const [maned, setManed] = useState<number | null>(null);
+  useSnarvei("escape", () => {
+    setRedigerer(null);
+    setCelle(null);
+  });
 
-  // Tolv måneder fra denne, med alle forfall i hver.
-  const start = new Date();
-  const maneder = useMemo(() => {
-    const m = Array.from({ length: 12 }, (_, i) => {
-      const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
-      return { nokkel: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, navn: MANEDER[d.getMonth()], ar: d.getFullYear(), forfall: [] as { plan: Plan; dato: string }[] };
-    });
-    for (const p of planer.data ?? []) {
-      if (!p.active) continue;
-      for (const d of forfallAret(p)) m.find((x) => x.nokkel === d.slice(0, 7))?.forfall.push({ plan: p, dato: d });
+  const radNokkel = (r: Arsrad) => r.site_id ?? "uten-sted";
+  const rader = useMemo(
+    () =>
+      (aret.data?.rows ?? [])
+        .map((r) => ({ ...r, entries: r.entries.filter((e) => filter === "alle" || e.module === filter) }))
+        .filter((r) => r.entries.length > 0),
+    [aret.data, filter],
+  );
+  const iManed = (r: Arsrad, m: number) => r.entries.filter((e) => Number(e.date.slice(5, 7)) === m + 1);
+  const valgtRad = celle ? rader.find((r) => radNokkel(r) === celle.rad) : undefined;
+  const iar = new Date().getFullYear();
+  const denneManed = ar === iar ? new Date().getMonth() : -1;
+  const tall = { utfort: 0, forfalt: 0, planlagt: 0 };
+  for (const r of rader) for (const e of r.entries) tall[e.status]++;
+
+  function apne(e: Arspost, r: Arsrad) {
+    if (e.kind === "kontroll" && r.site_id) {
+      void navigate({ to: "/steder/$id/bygget", params: { id: r.site_id } });
+      return;
     }
-    for (const x of m) x.forfall.sort((a, b) => a.dato.localeCompare(b.dato));
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planer.data]);
-  const mest = Math.max(1, ...maneder.map((m) => m.forfall.length));
-  const vist = maned === null ? null : maneder[maned];
+    const plan = planer.data?.find((p) => p.id === e.plan_id);
+    if (plan) setRedigerer(plan);
+  }
 
   return (
     <div className="space-y-5">
@@ -70,63 +103,124 @@ export function Arshjul() {
         </PrimaryButton>
       </PageHeader>
       <p className="max-w-2xl text-muted">
-        Faste oppgaver som kommer igjen, for eksempel månedskontroll av brannslukkere eller årlig service. Oppgaven dukker opp av seg selv noen
-        dager før forfall.
+        Alt som skal gjøres fast på stedene i året. Kontrollen av utstyret i byggene kommer av seg selv fra intervallet på utstyrstypene. Faste
+        oppgaver dukker opp i appen noen dager før forfall.
       </p>
-      <ErrorText>{planer.error?.message}</ErrorText>
 
-      {/* Tolv måneder: hvor mye som forfaller i hver. Trykk for å se hva. */}
-      <div role="list" aria-label="De neste tolv månedene" className="grid grid-cols-6 gap-2 sm:grid-cols-12">
-        {maneder.map((m, i) => (
-          <button
-            key={m.nokkel}
-            type="button"
-            role="listitem"
-            aria-label={`${m.navn} ${m.ar}: ${m.forfall.length} forfall`}
-            aria-pressed={maned === i}
-            onClick={() => setManed(maned === i ? null : i)}
-            className={"flex min-h-24 flex-col justify-end gap-1 rounded-control border p-2 text-left " + (maned === i ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
-          >
-            <div className="flex flex-1 items-end">
-              <div className="w-full bg-accent-bg" style={{ height: `${(m.forfall.length / mest) * 100}%`, minHeight: m.forfall.length ? 4 : 0 }} />
-            </div>
-            <span className="text-sm font-semibold">{m.navn}</span>
-            <span className="text-xs text-muted">{m.forfall.length || "–"}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          <button type="button" aria-label="Året før" onClick={() => { setAr(ar - 1); setCelle(null); }} className="grid min-h-12 min-w-12 place-items-center rounded-control hover:bg-raised">
+            <Ikon navn="forrige" />
           </button>
-        ))}
+          <span className="tall min-w-16 text-center text-lg font-semibold">{ar}</span>
+          <button type="button" aria-label="Året etter" onClick={() => { setAr(ar + 1); setCelle(null); }} className="grid min-h-12 min-w-12 place-items-center rounded-control hover:bg-raised">
+            <Ikon navn="neste" />
+          </button>
+        </div>
+        <Segmenter etikett="Vis" valg={FILTER} verdi={filter} onVelg={(f) => { setFilter(f); setCelle(null); }} />
       </div>
+      <ErrorText>{aret.error?.message ?? planer.error?.message}</ErrorText>
+
+      {!aret.data ? (
+        <Laster rader={4} />
+      ) : rader.length === 0 ? (
+        <Empty>Ingenting fast {filter === "alle" ? "" : "her "}i {ar}. Legg inn utstyret på et sted under «Bygget», eller lag en fast oppgave.</Empty>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
+            <span className="inline-flex items-center gap-1.5"><Prikk status="utfort" /> {tall.utfort} utført</span>
+            <span className={"inline-flex items-center gap-1.5 " + (tall.forfalt ? "text-crit" : "")}><Prikk status="forfalt" /> {tall.forfalt} forfalt</span>
+            <span className="inline-flex items-center gap-1.5"><Prikk status="planlagt" /> {tall.planlagt} planlagt</span>
+          </div>
+          <div className="overflow-x-auto rounded-card border border-line">
+            <table className="w-full min-w-[760px] border-collapse text-sm">
+              <thead>
+                <tr className="bg-surface text-left text-[13px] text-muted">
+                  <th className="sticky left-0 bg-surface px-3 py-2 font-semibold">Sted</th>
+                  {MANEDER.map((m, i) => (
+                    <th key={m} className={"px-1 py-2 text-center font-semibold " + (i === denneManed ? "text-text" : "")}>{m}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rader.map((r) => (
+                  <tr key={radNokkel(r)} className="border-t border-line">
+                    <th scope="row" className="sticky left-0 max-w-[220px] truncate bg-bg px-3 py-1 text-left font-medium">{r.site_name}</th>
+                    {MANEDER.map((m, i) => {
+                      const poster = iManed(r, i);
+                      const pa = celle?.rad === radNokkel(r) && celle.maned === i;
+                      return (
+                        <td key={m} className={"p-0.5 " + (i === denneManed ? "bg-surface" : "")}>
+                          {poster.length > 0 && (
+                            <button
+                              type="button"
+                              aria-label={`${r.site_name}, ${m}: ${poster.map((p) => `${p.title} (${STATUS[p.status].toLowerCase()})`).join(", ")}`}
+                              aria-pressed={pa}
+                              onClick={() => setCelle(pa ? null : { rad: radNokkel(r), maned: i })}
+                              className={"flex min-h-12 w-full flex-wrap content-center items-center justify-center gap-1 rounded-control px-1 " + (pa ? "bg-accent-bg" : "hover:bg-raised")}
+                            >
+                              {poster.slice(0, 4).map((p, j) => <Prikk key={j} status={p.status} />)}
+                              {poster.length > 4 && <span className="text-[11px] text-muted">+{poster.length - 4}</span>}
+                            </button>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-start gap-5">
-        <div className="min-w-0 flex-[1_1_380px]">
-          {vist ? (
+        <div className="min-w-0 flex-[1_1_380px] space-y-5">
+          {celle && valgtRad && (
             <section className="overflow-hidden rounded-card bg-surface">
               <div className="flex items-center justify-between border-b border-line px-4 py-2">
                 <h2 className="font-semibold">
-                  Forfall i {vist.navn} {vist.ar}
+                  {valgtRad.site_name} · {MANEDER[celle.maned]} {ar}
                 </h2>
-                <TextButton onClick={() => setManed(null)}>Vis alle faste oppgaver</TextButton>
+                <TextButton onClick={() => setCelle(null)}>Lukk</TextButton>
               </div>
-              {vist.forfall.length === 0 ? (
-                <p className="px-4 py-3 text-muted">Ingenting forfaller denne måneden.</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {vist.forfall.map((f) => (
-                    <PlanRad key={f.plan.id + f.dato} plan={f.plan} dato={f.dato} onVelg={() => setRedigerer(f.plan)} />
-                  ))}
-                </ul>
-              )}
-            </section>
-          ) : planer.data?.length === 0 ? (
-            <Empty>Ingen faste oppgaver ennå.</Empty>
-          ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
-              {[...(planer.data ?? [])]
-                .sort((a, b) => Number(b.active) - Number(a.active) || a.next_due.localeCompare(b.next_due))
-                .map((p) => (
-                  <PlanRad key={p.id} plan={p} onVelg={() => setRedigerer(p)} />
+              <ul className="divide-y divide-line">
+                {iManed(valgtRad, celle.maned).map((e, i) => (
+                  <li key={i}>
+                    <button type="button" onClick={() => apne(e, valgtRad)} className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left hover:bg-raised">
+                      <Prikk status={e.status} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{e.title}</span>
+                        <span className={"block text-sm " + (e.status === "forfalt" ? "text-crit" : "text-muted")}>
+                          {STATUS[e.status]} · {dato(e.date)}
+                          {e.kind === "kontroll" ? " · åpne bygget" : ""}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
                 ))}
-            </ul>
+              </ul>
+            </section>
           )}
+
+          <section className="space-y-2">
+            <button type="button" onClick={() => setVisPlaner(!visPlaner)} aria-expanded={visPlaner} className="flex min-h-12 items-center gap-2 font-semibold">
+              Faste oppgaver ({planer.data?.length ?? 0})
+              <span className="text-sm font-normal text-link">{visPlaner ? "Skjul" : "Vis"}</span>
+            </button>
+            {visPlaner &&
+              (planer.data?.length === 0 ? (
+                <Empty>Ingen faste oppgaver ennå.</Empty>
+              ) : (
+                <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
+                  {[...(planer.data ?? [])]
+                    .sort((a, b) => Number(b.active) - Number(a.active) || a.next_due.localeCompare(b.next_due))
+                    .map((p) => (
+                      <PlanRad key={p.id} plan={p} onVelg={() => setRedigerer(p)} />
+                    ))}
+                </ul>
+              ))}
+          </section>
         </div>
         {redigerer && (
           <div ref={detaljRef} className="min-w-0 flex-[1_1_380px] rounded-card bg-surface p-5 lg:max-w-xl">
@@ -208,6 +302,7 @@ function PlanSkjema({ plan, ferdig }: { plan: Plan | null; ferdig: () => void })
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: planerQuery.queryKey });
+      void queryClient.invalidateQueries({ queryKey: ["arshjul"] });
       // Planen kan ha laget en oppgave med en gang.
       void queryClient.invalidateQueries({ queryKey: ["oppgaver"] });
       ferdig();

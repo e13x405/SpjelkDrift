@@ -3,6 +3,7 @@
 //! Kjernen er alltid på. Modulene (sommerdrift, vedlikehold, brannvern, HMS) er maler og planer som
 //! lager oppgaver her, så de trenger ikke egne tabeller for selve arbeidet.
 
+pub mod arshjul;
 pub mod avvik;
 pub mod bibliotek;
 pub mod bilder;
@@ -10,6 +11,7 @@ pub mod bygget;
 pub mod dokumenter;
 pub mod import;
 pub mod kommentarer;
+pub mod kontrollrapport;
 pub mod objekter;
 pub mod oppgaver;
 pub mod planer;

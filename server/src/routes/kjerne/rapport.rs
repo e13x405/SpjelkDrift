@@ -48,7 +48,7 @@ fn intervall(unit: &str, n: i32) -> String {
     }
 }
 
-fn col(title: &'static str, share: f32) -> Column {
+fn col(title: &'static str, share: f32) -> Column<'static> {
     Column {
         title,
         width: CONTENT_W * share,

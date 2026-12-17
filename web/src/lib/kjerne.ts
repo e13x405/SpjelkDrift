@@ -160,6 +160,15 @@ export const planerQuery = queryOptions({
   queryFn: () => krev(api.GET("/api/planer")),
 });
 
+/** Årsvisningen: faste oppgaver og kontroll av utstyret per sted, med utført, forfalt og planlagt. */
+export type Arsrad = Schemas["YearRow"];
+export type Arspost = Schemas["YearEntry"];
+export const arshjulQuery = (ar: number) =>
+  queryOptions({
+    queryKey: ["arshjul", ar],
+    queryFn: () => krev(api.GET("/api/arshjul", { params: { query: { ar } } })),
+  });
+
 export const lagrePlan = (id: string | null, body: Schemas["PlanInput"]) =>
   id
     ? krev(api.PUT("/api/planer/{id}", { params: { path: { id } }, body }))

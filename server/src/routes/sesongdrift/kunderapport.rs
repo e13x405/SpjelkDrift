@@ -20,7 +20,7 @@ use crate::{
     routes::{brannvern::pdf_response, profil},
 };
 
-fn col(title: &'static str, share: f32, right: bool) -> Column {
+fn col(title: &'static str, share: f32, right: bool) -> Column<'static> {
     Column {
         title,
         width: CONTENT_W * share,

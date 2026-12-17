@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.site_id, s.name AS site_name,\n                  min(COALESCE(t.interval_months, $1)) AS \"months!\",\n                  (SELECT max(c.checked_at) FROM object_checks c JOIN objects x ON x.id = c.object_id\n                    WHERE x.site_id = o.site_id) AS last_checked\n             FROM objects o\n             JOIN sites s ON s.id = o.site_id\n             JOIN checklist_templates t ON t.id = o.template_id\n            WHERE o.archived_at IS NULL AND s.archived_at IS NULL AND t.equipment_type IS NOT NULL\n            GROUP BY o.site_id, s.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "months!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_checked",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "58119e0c17cfff300cc96c6f9c028b5f1bfda36ebb5cdc72b639bb732cb02eb6"
+}

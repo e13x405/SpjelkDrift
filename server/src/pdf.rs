@@ -36,6 +36,11 @@ pub mod color {
     /// Lysegrå flate, brukt bak tabelloverskrifter.
     pub const SURFACE: &str = "#F7F8FA";
     pub const LINK: &str = "#006E8F";
+    /// I orden.
+    pub const OK: &str = "#1E7B4A";
+    /// Avvik.
+    pub const CRIT: &str = "#B42318";
+    pub const BG: &str = "#FFFFFF";
 }
 
 const PAGE_W: f32 = 595.0;
@@ -144,6 +149,24 @@ enum Op {
         h: f32,
         img: Image,
     },
+    /// Fylt sirkel med sentrum i (x, y).
+    Dot {
+        x: f32,
+        y: f32,
+        r: f32,
+        color: &'static str,
+    },
+}
+
+/// En prikk på en tegning, som andel av tegningens bredde og høyde (0–1).
+pub struct PlanDot {
+    pub fx: f32,
+    pub fy: f32,
+    pub color: &'static str,
+    /// Hul ring: ikke kontrollert.
+    pub hollow: bool,
+    /// Tekst ved siden av prikken, f.eks. «Slange 3».
+    pub label: Option<String>,
 }
 
 /// Oppsett for SVG med Inter som skrift, så tekst i en logo blir tegnet (vi har ingen systemskrifter).
@@ -205,8 +228,8 @@ pub struct Label {
 }
 
 /// En kolonne i en tabell.
-pub struct Column {
-    pub title: &'static str,
+pub struct Column<'a> {
+    pub title: &'a str,
     pub width: f32,
     pub right: bool,
 }
@@ -510,8 +533,17 @@ impl Pdf {
     /// stående alene nederst på siden.
     /// Bilder (JPEG eller PNG) to og to i bredden. Filer som ikke kan leses hoppes over.
     pub fn photos(&mut self, files: &[(String, Vec<u8>)]) {
+        self.photo_grid(files, 2);
+    }
+
+    /// Små bilder, fire i bredden, f.eks. under hvert avvik.
+    pub fn thumbnails(&mut self, files: &[(String, Vec<u8>)]) {
+        self.photo_grid(files, 4);
+    }
+
+    fn photo_grid(&mut self, files: &[(String, Vec<u8>)], cols: usize) {
         let gap = 10.0;
-        let w = (CONTENT_W - gap) / 2.0;
+        let w = (CONTENT_W - gap * (cols as f32 - 1.0)) / cols as f32;
         let images: Vec<Image> = files
             .iter()
             .filter_map(|(ct, data)| match ct.as_str() {
@@ -520,7 +552,7 @@ impl Pdf {
                 _ => None,
             })
             .collect();
-        for pair in images.chunks(2) {
+        for pair in images.chunks(cols) {
             let h = pair
                 .iter()
                 .map(|img| {
@@ -545,6 +577,108 @@ impl Pdf {
                 });
             }
             self.y += h + gap;
+        }
+    }
+
+    /// Nøkkeltall i like store bokser på én rad: stort tall og en kort tekst under.
+    pub fn figures(&mut self, items: &[(String, &str, &'static str)]) {
+        if items.is_empty() {
+            return;
+        }
+        let gap = 8.0;
+        let h = 58.0;
+        let w = (CONTENT_W - gap * (items.len() as f32 - 1.0)) / items.len() as f32;
+        self.ensure(h + 6.0);
+        let y = self.y;
+        for (i, (value, label, value_color)) in items.iter().enumerate() {
+            let x = MARGIN + i as f32 * (w + gap);
+            self.ops().push(Op::Rect {
+                x,
+                y,
+                w,
+                h,
+                color: color::SURFACE,
+            });
+            self.ops().push(Op::Text {
+                x: x + 10.0,
+                y: y + 28.0,
+                weight: Weight::Bold,
+                size: 20.0,
+                color: value_color,
+                text: value.clone(),
+            });
+            self.ops().push(Op::Text {
+                x: x + 10.0,
+                y: y + 46.0,
+                weight: Weight::Regular,
+                size: 8.5,
+                color: color::MUTED,
+                text: (*label).to_string(),
+            });
+        }
+        self.y += h + 6.0;
+    }
+
+    /// Tegning av en etasje (JPEG eller PNG) over hele bredden, med prikker for enhetene. Lar tegningen
+    /// være hvis den ikke kan leses.
+    pub fn plan(&mut self, content_type: &str, data: &[u8], dots: &[PlanDot]) {
+        let img = match content_type {
+            "image/jpeg" => Image::from_jpeg(data.to_vec().into(), true).ok(),
+            "image/png" => Image::from_png(data.to_vec().into(), true).ok(),
+            _ => None,
+        };
+        let Some(img) = img else { return };
+        let (iw, ih) = img.size();
+        let (iw, ih) = (iw.max(1) as f32, ih.max(1) as f32);
+        let scale = (CONTENT_W / iw).min(420.0 / ih);
+        let (w, h) = (iw * scale, ih * scale);
+        self.ensure(h + 8.0);
+        let (x0, y0) = (MARGIN + (CONTENT_W - w) / 2.0, self.y);
+        self.ops().push(Op::Image {
+            x: x0,
+            y: y0,
+            w,
+            h,
+            img,
+        });
+        for d in dots {
+            if !(0.0..=1.0).contains(&d.fx) || !(0.0..=1.0).contains(&d.fy) {
+                continue;
+            }
+            let (x, y) = (x0 + d.fx * w, y0 + d.fy * h);
+            self.ops().push(Op::Dot {
+                x,
+                y,
+                r: 4.5,
+                color: d.color,
+            });
+            if d.hollow {
+                self.ops().push(Op::Dot {
+                    x,
+                    y,
+                    r: 2.8,
+                    color: color::BG,
+                });
+            }
+            if let Some(l) = &d.label {
+                self.ops().push(Op::Text {
+                    x: x + 6.5,
+                    y: y + 3.0,
+                    weight: Weight::SemiBold,
+                    size: 7.0,
+                    color: d.color,
+                    text: l.clone(),
+                });
+            }
+        }
+        self.y += h + 8.0;
+    }
+
+    /// Neste innhold begynner på en ny side.
+    pub fn page_break(&mut self) {
+        if !self.ops().is_empty() {
+            self.pages.push(Vec::new());
+            self.y = TOP;
         }
     }
 
@@ -826,6 +960,22 @@ fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, org_logo: Opt
             }
             s.pop();
         }
+        Op::Dot { x, y, r, color } => {
+            let mut pb = PathBuilder::new();
+            // Sirkel av fire Bézier-kurver.
+            let (x, y, r) = (*x, *y, *r);
+            let k = 0.552_284_8 * r;
+            pb.move_to(x + r, y);
+            pb.cubic_to(x + r, y + k, x + k, y + r, x, y + r);
+            pb.cubic_to(x - k, y + r, x - r, y + k, x - r, y);
+            pb.cubic_to(x - r, y - k, x - k, y - r, x, y - r);
+            pb.cubic_to(x + k, y - r, x + r, y - k, x + r, y);
+            pb.close();
+            if let Some(path) = pb.finish() {
+                s.set_fill(Some(fill(color)));
+                s.draw_path(&path);
+            }
+        }
         Op::Image { x, y, w, h, img } => {
             let Some(sz) = Size::from_wh(*w, *h) else { return };
             s.push_transform(&krilla::geom::Transform::from_translate(*x, *y));
@@ -850,6 +1000,9 @@ mod tests {
             ("action", color::ACTION),
             ("surface", color::SURFACE),
             ("link", color::LINK),
+            ("ok", color::OK),
+            ("crit", color::CRIT),
+            ("bg", color::BG),
         ] {
             assert_eq!(light[key].as_str().unwrap().to_uppercase(), value, "{key}");
         }

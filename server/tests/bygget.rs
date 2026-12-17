@@ -444,6 +444,124 @@ async fn runden_med_ok_avvik_fikset_og_ny_enhet(pool: PgPool) {
     assert_eq!(u(&enheter[1])["open_deviations"], 1);
     assert_eq!(b["total"], 4);
 
+    // Kontrollrapporten: lista på stedet og PDF-en.
+    let (s, liste) = call(
+        &app,
+        "GET",
+        &format!("/api/steder/{sted_id}/runder"),
+        Some(&admin),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{liste}");
+    let runde_s = runde.to_string();
+    let rad = liste
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == runde_s.as_str())
+        .unwrap();
+    assert_eq!(rad["checked"], 2);
+    assert_eq!(rad["deviations"], 1);
+    let rapport = format!("/api/runder/{runde}/rapport");
+    let (s, ct, cd, pdf) = get_bytes(&app, &rapport, &admin, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(ct, "application/pdf");
+    assert!(cd.contains("Kontrollrapport"), "{cd}");
+    assert!(pdf.starts_with(b"%PDF-"));
+
+    // Eieren får rapporten på kundesiden, men bare for sine steder.
+    let kunde: Uuid =
+        sqlx::query_scalar("INSERT INTO customers (organization_id, name) VALUES ($1, 'Storgata AS') RETURNING id")
+            .bind(o)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let eier = member(&pool, o, "eier@test.no", "Eier", "kunde").await;
+    sqlx::query("UPDATE memberships SET customer_id = $1 WHERE user_id = $2")
+        .bind(kunde)
+        .bind(eier)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let eier = login(&app, "eier@test.no").await;
+    let kunderapport = format!("/api/kundeside/runder/{runde}/rapport");
+    let (s, _, _, _) = get_bytes(&app, &kunderapport, &eier, o).await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "stedet er ikke kundens ennå");
+    sqlx::query("UPDATE sites SET customer_id = $1 WHERE id = $2::uuid")
+        .bind(kunde)
+        .bind(&sted_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (_, side) = call(&app, "GET", "/api/kundeside", Some(&eier), Some(o), None).await;
+    assert_eq!(side["rounds"][0]["id"], runde_s.as_str(), "{side}");
+    let (s, ct, _, _) = get_bytes(&app, &kunderapport, &eier, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(ct, "application/pdf");
+    let (s, _, _, _) = get_bytes(&app, &rapport, &eier, o).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "kunden bruker kundesiden");
+
+    // Årshjulet viser runden som utført, neste kontroll som planlagt, og en fast oppgave på samme sted.
+    let i_dag = chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(3600).unwrap())
+        .date_naive();
+    let (s, p) = call(
+        &app,
+        "POST",
+        "/api/planer",
+        Some(&admin),
+        Some(o),
+        Some(
+            json!({ "title": "Sjekk nødlys", "site_id": sted_id, "interval_unit": "uke", "interval_count": 1,
+                     "next_due": i_dag + chrono::Days::new(20), "lead_days": 7, "module": "brannvern" }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{p}");
+    let ar = chrono::Datelike::year(&i_dag)
+        + i32::from(chrono::Datelike::month(&i_dag) == 12 && chrono::Datelike::day(&i_dag) > 10);
+    let (s, aar) = call(
+        &app,
+        "GET",
+        &format!("/api/arshjul?ar={ar}"),
+        Some(&admin),
+        Some(o),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{aar}");
+    let rad = aar["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["site_id"] == sted_id.as_str())
+        .unwrap();
+    let poster = rad["entries"].as_array().unwrap();
+    assert!(
+        poster
+            .iter()
+            .any(|e| e["kind"] == "plan" && e["title"] == "Sjekk nødlys" && e["status"] == "planlagt"),
+        "{rad}"
+    );
+    assert!(
+        poster
+            .iter()
+            .any(|e| e["kind"] == "kontroll" && e["status"] == "planlagt" && e["module"] == "brannvern"),
+        "{rad}"
+    );
+    if ar == chrono::Datelike::year(&i_dag) {
+        assert!(
+            poster
+                .iter()
+                .any(|e| e["round_id"] == runde_s.as_str() && e["status"] == "utfort"),
+            "{rad}"
+        );
+    }
+    let (s, _) = call(&app, "GET", "/api/arshjul", Some(&kari), Some(o), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "feltarbeideren har ikke årshjulet");
+
     // En annen bedrift ser ikke runden.
     let (o2, _) = org(&pool, "Andre", "andre@test.no").await;
     let andre = login(&app, "andre@test.no").await;

@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id, o.name, o.floor_id, o.pos_x_m, o.pos_y_m, o.archived_at IS NOT NULL AS \"archived!\",\n                  f.name AS \"floor?\", f.sort_order AS \"floor_order?\",\n                  t.equipment_type AS \"kind?\", t.items AS \"items?\",\n                  c.checked_at AS \"checked_at?\", c.answers AS \"answers?\"\n             FROM objects o\n             LEFT JOIN site_floors f ON f.id = o.floor_id\n             LEFT JOIN checklist_templates t ON t.id = o.template_id\n             LEFT JOIN LATERAL (SELECT checked_at, answers FROM object_checks\n                                 WHERE round_id = $2 AND object_id = o.id\n                                 ORDER BY checked_at DESC LIMIT 1) c ON true\n            WHERE o.site_id = $1 AND o.template_id IS NOT NULL\n              AND (o.archived_at IS NULL OR c.checked_at IS NOT NULL)\n            ORDER BY f.sort_order NULLS LAST, o.round_order NULLS LAST, o.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "floor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "pos_x_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 4,
+        "name": "pos_y_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "archived!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "floor?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "floor_order?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "kind?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "items?",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 10,
+        "name": "checked_at?",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 11,
+        "name": "answers?",
+        "type_info": "Jsonb"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      null,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a8d3152ee1db90b3fda7bc4e12bcaaa2b78156f66321b5d637e4c79bbd0c6082"
+}

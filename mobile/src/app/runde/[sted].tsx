@@ -5,7 +5,7 @@
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AvvikDetaljer } from "../../components/AvvikDetaljer";
 import { Ikon } from "../../components/Ikon";
@@ -30,6 +30,7 @@ import {
   type LokalRunde,
   type PunktAvvik,
 } from "../../lib/runde";
+import { apnePdf } from "../../lib/pdf";
 import { synkNa } from "../../lib/synk";
 import { useTheme } from "../../lib/theme";
 import { useTur } from "../../lib/tur";
@@ -54,6 +55,8 @@ export default function Runde() {
   const [ark, setArk] = useState<"avvik" | "endret" | "ny" | null>(null);
   const [avvik, setAvvik] = useState<PunktAvvik[]>([]);
   const [flyttTil, setFlyttTil] = useState(false);
+  const [avsluttet, setAvsluttet] = useState<{ id: string; kontrollert: number; avvik: number } | null>(null);
+  const [henterRapport, setHenterRapport] = useState(false);
   // Tegningen er standard der etasjen har en. Listen er alltid et trykk unna.
   const [visning, setVisning] = useState<"tegning" | "liste">("tegning");
   // Hvor radene står i listen, så den neste alltid rulles fram.
@@ -154,10 +157,25 @@ export default function Runde() {
     await bytt(r);
   }
   async function avslutt() {
+    const ferdige = Object.values(runde!.kontrollert);
     await avsluttRunde(runde!);
     void synkNa();
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.back();
+    if (ferdige.length === 0) return router.back();
+    setAvsluttet({ id: runde!.id, kontrollert: ferdige.length, avvik: ferdige.reduce((n, k) => n + k.avvik, 0) });
+  }
+  async function rapport() {
+    if (!avsluttet) return;
+    setHenterRapport(true);
+    try {
+      // Rapporten lages av det serveren har fått, så alt i køen sendes først.
+      if (!(await synkNa())) throw new Error("ikke sendt");
+      await apnePdf(`/api/runder/${avsluttet.id}/rapport`, `kontrollrapport-${new Date().toISOString().slice(0, 10)}.pdf`);
+    } catch {
+      Alert.alert("Rapporten er ikke klar ennå", "Den lages når runden er sendt. Prøv igjen når du har dekning, eller hent den under Bygget på stedet.");
+    } finally {
+      setHenterRapport(false);
+    }
   }
 
   const punkter = neste ? (typeNavn(neste)?.items ?? []).filter((p) => p.kind === "sjekk") : [];
@@ -277,7 +295,16 @@ export default function Runde() {
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line, backgroundColor: c.bg }]}>
-        {neste ? (
+        {avsluttet ? (
+          <>
+            <Text style={{ color: c.text, fontSize: 18, fontWeight: "600" }}>
+              Runden er avsluttet · {avsluttet.kontrollert} kontrollert{avsluttet.avvik ? `, ${avsluttet.avvik} avvik` : ""}
+            </Text>
+            <Text style={{ color: c.muted, fontSize: 15 }}>Kontrollrapporten ligger klar for eieren på kundesiden.</Text>
+            <Knapp tekst={henterRapport ? "Henter rapporten …" : "Vis eller del rapporten"} variant="sekundar" opptatt={henterRapport} onPress={() => void rapport()} />
+            <Knapp tekst="Ferdig" ikon="hake" onPress={() => router.back()} />
+          </>
+        ) : neste ? (
           <>
             <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
               <Text style={{ color: c.text, fontSize: 20, fontWeight: "600" }}>{neste.name}</Text>

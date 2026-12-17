@@ -100,7 +100,7 @@ async fn route_name(tx: &mut Tx, id: Uuid) -> AppResult<String> {
         .ok_or(AppError::NotFound)
 }
 
-fn col(title: &'static str, share: f32, right: bool) -> Column {
+fn col(title: &'static str, share: f32, right: bool) -> Column<'static> {
     Column {
         title,
         width: CONTENT_W * share,

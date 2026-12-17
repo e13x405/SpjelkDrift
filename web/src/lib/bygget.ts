@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
+import { lagreFil } from "./kjerne";
 import { nyId } from "./uuid";
 
 export type Bygget = Schemas["Bygget"];
@@ -144,4 +145,22 @@ export async function bildeFraFil(fil: File): Promise<{ bilde: Blob; bredde: num
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+// Kontrollrapporter
+
+export type Runde = Schemas["RoundSummary"];
+
+export const runderQuery = (stedId: string) =>
+  queryOptions({
+    queryKey: ["runder", stedId],
+    queryFn: () => krev(api.GET("/api/steder/{id}/runder", { params: { path: { id: stedId } } })),
+  });
+
+/** Kontrollrapporten for en runde som PDF. */
+export async function kontrollrapport(rundeId: string, stedNavn: string, dato: string) {
+  const { data, response } = await api.GET("/api/runder/{id}/rapport", { params: { path: { id: rundeId } }, parseAs: "blob" });
+  if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
+  const navn = stedNavn.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase();
+  lagreFil(data as Blob, `kontrollrapport-${navn}-${dato.slice(0, 10)}.pdf`);
 }

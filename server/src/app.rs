@@ -49,6 +49,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kundeside::set_notice))
         .routes(routes!(routes::kundeside::request))
         .routes(routes!(routes::kundeside::work_report))
+        .routes(routes!(routes::kundeside::round_report))
         .routes(routes!(routes::kundeside::request_image))
         .routes(routes!(routes::kundeside::reply))
         .routes(routes!(routes::kundeside::document))
@@ -101,6 +102,9 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::kjerne::runder::check))
         .routes(routes!(routes::kjerne::runder::get))
         .routes(routes!(routes::kjerne::runder::finish))
+        .routes(routes!(routes::kjerne::kontrollrapport::list))
+        .routes(routes!(routes::kjerne::arshjul::year))
+        .routes(routes!(routes::kjerne::kontrollrapport::report))
         .routes(routes!(
             routes::kjerne::sjekklister::list,
             routes::kjerne::sjekklister::create
