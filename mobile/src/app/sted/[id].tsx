@@ -13,6 +13,8 @@ import { useTheme } from "../../lib/theme";
 import { useTur } from "../../lib/tur";
 import { frist, useOppgaver } from "../../lib/useOppgaver";
 import { Tilbake } from "../../components/Tilbake";
+import { Knapp } from "../../components/Knapp";
+import * as runde from "../../lib/runde";
 
 type Objekt = Schemas["Objekt"];
 
@@ -22,6 +24,8 @@ export default function Sted() {
   const { steder } = useTur();
   const { oppgaver } = useOppgaver();
   const [objekter, setObjekter] = useState<Objekt[] | null>(null);
+  const [bygget, setBygget] = useState<runde.Bygget | null>(null);
+  const [paagar, setPaagar] = useState<runde.LokalRunde | null>(null);
   const sted = steder.find((s) => s.id === id);
   const nokkel = `sted_objekter_${id}`;
 
@@ -32,7 +36,19 @@ export default function Sted() {
         void lager.skrivMellomlager(nokkel, svar);
       })
       .catch(async () => setObjekter((await lager.lesNokkel<Objekt[]>(nokkel)) ?? []));
+    void runde.hentBygget(id).then(setBygget).catch(() => {});
+    const les = () => void runde.lesRunde(id).then(setPaagar);
+    les();
+    return lager.vedEndring(les);
   }, [id]);
+
+  // Utstyr til kontroll: en runde gjennom bygget, etasje for etasje.
+  const iDag = new Date().toISOString().slice(0, 10);
+  const forfaller = bygget?.units.filter((u) => !u.next_due || u.next_due <= iDag).length ?? 0;
+  const kontrollert = paagar ? Object.keys(paagar.kontrollert).length : 0;
+  // Utstyret i bygget vises i runden, ikke i listen over objekter.
+  const iBygget = new Set(bygget?.units.map((u) => u.id));
+  const andreObjekter = objekter?.filter((o) => !iBygget.has(o.id)) ?? null;
 
   const apne = oppgaver.filter((o) => o.site_id === id && (o.status === "apen" || o.status === "pagar"));
 
@@ -81,10 +97,24 @@ export default function Sted() {
           );
         })}
 
-        {objekter && objekter.length > 0 && (
+        {!!bygget && bygget.total > 0 && (
+          <>
+            <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Kontroll av utstyret</Text>
+            <View style={kort}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>
+                {bygget.total} enheter i {bygget.floors.length} {bygget.floors.length === 1 ? "etasje" : "etasjer"}
+              </Text>
+              <Text style={{ color: paagar ? c.link : forfaller ? c.crit : c.muted, fontSize: 15 }}>
+                {paagar ? `Runde i gang · ${kontrollert} kontrollert` : forfaller ? `${forfaller} skal kontrolleres nå` : "Alt er kontrollert"}
+              </Text>
+            </View>
+          </>
+        )}
+
+        {andreObjekter && andreObjekter.length > 0 && (
           <>
             <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Objekter</Text>
-            {objekter.map((o) => (
+            {andreObjekter.map((o) => (
               <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/objekt/[id]", params: { id: o.id } })} style={rad}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{o.name}</Text>
@@ -99,7 +129,14 @@ export default function Sted() {
         )}
       </ScrollView>
 
-      <View style={[styles.bunn, { borderColor: c.line }]}>
+      <View style={[styles.bunn, { borderColor: c.line, gap: 8 }]}>
+        {!!bygget && bygget.total > 0 && (
+          <Knapp
+            tekst={paagar ? "Fortsett kontrollen" : "Start kontroll"}
+            ikon="liste"
+            onPress={() => router.push({ pathname: "/runde/[sted]", params: { sted: id } })}
+          />
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })}

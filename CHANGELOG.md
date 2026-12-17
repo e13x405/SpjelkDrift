@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Runden: `POST /api/kontroller` lagrer én kontrollert enhet (OK, eller bare punktene med avvik), med id-er fra appen så køen kan sende på nytt. Runden (control_rounds) lages av første enhet, `POST /api/runder/{id}/ferdig` avslutter, `GET /api/runder/{id}` gir antall kontrollert, OK, fikset og avvik. Samme feil på en enhet som allerede har et åpent avvik blir ikke et nytt avvik. `POST /api/steder/{id}/bygget/enheter` legger til en enhet funnet i runden. Bygget viser sist kontrollert, neste kontroll og åpne avvik per enhet. Tabellene control_rounds og object_checks med RLS.
 - Bygget (kjernen): `GET/PUT /api/steder/{id}/bygget` med etasjer (site_floors) og antall per etasje og utstyrstype. Mangler det enheter, lages de med neste nummer («Slange 7»); er det for mange, tas de sist lagt til ut av bruk. En utstyrstype er en sjekklistemal med `equipment_type` og `interval_months` (kvartalsvis som standard, `PUT /api/utstyrstyper/{id}`). Ferdige typer for brannvern (slange, dør, nødlys, slukker, røykvarsler) tas i bruk fra tabellen med `library_key`. Objektene har etasje, type, rekkefølge i runden og plassering i meter.
 - Historikk per enhet: `GET/POST /api/objekter/{id}/hendelser` (lagt til, flyttet, byttet, fjernet, finnes ikke, gjenopprettet), id fra appen så det tåler køen. «Finnes ikke» lager et avvik, «fjernet» tar enheten ut av runden. Tabellen object_events med RLS.
 - Avvik på et sjekkpunkt: svaret i `POST /api/oppgaver/{id}/ferdig` tar `deviation_id` (id fra appen, så bildene av feilen kan sendes til `/api/avvik/{id}/bilder` etterpå) og `fixed` («Fikset på stedet»), som lagrer avviket som lukket med merknaden «Fikset på stedet».
@@ -333,6 +334,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Kontroll av utstyret: «Start kontroll» på stedet åpner runden etasje for etasje. Neste enhet står nederst med «OK» (ett trykk, så går runden videre) og «Avvik» (bare feilene merkes, med notat, bilde og «Fikset på stedet»). «Endret?» melder flyttet, byttet, fjernet eller finnes ikke med ett trykk til, og «Ny enhet» legger til det som mangler. Alt virker uten dekning, runden kan fortsettes senere, og etasjen som er ferdig foreslår neste.
 - Sjekklisten: «Avvik» på et punkt viser «Blir avvik» med notat, bilder av feilen og valget «Må følges opp» eller «Fikset på stedet». «Resten er OK» svarer OK på alle punkter som står igjen, og «Ferdig» viser hvor mange avvik som blir laget.
 - Smarte forvalg: «Ny oppgave» og «Før timer» velger stedet du står på (innen 250 m, «Du står her»). «Før timer» fyller inn til = nå (rundet ned til kvarteret) og fra = det du skrev sist. «Ny oppgave» husker hvem og frist fra sist.
 - Samme rolige stil som web: lettere titler, grupper uten kantlinje, ikoner i nøytrale fliser og gruppeoverskrifter uten store bokstaver. Hovedknappen er fortsatt stor og blå.

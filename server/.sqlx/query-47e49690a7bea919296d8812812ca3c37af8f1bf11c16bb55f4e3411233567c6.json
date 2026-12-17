@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO control_rounds (id, organization_id, site_id, started_at, created_by)\n           VALUES ($1, $2, $3, $4, $5)\n           ON CONFLICT (id) DO UPDATE SET started_at = LEAST(control_rounds.started_at, EXCLUDED.started_at)\n           RETURNING site_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "47e49690a7bea919296d8812812ca3c37af8f1bf11c16bb55f4e3411233567c6"
+}

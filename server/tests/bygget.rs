@@ -275,3 +275,186 @@ async fn bygget_er_skjult_for_andre_bedrifter(pool: PgPool) {
         .unwrap();
     assert_eq!(etasjer, 1);
 }
+
+#[sqlx::test]
+async fn runden_med_ok_avvik_fikset_og_ny_enhet(pool: PgPool) {
+    let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
+    enable(&pool, o, &["brannvern"]).await;
+    let app = app(pool.clone());
+    let admin = login(&app, "admin@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+    let (_, sted) = call(
+        &app,
+        "POST",
+        "/api/steder",
+        Some(&admin),
+        Some(o),
+        Some(json!({ "name": "Storgata", "kind": "naering", "lat": 60.8, "lon": 10.7 })),
+    )
+    .await;
+    let sted_id = sted["id"].as_str().unwrap().to_string();
+    let url = format!("/api/steder/{sted_id}/bygget");
+    let (_, b) = call(
+        &app,
+        "PUT",
+        &url,
+        Some(&admin),
+        Some(o),
+        Some(json!({ "floors": [{ "name": "1. etg.", "counts": [{ "library_key": "slange", "count": 3 }] }] })),
+    )
+    .await;
+    let enheter: Vec<String> = b["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|u| u["id"].as_str().unwrap().to_string())
+        .collect();
+    assert!(b["units"][0]["last_checked_at"].is_null());
+    let runde = Uuid::new_v4();
+
+    // Ett OK-trykk: ingen punkter.
+    let ok = json!({ "id": Uuid::new_v4(), "round_id": runde, "object_id": enheter[0] });
+    let (s, c) = call(&app, "POST", "/api/kontroller", Some(&kari), Some(o), Some(ok.clone())).await;
+    assert_eq!(s, StatusCode::OK, "{c}");
+    assert_eq!(c["ok"], true);
+    // Samme trykk sendt på nytt fra køen lagres én gang.
+    let (s, _) = call(&app, "POST", "/api/kontroller", Some(&kari), Some(o), Some(ok)).await;
+    assert_eq!(s, StatusCode::OK);
+
+    // Avvik på et punkt, og et punkt fikset på stedet.
+    let avvik = Uuid::new_v4();
+    let (s, c) = call(
+        &app,
+        "POST",
+        "/api/kontroller",
+        Some(&kari),
+        Some(o),
+        Some(
+            json!({ "id": Uuid::new_v4(), "round_id": runde, "object_id": enheter[1], "answers": [
+            { "item_id": "p2", "ok": false, "note": "Lekker", "deviation_id": avvik },
+            { "item_id": "p4", "ok": false, "fixed": true }
+        ] }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{c}");
+    assert_eq!(c["ok"], false);
+    let (status, tittel): (String, String) = sqlx::query_as("SELECT status, title FROM deviations WHERE id = $1")
+        .bind(avvik)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(status, "apen");
+    assert!(tittel.starts_with("Slange 2:"), "{tittel}");
+    let lukket: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM deviations WHERE status = 'lukket' AND closing_note = 'Fikset på stedet'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(lukket, 1);
+
+    // Samme feil i neste runde blir ikke et nytt avvik.
+    let (_, c2) = call(
+        &app,
+        "POST",
+        "/api/kontroller",
+        Some(&kari),
+        Some(o),
+        Some(
+            json!({ "id": Uuid::new_v4(), "round_id": Uuid::new_v4(), "object_id": enheter[1], "answers": [
+            { "item_id": "p2", "ok": false, "deviation_id": Uuid::new_v4() }
+        ] }),
+        ),
+    )
+    .await;
+    assert_eq!(c2["answers"][0]["deviation_id"], json!(avvik));
+    let apne: i64 = sqlx::query_scalar("SELECT count(*) FROM deviations WHERE status = 'apen'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(apne, 1);
+
+    // Ukjent punkt avvises.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/kontroller",
+        Some(&kari),
+        Some(o),
+        Some(
+            json!({ "id": Uuid::new_v4(), "round_id": runde, "object_id": enheter[2],
+                     "answers": [{ "item_id": "p99", "ok": false }] }),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+
+    // Ny enhet funnet i runden.
+    let floor_id = b["floors"][0]["id"].clone();
+    let type_id = b["types"][0]["id"].clone();
+    let ny = json!({ "id": Uuid::new_v4(), "floor_id": floor_id, "type_id": type_id });
+    let (s, u) = call(
+        &app,
+        "POST",
+        &format!("{url}/enheter"),
+        Some(&kari),
+        Some(o),
+        Some(ny.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{u}");
+    assert_eq!(u["name"], "Slange 4");
+    let (s, u2) = call(&app, "POST", &format!("{url}/enheter"), Some(&kari), Some(o), Some(ny)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(u2["id"], u["id"]);
+
+    // Runden er ferdig: tall for rapporten.
+    let (s, r) = call(
+        &app,
+        "POST",
+        &format!("/api/runder/{runde}/ferdig"),
+        Some(&kari),
+        Some(o),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["checked"], 2);
+    assert_eq!(r["ok"], 1);
+    assert_eq!(r["fixed"], 1);
+    assert_eq!(r["deviations"], 1);
+    assert!(!r["finished_at"].is_null());
+
+    // Bygget viser status per enhet.
+    let (_, b) = call(&app, "GET", &url, Some(&kari), Some(o), None).await;
+    let u = |id: &str| {
+        b["units"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|u| u["id"] == id)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(u(&enheter[0])["last_ok"], true);
+    assert!(!u(&enheter[0])["next_due"].is_null());
+    assert_eq!(u(&enheter[1])["last_ok"], false);
+    assert_eq!(u(&enheter[1])["open_deviations"], 1);
+    assert_eq!(b["total"], 4);
+
+    // En annen bedrift ser ikke runden.
+    let (o2, _) = org(&pool, "Andre", "andre@test.no").await;
+    let andre = login(&app, "andre@test.no").await;
+    let (s, _) = call(
+        &app,
+        "GET",
+        &format!("/api/runder/{runde}"),
+        Some(&andre),
+        Some(o2),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+}

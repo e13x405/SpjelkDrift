@@ -14,6 +14,7 @@ pub mod objekter;
 pub mod oppgaver;
 pub mod planer;
 pub mod rapport;
+pub mod runder;
 pub mod sjekklister;
 
 use uuid::Uuid;
