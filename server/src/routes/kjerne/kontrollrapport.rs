@@ -315,8 +315,9 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid, detailed: bool) -
     .into_iter()
     .flatten()
     .collect();
+    pdf.brand_mark();
     pdf.letterhead(logo, &org.name, &info);
-    pdf.text("Kontrollrapport", Weight::Bold, 22.0, color::TEXT);
+    pdf.text("Kontrollrapport", Weight::Bold, 26.0, color::TEXT);
     pdf.text("Egenkontroll av brannutstyr", Weight::Regular, 11.0, color::MUTED);
     pdf.space(6.0);
     let mut facts = vec![("Sted", r.site_name.clone())];
@@ -337,25 +338,46 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid, detailed: bool) -
     if let Some(c) = r.controller {
         facts.push(("Kontrollør", c));
     }
+    let n_open = open.len();
+    let mut sub = format!("{n_ok} av {n_checked} kontrollerte enheter er i orden");
+    if not_checked > 0 {
+        sub.push_str(&format!(" · {not_checked} ikke kontrollert"));
+    }
+    if n_open > 0 {
+        pdf.banner(
+            &format!("{n_open} avvik må følges opp"),
+            &sub,
+            color::CRIT,
+            color::CRIT_BG,
+        );
+    } else {
+        pdf.banner("Alt er i orden", &sub, color::OK, color::OK_BG);
+    }
     pdf.facts(&facts);
     pdf.space(8.0);
-    let n_open = open.len();
     pdf.figures(&[
         (
+            n_checked.to_string(),
             if not_checked > 0 {
-                format!("{n_checked} av {}", n_checked + not_checked)
+                format!("kontrollert av {}", n_checked + not_checked)
             } else {
-                n_checked.to_string()
+                "kontrollert".into()
             },
-            "kontrollert",
             color::TEXT,
+            color::SURFACE,
         ),
-        (n_ok.to_string(), "i orden", color::OK),
-        (n_fixed.to_string(), "fikset på stedet", color::TEXT),
+        (n_ok.to_string(), "i orden".into(), color::OK, color::OK_BG),
+        (
+            n_fixed.to_string(),
+            "fikset på stedet".into(),
+            color::LINK,
+            color::ACCENT_BG,
+        ),
         (
             n_open.to_string(),
-            "må følges opp",
+            "må følges opp".into(),
             if n_open > 0 { color::CRIT } else { color::TEXT },
+            if n_open > 0 { color::CRIT_BG } else { color::SURFACE },
         ),
     ]);
 

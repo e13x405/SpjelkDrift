@@ -26,6 +26,8 @@ static REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.otf");
 static SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Inter-SemiBold.otf");
 static BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-Bold.otf");
 static LOGO: &str = include_str!("../assets/spjelkdrift-logo-lys.svg");
+/// Bredde og høyde på logoen (viewBox), for plassering.
+const LOGO_SIZE: (f32, f32) = (514.0, 120.0);
 
 /// Farger fra `packages/theme/tokens.json` (lyst tema). En test sjekker at de er like.
 pub mod color {
@@ -41,6 +43,9 @@ pub mod color {
     /// Avvik.
     pub const CRIT: &str = "#B42318";
     pub const BG: &str = "#FFFFFF";
+    pub const OK_BG: &str = "#E4F5EA";
+    pub const CRIT_BG: &str = "#FDECEA";
+    pub const ACCENT_BG: &str = "#E3F5FF";
 }
 
 const PAGE_W: f32 = 595.0;
@@ -580,43 +585,88 @@ impl Pdf {
         }
     }
 
-    /// Nøkkeltall i like store bokser på én rad: stort tall og en kort tekst under.
-    pub fn figures(&mut self, items: &[(String, &str, &'static str)]) {
+    /// SpjelkDrift-logoen diskré øverst til høyre, i toppmargen på siden.
+    pub fn brand_mark(&mut self) {
+        let h = 15.0;
+        let size = LOGO_SIZE;
+        let w = h * size.0 / size.1;
+        self.ops().push(Op::Logo {
+            x: MARGIN + CONTENT_W - w,
+            y: 24.0,
+            h,
+        });
+    }
+
+    /// Statusfelt over hele bredden: en tydelig overskrift og en linje under, med en kraftig strek til venstre.
+    pub fn banner(&mut self, headline: &str, sub: &str, fg: &'static str, bg: &'static str) {
+        let h = 58.0;
+        self.ensure(h + 8.0);
+        let y = self.y;
+        self.ops().push(Op::Rect {
+            x: MARGIN,
+            y,
+            w: CONTENT_W,
+            h,
+            color: bg,
+        });
+        self.ops().push(Op::Rect {
+            x: MARGIN,
+            y,
+            w: 5.0,
+            h,
+            color: fg,
+        });
+        self.ops().push(Op::Text {
+            x: MARGIN + 20.0,
+            y: y + 27.0,
+            weight: Weight::Bold,
+            size: 17.0,
+            color: fg,
+            text: headline.to_string(),
+        });
+        self.ops().push(Op::Text {
+            x: MARGIN + 20.0,
+            y: y + 44.0,
+            weight: Weight::Regular,
+            size: 9.5,
+            color: color::TEXT,
+            text: sub.to_string(),
+        });
+        self.y += h + 10.0;
+    }
+
+    /// Nøkkeltall i like store bokser på én rad: stort tall og en kort tekst under. Hver boks har egen
+    /// tallfarge og bakgrunn.
+    pub fn figures(&mut self, items: &[(String, String, &'static str, &'static str)]) {
         if items.is_empty() {
             return;
         }
         let gap = 8.0;
-        let h = 58.0;
+        let h = 64.0;
         let w = (CONTENT_W - gap * (items.len() as f32 - 1.0)) / items.len() as f32;
         self.ensure(h + 6.0);
         let y = self.y;
-        for (i, (value, label, value_color)) in items.iter().enumerate() {
+        for (i, (value, label, value_color, bg)) in items.iter().enumerate() {
             let x = MARGIN + i as f32 * (w + gap);
-            self.ops().push(Op::Rect {
-                x,
-                y,
-                w,
-                h,
-                color: color::SURFACE,
-            });
+            self.ops().push(Op::Rect { x, y, w, h, color: bg });
             self.ops().push(Op::Text {
-                x: x + 10.0,
-                y: y + 28.0,
+                x: x + 12.0,
+                y: y + 32.0,
                 weight: Weight::Bold,
-                size: 20.0,
+                size: 24.0,
                 color: value_color,
                 text: value.clone(),
             });
             self.ops().push(Op::Text {
-                x: x + 10.0,
-                y: y + 46.0,
+                x: x + 12.0,
+                y: y + 51.0,
                 weight: Weight::Regular,
                 size: 8.5,
                 color: color::MUTED,
-                text: (*label).to_string(),
+                text: label.clone(),
             });
         }
-        self.y += h + 6.0;
+        self.y += h + 8.0;
     }
 
     /// Tegning av en etasje (JPEG eller PNG) over hele bredden, med prikker for enhetene. Lar tegningen
@@ -1003,6 +1053,9 @@ mod tests {
             ("ok", color::OK),
             ("crit", color::CRIT),
             ("bg", color::BG),
+            ("okBg", color::OK_BG),
+            ("critBg", color::CRIT_BG),
+            ("accentBg", color::ACCENT_BG),
         ] {
             assert_eq!(light[key].as_str().unwrap().to_uppercase(), value, "{key}");
         }
