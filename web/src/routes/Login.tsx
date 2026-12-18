@@ -15,6 +15,7 @@ export function Login() {
   // Vises når kontoen har tofaktor og serveren ber om koden.
   const [needsCode, setNeedsCode] = useState(false);
   const [glemt, setGlemt] = useState(false);
+  const [visPassord, setVisPassord] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,6 +44,8 @@ export function Login() {
     }
     if (error?.code === "too_many_requests")
       return setError("For mange forsøk med feil passord. Vent et kvarter og prøv igjen, eller be lederen din om en lenke til nytt passord.");
+    if (error?.code === "bad_credentials")
+      return setError("E-posten eller passordet stemmer ikke. Sjekk og prøv igjen, eller trykk «Glemt passord?» under.");
     if (error) return setError(error.message);
     await queryClient.invalidateQueries({ queryKey: ["me"] });
     // Hvis nettleseren ikke lagret innloggingen (f.eks. Secure-cookie over http), si fra i stedet for å stå stille.
@@ -60,12 +63,26 @@ export function Login() {
     <main className="grid min-h-full place-items-center p-6">
       <div className="w-full max-w-sm space-y-3">
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
-        <h1 className="mb-2">
+        <h1 className="mb-6">
           <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />
           <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-10 dark:block" />
         </h1>
-        <Field label="E-post eller brukernavn" name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" required />
-        <Field label="Passord" name="password" type="password" autoComplete="current-password" required />
+        <div>
+          <p className="text-2xl font-semibold tracking-tight">{til ? "Logg inn for å fortsette" : "Velkommen tilbake"}</p>
+          <p className="mt-1 text-muted">Bruk e-posten og passordet du fikk av lederen din.</p>
+        </div>
+        <Field label="E-post eller brukernavn" name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" autoFocus required />
+        <div className="relative">
+          <Field label="Passord" name="password" type={visPassord ? "text" : "password"} autoComplete="current-password" required />
+          <button
+            type="button"
+            onClick={() => setVisPassord(!visPassord)}
+            aria-pressed={visPassord}
+            className="absolute right-1 bottom-0 h-12 rounded-control px-3 text-sm font-semibold text-link hover:bg-raised"
+          >
+            {visPassord ? "Skjul" : "Vis"}
+          </button>
+        </div>
         {needsCode && (
           <Field
             label="Kode fra autentiseringsappen"
@@ -77,9 +94,10 @@ export function Login() {
             required
           />
         )}
+        {needsCode && <p className="-mt-2 text-sm text-muted">Kontoen din er beskyttet med to trinn. Åpne autentiseringsappen på telefonen og skriv inn tallene som vises.</p>}
         <ErrorText>{error}</ErrorText>
         <PrimaryButton type="submit" disabled={busy}>
-          Logg inn
+          {busy ? "Logger inn …" : "Logg inn"}
         </PrimaryButton>
       </form>
       <button type="button" className="min-h-12 text-sm font-semibold text-link underline-offset-2 hover:underline" onClick={() => setGlemt(!glemt)}>

@@ -209,6 +209,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
 
+### Web og mobil: første inntrykk
+
+- Innlogging (web og mobil): velkomsttekst, «Vis passord», tydelig melding ved feil passord og «Logger inn …» mens det jobbes. Mobil kan nå logge inn med kode fra autentiseringsappen for kontoer med tofaktor (før stod den fast).
+- Tomme lister forklarer hva de er til og har én knapp: Steder, Kunder, Oppgaver, Maskiner og Sjekklister på web, Steder og Maskiner i appen. Stedsiden er ikke lenger et tomt kart.
+- «Kom i gang» på «I dag» løfter fram neste steg med en «Gjør det nå»-knapp.
+
 ### Web for driftsleder
 
 - Alle varsler kan nå trykkes. Uønsket hendelse åpner hendelsen (ny skjerm i appen, `/hendelse/{id}`), fravær åpner timegodkjenning og «Brøytet av …» åpner kundesiden, i app og web.

@@ -18,7 +18,8 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
   const gjort = status.data.done;
   if (gjort >= status.data.total) return null;
   const igjen = status.data.total - gjort;
-  const neste = steg.find((s) => !s.done)?.key;
+  const nesteSteg = steg.find((s) => !s.done);
+  const neste = nesteSteg?.key;
 
   const skjul = () => {
     localStorage.setItem(nokkel, "1");
@@ -37,6 +38,19 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
           Skjul
         </TextButton>
       </div>
+      {nesteSteg && (
+        <div className="mb-3 flex flex-wrap items-center gap-4 rounded-control bg-raised p-4">
+          <div className="min-w-0 flex-[1_1_240px]">
+            <div className="text-sm text-muted">Neste steg</div>
+            <div className="font-semibold">{nesteSteg.title}</div>
+            <div className="text-sm text-muted">{nesteSteg.hint}</div>
+          </div>
+          <Link to={nesteSteg.path as never} className="inline-flex h-12 items-center gap-2 rounded-control border border-line bg-bg px-5 font-semibold hover:bg-raised">
+            Gjør det nå
+            <Ikon navn="neste" />
+          </Link>
+        </div>
+      )}
       <ol className="grid gap-1 sm:grid-cols-2">
         {steg.map((s) => (
           <li key={s.key}>

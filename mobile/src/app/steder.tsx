@@ -9,6 +9,7 @@ import { Ikon } from "../components/Ikon";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { Tilbake } from "../components/Tilbake";
+import { Tom } from "../components/Liste";
 
 type Pos = { lat: number; lon: number };
 
@@ -68,7 +69,11 @@ export default function Steder() {
         keyExtractor={(x) => x.s.id}
         contentContainerStyle={styles.innhold}
         ListEmptyComponent={
-          <Text style={{ color: c.muted, fontSize: 16 }}>{steder.length === 0 ? "Ingen steder hentet ennå. Prøv igjen med dekning." : "Ingen treff."}</Text>
+          steder.length === 0 ? (
+            <Tom ikon="sted" tittel="Ingen steder ennå" tekst="Steder legges inn av driftsleder på web. Har de allerede gjort det, trekk ned for å hente på nytt med dekning." />
+          ) : (
+            <Text style={{ color: c.muted, fontSize: 16 }}>Ingen treff.</Text>
+          )
         }
         renderItem={({ item: { s, m } }) => (
           <Pressable
