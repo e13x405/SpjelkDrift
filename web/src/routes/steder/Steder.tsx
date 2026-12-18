@@ -8,7 +8,7 @@ import { stederQuery } from "../../lib/drift";
 import { passer } from "../../Velger";
 import { stedMal, stedTypeNavn, stedTyper } from "../../lib/tekst";
 import type { StedType } from "../../lib/typer";
-import { Empty, ErrorText, Laster, PageHeader, SecondaryButton } from "../../ui";
+import { Empty, ErrorText, hovedKnappKlasse, Laster, PageHeader, SecondaryButton, Tom } from "../../ui";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 import { useSnarvei } from "../../lib/snarvei";
 import { StedImport } from "./StedImport";
@@ -33,6 +33,32 @@ export function Steder() {
 
   const geojson = useMemo(() => stederSomGeoJson(synlige, pekt), [synlige, pekt]);
   const omfang = useMemo(() => avgrensning(synlige.map(stedGeometri)), [synlige]);
+
+  if (steder.isSuccess && steder.data.filter((x) => !x.archived).length === 0)
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Steder" />
+        <Tom
+          ikon="punkt"
+          tittel="Legg inn det første stedet"
+          handling={
+            <Link to="/steder/$id" params={{ id: "ny" }} className={hovedKnappKlasse}>
+              <Ikon navn="pluss" />
+              Tegn første sted
+            </Link>
+          }
+          ekstra={
+            <SecondaryButton onClick={() => setImporterer(true)}>
+              <Ikon navn="dokument" />
+              Importer fra regneark
+            </SecondaryButton>
+          }
+        >
+          Et sted er en parkeringsplass, en vei, en bygning eller et område dere vedlikeholder. Trykk på kartet for å plassere det. Oppgaver, turer og kontroller knyttes til steder.
+        </Tom>
+        {importerer && <StedImport ferdig={() => setImporterer(false)} />}
+      </div>
+    );
 
   return (
     <div className="flex h-full flex-col gap-5">
@@ -104,7 +130,7 @@ export function Steder() {
           </ul>
           {steder.isPending && <Laster ramme={false} />}
           {steder.isSuccess && synlige.length === 0 && (
-            <Empty>{steder.data.length === 0 ? "Ingen steder ennå. Trykk «Nytt sted» for å tegne det første, eller «Importer» for å hente dem fra et regneark." : "Ingen treff."}</Empty>
+            <Empty>Ingen treff.</Empty>
           )}
         </section>
         <Kart className="min-h-[480px] flex-[999_1_520px]" avgrens={omfang}>

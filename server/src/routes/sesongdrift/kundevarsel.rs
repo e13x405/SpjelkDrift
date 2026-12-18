@@ -80,7 +80,7 @@ pub(crate) async fn visits_done(tx: &mut Tx, org_id: Uuid, trip_id: Uuid, site_i
                 user_ids: brukere.iter().map(|b| b.id).collect(),
                 title: format!("Brøytet av {org_name}"),
                 body: tekst.clone(),
-                path: None,
+                path: Some("/kunde".into()),
             },
         )
         .await?;

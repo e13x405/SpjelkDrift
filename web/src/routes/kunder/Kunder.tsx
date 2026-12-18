@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { avtalerQuery, kunderQuery, stederQuery } from "../../lib/drift";
 import { linjeTekst } from "../../lib/tekst";
-import { Empty, ErrorText, Laster, PageHeader, SecondaryButton } from "../../ui";
+import { Empty, ErrorText, hovedKnappKlasse, Laster, PageHeader, SecondaryButton, Tom } from "../../ui";
 import { passer } from "../../Velger";
 import { kundeTyper } from "./felles";
 import { KundeImport } from "./KundeImport";
@@ -31,6 +31,32 @@ export function Kunder() {
         avtale: (avtaler.data ?? []).find((a) => a.customer_id === k.id && !a.archived),
       }));
   }, [kunder.data, steder.data, avtaler.data, sok, visArkiv]);
+
+  if (kunder.isSuccess && kunder.data.length === 0)
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Kunder og avtaler" />
+        <Tom
+          ikon="kunder"
+          tittel="Legg inn den første kunden"
+          handling={
+            <Link to="/kunder/$id" params={{ id: "ny" }} className={hovedKnappKlasse}>
+              <Ikon navn="pluss" />
+              Ny kunde
+            </Link>
+          }
+          ekstra={
+            <SecondaryButton onClick={() => setImporterer(true)}>
+              <Ikon navn="dokument" />
+              Importer kundelisten
+            </SecondaryButton>
+          }
+        >
+          Kunden er den som betaler: kommune, borettslag eller bedrift. Knytt steder og en prisavtale til kunden, så får du fakturagrunnlag av turene.
+        </Tom>
+        {importerer && <KundeImport lukk={() => setImporterer(false)} />}
+      </div>
+    );
 
   return (
     <div className="space-y-5">
@@ -119,7 +145,7 @@ export function Kunder() {
         </table>
         {kunder.isPending && <Laster ramme={false} />}
         {kunder.isSuccess && rader.length === 0 && (
-          <Empty>{kunder.data.length === 0 ? "Ingen kunder ennå. Legg inn den første, eller importer kundelisten fra regnskapssystemet." : "Ingen treff."}</Empty>
+          <Empty>Ingen treff.</Empty>
         )}
       </section>
     </div>

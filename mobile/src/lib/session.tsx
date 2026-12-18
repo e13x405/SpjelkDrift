@@ -43,7 +43,8 @@ type Session = {
   /** Passordet brukeren nettopp logget inn med, så de slipper å skrive det igjen. Bare i minnet. */
   midlertidigPassord: string | null;
   passordByttet: () => void;
-  signIn: (email: string, password: string) => Promise<string | null>;
+  /** Gir null ved suksess, «KODE» når kontoen krever kode fra autentiseringsappen, ellers en feilmelding. */
+  signIn: (email: string, password: string, totp?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   setOrg: (id: string) => Promise<void>;
 };
@@ -103,11 +104,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setMaaBytte(false);
         setMidlertidig(null);
       },
-      async signIn(email, password) {
+      async signIn(email, password, totp) {
         const { data, error } = await api.POST("/api/auth/login", {
-          body: { email, password, client: "mobil" },
+          body: { email, password, client: "mobil", totp: totp || null },
         });
-        if (!data) return error?.message ?? "Kunne ikke logge inn";
+        if (!data && error?.code === "totp_required") return "KODE";
+        if (!data) return error?.message ?? "Kunne ikke logge inn. Prøv igjen.";
         token = data.token;
         // Bedriften hentes før første skjerm vises, så alt den trenger kan hentes samtidig i stedet for etter
         // hverandre. Det sparer en rundtur, og det merkes på mobilnett.
