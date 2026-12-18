@@ -1,21 +1,31 @@
-// Menyen i web: fem områder, hvert med sine faner. Sidene og adressene er de samme som før; menyen viser bare
-// områdene, og fanene øverst på siden viser resten. Faner merket `mer` ligger under «Mer», så det vanlige
-// står fremme og det avanserte er ett trykk unna. Moduler som er av, gir ingen fane.
+// Menyen i web er «apper i appen»: en fast rad med apper til venstre (Hjem, Brøyting, Bygg, Penger, Mannskap,
+// Steder og kunder) og tannhjulet nederst. Hver app har høyst fire valg, som vises i en meny øverst på siden.
+// Et valg kan foreløpig dekke flere sider (f.eks. Saker = Oppgaver, Avvik og Hendelser). Da vises sidene som
+// små valg under toppmenyen til de er slått sammen til én side. Adressene er de samme som før, så lenker,
+// QR-koder og varsler virker. Moduler som er av, gir ingen app og intet valg.
 import type { IkonNavn } from "./ikoner";
 
-export interface Fane {
+export interface Side {
   til: string;
   navn: string;
-  ikon: IkonNavn;
-  mer?: boolean;
   exact?: boolean;
 }
 
-export interface Omrade {
+export interface Valg {
+  navn: string;
+  /** Sidene valget dekker. Den første er der valget åpner. */
+  sider: Side[];
+  /** Andre adresser som hører til valget uten å vises som egen side, f.eks. /utkall under Live. */
+  ogsa?: string[];
+}
+
+export interface App {
   id: string;
   navn: string;
   ikon: IkonNavn;
-  faner: Fane[];
+  valg: Valg[];
+  /** Tannhjulet står for seg selv nederst i raden. */
+  nederst?: boolean;
 }
 
 export interface Tilgang {
@@ -24,85 +34,124 @@ export interface Tilgang {
   admin: boolean;
 }
 
-export function omrader({ moduler, rolle, admin }: Tilgang): Omrade[] {
+export function apper({ moduler, rolle, admin }: Tilgang): App[] {
   const har = (m: string) => moduler.includes(m);
   const leder = admin || rolle === "driftsleder";
-  const vis = (betingelse: boolean, fane: Fane) => (betingelse ? [fane] : []);
+  const hvis = <T>(betingelse: boolean, ting: T): T[] => (betingelse ? [ting] : []);
+  const valg = (navn: string, sider: Side[], ogsa?: string[]): Valg[] => (sider.length > 0 ? [{ navn, sider, ogsa }] : []);
 
-  const alle: Omrade[] = [
+  const alle: App[] = [
     {
-      id: "idag",
-      navn: "I dag",
+      id: "hjem",
+      navn: "Hjem",
       ikon: "oversikt",
-      faner: [
-        { til: "/", navn: "I dag", ikon: "oversikt", exact: true },
-        ...vis(har("sesongdrift"), { til: "/utkall", navn: "Kall ut", ikon: "bjelle" }),
-        ...vis(har("sesongdrift"), { til: "/turlogg", navn: "Turlogg", ikon: "rute" }),
-        ...vis(har("rapport"), { til: "/rapport", navn: "Nøkkeltall", ikon: "rapport" }),
-      ],
+      valg: valg("I dag", [{ til: "/", navn: "I dag", exact: true }]),
     },
     {
-      id: "oppfolging",
-      navn: "Oppfølging",
-      ikon: "oppgave",
-      faner: [
-        { til: "/oppgaver", navn: "Oppgaver", ikon: "oppgave" },
-        { til: "/avvik", navn: "Avvik", ikon: "avvik" },
-        ...vis(har("hms"), { til: "/hms", navn: "Uønskede hendelser", ikon: "avvik" }),
-        { til: "/kontroll", navn: "Kontroll", ikon: "brann" },
-        { til: "/arshjul", navn: "Årshjul", ikon: "arshjul" },
-        ...vis(har("vedlikehold"), { til: "/vedlikehold", navn: "Vedlikeholdsplan", ikon: "verktoy", mer: true }),
-        ...vis(har("brannvern"), { til: "/brannvern", navn: "Brannvern", ikon: "brann", mer: true }),
-        { til: "/maskiner", navn: "Maskiner", ikon: "verktoy", mer: true },
-        { til: "/objekter", navn: "Objekter og QR", ikon: "objekt", mer: true },
-      ],
-    },
-    {
-      id: "kunder",
-      navn: "Kunder og steder",
-      ikon: "kunder",
-      faner: har("sesongdrift")
+      id: "broyting",
+      navn: "Brøyting",
+      ikon: "sno",
+      valg: har("sesongdrift")
         ? [
-            { til: "/kunder", navn: "Kunder", ikon: "kunder" },
-            { til: "/steder", navn: "Steder", ikon: "punkt" },
-            { til: "/ruter", navn: "Ruter", ikon: "rute" },
+            ...valg("Live", [{ til: "/live", navn: "Live" }], ["/utkall"]),
+            ...valg("Ruter", [{ til: "/ruter", navn: "Ruter" }]),
+            ...valg("Turlogg", [{ til: "/turlogg", navn: "Turlogg" }]),
           ]
         : [],
     },
     {
-      id: "timer",
-      navn: har("timer") && har("sesongdrift") ? "Timer og faktura" : har("timer") ? "Timer" : "Faktura",
-      ikon: "klokke",
-      faner: [
-        ...vis(har("timer"), { til: "/timer", navn: "Timer", ikon: "klokke" }),
-        ...vis(har("sesongdrift"), { til: "/fakturagrunnlag", navn: "Fakturagrunnlag", ikon: "rapport" }),
+      id: "bygg",
+      navn: "Bygg",
+      ikon: "bygg",
+      valg: [
+        ...valg("Saker", [
+          { til: "/oppgaver", navn: "Oppgaver" },
+          { til: "/avvik", navn: "Avvik" },
+          ...hvis(har("hms"), { til: "/hms", navn: "Hendelser" }),
+        ]),
+        ...valg("Byggene", [
+          { til: "/kontroll", navn: "Kontroll" },
+          ...hvis(har("brannvern"), { til: "/brannvern", navn: "Brannvern" }),
+          { til: "/objekter", navn: "Objekter og QR" },
+        ]),
+        ...valg("Plan", [
+          { til: "/arshjul", navn: "Årshjul" },
+          ...hvis(har("vedlikehold"), { til: "/vedlikehold", navn: "Vedlikeholdsplan" }),
+        ]),
+        ...valg("Rapporter", [{ til: "/kontrollrapporter", navn: "Rapporter" }]),
       ],
+    },
+    {
+      id: "penger",
+      navn: "Penger",
+      ikon: "kort",
+      valg: [
+        ...valg("Fakturagrunnlag", har("sesongdrift") ? [{ til: "/fakturagrunnlag", navn: "Fakturagrunnlag" }] : []),
+        ...valg("Timer", har("timer") ? [{ til: "/timer", navn: "Timer" }] : []),
+        ...valg("Nøkkeltall", har("rapport") ? [{ til: "/rapport", navn: "Nøkkeltall" }] : []),
+      ],
+    },
+    {
+      id: "mannskap",
+      navn: "Mannskap",
+      ikon: "kunder",
+      valg: [
+        ...valg("Folk", leder ? [{ til: "/innstillinger/brukere", navn: "Folk" }] : []),
+        ...valg("Maskiner", [{ til: "/maskiner", navn: "Maskiner" }]),
+      ],
+    },
+    {
+      id: "steder",
+      navn: "Steder og kunder",
+      ikon: "punkt",
+      valg: har("sesongdrift")
+        ? [...valg("Kunder", [{ til: "/kunder", navn: "Kunder" }]), ...valg("Steder", [{ til: "/steder", navn: "Steder" }])]
+        : [],
     },
     {
       id: "innstillinger",
       navn: "Innstillinger",
       ikon: "innstillinger",
-      faner: [
-        ...vis(leder, { til: "/innstillinger/bedrift", navn: "Bedriften", ikon: "bygg" }),
-        ...vis(leder, { til: "/innstillinger/brukere", navn: "Brukere", ikon: "kunder" }),
-        ...vis(leder, { til: "/sjekklister", navn: "Maler", ikon: "sjekkliste" }),
-        { til: "/innstillinger/konto", navn: "Min konto", ikon: "innstillinger" },
-        ...vis(admin, { til: "/innstillinger/moduler", navn: "Moduler", ikon: "innstillinger", mer: true }),
-        ...vis(leder, { til: "/innstillinger/endringslogg", navn: "Endringslogg", ikon: "klokke", mer: true }),
-        ...vis(admin, { til: "/innstillinger/support", navn: "Support-tilgang", ikon: "kunder", mer: true }),
+      nederst: true,
+      valg: [
+        ...valg("Bedriften", leder ? [{ til: "/innstillinger/bedrift", navn: "Bedriften" }] : []),
+        ...valg("Maler", leder ? [{ til: "/sjekklister", navn: "Maler" }] : []),
+        ...valg("Min konto", [{ til: "/innstillinger/konto", navn: "Min konto" }]),
+        ...valg("Avansert", [
+          ...hvis(admin, { til: "/innstillinger/moduler", navn: "Moduler" }),
+          ...hvis(leder, { til: "/innstillinger/endringslogg", navn: "Endringslogg" }),
+          ...hvis(admin, { til: "/innstillinger/support", navn: "Support-tilgang" }),
+        ]),
       ],
     },
   ];
-  return alle.filter((o) => o.faner.length > 0);
+  return alle.filter((a) => a.valg.length > 0);
 }
 
-// Fanen som passer stien best: lengste treff vinner, så /steder/123 hører til «Steder».
-export function aktivFane(liste: Omrade[], sti: string): { omrade: Omrade; fane: Fane } | null {
-  let best: { omrade: Omrade; fane: Fane } | null = null;
-  for (const omrade of liste)
-    for (const fane of omrade.faner) {
-      const treff = fane.exact ? sti === fane.til : sti === fane.til || sti.startsWith(fane.til + "/");
-      if (treff && (!best || fane.til.length > best.fane.til.length)) best = { omrade, fane };
+function treffer(til: string, sti: string, exact?: boolean) {
+  return exact ? sti === til : sti === til || sti.startsWith(til + "/");
+}
+
+export interface Aktiv {
+  app: App;
+  valg: Valg;
+  side: Side | null;
+}
+
+// Appen og valget som passer stien best: lengste treff vinner, så /steder/123 hører til «Steder».
+export function aktivApp(liste: App[], sti: string): Aktiv | null {
+  let best: (Aktiv & { lengde: number }) | null = null;
+  for (const app of liste)
+    for (const v of app.valg) {
+      for (const side of v.sider)
+        if (treffer(side.til, sti, side.exact) && (!best || side.til.length > best.lengde)) best = { app, valg: v, side, lengde: side.til.length };
+      for (const til of v.ogsa ?? [])
+        if (treffer(til, sti) && (!best || til.length > best.lengde)) best = { app, valg: v, side: null, lengde: til.length };
     }
-  return best;
+  return best && { app: best.app, valg: best.valg, side: best.side };
+}
+
+/** Alle sidene, flatt, for hurtigsøket. */
+export function alleSider(liste: App[]): (Side & { app: App })[] {
+  return liste.flatMap((app) => app.valg.flatMap((v) => v.sider.map((s) => ({ ...s, app }))));
 }

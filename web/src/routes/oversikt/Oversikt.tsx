@@ -1,5 +1,5 @@
-// «I dag» med brøyting: kart og pågående turer til venstre, «Trenger deg» til høyre for ledere.
-// Hovedhandlingen er «Kall ut sjåfører». Oppdateres av seg selv (polling).
+// «Live» i Brøyting: kart og pågående turer. Hovedhandlingen er «Kall ut sjåfører». Oppdateres av seg selv
+// (polling). Det som trenger lederen, ligger på Hjem.
 import { useQuery } from "@tanstack/react-query";
 import type { Geometry } from "geojson";
 import { Link } from "@tanstack/react-router";
@@ -11,8 +11,6 @@ import { liveQuery, sporQuery, stederQuery } from "../../lib/drift";
 import { aktivitetNavn, klokke } from "../../lib/tekst";
 import type { LiveTur } from "../../lib/typer";
 import { Badge, Empty, ErrorText, PageHeader, Progress } from "../../ui";
-import { TrengerDeg } from "./TrengerDeg";
-import { Verdi } from "./Verdi";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 const iDag = () =>
@@ -27,7 +25,7 @@ const iDag = () =>
 /** Hvor gammel en posisjon kan være før vi sier fra. */
 const GAMMEL_MS = 5 * 60_000;
 
-export function Oversikt({ timer = false, leder = false, topp }: { timer?: boolean; leder?: boolean; topp?: React.ReactNode }) {
+export function Oversikt({ leder = false }: { leder?: boolean }) {
   const live = useQuery(liveQuery);
   const [valgt, setValgt] = useState<string | null>(null);
   const turer = live.data ?? [];
@@ -58,7 +56,7 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
 
   return (
     <div className="flex h-full flex-col gap-5">
-      <PageHeader title="I dag">
+      <PageHeader title="Live">
         {leder && (
           <Link to="/utkall" className="flex h-14 items-center rounded-control bg-action px-6 font-semibold text-on-action">
             Kall ut sjåfører
@@ -75,7 +73,6 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
         )}
         {live.dataUpdatedAt > 0 && <span className="tall"> · oppdatert {klokke(new Date(live.dataUpdatedAt).toISOString())}</span>}
       </p>
-      {topp}
       <ErrorText>{live.error ? `Får ikke kontakt med serveren: ${live.error.message}` : null}</ErrorText>
 
       <div className="flex min-h-0 flex-1 flex-wrap items-start gap-5">
@@ -175,12 +172,6 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
             {live.isSuccess && turer.length === 0 && <Empty>Ingen turer i gang akkurat nå.</Empty>}
           </section>
         </div>
-        {leder && (
-          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
-            <TrengerDeg timer={timer} sesongdrift />
-            <Verdi sesongdrift />
-          </div>
-        )}
       </div>
     </div>
   );
