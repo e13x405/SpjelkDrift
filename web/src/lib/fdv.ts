@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
+import { lagreFil } from "./nedlasting";
 
 export type FdvDokument = Schemas["FdvDocument"];
 
@@ -43,15 +44,10 @@ export async function apneFdv(d: FdvDokument) {
     fane?.close();
     throw new Error(`Kunne ikke hente dokumentet (${response.status})`);
   }
+  if (!fane) return lagreFil(data as Blob, d.filename);
   const url = URL.createObjectURL(data as Blob);
-  if (fane) fane.location.href = url;
-  else {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = d.filename;
-    a.click();
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  fane.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 }
 
 export function storrelse(b: number): string {

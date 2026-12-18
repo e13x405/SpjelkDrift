@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
+import { lagreFil } from "./nedlasting";
 
 export type Tiltak = Schemas["MaintenanceItem"];
 export type TiltakStatus = Schemas["MaintenanceStatus"];
@@ -24,11 +25,7 @@ export const tiltakTilOppgave = (id: string, body: Schemas["MaintenanceTaskInput
 export async function lastNedPlan(stedId: string, stedNavn: string, ar = 10) {
   const { data, response } = await api.GET("/api/steder/{id}/vedlikeholdsplan", { params: { path: { id: stedId }, query: { ar } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage planen (${response.status})`);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(data as Blob);
-  a.download = `Vedlikeholdsplan - ${stedNavn}.pdf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  lagreFil(data as Blob, `Vedlikeholdsplan - ${stedNavn}.pdf`);
 }
 
 export const prioritetValg = [

@@ -5,6 +5,7 @@ import { api } from "./api";
 import { fravaerNavn, type Fravaer } from "./fravaer";
 import type { Lonnsart } from "./lonn";
 import { krev } from "./drift";
+import { lagreFil } from "./nedlasting";
 
 export type Time = Schemas["TimeEntry"];
 
@@ -139,9 +140,5 @@ export function lastNedTimerCsv(timer: Time[], fra: string, til: string, fravaer
         ),
     );
   const blob = new Blob(["﻿" + linjer.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `timer-${fra}-${til}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  lagreFil(blob, `timer-${fra}-${til}.csv`);
 }

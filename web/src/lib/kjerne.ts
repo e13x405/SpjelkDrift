@@ -4,6 +4,7 @@ import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
 import { nyId } from "./uuid";
+import { lagreFil } from "./nedlasting";
 
 export type Objekt = Schemas["Objekt"];
 export type Sjekkliste = Schemas["ChecklistTemplate"];
@@ -241,11 +242,7 @@ export const importerObjekter = (fil: File, prov: boolean) =>
 export async function stedRapport(id: string, navn: string, fra: string, til: string) {
   const { data, response } = await api.GET("/api/steder/{id}/rapport", { params: { path: { id }, query: { fra, til } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(data as Blob);
-  a.download = `rapport-${navn.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${fra}-${til}.pdf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  lagreFil(data as Blob, `rapport-${navn.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${fra}-${til}.pdf`);
 }
 
 export const svarKunde = (id: string, reply: string) =>
@@ -287,23 +284,9 @@ export async function leggBildePaHendelse(id: string, fil: File) {
 export async function hmsRapport(ar: number) {
   const { data, response } = await api.GET("/api/hms/rapport", { params: { query: { ar } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(data as Blob);
-  a.download = `hms-arsrapport-${ar}.pdf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  lagreFil(data as Blob, `hms-arsrapport-${ar}.pdf`);
 }
 
-/** Lagrer en blob som fil i nettleseren. */
-export function lagreFil(blob: Blob, navn: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = navn;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-}
 
 const filnavn = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase();
 
@@ -321,3 +304,5 @@ export async function avvikRapport(opt: { fra?: string; til?: string; site_id?: 
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
   lagreFil(data as Blob, `avviksrapport${navn ? "-" + filnavn(navn) : ""}${query.fra ? "-" + query.fra : ""}${query.til ? "-" + query.til : ""}.pdf`);
 }
+
+export { lagreFil };

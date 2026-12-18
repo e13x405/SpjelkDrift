@@ -211,6 +211,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
 
+### Nedlastinger på Mac
+
+- Nedlasting av filer fra web (PDF-rapporter, CSV, ZIP, vedlegg) virket ikke i Safari på Mac. Alle nedlastinger går nå gjennom én felles funksjon (`web/src/lib/nedlasting.ts`) som legger lenken i siden før klikket og venter med å frigi filen. Før ble den frigitt med en gang, eller lenken lå utenfor siden.
+
 ### Web og mobil: ryddigere og tydeligere
 
 - Enklere å tegne vei på et sted: hjelpeteksten sier hva neste klikk gjør («1. Klikk der veien starter»), «Start på nytt» fjerner hele tegningen, og «Følg veien» kan slås av for å tegne rett strek (for eksempel over en tomt). Viser «Finner veien …» mens streken legger seg langs veien.

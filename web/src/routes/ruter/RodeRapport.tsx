@@ -9,6 +9,7 @@ import { krev } from "../../lib/drift";
 import { dato } from "../../lib/kjerne";
 import { ErrorText, Field, SecondaryButton, TextButton } from "../../ui";
 import { kopier } from "../../lib/kopier";
+import { lagreFil } from "../../lib/nedlasting";
 
 const iDag = () => new Date().toLocaleDateString("sv-SE");
 const sesongStart = () => {
@@ -19,11 +20,7 @@ const sesongStart = () => {
 async function lastNed(id: string, navn: string, fra: string, til: string) {
   const { data, response } = await api.GET("/api/sesongdrift/ruter/{id}/rapport", { params: { path: { id }, query: { fra, til } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(data as Blob);
-  a.download = `brøyterapport-${navn.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${fra}-${til}.pdf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  lagreFil(data as Blob, `brøyterapport-${navn.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${fra}-${til}.pdf`);
 }
 
 const stoppEnter = (e: React.KeyboardEvent) => {

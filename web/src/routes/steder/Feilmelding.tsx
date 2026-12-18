@@ -7,6 +7,7 @@ import { krev } from "../../lib/drift";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { bekreft } from "../../lib/bekreft";
 import { kopier } from "../../lib/kopier";
+import { lagreFil } from "../../lib/nedlasting";
 
 const lenkeQuery = (stedId: string) => ({
   queryKey: ["feilmelding", stedId],
@@ -19,12 +20,7 @@ async function lastNedPlakat(stedId: string, stedNavn: string) {
     parseAs: "blob",
   });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage plakaten (${response.status})`);
-  const url = URL.createObjectURL(data as Blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `Meld feil - ${stedNavn}.pdf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  lagreFil(data as Blob, `Meld feil - ${stedNavn}.pdf`);
 }
 
 export function Feilmelding({ stedId, stedNavn }: { stedId: string; stedNavn: string }) {
