@@ -14,6 +14,7 @@ import { Ikon } from "../../components/Ikon";
 import { Knapp } from "../../components/Knapp";
 import { Gruppe, GruppeTittel, IkonFlis, OppgaveRad, Rad } from "../../components/Liste";
 import { svarUtkall } from "../../lib/kjerne";
+import { hentBygget, lesRunde } from "../../lib/runde";
 import { antallVentende, avviste as lesAvviste, glemAvviste, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../../lib/lager";
 import { api, useSession } from "../../lib/session";
 import { synkNa } from "../../lib/synk";
@@ -26,7 +27,7 @@ import { frist, useOppgaver } from "../../lib/useOppgaver";
 export default function Na() {
   const { orgId, setOrg } = useSession();
   const { c, radius, size } = useTheme();
-  const { klar, tur, ruter, ventende, tilkoblet, start, oppfrisk } = useTur();
+  const { klar, tur, ruter, steder, ventende, tilkoblet, start, oppfrisk } = useTur();
   const { me, org, setOrgData, rolle, modul, kanKjore } = useMeg();
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [visRuter, setVisRuter] = useState(false);
@@ -38,6 +39,8 @@ export default function Na() {
   const [avviste, setAvviste] = useState<Avvist[]>([]);
   const [utkall, setUtkall] = useState<Schemas["Callout"][]>([]);
   const [svart, setSvart] = useState<string[]>([]);
+  // Byggene med utstyr til kontroll: runden som er i gang, og det som skal kontrolleres nå.
+  const [kontroller, setKontroller] = useState<{ id: string; navn: string; skalNa: number; kontrollert: number | null }[]>([]);
 
   // Det serveren avviste fra køen, så ingen tror at noe er lagret når det ikke er det.
   useEffect(() => {
@@ -79,6 +82,36 @@ export default function Na() {
         .then(({ data }) => setUleste(data?.unread ?? 0))
         .catch(() => {});
     }, [orgId]),
+  );
+
+  // Byggene hentes hver gang fanen vises (fra mellomlageret uten dekning).
+  useFocusEffect(
+    useCallback(() => {
+      if (rolle === "leser" || rolle === "kunde") return;
+      let aktiv = true;
+      const iDag = new Date().toISOString().slice(0, 10);
+      void Promise.all(
+        steder.slice(0, 20).map(async (s) => {
+          const b = await hentBygget(s.id).catch(() => null);
+          if (!b || b.total === 0) return null;
+          const r = await lesRunde(s.id);
+          return {
+            id: s.id,
+            navn: s.name,
+            skalNa: b.units.filter((u) => !u.next_due || u.next_due <= iDag).length,
+            kontrollert: r ? Object.keys(r.kontrollert).length : null,
+          };
+        }),
+      ).then((liste) => {
+        if (!aktiv) return;
+        const med = liste.filter((k) => k !== null);
+        med.sort((a, b) => Number(b.kontrollert !== null) - Number(a.kontrollert !== null) || b.skalNa - a.skalNa);
+        setKontroller(med);
+      });
+      return () => {
+        aktiv = false;
+      };
+    }, [steder, rolle]),
   );
 
   if (klar && tur) return <Redirect href="/tur" />;
@@ -195,6 +228,34 @@ export default function Na() {
             </View>
           </View>
         ))}
+
+        {kontroller.length > 0 && (
+          <>
+            <GruppeTittel>Kontroll av utstyret</GruppeTittel>
+            <Gruppe>
+              {kontroller.slice(0, 3).map((k) => (
+                <Rad
+                  key={k.id}
+                  ikon={<IkonFlis navn="liste" tone={k.skalNa > 0 && k.kontrollert === null ? "viktig" : undefined} />}
+                  tittel={k.navn}
+                  under={
+                    k.kontrollert !== null
+                      ? `Runde i gang · ${k.kontrollert} kontrollert`
+                      : k.skalNa > 0
+                        ? `${k.skalNa} skal kontrolleres nå`
+                        : "Alt er kontrollert"
+                  }
+                  onPress={() => router.push({ pathname: "/runde/[sted]", params: { sted: k.id } })}
+                  tillegg={
+                    <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>
+                      {k.kontrollert !== null ? "Fortsett" : "Start"}
+                    </Text>
+                  }
+                />
+              ))}
+            </Gruppe>
+          </>
+        )}
 
         {kanKjore && (
           <>

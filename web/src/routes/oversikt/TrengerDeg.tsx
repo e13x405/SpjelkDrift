@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { utloperQuery } from "../../lib/fdv";
-import { avvikQuery, forfalt, hendelserQuery, oppgaverQuery } from "../../lib/kjerne";
+import { arshjulQuery, avvikQuery, forfalt, hendelserQuery, oppgaverQuery } from "../../lib/kjerne";
 import { maskinerQuery } from "../../lib/maskiner";
 import { orgQuery } from "../../lib/queries";
 import { appRoute } from "../../router";
@@ -20,6 +20,12 @@ export function TrengerDeg({ timer, sesongdrift = false }: { timer: boolean; ses
   const maskinFrist = (maskiner.data ?? []).filter((m) => m.service_status !== "ok" || m.eu_status !== "ok");
   const maskinForfalt = maskinFrist.filter((m) => m.service_status === "forfalt" || m.eu_status === "forfalt").length;
   const oppgaver = useQuery(oppgaverQuery());
+  // Kontroll av utstyret som har passert datoen.
+  const aret = useQuery(arshjulQuery(new Date().getFullYear()));
+  const forfalteKontroller = (aret.data?.rows ?? []).reduce(
+    (n, r) => n + r.entries.filter((e) => e.kind === "kontroll" && e.status === "forfalt").length,
+    0,
+  );
   const avvik = useQuery(avvikQuery());
   // Timer fra forrige og denne uka, så det som ble glemt sist uke også synes.
   const fra = isoDato(plussDager(mandag(new Date()), -7));
@@ -73,6 +79,17 @@ export function TrengerDeg({ timer, sesongdrift = false }: { timer: boolean; ses
             navn: `${idag} ${idag === 1 ? "oppgave" : "oppgaver"} med frist i dag`,
             under: "Sjekk at noen har dem",
             handling: "Se",
+          },
+        ]
+      : []),
+    ...(forfalteKontroller
+      ? [
+          {
+            til: "/kontroll",
+            navn: `${forfalteKontroller} ${forfalteKontroller === 1 ? "kontroll" : "kontroller"} av utstyret er forfalt`,
+            under: "Start kontrollen i appen under Nå",
+            handling: "Se byggene",
+            tone: "crit" as const,
           },
         ]
       : []),
