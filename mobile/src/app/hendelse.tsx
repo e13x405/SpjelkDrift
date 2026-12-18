@@ -9,6 +9,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
 import { MeldValg } from "../components/MeldValg";
 import { meldHendelse, type Hendelsestype } from "../lib/kjerne";
+import { meldLagret } from "../lib/melding";
+import { useTur } from "../lib/tur";
+import { NettBanner } from "../components/NettBanner";
 import { synkNa } from "../lib/synk";
 import { useTheme } from "../lib/theme";
 
@@ -22,6 +25,7 @@ const TYPER: { verdi: Hendelsestype; tekst: string; hint: string }[] = [
 
 export default function MeldHendelse() {
   const { c, radius, size } = useTheme();
+  const { tilkoblet } = useTur();
   const { meld } = useLocalSearchParams<{ meld?: string }>();
   const [type, setType] = useState<Hendelsestype | null>(null);
   const [tittel, setTittel] = useState("");
@@ -60,6 +64,7 @@ export default function MeldHendelse() {
     );
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void synkNa();
+    meldLagret("Hendelse meldt", tilkoblet);
     router.back();
   }
 
@@ -71,6 +76,7 @@ export default function MeldHendelse() {
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
           <Text style={{ color: c.link, fontSize: 17 }}>Avbryt</Text>
         </Pressable>
+        <NettBanner />
         <Text style={[styles.tittel, { color: c.text }]}>{meld ? "Meld" : "Meld uønsket hendelse"}</Text>
         {meld && <MeldValg valgt="hendelse" />}
         <Text style={{ color: c.muted, fontSize: 15 }}>Ledelsen får beskjed med en gang. Bare de og du ser meldingen.</Text>

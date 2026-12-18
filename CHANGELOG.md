@@ -343,6 +343,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Raskere oppgave med bilde: en oppgave uten sjekkliste har «Ta bilde» som hovedknapp nederst og så «Ferdig» (to trykk, «Ferdig uten bilde» finnes også). En oppgave med sjekkliste kan fullføres uten å trykke «Start» først; å åpne en oppgave starter den fortsatt ikke.
+- Appen sier tydelig fra uten dekning: en stripe øverst («Ingen dekning … alt lagres og sendes når du har dekning») på Nå, oppgave, avvik og hendelse, og en beskjed nederst etter lagring: «Sendes nå» eller «Lagret på telefonen, sendes når du har dekning».
+- Nytt mål i temaet for hansker: `glove` (64) og `gloveButton` (72).
 - «Nå» har «Kontroll av utstyret» med byggene som skal kontrolleres, og ett trykk på «Start» (eller «Fortsett» når en runde er i gang). Skanner du QR-koden på en enhet i et bygg, tilbys «Start kontroll» også uten oppgave.
 - Når runden er avsluttet, kan kontrollrapporten vises og deles med en gang. Kundesiden i appen har kontrollrapportene.
 - Runden har «Tegning» og «Liste» per etasje. Tegningen viser enhetene i statusfargene og den neste i blått, trykk på en prikk for å velge den. Tegningen lagres på telefonen, så den virker uten dekning.

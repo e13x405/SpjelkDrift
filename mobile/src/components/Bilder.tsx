@@ -42,7 +42,7 @@ export function BildeRad({ bilder, endre }: Props) {
   );
 }
 
-function useHent(bilder: string[], endre: (b: string[]) => void) {
+export function useHent(bilder: string[], endre: (b: string[]) => void) {
   return async function hent(kamera: boolean) {
     const tillatelse = kamera
       ? await ImagePicker.requestCameraPermissionsAsync()
