@@ -211,6 +211,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Menyene fra forslaget: ny fane «Kontroll» under Oppfølging (byggene med utstyr, status, åpne avvik og «Åpne bygget» til tegningene), «Årshjul» står fremme (ikke under Mer), «Sjekklister» heter nå «Maler» og ligger under Innstillinger. Stedssiden har faner (Oversikt, Bygget, Dokumenter). «I dag» viser forfalte kontroller av utstyret.
 - Årshjulet viser året som en tabell: steder nedover, tolv måneder bortover, med prikker for utført (grønn), forfalt (rød) og planlagt (hul). Filter for brannvern, vedlikehold og sesong, og bla mellom år. Trykk på en måned for å se hva som ligger der; kontroll av utstyret åpner bygget, en fast oppgave åpner skjemaet.
 - Bygget › Status har «Kontrollrapporter» med kort PDF for hver runde, og «Detaljert» med tegninger og alle enheter. Kundesiden har «Kontroll av brannutstyret» med rapportene.
 - Bygget › Plasser: last opp plantegning (PDF eller bilde, PDF gjøres om i nettleseren), velg type og klikk der enhetene står. Ny tegning: klikk der to kjente enheter står, og «Sjekk plasseringen». Status viser tegningen med grønn/rød/hul prikk og når enheten sist ble kontrollert. Endringer viser det som er meldt i runden, med «Angre».
@@ -340,6 +341,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- «Nå» har «Kontroll av utstyret» med byggene som skal kontrolleres, og ett trykk på «Start» (eller «Fortsett» når en runde er i gang). Skanner du QR-koden på en enhet i et bygg, tilbys «Start kontroll» også uten oppgave.
 - Når runden er avsluttet, kan kontrollrapporten vises og deles med en gang. Kundesiden i appen har kontrollrapportene.
 - Runden har «Tegning» og «Liste» per etasje. Tegningen viser enhetene i statusfargene og den neste i blått, trykk på en prikk for å velge den. Tegningen lagres på telefonen, så den virker uten dekning.
 - Avvik på et punkt er enklere: ett felt «Hva er feil?» med kameraknapp ved siden av (trykk tar bilde, hold inne velger fra bildene) og én avkrysningsknapp «Fikset på stedet». Gjelder både runden og oppgaver.
