@@ -167,6 +167,26 @@ async fn fakturagrunnlag_fra_tur_og_timer(pool: sqlx::PgPool) {
         "{csv}"
     );
 
+    // Samme grunnlag som PDF til regnskapsføreren.
+    let (s, typ, _, pdf) = common::get_bytes(
+        &app,
+        &format!("/api/sesongdrift/fakturagrunnlag.pdf?{periode}"),
+        &leder,
+        org_a,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(typ.starts_with("application/pdf"));
+    assert!(pdf.starts_with(b"%PDF"));
+    let (s, _, _, _) = common::get_bytes(
+        &app,
+        &format!("/api/sesongdrift/fakturagrunnlag.pdf?{periode}"),
+        &ole,
+        org_a,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
     // Bare driftsleder, og ingenting lekker til en annen organisasjon.
     let (s, _) = call(&app, "GET", &url, Some(&ole), o, None).await;
     assert_eq!(s, StatusCode::FORBIDDEN);

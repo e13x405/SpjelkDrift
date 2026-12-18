@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.site_id, s.name AS site_name, c.name AS \"customer_name?\", c.email AS \"customer_email?\", r.started_at, r.finished_at,\n                  (SELECT count(*) FROM object_checks k WHERE k.round_id = r.id) AS \"checked!\",\n                  (SELECT count(*) FROM object_checks k, jsonb_array_elements(k.answers) a\n                    WHERE k.round_id = r.id AND (a->>'fixed')::boolean IS NOT TRUE) AS \"deviations!\"\n             FROM control_rounds r\n             JOIN sites s ON s.id = r.site_id\n             LEFT JOIN customers c ON c.id = s.customer_id\n            WHERE (r.started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2\n              AND EXISTS (SELECT 1 FROM object_checks k WHERE k.round_id = r.id)\n            ORDER BY r.started_at DESC\n            LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "customer_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "customer_email?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "finished_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "checked!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "deviations!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "96fc73435d53b169dc4fbf9f21b0949ff6b4a9bc7c0483c9977befdfc61e2fa4"
+}

@@ -183,6 +183,11 @@ const rapportRoute = createRoute({
   path: "/rapport",
   component: lazyRouteComponent(() => import("./routes/RapportSide"), "RapportSide"),
 });
+const kontrollrapporterRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/kontrollrapporter",
+  component: lazyRouteComponent(() => import("./routes/kjerne/Kontrollrapporter"), "Kontrollrapporter"),
+});
 const hmsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/hms",
@@ -246,6 +251,7 @@ const routeTree = rootRoute.addChildren([
     objektLenkeRoute,
     sjekklisterRoute,
     arshjulRoute,
+    kontrollrapporterRoute,
     kontrollRoute,
     timerRoute,
     brannvernRoute,

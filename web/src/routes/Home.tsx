@@ -6,6 +6,7 @@ import { Card, PageHeader } from "../ui";
 import { KomIGang } from "./oversikt/KomIGang";
 import { TrengerDeg } from "./oversikt/TrengerDeg";
 import { Oversikt } from "./oversikt/Oversikt";
+import { Verdi } from "./oversikt/Verdi";
 
 export function Home() {
   const { me, orgId } = appRoute.useRouteContext();
@@ -35,6 +36,7 @@ export function Home() {
       </PageHeader>
       {komIGang}
       {orgId && leder && <TrengerDeg timer={timer} />}
+      {orgId && leder && <Verdi />}
       {orgId && !leder && (
         <Card>
           <p>

@@ -536,6 +536,167 @@ pub async fn csv(
     ))
 }
 
+fn dato(d: NaiveDate) -> String {
+    d.format("%d.%m.%Y").to_string()
+}
+
+/// «12 345,00»: tusenskille med hardt mellomrom og to desimaler.
+fn belop(ore: i64) -> String {
+    let kroner = (ore.abs() / 100).to_string();
+    let mut ut = String::new();
+    for (i, c) in kroner.chars().enumerate() {
+        if i > 0 && (kroner.len() - i).is_multiple_of(3) {
+            ut.push('\u{a0}');
+        }
+        ut.push(c);
+    }
+    format!("{}{ut},{:02}", if ore < 0 { "-" } else { "" }, ore.abs() % 100)
+}
+
+/// Fakturagrunnlaget som PDF: det som sendes til regnskapsføreren eller legges ved når kunden spør.
+#[utoipa::path(get, operation_id = "fakturagrunnlag_pdf", path = "/api/sesongdrift/fakturagrunnlag.pdf",
+    tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), PeriodQuery),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 400, body = ErrorBody),
+              (status = 403, body = ErrorBody)))]
+pub async fn pdf(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Query(q): Query<PeriodQuery>,
+) -> AppResult<impl IntoResponse> {
+    use crate::pdf::{CONTENT_W, Column, Pdf, Weight, color};
+    use crate::routes::{brannvern::pdf_response, profil, sesongdrift::signering::oslo_today};
+
+    let basis = build(&state, &ctx, &q).await?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let org = profil::fetch(&mut tx, ctx.org_id).await?;
+    let logo = profil::logo(&mut tx, ctx.org_id).await?;
+    tx.commit().await?;
+
+    let mut per_customer: BTreeMap<String, Vec<&InvoiceLine>> = BTreeMap::new();
+    for l in &basis.lines {
+        per_customer.entry(l.customer_name.clone()).or_default().push(l);
+    }
+    let title = format!("Fakturagrunnlag {} – {}", dato(basis.from), dato(basis.to));
+    let mut pdf = Pdf::new(
+        &title,
+        format!("{} · laget med SpjelkDrift {}", org.name, dato(oslo_today())),
+    );
+    let info: Vec<String> = [
+        org.org_number.as_ref().map(|n| format!("Org.nr. {n}")),
+        org.address.clone(),
+        org.phone.clone(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    pdf.branded();
+    pdf.letterhead(logo, &org.name, &info);
+    pdf.text("Fakturagrunnlag", Weight::Bold, 26.0, color::TEXT);
+    pdf.text(
+        &format!("Perioden {} – {}", dato(basis.from), dato(basis.to)),
+        Weight::Regular,
+        11.0,
+        color::MUTED,
+    );
+    pdf.space(8.0);
+    pdf.figures(&[
+        (
+            format!("{} kr", belop(basis.total_ore)),
+            "Totalt eks. mva".into(),
+            color::TEXT,
+            color::SURFACE,
+        ),
+        (
+            per_customer.len().to_string(),
+            "Kunder å fakturere".into(),
+            color::TEXT,
+            color::SURFACE,
+        ),
+        (
+            basis.lines.len().to_string(),
+            "Fakturalinjer".into(),
+            color::TEXT,
+            color::SURFACE,
+        ),
+    ]);
+    let mut warnings: Vec<&String> = Vec::new();
+    for w in &basis.warnings {
+        if !warnings.contains(&w) {
+            warnings.push(w);
+        }
+    }
+    if !warnings.is_empty() {
+        pdf.banner(
+            "Sjekk før du fakturerer",
+            &warnings.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" · "),
+            color::CRIT,
+            color::CRIT_BG,
+        );
+    }
+    let col = |title, share: f32, right| Column {
+        title,
+        width: CONTENT_W * share,
+        right,
+    };
+    let columns = [
+        col("Beskrivelse", 0.5, false),
+        col("Antall", 0.18, true),
+        col("Pris", 0.16, true),
+        col("Beløp", 0.16, true),
+    ];
+    for (kunde, linjer) in &per_customer {
+        let nummer = linjer[0].customer_number.as_deref();
+        pdf.heading(&match nummer {
+            Some(n) => format!("{kunde} · kundenr. {n}"),
+            None => format!("{kunde} · mangler kundenummer"),
+        });
+        let mut rader: Vec<Vec<String>> = linjer
+            .iter()
+            .map(|l| {
+                // Avtalenavnet står ofte alt i beskrivelsen, og skal ikke gjentas.
+                let under = [
+                    Some(l.agreement_name.as_str()).filter(|a| !l.description.contains(a)),
+                    l.site_name.as_deref(),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" · ");
+                vec![
+                    if under.is_empty() {
+                        l.description.clone()
+                    } else {
+                        format!("{} ({under})", l.description)
+                    },
+                    format!("{} {}", decimal(l.quantity), l.unit),
+                    belop(l.unit_price_ore),
+                    belop(l.amount_ore),
+                ]
+            })
+            .collect();
+        rader.push(vec![
+            "Sum eks. mva".into(),
+            String::new(),
+            String::new(),
+            belop(linjer.iter().map(|l| l.amount_ore).sum()),
+        ]);
+        pdf.table(&columns, &rader);
+    }
+    if per_customer.is_empty() {
+        pdf.text("Ingenting å fakturere i perioden.", Weight::Regular, 11.0, color::MUTED);
+    }
+    pdf.space(10.0);
+    pdf.text(
+        "Beløp i kroner eks. mva. Fastpris, turer og godkjente timer er regnet ut fra prisavtalene.",
+        Weight::Regular,
+        9.0,
+        color::MUTED,
+    );
+    let data = pdf.render()?;
+    Ok(pdf_response(&format!("fakturagrunnlag-{}-{}", q.fra, q.til), data))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

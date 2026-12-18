@@ -32,3 +32,4 @@ pub mod timer;
 pub mod utkall;
 pub mod varsler;
 pub mod vedlikehold;
+pub mod verdi;

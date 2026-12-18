@@ -3,7 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { fakturagrunnlagQuery, lastNedFakturagrunnlag } from "../../lib/drift";
 import { visKroner } from "../../lib/tekst";
-import { Empty, ErrorText, Field, PageHeader, PrimaryButton } from "../../ui";
+import { fakturagrunnlagCsv, fakturagrunnlagPdf, lagre, send, sendtTekst } from "../../lib/verdi";
+import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton } from "../../ui";
 import { Segmenter } from "../../Velger";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -48,6 +49,24 @@ export function Fakturagrunnlag() {
   const gyldig = !!fra && !!til && fra <= til;
   const grunnlag = useQuery({ ...fakturagrunnlagQuery(fra, til), enabled: gyldig });
   const csv = useMutation({ mutationFn: () => lastNedFakturagrunnlag(fra, til) });
+  const pdf = useMutation({ mutationFn: async () => lagre(await fakturagrunnlagPdf(fra, til)) });
+  const [info, setInfo] = useState<string | null>(null);
+  // Sender CSV-filen til regnskapet: delingsark på telefon, e-post med emne og tekst klare på datamaskin.
+  const sendRegnskap = useMutation({
+    mutationFn: async () => {
+      const fil = await fakturagrunnlagCsv(fra, til);
+      const d = (x: string) => new Date(x).toLocaleDateString("nb-NO", { day: "numeric", month: "long" });
+      return sendtTekst(
+        await send(fil, {
+          emne: `Fakturagrunnlag ${d(fra)} – ${d(til)}`,
+          tekst: `Hei,\n\nHer er fakturagrunnlaget for ${d(fra)} til ${d(til)}${grunnlag.data ? `, totalt ${visKroner(grunnlag.data.total_ore)} eks. mva` : ""}.\n\nMed vennlig hilsen`,
+        }),
+        fil.navn,
+      );
+    },
+    onMutate: () => setInfo(null),
+    onSuccess: setInfo,
+  });
 
   const perKunde = useMemo(() => {
     const m = new Map<string, { id: string; navn: string; nummer: string | null | undefined; linjer: NonNullable<typeof grunnlag.data>["lines"]; sum: number }>();
@@ -60,6 +79,9 @@ export function Fakturagrunnlag() {
     return [...m.values()].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
   }, [grunnlag.data]);
 
+  const advarsler = [...new Set(grunnlag.data?.warnings ?? [])];
+  const utenNummer = perKunde.filter((k) => !k.nummer).length;
+
   return (
     <div className="max-w-5xl space-y-5">
       <PageHeader title="Fakturagrunnlag" />
@@ -71,33 +93,50 @@ export function Fakturagrunnlag() {
         <div className="w-[calc(50%-6px)] sm:w-44">
           <Field label="Til" type="date" value={til} onChange={(e) => { setTil(e.target.value); setSnarvei("egen"); }} />
         </div>
-        <div className="w-full sm:ml-auto sm:w-auto">
-          <PrimaryButton
-            className="px-6 sm:w-auto"
-            disabled={!gyldig || csv.isPending || !grunnlag.data?.lines.length}
-            onClick={() => csv.mutate()}
-          >
-            Last ned CSV til regnskapet
-          </PrimaryButton>
-        </div>
       </div>
-      <ErrorText>{grunnlag.error?.message ?? csv.error?.message ?? (gyldig ? null : "Fra-datoen må være før til-datoen.")}</ErrorText>
+      <ErrorText>{grunnlag.error?.message ?? csv.error?.message ?? pdf.error?.message ?? sendRegnskap.error?.message ?? (gyldig ? null : "Fra-datoen må være før til-datoen.")}</ErrorText>
+      {info && <p className="rounded-control bg-accent-bg px-4 py-3 text-sm">{info}</p>}
       {grunnlag.data && grunnlag.data.warnings.length > 0 && (
         <div className="rounded-card bg-warn-bg px-4 py-3 text-warn">
           <div className="font-semibold">Sjekk før du fakturerer</div>
           <ul className="mt-1 list-disc pl-5 text-sm">
             {/* Like advarsler (f.eks. to avtaler med samme navn) vises én gang. */}
-            {[...new Set(grunnlag.data.warnings)].map((w) => (
+            {advarsler.map((w) => (
               <li key={w}>{w}</li>
             ))}
           </ul>
         </div>
       )}
-      {grunnlag.data && (
-        <div className="flex items-baseline justify-between rounded-card bg-surface px-5 py-4">
-          <span className="text-muted">Totalt eks. mva</span>
-          <span className="tall text-2xl font-semibold">{visKroner(grunnlag.data.total_ore)}</span>
-        </div>
+      {grunnlag.data && perKunde.length > 0 && (
+        <section className="space-y-4 rounded-card bg-surface px-5 py-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+            <div>
+              <div className="text-sm text-muted">Totalt eks. mva</div>
+              <div className="tall text-3xl font-semibold tracking-tight">{visKroner(grunnlag.data.total_ore)}</div>
+            </div>
+            <div className="tall text-sm text-muted">
+              {perKunde.length} {perKunde.length === 1 ? "kunde" : "kunder"} · {grunnlag.data.lines.length} {grunnlag.data.lines.length === 1 ? "linje" : "linjer"}
+            </div>
+            <div className="sm:ml-auto">
+              {advarsler.length > 0 || utenNummer > 0 ? (
+                <Badge tone="warn">{advarsler.length + (utenNummer > 0 ? 1 : 0)} å sjekke før du sender</Badge>
+              ) : (
+                <Badge tone="ok">Klart til å sende</Badge>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+            <PrimaryButton className="px-6 sm:w-auto" disabled={sendRegnskap.isPending} onClick={() => sendRegnskap.mutate()}>
+              {sendRegnskap.isPending ? "Lager …" : "Send til regnskapet"}
+            </PrimaryButton>
+            <SecondaryButton disabled={pdf.isPending} onClick={() => pdf.mutate()}>
+              {pdf.isPending ? "Lager …" : "Last ned PDF"}
+            </SecondaryButton>
+            <SecondaryButton disabled={csv.isPending} onClick={() => csv.mutate()}>
+              Last ned CSV
+            </SecondaryButton>
+          </div>
+        </section>
       )}
       {perKunde.map((k) => (
         <section key={k.id} className="overflow-x-auto rounded-card bg-surface">
@@ -114,7 +153,7 @@ export function Fakturagrunnlag() {
                 <tr key={i} className="border-t border-line first:border-t-0">
                   <td className="px-4 py-2.5">
                     <div>{l.description}</div>
-                    <div className="text-sm text-muted">{[l.agreement_name, l.site_name].filter(Boolean).join(" · ")}</div>
+                    <div className="text-sm text-muted">{[l.description.includes(l.agreement_name) ? null : l.agreement_name, l.site_name].filter(Boolean).join(" · ")}</div>
                   </td>
                   <td className="tall px-4 py-2.5 text-right whitespace-nowrap text-muted">
                     {antall.format(l.quantity)} {l.unit} × {visKroner(l.unit_price_ore)}
