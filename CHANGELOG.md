@@ -213,6 +213,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web og mobil: ryddigere og tydeligere
 
+- «Ny oppgave» i appen husker sjekklisten du brukte sist og har den valgt fra start. Trykk på den for å fjerne den.
 - Kontroll og Kontrollrapporter er slått sammen til én fane, «Kontroll», med valget Byggene / Rapporter. Den gamle adressen /kontrollrapporter sender deg dit.
 - «Kom i gang» tar mindre plass: neste steg står fremme, resten ligger bak «Se alle stegene».
 - Alle trykkflater er minst 48 px (kartvelger, steder, bygg, handlingsknapper på «I dag», «Bytt bedrift» og valg i runden i appen).
