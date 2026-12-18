@@ -62,6 +62,8 @@ services:
     image: ghcr.io/project-osrm/osrm-backend:latest
     profiles: ["kart"]
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"  # for en server som kjører utenfor compose
     command: osrm-routed --algorithm mld --max-matching-size 100 /data/norway.osrm
     volumes:
       - ./osrm/data:/data:ro
