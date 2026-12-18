@@ -281,7 +281,7 @@ pub async fn create(
                     user_ids: managers,
                     title: format!("{}: {}", created.kind.label(), created.user_name),
                     body: periode,
-                    path: None,
+                    path: Some("/godkjenn-timer".into()),
                 },
             )
             .await?;
