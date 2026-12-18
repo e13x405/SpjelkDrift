@@ -227,6 +227,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Stedssiden ryddet: verktøyene for å tegne ligger i en rad over kartet (og er skjult til du trykker «Endre plassering» på et eksisterende sted), kartet og skjemaet bruker hele bredden, og notat og «regnes som besøkt» ligger under «Notat og flere valg». Resten er flyttet til faner: Oversikt, Utstyr, Aktivitet (siste turer, rapport, feilmelding, brannvern, vedlikehold, historikk) og Dokumenter. Fanen Utstyr (tidligere Bygget) er første trykk fra stedet, og hver rad i stedslisten har en «Utstyr»-knapp som går rett til registreringen.
 - Hurtiglenker på «I dag»: knapper til egne lenker (for eksempel SD-anlegget) som åpnes i ny fane. «Endre» legger til og fjerner lenker, ledere kan velge «Vis for alle i bedriften», og bryterne slår hurtiglenker av og på for seg selv og for hele bedriften. Når de er av, står bare «Slå på hurtiglenker» igjen.
 - «I dag» viser hva appen har gitt dere: «Dette har dere fått gjort» (utførte oppgaver, kontroller, lukkede avvik og godkjente timer denne måneden) og «Klart til å sende» med fakturagrunnlaget for forrige måned og kontrollrapportene fra de siste 30 dagene.
 - Ny side «Kontrollrapporter» under Oppfølging: alle rapportene på tvers av steder, med PDF, detaljert PDF og «Send» (delingsark på telefon, e-post med emne og tekst klare på datamaskin).

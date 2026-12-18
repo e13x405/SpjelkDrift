@@ -111,12 +111,8 @@ export function Steder() {
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {synlige.map((s) => (
-              <li key={s.id} onMouseEnter={() => setPekt(s.id)} onMouseLeave={() => setPekt(null)}>
-                <Link
-                  to="/steder/$id"
-                  params={{ id: s.id }}
-                  className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-3 hover:bg-raised"
-                >
+              <li key={s.id} onMouseEnter={() => setPekt(s.id)} onMouseLeave={() => setPekt(null)} className="flex items-center border-b border-line hover:bg-raised">
+                <Link to="/steder/$id" params={{ id: s.id }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-3">
                   <Ikon navn={ikonFor(stedGeometri(s)?.type)} className="text-muted" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{s.name}</div>
@@ -124,6 +120,15 @@ export function Steder() {
                       {[stedTypeNavn(s.kind), stedMal(s), s.customer_name].filter(Boolean).join(" · ")}
                     </div>
                   </div>
+                </Link>
+                <Link
+                  to="/steder/$id/bygget"
+                  params={{ id: s.id }}
+                  aria-label={`Utstyr på ${s.name}`}
+                  className="mr-2 inline-flex min-h-12 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-link hover:bg-surface"
+                >
+                  <Ikon navn="bygg" />
+                  Utstyr
                 </Link>
               </li>
             ))}
