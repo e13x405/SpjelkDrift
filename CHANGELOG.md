@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Hurtiglenker på «I dag»: `GET/POST /api/hurtiglenker`, `DELETE /api/hurtiglenker/{id}` og `PUT /api/hurtiglenker/innstillinger`. Ledere lager felles lenker (SD-anlegg, andre systemer), alle ansatte kan lage egne. Bare adresser med http(s) godtas. Av/på for hele bedriften (ledere, `organizations.quick_links_enabled`) og for den enkelte (`quick_link_prefs`). Tabellene quick_links og quick_link_prefs med RLS, alt skrives til endringsloggen.
 - Kontrollrapport (PDF) per runde: `GET /api/runder/{id}/rapport`, kort som standard (1–2 sider): bedriftens logo, nøkkeltall (kontrollert, i orden, fikset på stedet, må følges opp), avvikene med status og bilde, utstyr per etasje og type og neste kontroll. `?detaljer=true` tar med tegningene med avvikene markert og alle enheter med klokkeslett. Hjemmel (forskrift om brannforebygging § 5 og § 10) står som fotnote. Statusfelt øverst (rødt ved avvik, grønt ellers), fargede nøkkeltall og SpjelkDrift-logoen og en blå stripe øverst på hver side. `GET /api/steder/{id}/runder` lister rundene. Eieren henter rapporten på kundesiden (`rounds` i `GET /api/kundeside`, `GET /api/kundeside/runder/{id}/rapport`). PDF-en kan nå tegne nøkkeltall, små bilder og en tegning med prikker.
 - Årshjulet som årsvisning: `GET /api/arshjul?ar=` gir per sted det som er utført, forfalt og planlagt i året, både faste oppgaver og kontroll av utstyret (beregnet fra intervallet på utstyrstypene og rundene som er gått).
 - Tegninger per etasje: `POST /api/etasjer/{id}/tegning/fil` (bilde), `PUT/GET /api/etasjer/{id}/tegning`. Etasjen husker skala, rotasjon og origo, og en ny tegning plasseres med to ankerpunkter så enhetene står der de stod. `PUT /api/steder/{id}/bygget/plasseringer` (klikkrekkefølgen blir rekkefølgen i runden), `GET /api/steder/{id}/bygget/endringer` og `POST /api/objekthendelser/{id}/angre`. Hendelsene husker forrige etasje og plassering.
@@ -211,6 +212,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Hurtiglenker på «I dag»: knapper til egne lenker (for eksempel SD-anlegget) som åpnes i ny fane. «Endre» legger til og fjerner lenker, ledere kan velge «Vis for alle i bedriften», og bryterne slår hurtiglenker av og på for seg selv og for hele bedriften. Når de er av, står bare «Slå på hurtiglenker» igjen.
 - Varsler i bjella kan trykkes også for «avvik å rette» (åpner Avvik) og timegodkjenning (åpner Timer).
 - Årshjulet viser året som en tabell: steder nedover, tolv måneder bortover, med prikker for utført (grønn), forfalt (rød) og planlagt (hul). Filter for brannvern, vedlikehold og sesong, og bla mellom år. Trykk på en måned for å se hva som ligger der; kontroll av utstyret åpner bygget, en fast oppgave åpner skjemaet.
 - Bygget › Status har «Kontrollrapporter» med kort PDF for hver runde, og «Detaljert» med tegninger og alle enheter. Kundesiden har «Kontroll av brannutstyret» med rapportene.

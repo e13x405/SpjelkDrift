@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO quick_link_prefs (organization_id, user_id, enabled) VALUES ($1, $2, $3)\n               ON CONFLICT (organization_id, user_id) DO UPDATE SET enabled = EXCLUDED.enabled",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0f03e72c951ed6304c11b9d46ac6ef22ddac3c63098e2cca3589b0f162234c99"
+}

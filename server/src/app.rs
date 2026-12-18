@@ -225,6 +225,9 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::kalender::delete
         ))
         .routes(routes!(routes::kalender::public_feed))
+        .routes(routes!(routes::hurtiglenker::list, routes::hurtiglenker::create))
+        .routes(routes!(routes::hurtiglenker::delete))
+        .routes(routes!(routes::hurtiglenker::settings))
         .routes(routes!(
             routes::sesongdrift::vilkar::list,
             routes::sesongdrift::vilkar::create

@@ -8,6 +8,7 @@ pub mod filer;
 pub mod fravaer;
 pub mod health;
 pub mod hms;
+pub mod hurtiglenker;
 pub mod kalender;
 pub mod kart;
 pub mod kjerne;

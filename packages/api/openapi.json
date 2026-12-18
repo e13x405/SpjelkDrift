@@ -2955,6 +2955,230 @@
         }
       }
     },
+    "/api/hurtiglenker": {
+      "get": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Hurtiglenkene mine og om de er slått på.",
+        "operationId": "hurtiglenker_list",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickLinks"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Legg til en hurtiglenke.",
+        "operationId": "hurtiglenker_create",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewQuickLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hurtiglenker/innstillinger": {
+      "put": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Slå hurtiglenker av eller på, for bedriften eller for meg.",
+        "operationId": "hurtiglenker_settings",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickLinkSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickLinks"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hurtiglenker/{id}": {
+      "delete": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Fjern en hurtiglenke. Egne lenker kan alle fjerne, felles lenker bare ledere.",
+        "operationId": "hurtiglenker_delete",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invitasjon/{token}": {
       "get": {
         "tags": [
@@ -18978,6 +19202,26 @@
           }
         }
       },
+      "NewQuickLink": {
+        "type": "object",
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Felles for hele bedriften. Bare ledere."
+          },
+          "url": {
+            "type": "string",
+            "description": "Må begynne med http:// eller https://."
+          }
+        }
+      },
       "NewTimeEntry": {
         "type": "object",
         "required": [
@@ -20202,6 +20446,80 @@
           "token": {
             "type": "string",
             "description": "Expo-token, `ExponentPushToken[...]`."
+          }
+        }
+      },
+      "QuickLink": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "url",
+          "shared"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Felles lenke for hele bedriften. Ellers min egen."
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "QuickLinkSettings": {
+        "type": "object",
+        "properties": {
+          "me_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Slå på eller av for meg."
+          },
+          "org_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Slå på eller av for hele bedriften. Bare ledere."
+          }
+        }
+      },
+      "QuickLinks": {
+        "type": "object",
+        "required": [
+          "org_enabled",
+          "me_enabled",
+          "can_manage",
+          "links"
+        ],
+        "properties": {
+          "can_manage": {
+            "type": "boolean",
+            "description": "Jeg kan lage og slette felles lenker."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuickLink"
+            },
+            "description": "Felles lenker først, så mine egne."
+          },
+          "me_enabled": {
+            "type": "boolean",
+            "description": "Jeg har hurtiglenker på."
+          },
+          "org_enabled": {
+            "type": "boolean",
+            "description": "Bedriften har hurtiglenker på."
           }
         }
       },
