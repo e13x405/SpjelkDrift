@@ -654,13 +654,21 @@ pub async fn pdf(
         let mut rader: Vec<Vec<String>> = linjer
             .iter()
             .map(|l| {
-                let under = [Some(l.agreement_name.as_str()), l.site_name.as_deref()]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join(" · ");
+                // Avtalenavnet står ofte alt i beskrivelsen, og skal ikke gjentas.
+                let under = [
+                    Some(l.agreement_name.as_str()).filter(|a| !l.description.contains(a)),
+                    l.site_name.as_deref(),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" · ");
                 vec![
-                    format!("{} ({under})", l.description),
+                    if under.is_empty() {
+                        l.description.clone()
+                    } else {
+                        format!("{} ({under})", l.description)
+                    },
                     format!("{} {}", decimal(l.quantity), l.unit),
                     belop(l.unit_price_ore),
                     belop(l.amount_ore),
