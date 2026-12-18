@@ -343,6 +343,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Tur-skjermen for hansker: aktivitetene, kartknappene og «Hopp over» er 64 px høye, og «Ferdig med stedet» er 72 px. «Avslutt turen» må holdes inne i et sekund (stripen fylles), så den ikke kan trykkes ved et uhell, og sier hvor mange steder som ikke er ferdige. «Ferdig med stedet» gir en beskjed med «Angre». Uten dekning står det tydelig på tur-kortet at alt lagres og sendes når du har dekning.
+- Oppgave uten sjekkliste viser bildene nederst ved siden av «Ferdig» i stedet for en egen bildedel.
 - Raskere oppgave med bilde: en oppgave uten sjekkliste har «Ta bilde» som hovedknapp nederst og så «Ferdig» (to trykk, «Ferdig uten bilde» finnes også). En oppgave med sjekkliste kan fullføres uten å trykke «Start» først; å åpne en oppgave starter den fortsatt ikke.
 - Appen sier tydelig fra uten dekning: en stripe øverst («Ingen dekning … alt lagres og sendes når du har dekning») på Nå, oppgave, avvik og hendelse, og en beskjed nederst etter lagring: «Sendes nå» eller «Lagret på telefonen, sendes når du har dekning».
 - Nytt mål i temaet for hansker: `glove` (64) og `gloveButton` (72).

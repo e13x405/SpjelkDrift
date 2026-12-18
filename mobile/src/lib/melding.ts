@@ -2,7 +2,7 @@
 // selv og kan ha ett valg, f.eks. «Angre». Brukes fra alle skjermer uten at hver skjerm må vise noe selv.
 import { useEffect, useState } from "react";
 
-export type Melding = { id: number; tekst: string; undertekst?: string; tone: "ok" | "venter"; valg?: { tekst: string; gjor: () => void } };
+export type Melding = { id: number; tekst: string; undertekst?: string; tone: "ok" | "venter"; plass?: "topp" | "bunn"; valg?: { tekst: string; gjor: () => void } };
 
 let neste = 1;
 let na: Melding | null = null;

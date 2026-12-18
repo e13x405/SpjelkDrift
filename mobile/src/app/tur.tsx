@@ -3,11 +3,13 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
+import { HoldKnapp } from "../components/HoldKnapp";
 import { Ikon, type IkonNavn } from "../components/Ikon";
+import { meld } from "../lib/melding";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, type Stopp } from "../lib/sesongdrift";
@@ -126,17 +128,18 @@ export default function TurPagar() {
 
   if (!tur) return <Redirect href="/" />;
 
-  function bekreftAvslutt() {
-    const igjen = stops.length - ferdige;
-    Alert.alert(
-      "Avslutte turen?",
-      igjen > 0 ? `${igjen} steder er ikke markert som ferdige.` : "GPS-registreringen stopper.",
-      [
-        { text: "Fortsett turen", style: "cancel" },
-        { text: "Avslutt tur", style: "destructive", onPress: () => void avslutt() },
-      ],
-    );
+  /** «Ferdig med stedet» med Angre i beskjeden, så et feiltrykk med hansker lett rettes. */
+  function ferdigMedSted(s: Stopp) {
+    void settStatus(s.site_id, "ferdig");
+    meld({
+      tekst: `Ferdig: ${s.name}`,
+      undertekst: tilkoblet ? undefined : "Lagret på telefonen, sendes når du har dekning",
+      tone: tilkoblet ? "ok" : "venter",
+      plass: "topp",
+      valg: { tekst: "Angre", gjor: () => void settStatus(s.site_id, null) },
+    });
   }
+  const igjen = stops.length - ferdige;
 
   const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: 1 };
   const ikonknapp = (navn: IkonNavn, etikett: string, onPress: () => void, aktiv = false) => (
@@ -144,7 +147,7 @@ export default function TurPagar() {
       accessibilityRole="button"
       accessibilityLabel={etikett}
       onPress={onPress}
-      style={[styles.ikonknapp, flate, { borderRadius: 16, width: size.touchTarget + 4, height: size.touchTarget + 4 }, aktiv && { borderColor: c.action }]}
+      style={[styles.ikonknapp, flate, { borderRadius: 16, width: size.glove, height: size.glove }, aktiv && { borderColor: c.action }]}
     >
       <Ikon navn={navn} farge={aktiv ? c.link : c.text} />
     </Pressable>
@@ -210,8 +213,8 @@ export default function TurPagar() {
             {stops.length > 0 ? ` · ${ferdige} av ${stops.length} ferdig` : ""}
           </Text>
           {(!tilkoblet || ventende > 50) && (
-            <Text style={{ color: c.warn, fontSize: 13, fontWeight: "600" }}>
-              {tilkoblet ? `Sender … ${ventende} igjen` : `Uten dekning · ${ventende} lagret`}
+            <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>
+              {tilkoblet ? `Sender … ${ventende} igjen` : `Ingen dekning · lagres og sendes når du har dekning${ventende > 0 ? ` (${ventende})` : ""}`}
             </Text>
           )}
           {modus === "forgrunn" && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
@@ -223,7 +226,7 @@ export default function TurPagar() {
       </View>
 
       {visLag && (
-        <View style={[styles.lagmeny, flate, { top: inn.top + 8 + 2 * (size.touchTarget + 4) + 16, borderRadius: 18 }]}>
+        <View style={[styles.lagmeny, flate, { top: inn.top + 8 + 2 * size.glove + 16, borderRadius: 18 }]}>
           <Text style={[styles.overskrift, { color: c.muted }]}>Kartlag</Text>
           {kartlagListe.map((k) => (
             <Pressable
@@ -272,7 +275,6 @@ export default function TurPagar() {
               </>
             )}
           </Pressable>
-          {neste && ikonknapp("stopp", "Avslutt tur", bekreftAvslutt)}
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aktiviteter}>
@@ -288,12 +290,12 @@ export default function TurPagar() {
                 style={[
                   styles.aktivitet,
                   flate,
-                  { borderRadius: radius.control, minHeight: size.touchTarget },
+                  { borderRadius: radius.control, minHeight: size.glove },
                   valgt && { backgroundColor: c.accentBg, borderColor: c.action, borderWidth: 2 },
                 ]}
               >
                 {valgt && <Ikon navn="hake" farge={c.text} str={16} />}
-                <Text style={{ color: c.text, fontSize: 15, fontWeight: valgt ? "700" : "500" }}>{a.navn}</Text>
+                <Text style={{ color: c.text, fontSize: 17, fontWeight: valgt ? "700" : "500" }}>{a.navn}</Text>
               </Pressable>
             );
           })}
@@ -304,7 +306,7 @@ export default function TurPagar() {
             {stops.map((s) => {
               const gjort = s.status === "ferdig" || s.status === "hoppet_over";
               return (
-                <View key={s.site_id} style={[styles.listeRad, flate, { borderRadius: radius.control, minHeight: size.touchTarget }]}>
+                <View key={s.site_id} style={[styles.listeRad, flate, { borderRadius: radius.control, minHeight: size.glove }]}>
                   <View style={[styles.prikk, { backgroundColor: markorFarge(s), borderWidth: 1, borderColor: c.line }]} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{s.name}</Text>
@@ -313,7 +315,7 @@ export default function TurPagar() {
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => void settStatus(s.site_id, gjort ? null : "hoppet_over")}
-                    style={[styles.liteKnapp, { minHeight: size.touchTarget }]}
+                    style={[styles.liteKnapp, { minHeight: size.glove }]}
                   >
                     <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>{gjort ? "Angre" : "Hopp over"}</Text>
                   </Pressable>
@@ -323,14 +325,25 @@ export default function TurPagar() {
           </ScrollView>
         )}
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={neste ? () => void settStatus(neste.site_id, "ferdig") : bekreftAvslutt}
-          style={[styles.hovedknapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4 }]}
-        >
-          <Ikon navn={neste ? "hake" : "stopp"} farge={c.onAction} str={20} />
-          <Text style={[styles.hovedTekst, { color: c.onAction }]}>{neste ? "Ferdig med stedet" : "Avslutt tur"}</Text>
-        </Pressable>
+        {neste ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => ferdigMedSted(neste)}
+              style={({ pressed }) => [styles.hovedknapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton, opacity: pressed ? 0.9 : 1 }]}
+            >
+              <Ikon navn="hake" farge={c.onAction} str={24} />
+              <Text style={[styles.hovedTekst, { color: c.onAction }]}>Ferdig med stedet</Text>
+            </Pressable>
+            <HoldKnapp
+              tekst="Avslutt turen"
+              holdTekst={igjen > 0 ? `Hold inne · ${igjen} ${igjen === 1 ? "sted" : "steder"} er ikke ferdig` : "Hold inne"}
+              onFerdig={() => void avslutt()}
+            />
+          </>
+        ) : (
+          <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avslutt()} />
+        )}
       </View>
     </View>
   );
@@ -357,7 +370,7 @@ const styles = StyleSheet.create({
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
   liteKnapp: { justifyContent: "center", paddingHorizontal: 14 },
   hovedknapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  hovedTekst: { fontSize: 19, fontWeight: "600" },
+  hovedTekst: { fontSize: 21, fontWeight: "600" },
   stedPrikk: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
   stedPrikkNeste: { width: 24, height: 24, borderRadius: 12, borderWidth: 4 },
 });

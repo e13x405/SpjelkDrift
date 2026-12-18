@@ -220,10 +220,12 @@ export default function OppgaveSkjerm() {
               </View>
             )}
 
-            <View style={{ gap: 8, marginTop: 20 }}>
-              <Text style={[styles.overskrift, { color: c.muted }]}>Bilder</Text>
-              <Bilder bilder={utkast.bilder} endre={(bilder) => endre({ ...utkast, bilder })} />
-            </View>
+            {oppgave.checklist.length > 0 && (
+              <View style={{ gap: 8, marginTop: 20 }}>
+                <Text style={[styles.overskrift, { color: c.muted }]}>Bilder</Text>
+                <Bilder bilder={utkast.bilder} endre={(bilder) => endre({ ...utkast, bilder })} />
+              </View>
+            )}
 
             <View style={{ gap: 8, marginTop: 20 }}>
               <Text style={[styles.overskrift, { color: c.muted }]}>Notat</Text>
@@ -295,7 +297,19 @@ function Bunn(p: {
   return (
     <View style={[styles.bunn, { borderColor: c.line }]}>
       {p.feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control, marginTop: 0 }]}>{p.feil}</Text>}
-      {!p.harSjekkliste && harBilde && <BildeRad bilder={p.utkast.bilder} endre={p.endreBilder} />}
+      {!p.harSjekkliste && harBilde && (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <BildeRad bilder={p.utkast.bilder} endre={p.endreBilder} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void hent(true)}
+            onLongPress={() => void hent(false)}
+            style={{ minHeight: size.touchTarget, justifyContent: "center", paddingHorizontal: 8 }}
+          >
+            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Ta et bilde til</Text>
+          </Pressable>
+        </View>
+      )}
       {startForst ? (
         <Knapp tekst="Start oppgave" ikon="spill" onPress={p.start} opptatt={p.starter} />
       ) : bildeForst ? (
