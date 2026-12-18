@@ -7,6 +7,7 @@ import { maskinMerker } from "../lib/maskin";
 import { useMaskiner } from "../lib/useMaskiner";
 import { useTheme } from "../lib/theme";
 import { Tilbake } from "../components/Tilbake";
+import { Tom } from "../components/Liste";
 
 export default function Maskiner() {
   const { c, radius, size } = useTheme();
@@ -24,9 +25,11 @@ export default function Maskiner() {
         contentContainerStyle={{ padding: 16, gap: 8 }}
         refreshControl={<RefreshControl refreshing={laster} onRefresh={oppfrisk} />}
         ListEmptyComponent={
-          <Text style={{ color: c.muted, fontSize: 16, textAlign: "center", marginTop: 32 }}>
-            {laster ? "Henter maskiner …" : "Ingen maskiner er lagt inn. Driftsleder legger dem inn på web."}
-          </Text>
+          laster ? (
+            <Text style={{ color: c.muted, fontSize: 16, textAlign: "center", marginTop: 32 }}>Henter maskiner …</Text>
+          ) : (
+            <Tom ikon="maskin" tittel="Ingen maskiner ennå" tekst="Driftsleder legger inn traktorer og biler på web. Så kan du lese av telleren her." />
+          )
         }
         renderItem={({ item: m }) => (
           <Pressable

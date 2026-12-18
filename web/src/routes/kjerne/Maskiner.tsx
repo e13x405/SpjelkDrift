@@ -9,7 +9,7 @@ import { brukereQuery, brukerValg, dato } from "../../lib/kjerne";
 import { enhet, forService, fjernMaskin, lagreMaskin, lesAv, maskinerQuery, maskinLoggQuery, visTeller, type Frist, type Maskin, type Teller } from "../../lib/maskiner";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
-import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton, Tom } from "../../ui";
 import { passer, Valgknapper, Velger } from "../../Velger";
 
 const fristTone = (f: Frist) => (f === "forfalt" ? "crit" : f === "snart" ? "warn" : "neutral");
@@ -49,16 +49,19 @@ export function Maskiner() {
     [maskiner.data, sok],
   );
   const valgtMaskin = maskiner.data?.find((m) => m.id === valgt);
+  const ingen = maskiner.isSuccess && maskiner.data.length === 0;
 
   return (
     <div className="space-y-5">
       <PageHeader title="Maskiner">
-        <PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>
-          <span className="inline-flex items-center gap-2">
-            <Ikon navn="pluss" />
-            Ny maskin
-          </span>
-        </PrimaryButton>
+        {!(ingen && valgt !== "ny") && (
+          <PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>
+            <span className="inline-flex items-center gap-2">
+              <Ikon navn="pluss" />
+              Ny maskin
+            </span>
+          </PrimaryButton>
+        )}
       </PageHeader>
       <p className="max-w-3xl text-muted">Traktorer, hjullastere og biler med teller, service og EU-kontroll. Sjåførene leser av telleren i appen.</p>
       <div className="max-w-xl">
@@ -70,7 +73,17 @@ export function Maskiner() {
           {maskiner.isPending ? (
             <Laster />
           ) : synlige.length === 0 && maskiner.isSuccess ? (
-            <Empty>{sok ? "Ingen maskiner passer søket." : "Ingen maskiner ennå. Legg inn den første med «Ny maskin»."}</Empty>
+            ingen ? (
+              <Tom
+                ikon="verktoy"
+                tittel="Legg inn den første maskinen"
+                handling={<PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>Ny maskin</PrimaryButton>}
+              >
+                Traktorer, lastere og biler. Sjåføren leser av telleren i appen, og du får varsel før service og EU-kontroll forfaller.
+              </Tom>
+            ) : (
+              <Empty>Ingen maskiner passer søket.</Empty>
+            )
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((m) => {

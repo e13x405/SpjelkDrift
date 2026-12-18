@@ -121,6 +121,8 @@ const byggetRoute = createRoute({
   path: "/steder/$id/bygget",
   component: lazyRouteComponent(() => import("./routes/steder/Bygget"), "Bygget"),
 });
+// Kontroll: byggene med utstyr, status og vei til tegningene.
+const kontrollRoute = createRoute({ getParentRoute: () => appRoute, path: "/kontroll", component: lazyRouteComponent(() => import("./routes/kjerne/Kontroll"), "Kontroll") });
 const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter") });
 const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
 const kunderRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder", component: lazyRouteComponent(() => import("./routes/kunder/Kunder"), "Kunder") });
@@ -250,6 +252,7 @@ const routeTree = rootRoute.addChildren([
     sjekklisterRoute,
     arshjulRoute,
     kontrollrapporterRoute,
+    kontrollRoute,
     timerRoute,
     brannvernRoute,
     vedlikeholdRoute,

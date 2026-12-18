@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { bibliotekQuery, lagreSjekkliste, sjekklisterQuery, taIBruk, sjekkpunktTyper, type Sjekkliste, type Sjekkpunkt } from "../../lib/kjerne";
-import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
+import { Badge, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton, Tom } from "../../ui";
 import { useSnarvei } from "../../lib/snarvei";
 import { nyId } from "../../lib/uuid";
 
@@ -17,19 +17,29 @@ export function Sjekklister() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Sjekklister">
-        <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
-          <span className="inline-flex items-center gap-2">
-            <Ikon navn="pluss" />
-            Ny sjekkliste
-          </span>
-        </PrimaryButton>
+      <PageHeader title="Maler">
+        {(maler.data?.length ?? 0) > 0 && (
+          <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
+            <span className="inline-flex items-center gap-2">
+              <Ikon navn="pluss" />
+              Ny sjekkliste
+            </span>
+          </PrimaryButton>
+        )}
       </PageHeader>
       <p className="max-w-2xl text-muted">Punkter som skal sjekkes når en oppgave utføres. Punkter som ikke er OK blir avvik av seg selv.</p>
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[1_1_320px]">
           <ErrorText>{maler.error?.message}</ErrorText>
-          {maler.data?.length === 0 && <Empty>Ingen sjekklister ennå.</Empty>}
+          {maler.data?.length === 0 && (
+            <Tom
+              ikon="sjekkliste"
+              tittel="Lag den første sjekklisten"
+              handling={<PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>Ny sjekkliste</PrimaryButton>}
+            >
+              En sjekkliste er punktene som skal gås gjennom når en oppgave utføres, for eksempel «Trykk OK på slukkeren». Punkter som ikke er OK blir avvik av seg selv.
+            </Tom>
+          )}
           {!!maler.data?.length && (
             <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {maler.data.map((m) => (

@@ -1,4 +1,5 @@
 // Små byggeklosser. Rolig og nesten svart-hvitt: flater uten kanter, små etiketter, alt styres av tokens.
+import { Ikon, type IkonNavn } from "./ikoner";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -141,6 +142,27 @@ export function Laster({ rader = 3, ramme = true }: { rader?: number; ramme?: bo
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="px-1 py-6 text-center text-muted">{children}</p>;
 }
+
+/**
+ * Tom liste som forklarer hva siden er til og har én knapp for å komme i gang.
+ * `handling` er den ene hovedhandlingen (vanligvis en lenke eller PrimaryButton); `ekstra` er en rolig sekundærhandling.
+ */
+export function Tom({ ikon, tittel, children, handling, ekstra }: { ikon: IkonNavn; tittel: string; children?: ReactNode; handling?: ReactNode; ekstra?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-card bg-surface px-6 py-10 text-center">
+      <span aria-hidden className="grid size-14 place-items-center rounded-card bg-raised text-muted">
+        <Ikon navn={ikon} className="size-7" />
+      </span>
+      <h2 className="text-lg font-semibold">{tittel}</h2>
+      {children && <p className="max-w-md text-muted">{children}</p>}
+      {handling && <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">{handling}</div>}
+      {ekstra && <div className="flex flex-wrap items-center justify-center gap-2">{ekstra}</div>}
+    </div>
+  );
+}
+
+/** Hovedknapp som lenke (samme utseende som PrimaryButton, men ikke full bredde). */
+export const hovedKnappKlasse = "inline-flex h-14 items-center justify-center gap-2 rounded-control bg-action px-6 font-semibold text-on-action";
 
 /** Av/på-bryter. Trykkflaten er 48 px høy selv om selve bryteren er mindre. */
 export function Switch({
