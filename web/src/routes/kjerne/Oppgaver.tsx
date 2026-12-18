@@ -22,7 +22,7 @@ import {
   type Oppgave,
   type OppgaveStatus,
 } from "../../lib/kjerne";
-import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton, Tom } from "../../ui";
 import { passer, Segmenter, Velger } from "../../Velger";
 import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
@@ -76,15 +76,20 @@ export function Oppgaver() {
     [oppgaver.data, sok, hvem],
   );
 
+  // Ingen oppgaver i det hele tatt (ikke bare i dette filteret): vis en forklaring med én knapp.
+  const ingenOppgaver = oppgaver.isSuccess && fane === "aktive" && oppgaver.data.length === 0;
+
   return (
     <div className="space-y-5">
       <PageHeader title="Oppgaver">
-        <PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>
-          <span className="inline-flex items-center gap-2">
-            <Ikon navn="pluss" />
-            Ny oppgave
-          </span>
-        </PrimaryButton>
+        {!(ingenOppgaver && valgt !== "ny") && (
+          <PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>
+            <span className="inline-flex items-center gap-2">
+              <Ikon navn="pluss" />
+              Ny oppgave
+            </span>
+          </PrimaryButton>
+        )}
       </PageHeader>
       <div className="flex flex-wrap items-end gap-3">
         <Segmenter etikett="Vis" valg={faner} verdi={fane} onVelg={setFane} />
@@ -101,7 +106,17 @@ export function Oppgaver() {
           {oppgaver.isPending ? (
             <Laster />
           ) : synlige.length === 0 && oppgaver.isSuccess ? (
-            <Empty>{fane === "aktive" ? "Ingen åpne oppgaver." : "Ingen oppgaver her."}</Empty>
+            ingenOppgaver ? (
+              <Tom
+                ikon="oppgave"
+                tittel="Lag den første oppgaven"
+                handling={<PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>Ny oppgave</PrimaryButton>}
+              >
+                En oppgave er noe som skal gjøres: for eksempel å kontrollere en brannslukker eller reparere et gjerde. Velg sted, skriv hva som skal gjøres, og del den ut til en kollega. Den dukker opp i appen deres.
+              </Tom>
+            ) : (
+              <Empty>{fane === "aktive" ? "Ingen åpne oppgaver. Bra jobba." : "Ingen oppgaver her."}</Empty>
+            )
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
               {synlige.map((o) => (

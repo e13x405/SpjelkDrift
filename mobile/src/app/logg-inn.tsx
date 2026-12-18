@@ -16,6 +16,10 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+  const [vis, setVis] = useState(false);
+  // Kontoer med tofaktor må skrive inn koden fra autentiseringsappen.
+  const [trengerKode, setTrengerKode] = useState(false);
+  const [kode, setKode] = useState("");
 
   const input = [styles.input, { borderColor: c.line, backgroundColor: c.surface, color: c.text, borderRadius: radius.control, minHeight: size.touchTarget }];
 
@@ -44,7 +48,9 @@ export default function Login() {
     setInfo(null);
     setBusy(true);
     try {
-      setError(await signIn(email.trim(), password));
+      const svar = await signIn(email.trim(), password, kode.replace(/\s/g, ""));
+      if (svar === "KODE") setTrengerKode(true);
+      else setError(svar);
     } catch {
       setError("Ingen kontakt med serveren. Sjekk dekningen og prøv igjen.");
     }
@@ -57,7 +63,10 @@ export default function Login() {
         <View style={styles.topp}>
           <Logo hoyde={44} />
         </View>
-        <Text style={[styles.tittel, { color: c.text }]}>Logg inn</Text>
+        <View style={{ gap: 4 }}>
+          <Text style={[styles.tittel, { color: c.text }]}>Velkommen</Text>
+          <Text style={{ color: c.muted, fontSize: 16 }}>Logg inn med e-posten og passordet du fikk av lederen din.</Text>
+        </View>
         <View style={styles.felt}>
           <Text style={[styles.etikett, { color: c.muted }]}>E-post eller brukernavn</Text>
           <TextInput
@@ -77,19 +86,49 @@ export default function Login() {
         </View>
         <View style={styles.felt}>
           <Text style={[styles.etikett, { color: c.muted }]}>Passord</Text>
-          <TextInput
-            ref={passordFelt}
-            style={input}
-            secureTextEntry
-            autoComplete="current-password"
-            textContentType="password"
-            returnKeyType="go"
-            onSubmitEditing={submit}
-            value={password}
-            onChangeText={setPassword}
-            accessibilityLabel="Passord"
-          />
+          <View style={{ justifyContent: "center" }}>
+            <TextInput
+              ref={passordFelt}
+              style={[input, { paddingRight: 80 }]}
+              secureTextEntry={!vis}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+              value={password}
+              onChangeText={setPassword}
+              accessibilityLabel="Passord"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={vis ? "Skjul passord" : "Vis passord"}
+              onPress={() => setVis(!vis)}
+              style={{ position: "absolute", right: 0, minHeight: size.touchTarget, minWidth: size.touchTarget, paddingHorizontal: 14, justifyContent: "center" }}
+            >
+              <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>{vis ? "Skjul" : "Vis"}</Text>
+            </Pressable>
+          </View>
         </View>
+        {trengerKode && (
+          <View style={styles.felt}>
+            <Text style={[styles.etikett, { color: c.muted }]}>Kode fra autentiseringsappen</Text>
+            <TextInput
+              style={input}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              autoFocus
+              returnKeyType="go"
+              onSubmitEditing={submit}
+              value={kode}
+              onChangeText={setKode}
+              accessibilityLabel="Kode fra autentiseringsappen"
+            />
+            <Text style={{ color: c.muted, fontSize: 14 }}>Kontoen din er beskyttet med to trinn. Skriv inn tallene som vises i appen.</Text>
+          </View>
+        )}
         {error && <Text style={[styles.melding, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{error}</Text>}
         {info && <Text style={[styles.melding, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>{info}</Text>}
         <View style={{ marginTop: 4 }}>
