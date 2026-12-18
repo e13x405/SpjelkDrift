@@ -105,7 +105,7 @@ export function Kart({
               aria-checked={grunnkart === k.id}
               onClick={() => setGrunnkart(k.id)}
               className={
-                "h-10 rounded-[10px] px-3.5 text-sm " +
+                "h-12 rounded-control px-3.5 text-sm " +
                 (grunnkart === k.id ? "bg-action font-semibold text-on-action" : "font-medium text-text hover:bg-raised")
               }
             >

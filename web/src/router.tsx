@@ -122,7 +122,7 @@ const byggetRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/steder/Bygget"), "Bygget"),
 });
 // Kontroll: byggene med utstyr, status og vei til tegningene.
-const kontrollRoute = createRoute({ getParentRoute: () => appRoute, path: "/kontroll", component: lazyRouteComponent(() => import("./routes/kjerne/Kontroll"), "Kontroll") });
+const kontrollRoute = createRoute({ getParentRoute: () => appRoute, path: "/kontroll", component: lazyRouteComponent(() => import("./routes/kjerne/Kontroll"), "Kontroll"), validateSearch: (s: Record<string, unknown>): { vis?: "rapporter" } => (s.vis === "rapporter" ? { vis: "rapporter" } : {}) });
 const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter") });
 const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
 const kunderRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder", component: lazyRouteComponent(() => import("./routes/kunder/Kunder"), "Kunder") });
@@ -186,7 +186,9 @@ const rapportRoute = createRoute({
 const kontrollrapporterRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/kontrollrapporter",
-  component: lazyRouteComponent(() => import("./routes/kjerne/Kontrollrapporter"), "Kontrollrapporter"),
+  beforeLoad: () => {
+    throw redirect({ to: "/kontroll", search: { vis: "rapporter" } });
+  },
 });
 const hmsRoute = createRoute({
   getParentRoute: () => appRoute,

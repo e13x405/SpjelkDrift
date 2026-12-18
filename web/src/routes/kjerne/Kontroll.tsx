@@ -1,14 +1,18 @@
 // Kontroll: byggene med utstyr på ett sted. Status per bygg og vei inn til tegningene (Bygget). Selve kontrollen
 // gjøres i appen, så den virker uten dekning i kjelleren: Nå › Kontroll av utstyret.
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { byggetQuery } from "../../lib/bygget";
 import { stederQuery } from "../../lib/drift";
 import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
+import { Segmenter } from "../../Velger";
+import { Kontrollrapporter } from "./Kontrollrapporter";
 
 const dato = (s: string) => new Date(s).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
 
 export function Kontroll() {
+  const { vis } = useSearch({ strict: false }) as { vis?: "rapporter" };
+  const navigate = useNavigate();
   const steder = useQuery(stederQuery);
   const aktive = (steder.data ?? []).filter((s) => !s.archived);
   const bygg = useQueries({ queries: aktive.map((s) => byggetQuery(s.id)) });
@@ -21,6 +25,16 @@ export function Kontroll() {
   return (
     <div className="space-y-5">
       <PageHeader title="Kontroll" />
+      <Segmenter
+        etikett="Visning"
+        valg={[
+          { verdi: "bygg", navn: "Byggene" },
+          { verdi: "rapporter", navn: "Rapporter" },
+        ]}
+        verdi={vis ?? "bygg"}
+        onVelg={(v) => navigate({ to: "/kontroll", search: v === "rapporter" ? { vis: "rapporter" } : {}, replace: true })}
+      />
+      {vis === "rapporter" ? <Kontrollrapporter utenTittel /> : <>
       <p className="max-w-2xl text-muted">
         Byggene med utstyr, og hvor langt kontrollen er kommet. Kontrollen gjør du i appen: åpne <strong className="font-semibold text-text">Nå</strong> og trykk
         <strong className="font-semibold text-text"> Start</strong> under «Kontroll av utstyret». Her setter du opp utstyret, legger ut tegningene og leser rapportene.
@@ -68,6 +82,7 @@ export function Kontroll() {
           Uten utstyr ennå: {utenUtstyr.map((r) => r.sted.name).join(", ")}. Åpne stedet og skriv antall under «Bygget» for å komme i gang.
         </p>
       )}
+      </>}
     </div>
   );
 }

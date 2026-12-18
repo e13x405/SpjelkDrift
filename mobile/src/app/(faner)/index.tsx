@@ -182,7 +182,7 @@ export default function Na() {
           <Text style={[styles.dato, { color: c.muted }]}>{idag()}</Text>
           <Text style={[styles.tittel, { color: c.text }]}>{me ? `Hei, ${me.user.name.split(" ")[0]}` : " "}</Text>
           {(me?.organizations.length ?? 0) > 1 ? (
-            <Pressable accessibilityRole="button" onPress={byttBedrift} style={{ minHeight: 32, justifyContent: "center" }}>
+            <Pressable accessibilityRole="button" onPress={byttBedrift} style={{ minHeight: 48, justifyContent: "center" }}>
               <Text style={{ color: c.muted, fontSize: 15 }}>
                 {org?.name ?? " "} · <Text style={{ color: c.link }}>Bytt</Text>
               </Text>

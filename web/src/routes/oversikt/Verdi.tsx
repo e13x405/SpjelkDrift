@@ -86,7 +86,7 @@ export function Verdi({ sesongdrift = false }: { sesongdrift?: boolean }) {
                     <div className="font-semibold">{stor(r.navn)}</div>
                     <div className="text-sm text-muted">{r.under}</div>
                   </div>
-                  <span className="flex min-h-11 shrink-0 items-center rounded-control border border-line px-3.5 font-semibold">{r.handling}</span>
+                  <span className="flex min-h-12 shrink-0 items-center rounded-control border border-line px-3.5 font-semibold">{r.handling}</span>
                 </Link>
               </li>
             ))}
