@@ -11,6 +11,7 @@ import { useUlagret } from "../../lib/ulagret";
 import { byggetRoute } from "../../router";
 import { Empty, ErrorText, Laster, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter } from "../../Velger";
+import { StedFaner } from "./StedFaner";
 import { EtasjeTegning, Endringer, Plasser, statusFarge } from "./ByggTegning";
 
 type Visning = "status" | "plasser" | "antall" | "endringer";
@@ -45,6 +46,7 @@ export function Bygget() {
           onVelg={setVisning}
         />
       </PageHeader>
+      <StedFaner stedId={id} aktiv="bygget" />
       <ErrorText>{bygget.error?.message}</ErrorText>
       {!bygget.data ? (
         <Laster rader={5} />
@@ -367,7 +369,7 @@ function Status({ bygget, tilAntall }: { bygget: ByggetData; tilAntall: () => vo
           </section>
         ))}
         <p className="text-[13px] text-muted">
-          Enhetene står i rekkefølgen i runden. Grønn: i orden ved siste kontroll. Rød: avvik. Hul: ikke kontrollert ennå.
+          Enhetene står i rekkefølgen i runden. Grønn: i orden ved siste kontroll. Rød: avvik. Hul: ikke kontrollert ennå. Kontrollen gjør du i appen: Nå › Kontroll av utstyret.
         </p>
       </div>
 
