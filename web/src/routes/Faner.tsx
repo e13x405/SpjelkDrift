@@ -1,58 +1,24 @@
-// Fanene øverst i hvert område. De vanlige står fremme; de avanserte ligger under «Mer». Står man på en
-// «Mer»-side, vises den som en fane også, så man ser hvor man er.
+// Sidene i området som en rad man kan sveipe i. Vises bare på telefon: på større skjermer ligger de i menyen
+// til venstre (se AppShell). Står man på en «Mer»-side, kommer den med i raden.
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
 import type { Fane, Omrade } from "../navigasjon";
 
-export function Faner({ omrade, aktiv }: { omrade: Omrade; aktiv: Fane }) {
-  const [apen, setApen] = useState(false);
-  const boks = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!apen) return;
-    const lukk = (e: MouseEvent) => !boks.current?.contains(e.target as Node) && setApen(false);
-    document.addEventListener("mousedown", lukk);
-    return () => document.removeEventListener("mousedown", lukk);
-  }, [apen]);
-
+export function Faner({ omrade, aktiv }: { omrade: Omrade; aktiv: Fane; }) {
   if (omrade.faner.length < 2) return null;
-  const fremme = omrade.faner.filter((f) => !f.mer || f === aktiv);
-  const mer = omrade.faner.filter((f) => f.mer && f !== aktiv);
-
   return (
-    <nav aria-label={omrade.navn} className="-mt-1 mb-5 flex flex-wrap items-center gap-1 border-b border-line">
-      {fremme.map((f) => (
+    <nav aria-label={omrade.navn} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 md:hidden">
+      {omrade.faner.map((f) => (
         <Link
           key={f.til}
           to={f.til}
           className={
-            "-mb-px flex min-h-12 items-center border-b-2 px-3 text-[15px] " +
-            (f === aktiv ? "border-text font-medium text-text" : "border-transparent text-muted hover:text-text")
+            "flex min-h-12 shrink-0 items-center rounded-control px-4 text-[15px] " +
+            (f === aktiv ? "bg-raised font-medium text-text" : "bg-surface text-muted")
           }
         >
           {f.navn}
         </Link>
       ))}
-      {mer.length > 0 && (
-        <div ref={boks} className="relative">
-          <button
-            onClick={() => setApen((v) => !v)}
-            aria-expanded={apen}
-            className="flex min-h-12 items-center gap-1 px-3 text-[15px] text-muted hover:text-text"
-          >
-            Mer
-            <span aria-hidden>▾</span>
-          </button>
-          {apen && (
-            <div className="absolute left-0 z-20 mt-1 flex min-w-56 flex-col rounded-card border border-line bg-bg p-1">
-              {mer.map((f) => (
-                <Link key={f.til} to={f.til} onClick={() => setApen(false)} className="flex min-h-12 items-center rounded-control px-3 hover:bg-raised">
-                  {f.navn}
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
     </nav>
   );
 }

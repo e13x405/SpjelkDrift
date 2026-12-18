@@ -212,6 +212,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
 
+### Web: ryddigere meny
+
+- Menyen til venstre er nå eneste navigasjon på store skjermer: det aktive området folder seg ut med sidene sine rett under (som i Finder og Innstillinger på Mac), og de avanserte sidene ligger bak «Mer …». Fanelinjen over innholdet er borte; på telefon vises sidene i området som en rad man kan sveipe i. Menyen har grå flate uten kantlinje.
+
 ### Nedlastinger på Mac
 
 - Nedlasting av filer fra web (PDF-rapporter, CSV, ZIP, vedlegg) virket ikke i Safari på Mac. Alle nedlastinger går nå gjennom én felles funksjon (`web/src/lib/nedlasting.ts`) som legger lenken i siden før klikket og venter med å frigi filen. Før ble den frigitt med en gang, eller lenken lå utenfor siden.

@@ -11,6 +11,7 @@ import { orgQuery } from "../lib/queries";
 import { aktivFane, omrader } from "../navigasjon";
 import { appRoute } from "../router";
 import { Faner } from "./Faner";
+import type { Fane, Omrade } from "../navigasjon";
 import { ForsteGangPassord } from "./ForsteGangPassord";
 
 export function AppShell() {
@@ -82,7 +83,7 @@ export function AppShell() {
         <nav
           onClick={(e) => (e.target as HTMLElement).closest("a") && setMeny(false)}
           className={
-            "fixed inset-y-0 left-0 z-40 w-72 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-bg p-4 md:static md:flex md:w-60 " +
+            "fixed inset-y-0 left-0 z-40 w-72 shrink-0 flex-col gap-0.5 overflow-y-auto bg-surface p-4 md:static md:flex md:w-64 " +
             (meny ? "flex" : "hidden")
           }
         >
@@ -99,7 +100,7 @@ export function AppShell() {
               setMeny(false);
               setSokApen(true);
             }}
-            className="mb-3 flex min-h-12 items-center gap-3 rounded-control bg-surface px-3 text-left text-[15px] text-muted hover:bg-raised"
+            className="mb-3 flex min-h-12 items-center gap-3 rounded-control bg-bg px-3 text-left text-[15px] text-muted hover:bg-raised"
           >
             <Ikon navn="sok" />
             <span className="flex-1">Søk</span>
@@ -116,20 +117,10 @@ export function AppShell() {
             </NavLink>
           )}
           {omradene.map((o) => (
-            <Link
-              key={o.id}
-              to={o.faner[0].til}
-              className={
-                "flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] hover:bg-surface " +
-                (aktiv?.omrade.id === o.id ? "bg-surface font-medium text-text" : "text-muted hover:text-text")
-              }
-            >
-              <Ikon navn={o.ikon} />
-              {o.navn}
-            </Link>
+            <OmradeValg key={o.id} omrade={o} aktiv={aktiv} />
           ))}
           <div className="mt-auto flex flex-col gap-1 pt-4">
-            <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-[15px] text-muted hover:bg-surface hover:text-text">
+            <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-[15px] text-muted hover:bg-raised hover:text-text">
               Logg ut
             </button>
           </div>
@@ -159,12 +150,62 @@ function NavLink({
   return (
     <Link
       to={to}
-      className="flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] text-muted hover:bg-surface hover:text-text"
+      className="flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] text-muted hover:bg-raised hover:text-text"
       activeProps={{ className: "bg-surface !font-medium !text-text" }}
       activeOptions={{ exact: !!exact }}
     >
       <Ikon navn={ikon} />
       {children}
     </Link>
+  );
+}
+
+// Ett område i menyen. Det aktive området folder seg ut med sidene sine rett under, som i Finder og Innstillinger
+// på Mac, så man ser hvor man er og hva som er ett trykk unna uten en egen fanerad. De avanserte sidene ligger
+// bak «Mer» og åpner seg av seg selv når man står på en av dem.
+function OmradeValg({ omrade, aktiv }: { omrade: Omrade; aktiv: { omrade: Omrade; fane: Fane } | null }) {
+  const erAktiv = aktiv?.omrade.id === omrade.id;
+  const [merApen, setMerApen] = useState(false);
+  const vanlige = omrade.faner.filter((f) => !f.mer);
+  const mer = omrade.faner.filter((f) => f.mer);
+  const merSynlig = merApen || (erAktiv && !!aktiv?.fane.mer);
+  const vis = [...vanlige, ...(merSynlig ? mer : [])];
+  const underside = (f: Fane) => (
+    <Link
+      key={f.til}
+      to={f.til}
+      className={
+        "flex min-h-12 items-center rounded-control pr-3 pl-11 text-[15px] hover:bg-raised " +
+        (aktiv?.fane === f ? "bg-raised font-medium text-text" : "text-muted hover:text-text")
+      }
+    >
+      {f.navn}
+    </Link>
+  );
+  return (
+    <div className="flex flex-col gap-0.5">
+      <Link
+        to={omrade.faner[0].til}
+        className={
+          "flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] hover:bg-raised " +
+          (erAktiv ? "font-semibold text-text" : "text-muted hover:text-text")
+        }
+      >
+        <span className={erAktiv ? "text-link" : ""}>
+          <Ikon navn={omrade.ikon} />
+        </span>
+        <span className="flex-1">{omrade.navn}</span>
+      </Link>
+      {erAktiv && omrade.faner.length > 1 && (
+        <div className="mb-1 flex flex-col gap-0.5">
+          {vis.map(underside)}
+          {mer.length > 0 && !merSynlig && (
+            <button onClick={() => setMerApen(true)} className="flex min-h-12 items-center rounded-control pr-3 pl-11 text-left text-[15px] text-muted hover:bg-raised hover:text-text">
+              Mer …
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
