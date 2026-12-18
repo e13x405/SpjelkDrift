@@ -57,6 +57,20 @@ const verktoyListe: { id: Verktoy; navn: string; ikon: IkonNavn; hjelp: string }
   { id: "punkt", navn: "Punkt", ikon: "punkt", hjelp: "Klikk der stedet er, for eksempel en innkjørsel." },
 ];
 
+/** Hva neste klikk gjør, ut fra hvor langt man har kommet. */
+function nesteSteg(v: Verktoy, antall: number): string | null {
+  if (v === "vei") {
+    if (antall === 0) return "1. Klikk der veien starter.";
+    if (antall === 1) return "2. Klikk et stykke lenger bort på veien.";
+    return `${antall} punkter. Klikk videre for å forlenge, eller fyll inn og lagre. Angre tar bort siste punkt.`;
+  }
+  if (v === "omrade") {
+    if (antall < 3) return `Klikk hjørnene på området (${antall} av minst 3).`;
+    return `${antall} hjørner. Flaten lukkes av seg selv. Klikk flere hjørner, eller lagre.`;
+  }
+  return antall === 0 ? null : "Punktet er satt. Klikk et annet sted i kartet for å flytte det.";
+}
+
 function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string; andre: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -218,8 +232,34 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
             Angre
           </button>
           </div>
-          <p className="mx-1.5 mt-2 text-[13px] leading-5 text-muted">{aktivt.hjelp}</p>
-          {tegning.verktoy === "vei" && tegning.snapperIkke && (
+          {!tegning.tom && (
+            <button
+              type="button"
+              onClick={tegning.nullstill}
+              className="flex h-12 items-center gap-2.5 rounded-control border border-transparent px-3.5 text-left font-medium hover:bg-raised"
+            >
+              <Ikon navn="slett" className="text-muted" />
+              Start på nytt
+            </button>
+          )}
+          <p className="mx-1.5 mt-2 text-[13px] leading-5 text-muted" aria-live="polite">
+            {nesteSteg(tegning.verktoy, tegning.antall) ?? aktivt.hjelp}
+          </p>
+          {tegning.verktoy === "vei" && (
+            <label className="mx-1.5 mt-2 flex min-h-12 cursor-pointer items-center gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="size-5 accent-[var(--sd-link)]"
+                checked={tegning.folgVeien}
+                onChange={(e) => tegning.setFolgVeien(e.target.checked)}
+              />
+              Følg veien
+            </label>
+          )}
+          {tegning.verktoy === "vei" && tegning.venter && (
+            <p className="mx-1.5 mt-1 text-[13px] text-muted">Finner veien …</p>
+          )}
+          {tegning.verktoy === "vei" && tegning.folgVeien && tegning.snapperIkke && (
             <p className="mt-2 rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
               Veisnapping er ikke satt opp på serveren ennå, så streken går rett mellom klikkene.
             </p>

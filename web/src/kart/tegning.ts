@@ -36,6 +36,7 @@ export function useTegning(start: Geometry | null | undefined) {
   const [punkt, setPunkt] = useState<Position | null>(() => (start?.type === "Point" ? start.coordinates : null));
   const [snapperIkke, setSnapperIkke] = useState(false);
   const [venter, setVenter] = useState(0);
+  const [folgVeien, setFolgVeien] = useState(true);
   const teller = useRef(0);
 
   function klikk(p: Position) {
@@ -46,6 +47,7 @@ export function useTegning(start: Geometry | null | undefined) {
     if (!forrige) return setVei({ klikk: [p], segmenter: [], ider: [] });
     const id = ++teller.current;
     setVei((s) => ({ klikk: [...s.klikk, p], segmenter: [...s.segmenter, [forrige, p]], ider: [...s.ider, id] }));
+    if (!folgVeien) return;
     setVenter((n) => n + 1);
     snapp(forrige, p)
       .then((linje) => {
@@ -118,5 +120,11 @@ export function useTegning(start: Geometry | null | undefined) {
 
   const tom = verktoy === "vei" ? vei.klikk.length === 0 : verktoy === "omrade" ? omrade.length === 0 : !punkt;
 
-  return { verktoy, setVerktoy, klikk, angre, nullstill, geometri, visning, mal, tom, snapperIkke, venter: venter > 0 };
+  /** Antall punkter som er satt, så hjelpeteksten kan si hva neste klikk gjør. */
+  const antall = verktoy === "vei" ? vei.klikk.length : verktoy === "omrade" ? omrade.length : punkt ? 1 : 0;
+
+  return {
+    verktoy, setVerktoy, klikk, angre, nullstill, geometri, visning, mal, tom, snapperIkke,
+    venter: venter > 0, folgVeien, setFolgVeien, antall,
+  };
 }
