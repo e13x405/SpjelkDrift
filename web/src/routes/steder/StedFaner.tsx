@@ -1,7 +1,9 @@
-// Fanene på et sted: Oversikt, Bygget (utstyr, tegninger, kontroller) og Dokumenter.
+// Fanene på et sted: Oversikt, Utstyr (bygget med tegninger og kontroller), Aktivitet og Dokumenter.
 import { Link } from "@tanstack/react-router";
 
-export function StedFaner({ stedId, aktiv }: { stedId: string; aktiv: "oversikt" | "bygget" }) {
+export type StedFane = "oversikt" | "bygget" | "aktivitet" | "dokumenter";
+
+export function StedFaner({ stedId, aktiv }: { stedId: string; aktiv: StedFane }) {
   const fane = (pa: boolean) =>
     "inline-flex min-h-12 items-center rounded-control px-3.5 text-[15px] " + (pa ? "bg-raised font-semibold" : "text-muted hover:bg-surface");
   return (
@@ -10,9 +12,12 @@ export function StedFaner({ stedId, aktiv }: { stedId: string; aktiv: "oversikt"
         Oversikt
       </Link>
       <Link to="/steder/$id/bygget" params={{ id: stedId }} className={fane(aktiv === "bygget")}>
-        Bygget
+        Utstyr
       </Link>
-      <Link to="/steder/$id" params={{ id: stedId }} hash="dokumenter" className={fane(false)}>
+      <Link to="/steder/$id" params={{ id: stedId }} search={{ fane: "aktivitet" }} className={fane(aktiv === "aktivitet")}>
+        Aktivitet
+      </Link>
+      <Link to="/steder/$id" params={{ id: stedId }} search={{ fane: "dokumenter" }} className={fane(aktiv === "dokumenter")}>
         Dokumenter
       </Link>
     </nav>
