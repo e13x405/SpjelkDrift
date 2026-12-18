@@ -37,6 +37,8 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-}
       LEADS_ORIGINS: ${LEADS_ORIGINS:-}
+      # Valgfri veisnapping, se osrm-tjenesten nederst.
+      OSRM_URL: ${OSRM_URL:-}
 
   caddy:
     image: caddy:2
@@ -54,10 +56,15 @@ services:
     depends_on:
       - server
 
-  # Kommer senere: OSRM med OSM-utdrag for Norge, slik at veier som tegnes snapper til veinettet.
-  # osrm:
-  #   image: ghcr.io/project-osrm/osrm-backend
-  #   profiles: ["kart"]
+  # Veisnapping: tegnede veier følger veinettet. Valgfritt, slås på med --profile kart.
+  # Kjør deploy/osrm/klargjor.sh først (laster ned veinettet for Norge), og sett OSRM_URL=http://osrm:5000.
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    profiles: ["kart"]
+    restart: unless-stopped
+    command: osrm-routed --algorithm mld --max-matching-size 100 /data/norway.osrm
+    volumes:
+      - ./osrm/data:/data:ro
 
 volumes:
   pgdata:
