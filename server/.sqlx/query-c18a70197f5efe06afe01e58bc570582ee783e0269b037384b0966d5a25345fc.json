@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             (SELECT count(*) FROM control_rounds\n               WHERE finished_at IS NOT NULL\n                 AND (finished_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2) AS \"controls_done!\",\n             (SELECT count(*) FROM object_checks c JOIN control_rounds r ON r.id = c.round_id\n               WHERE r.finished_at IS NOT NULL\n                 AND (r.finished_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2) AS \"units_checked!\",\n             (SELECT count(*) FROM deviations\n               WHERE status = 'lukket'\n                 AND (closed_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2) AS \"deviations_closed!\",\n             (SELECT count(*) FROM tasks\n               WHERE status = 'utfort'\n                 AND (completed_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2) AS \"tasks_done!\",\n             COALESCE((SELECT sum(EXTRACT(EPOCH FROM ended_at - started_at)) / 3600 FROM time_entries\n               WHERE status = 'godkjent'\n                 AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2), 0)::float8 AS \"hours_approved!\",\n             COALESCE((SELECT sum(EXTRACT(EPOCH FROM ended_at - started_at)) / 3600 FROM time_entries\n               WHERE status <> 'godkjent'\n                 AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2), 0)::float8 AS \"hours_waiting!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "controls_done!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "units_checked!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "deviations_closed!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "tasks_done!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "hours_approved!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "hours_waiting!",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c18a70197f5efe06afe01e58bc570582ee783e0269b037384b0966d5a25345fc"
+}
