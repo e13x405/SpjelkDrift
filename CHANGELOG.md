@@ -213,6 +213,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web og mobil: ryddigere og tydeligere
 
+- Enklere å tegne vei på et sted: hjelpeteksten sier hva neste klikk gjør («1. Klikk der veien starter»), «Start på nytt» fjerner hele tegningen, og «Følg veien» kan slås av for å tegne rett strek (for eksempel over en tomt). Viser «Finner veien …» mens streken legger seg langs veien.
 - «Ny oppgave» i appen husker sjekklisten du brukte sist og har den valgt fra start. Trykk på den for å fjerne den.
 - Kontroll og Kontrollrapporter er slått sammen til én fane, «Kontroll», med valget Byggene / Rapporter. Den gamle adressen /kontrollrapporter sender deg dit.
 - «Kom i gang» tar mindre plass: neste steg står fremme, resten ligger bak «Se alle stegene».
