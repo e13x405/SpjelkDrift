@@ -3,6 +3,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Geometry, LineString, Position } from "geojson";
 import { api } from "./api";
 import type { AvtaleInn, KundeInn, RuteInn, StedInn } from "./typer";
+import { lagreFil } from "./nedlasting";
 
 type Resultat<T> = { data?: T; error?: { message?: string } | unknown; response: Response };
 
@@ -95,12 +96,7 @@ export async function lastNedFakturagrunnlag(fra: string, til: string) {
     parseAs: "blob",
   });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage filen (${response.status})`);
-  const blob = data as Blob;
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `fakturagrunnlag-${fra}-${til}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  lagreFil(data as Blob, `fakturagrunnlag-${fra}-${til}.csv`);
 }
 
 export const dokumenterQuery = (avtaleId: string) =>
@@ -135,16 +131,10 @@ export async function hentFil(id: string, filnavn: string, lagre: boolean) {
     fane?.close();
     throw new Error(`Kunne ikke hente filen (${response.status})`);
   }
+  if (!fane) return lagreFil(data as Blob, filnavn);
   const url = URL.createObjectURL(data as Blob);
-  if (fane) {
-    fane.location.href = url;
-  } else {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filnavn;
-    a.click();
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  fane.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 }
 
 /**

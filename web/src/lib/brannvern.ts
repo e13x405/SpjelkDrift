@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
+import { lagreFil } from "./nedlasting";
 
 export type Brannprofil = Schemas["FireProfile"];
 export type Ovelse = Schemas["FireDrill"];
@@ -36,11 +37,7 @@ export const slettOvelse = (id: string) => krev(api.DELETE("/api/brannvern/ovels
 export async function lastNedBrannperm(stedId: string, stedNavn: string) {
   const { data, response } = await api.GET("/api/steder/{id}/brannperm", { params: { path: { id: stedId } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage brannpermen (${response.status})`);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(data as Blob);
-  a.download = `Brannperm - ${stedNavn}.pdf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  lagreFil(data as Blob, `Brannperm - ${stedNavn}.pdf`);
 }
 
 export const ovelseTyper: { verdi: OvelseType; navn: string }[] = [

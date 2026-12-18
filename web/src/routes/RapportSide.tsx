@@ -8,6 +8,7 @@ import { api } from "../lib/api";
 import { krev } from "../lib/drift";
 import { Empty, ErrorText, Field, Laster, PageHeader, SecondaryButton } from "../ui";
 import { Segmenter, Valgknapper } from "../Velger";
+import { lagreFil } from "../lib/nedlasting";
 
 type Tall = Schemas["Figures"];
 type Mal = "hours" | "trips" | "visits" | "tasks_done" | "deviations_reported";
@@ -38,11 +39,7 @@ const manedNavn = (m: string) => {
 async function lastNedCsv(fra: string, til: string) {
   const { data, response } = await api.GET("/api/rapport/nokkeltall.csv", { params: { query: { fra, til } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage filen (${response.status})`);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(data as Blob);
-  a.download = `nokkeltall-${fra}-${til}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  lagreFil(data as Blob, `nokkeltall-${fra}-${til}.csv`);
 }
 
 export function RapportSide() {

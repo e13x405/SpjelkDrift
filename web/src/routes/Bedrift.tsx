@@ -23,6 +23,7 @@ import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
 import { Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
+import { lagreFil } from "../lib/nedlasting";
 
 export function Bedrift() {
   const { orgId } = appRoute.useRouteContext();
@@ -308,13 +309,7 @@ function Eksport({ navn }: { navn: string }) {
     mutationFn: async () => {
       const { data, response } = await api.GET("/api/org/eksport", { parseAs: "blob" });
       if (!response.ok || !data) throw new Error(`Kunne ikke lage filen (${response.status})`);
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(data as Blob);
-      a.download = `${navn} - alle data ${new Date().toISOString().slice(0, 10)}.zip`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      lagreFil(data as Blob, `${navn} - alle data ${new Date().toISOString().slice(0, 10)}.zip`);
     },
   });
   return (
