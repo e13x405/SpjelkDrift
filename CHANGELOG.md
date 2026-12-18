@@ -212,6 +212,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Web for driftsleder
 
 - Menyene fra forslaget: ny fane «Kontroll» under Oppfølging (byggene med utstyr, status, åpne avvik og «Åpne bygget» til tegningene), «Årshjul» står fremme (ikke under Mer), «Sjekklister» heter nå «Maler» og ligger under Innstillinger. Stedssiden har faner (Oversikt, Bygget, Dokumenter). «I dag» viser forfalte kontroller av utstyret.
+- Alle varsler kan nå trykkes. Uønsket hendelse åpner hendelsen (ny skjerm i appen, `/hendelse/{id}`), fravær åpner timegodkjenning og «Brøytet av …» åpner kundesiden, i app og web.
 - Varsler i bjella kan trykkes også for «avvik å rette» (åpner Avvik) og timegodkjenning (åpner Timer).
 - Årshjulet viser året som en tabell: steder nedover, tolv måneder bortover, med prikker for utført (grønn), forfalt (rød) og planlagt (hul). Filter for brannvern, vedlikehold og sesong, og bla mellom år. Trykk på en måned for å se hva som ligger der; kontroll av utstyret åpner bygget, en fast oppgave åpner skjemaet.
 - Bygget › Status har «Kontrollrapporter» med kort PDF for hver runde, og «Detaljert» med tegninger og alle enheter. Kundesiden har «Kontroll av brannutstyret» med rapportene.

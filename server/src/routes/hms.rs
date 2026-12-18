@@ -299,7 +299,7 @@ pub async fn create(
                 Some(s) => format!("{title} · {s}"),
                 None => title,
             },
-            path: None,
+            path: Some(format!("/hendelse/{}", created.id)),
         },
     )
     .await?;
@@ -367,7 +367,7 @@ pub async fn update(
                 user_ids: after.responsible_id.filter(|u| *u != ctx.user.id).into_iter().collect(),
                 title: "Du skal følge opp en hendelse".into(),
                 body: after.title.clone(),
-                path: None,
+                path: Some(format!("/hendelse/{}", after.id)),
             },
         )
         .await?;
