@@ -8,7 +8,7 @@ import { Varsler } from "../Varsler";
 import { Ikon, type IkonNavn } from "../ikoner";
 import { api, orgStore, supportStore } from "../lib/api";
 import { orgQuery } from "../lib/queries";
-import { aktivFane, omrader } from "../navigasjon";
+import { aktivFane, FLATER, omrader } from "../navigasjon";
 import { appRoute } from "../router";
 import { Faner } from "./Faner";
 import type { Fane, Omrade } from "../navigasjon";
@@ -48,6 +48,17 @@ export function AppShell() {
   const [sokApen, setSokApen] = useState(false);
   const omradene = orgId ? omrader({ moduler: enabled.map((m) => m.module), rolle: org.data?.role, admin: isAdmin }) : [];
   const aktiv = aktivFane(omradene, sti);
+  // Arbeidsflaten følger siden man står på; ellers den man brukte sist.
+  const [sisteFlate, setSisteFlate] = useState<string>(() => localStorage.getItem("flate") ?? "");
+  const tilgjengelige = FLATER.filter((f) => omradene.some((o) => o.flate === f.id));
+  const flateFraSide = aktiv && aktiv.omrade.flate !== "idag" && aktiv.omrade.flate !== "innstillinger" ? aktiv.omrade.flate : null;
+  const flate = flateFraSide ?? (tilgjengelige.find((f) => f.id === sisteFlate)?.id ?? tilgjengelige[0]?.id);
+  useEffect(() => {
+    if (flateFraSide && flateFraSide !== sisteFlate) {
+      setSisteFlate(flateFraSide);
+      localStorage.setItem("flate", flateFraSide);
+    }
+  }, [flateFraSide, sisteFlate]);
   // Hurtigsøket finner alle sidene, også dem under «Mer».
   const sider: Side[] = omradene.flatMap((o) => o.faner.map((f) => ({ til: f.til, navn: f.til === "/" ? "I dag" : f.navn, ikon: f.ikon })));
 
@@ -116,10 +127,34 @@ export function AppShell() {
               Driftsdashbord
             </NavLink>
           )}
-          {omradene.map((o) => (
+          {omradene.filter((o) => o.flate === "idag").map((o) => (
+            <OmradeValg key={o.id} omrade={o} aktiv={aktiv} />
+          ))}
+          {tilgjengelige.length > 1 && (
+            <div role="tablist" aria-label="Arbeidsflate" className="my-2 flex gap-1 rounded-control bg-raised p-1">
+              {tilgjengelige.map((f) => (
+                <Link
+                  key={f.id}
+                  role="tab"
+                  aria-selected={f.id === flate}
+                  to={omradene.find((o) => o.flate === f.id)!.faner[0].til}
+                  className={
+                    "flex min-h-12 flex-1 items-center justify-center rounded-control px-1 text-sm " +
+                    (f.id === flate ? "bg-bg font-semibold text-text" : "text-muted hover:text-text")
+                  }
+                >
+                  {f.kort}
+                </Link>
+              ))}
+            </div>
+          )}
+          {omradene.filter((o) => o.flate === flate).map((o) => (
             <OmradeValg key={o.id} omrade={o} aktiv={aktiv} />
           ))}
           <div className="mt-auto flex flex-col gap-1 pt-4">
+            {omradene.filter((o) => o.flate === "innstillinger").map((o) => (
+              <OmradeValg key={o.id} omrade={o} aktiv={aktiv} />
+            ))}
             <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-[15px] text-muted hover:bg-raised hover:text-text">
               Logg ut
             </button>

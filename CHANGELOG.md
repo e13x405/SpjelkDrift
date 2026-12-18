@@ -212,9 +212,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
 
-### Web: ryddigere meny
+### Web: arbeidsflater og ryddigere meny
 
-- Menyen til venstre er nå eneste navigasjon på store skjermer: det aktive området folder seg ut med sidene sine rett under (som i Finder og Innstillinger på Mac), og de avanserte sidene ligger bak «Mer …». Fanelinjen over innholdet er borte; på telefon vises sidene i området som en rad man kan sveipe i. Menyen har grå flate uten kantlinje.
+- Web er delt i tre arbeidsflater i samme app: Brøyting (kunder og steder, ruter, turer, kall ut, maskiner), Bygg (oppfølging, kontroll av utstyr, planlagt) og Penger (timer, fakturagrunnlag, nøkkeltall). Man bytter øverst i menyen, og menyen viser bare det som hører til flaten man jobber i. Flaten følger siden man står på, og husker sist brukte. «I dag» og Innstillinger står utenfor. Flater uten sider (moduler som er av) vises ikke.
+- Menyen er eneste navigasjon på store skjermer: det aktive området folder seg ut med sidene sine under seg, og de avanserte ligger bak «Mer …». Fanelinjen over innholdet er borte; på telefon vises sidene i området som en rad man kan sveipe i. Grå menyflate uten kantlinje.
+- Kall ut, Turlogg («Turer»), Brannvern og Vedlikeholdsplan ligger nå under områdene sine i stedet for som egne menyvalg. Alle adresser er som før.
 
 ### Nedlastinger på Mac
 
