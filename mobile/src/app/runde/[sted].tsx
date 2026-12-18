@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   rad: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 10 },
   prikk: { width: 16, height: 16, borderRadius: 8, borderWidth: 2 },
   bytt: { flexDirection: "row", padding: 2, alignSelf: "flex-start" },
-  byttValg: { minHeight: 44, paddingHorizontal: 18, justifyContent: "center" },
+  byttValg: { minHeight: 48, paddingHorizontal: 18, justifyContent: "center" },
   lenke: { flexDirection: "row", gap: 8, alignItems: "center" },
   bunn: { padding: 16, paddingBottom: 8, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
   arkTopp: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 16 },

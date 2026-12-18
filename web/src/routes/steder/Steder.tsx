@@ -100,7 +100,7 @@ export function Steder() {
                   aria-checked={type === t.verdi}
                   onClick={() => setType(t.verdi)}
                   className={
-                    "h-10 rounded-full border px-3 text-sm " +
+                    "h-12 rounded-full border px-3 text-sm " +
                     (type === t.verdi ? "border-text bg-bg font-medium" : "border-line hover:bg-raised")
                   }
                 >

@@ -210,6 +210,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
 
+### Web og mobil: ryddigere og tydeligere
+
+- Kontroll og Kontrollrapporter er slått sammen til én fane, «Kontroll», med valget Byggene / Rapporter. Den gamle adressen /kontrollrapporter sender deg dit.
+- «Kom i gang» tar mindre plass: neste steg står fremme, resten ligger bak «Se alle stegene».
+- Alle trykkflater er minst 48 px (kartvelger, steder, bygg, handlingsknapper på «I dag», «Bytt bedrift» og valg i runden i appen).
+
 ### Web og mobil: første inntrykk
 
 - Innlogging (web og mobil): velkomsttekst, «Vis passord», tydelig melding ved feil passord og «Logger inn …» mens det jobbes. Mobil kan nå logge inn med kode fra autentiseringsappen for kontoer med tofaktor (før stod den fast).

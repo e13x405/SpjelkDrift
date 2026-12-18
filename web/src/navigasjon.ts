@@ -48,7 +48,6 @@ export function omrader({ moduler, rolle, admin }: Tilgang): Omrade[] {
       faner: [
         { til: "/oppgaver", navn: "Oppgaver", ikon: "oppgave" },
         { til: "/avvik", navn: "Avvik", ikon: "avvik" },
-        { til: "/kontrollrapporter", navn: "Kontrollrapporter", ikon: "rapport" },
         ...vis(har("hms"), { til: "/hms", navn: "Uønskede hendelser", ikon: "avvik" }),
         { til: "/kontroll", navn: "Kontroll", ikon: "brann" },
         { til: "/arshjul", navn: "Årshjul", ikon: "arshjul" },

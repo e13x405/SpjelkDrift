@@ -18,7 +18,7 @@ function periode(p: Periode): [string, string] {
   return [`${n.getFullYear()}-01-01`, til];
 }
 
-export function Kontrollrapporter() {
+export function Kontrollrapporter({ utenTittel = false }: { utenTittel?: boolean }) {
   const [valg, setValg] = useState<Periode>("kvartal");
   const [fra, til] = periode(valg);
   const rapporter = useQuery({ ...kontrollrapporterQuery(fra, til), placeholderData: (f) => f });
@@ -54,8 +54,8 @@ export function Kontrollrapporter() {
 
   return (
     <div className="max-w-5xl space-y-5">
-      <PageHeader title="Kontrollrapporter" />
-      <p className="-mt-3 max-w-2xl text-muted">
+      {!utenTittel && <PageHeader title="Kontrollrapporter" />}
+      <p className={"max-w-2xl text-muted" + (utenTittel ? "" : " -mt-3")}>
         Egenkontrollen dokumentert for hvert bygg. Last ned som PDF, eller send den til eieren. Eieren ser også rapportene på kundesiden.
       </p>
       <Segmenter

@@ -11,6 +11,7 @@ import { Progress, TextButton } from "../../ui";
 
 export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
   const nokkel = `sd.komigang.skjult.${orgId}`;
+  const [alle, setAlle] = useState(false);
   const [skjult, setSkjult] = useState(() => localStorage.getItem(nokkel) === "1");
   const status = useQuery({ queryKey: ["kom-i-gang", orgId], queryFn: () => krev(api.GET("/api/org/kom-i-gang")), enabled: !skjult, retry: false });
   if (skjult || !status.data) return null;
@@ -39,7 +40,7 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
         </TextButton>
       </div>
       {nesteSteg && (
-        <div className="mb-3 flex flex-wrap items-center gap-4 rounded-control bg-raised p-4">
+        <div className="mb-1 flex flex-wrap items-center gap-4 rounded-control bg-raised p-4">
           <div className="min-w-0 flex-[1_1_240px]">
             <div className="text-sm text-muted">Neste steg</div>
             <div className="font-semibold">{nesteSteg.title}</div>
@@ -51,7 +52,11 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
           </Link>
         </div>
       )}
-      <ol className="grid gap-1 sm:grid-cols-2">
+      <button onClick={() => setAlle((v) => !v)} aria-expanded={alle} className="flex min-h-12 items-center gap-1 px-1 text-sm text-muted hover:text-text">
+        {alle ? "Skjul stegene" : `Se alle ${status.data.total} stegene`}
+        <span aria-hidden>{alle ? "▴" : "▾"}</span>
+      </button>
+      {alle && <ol className="grid gap-1 sm:grid-cols-2">
         {steg.map((s) => (
           <li key={s.key}>
             <Link
@@ -72,7 +77,7 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
             </Link>
           </li>
         ))}
-      </ol>
+      </ol>}
     </section>
   );
 }

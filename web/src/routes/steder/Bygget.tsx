@@ -199,7 +199,7 @@ function Antall({ stedId, bygget, ferdig }: { stedId: string; bygget: ByggetData
                   aria-label="Etasje"
                   value={r.navn}
                   onChange={(e) => settNavn(i, e.target.value)}
-                  className="h-11 min-w-0 rounded-control border border-transparent bg-transparent px-2 text-[15px] outline-none hover:border-line focus:border-text focus:bg-bg"
+                  className="h-12 min-w-0 rounded-control border border-transparent bg-transparent px-2 text-[15px] outline-none hover:border-line focus:border-text focus:bg-bg"
                 />
                 {kolonner.map((k, j) => (
                   <input
@@ -210,7 +210,7 @@ function Antall({ stedId, bygget, ferdig }: { stedId: string; bygget: ByggetData
                     placeholder="0"
                     onChange={(e) => settAntall(i, k.nokkel, e.target.value)}
                     onPaste={(e) => limInn(e, i, j)}
-                    className="tall h-11 min-w-0 rounded-control border border-line bg-bg text-center text-base outline-none placeholder:text-muted focus:border-text"
+                    className="tall h-12 min-w-0 rounded-control border border-line bg-bg text-center text-base outline-none placeholder:text-muted focus:border-text"
                   />
                 ))}
                 <span className="tall text-right text-sm text-muted">{sumRad(r)}</span>
