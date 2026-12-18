@@ -21,7 +21,7 @@ type Person = Pick<Schemas["Member"], "id" | "name">;
 type Mal = Pick<Schemas["ChecklistTemplate"], "id" | "name">;
 type Valg = { personer: Person[]; maler: Mal[]; meg: string | null };
 type Frist = "ingen" | "idag" | "imorgen" | "annen";
-type Sist = { hvem: string; frist: Frist };
+type Sist = { hvem: string; frist: Frist; mal: string | null };
 const VALG = "ny_oppgave_valg";
 
 const iso = (d: Date) =>
@@ -92,6 +92,8 @@ export default function NyOppgave() {
       // Samme som sist, så lenge personen fortsatt kan få oppgaver.
       if (s.hvem && (s.hvem === "meg" || s.hvem === "ufordelt" || v.personer.some((p) => p.id === s.hvem))) setHvem(s.hvem);
       if (s.frist && s.frist !== "annen") setFrist(s.frist);
+      // Samme sjekkliste som sist, så lenge den finnes. Trykk på den for å fjerne den.
+      if (s.mal && v.maler.some((m) => m.id === s.mal)) setMal(s.mal);
     })();
   }, []);
 
@@ -112,7 +114,7 @@ export default function NyOppgave() {
     if (hvem === "meg" && !valg.meg) return setFeil("Appen vet ikke hvem du er ennå. Prøv igjen med dekning.");
     setSender(true);
     setFeil(null);
-    await huskSist<Sist>("ny_oppgave", { hvem, frist });
+    await huskSist<Sist>("ny_oppgave", { hvem, frist, mal });
     await nyOppgave(
       { title: tittel.trim(), description: beskrivelse.trim() || null, site_id: sted, template_id: mal, assigned_to, due_date },
       bilder,
