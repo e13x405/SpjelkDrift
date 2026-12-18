@@ -217,6 +217,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Menyene fra forslaget: ny fane «Kontroll» under Oppfølging (byggene med utstyr, status, åpne avvik og «Åpne bygget» til tegningene), «Årshjul» står fremme (ikke under Mer), «Sjekklister» heter nå «Maler» og ligger under Innstillinger. Stedssiden har faner (Oversikt, Bygget, Dokumenter). «I dag» viser forfalte kontroller av utstyret.
 - Alle varsler kan nå trykkes. Uønsket hendelse åpner hendelsen (ny skjerm i appen, `/hendelse/{id}`), fravær åpner timegodkjenning og «Brøytet av …» åpner kundesiden, i app og web.
 - Varsler i bjella kan trykkes også for «avvik å rette» (åpner Avvik) og timegodkjenning (åpner Timer).
 - Årshjulet viser året som en tabell: steder nedover, tolv måneder bortover, med prikker for utført (grønn), forfalt (rød) og planlagt (hul). Filter for brannvern, vedlikehold og sesong, og bla mellom år. Trykk på en måned for å se hva som ligger der; kontroll av utstyret åpner bygget, en fast oppgave åpner skjemaet.
@@ -348,6 +349,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Sjåførappen (mobil)
 
+- Tur-skjermen for hansker: aktivitetene, kartknappene og «Hopp over» er 64 px høye, og «Ferdig med stedet» er 72 px. «Avslutt turen» må holdes inne i et sekund (stripen fylles), så den ikke kan trykkes ved et uhell, og sier hvor mange steder som ikke er ferdige. «Ferdig med stedet» gir en beskjed med «Angre». Uten dekning står det tydelig på tur-kortet at alt lagres og sendes når du har dekning.
+- Oppgave uten sjekkliste viser bildene nederst ved siden av «Ferdig» i stedet for en egen bildedel.
+- Raskere oppgave med bilde: en oppgave uten sjekkliste har «Ta bilde» som hovedknapp nederst og så «Ferdig» (to trykk, «Ferdig uten bilde» finnes også). En oppgave med sjekkliste kan fullføres uten å trykke «Start» først; å åpne en oppgave starter den fortsatt ikke.
+- Appen sier tydelig fra uten dekning: en stripe øverst («Ingen dekning … alt lagres og sendes når du har dekning») på Nå, oppgave, avvik og hendelse, og en beskjed nederst etter lagring: «Sendes nå» eller «Lagret på telefonen, sendes når du har dekning».
+- Nytt mål i temaet for hansker: `glove` (64) og `gloveButton` (72).
+- «Nå» har «Kontroll av utstyret» med byggene som skal kontrolleres, og ett trykk på «Start» (eller «Fortsett» når en runde er i gang). Skanner du QR-koden på en enhet i et bygg, tilbys «Start kontroll» også uten oppgave.
 - Når runden er avsluttet, kan kontrollrapporten vises og deles med en gang. Kundesiden i appen har kontrollrapportene.
 - Runden har «Tegning» og «Liste» per etasje. Tegningen viser enhetene i statusfargene og den neste i blått, trykk på en prikk for å velge den. Tegningen lagres på telefonen, så den virker uten dekning.
 - Avvik på et punkt er enklere: ett felt «Hva er feil?» med kameraknapp ved siden av (trykk tar bilde, hold inne velger fra bildene) og én avkrysningsknapp «Fikset på stedet». Gjelder både runden og oppgaver.

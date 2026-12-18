@@ -17,7 +17,7 @@ export function Sjekklister() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Sjekklister">
+      <PageHeader title="Maler">
         {(maler.data?.length ?? 0) > 0 && (
           <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
             <span className="inline-flex items-center gap-2">

@@ -19,6 +19,7 @@ import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 import { BrannvernPanel } from "./BrannvernPanel";
 import { ByggetPanel } from "./ByggetPanel";
+import { StedFaner } from "./StedFaner";
 import { Dokumenter } from "./Dokumenter";
 import { Rapport } from "./Rapport";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
@@ -185,6 +186,7 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
       <PageHeader over="Steder" title={sted ? sted.name : "Nytt sted"}>
         <SecondaryButton onClick={() => navigate({ to: "/steder" })}>Avbryt</SecondaryButton>
       </PageHeader>
+      {sted && <StedFaner stedId={sted.id} aktiv="oversikt" />}
       <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
         <div className="flex w-full flex-col gap-1 self-start rounded-card bg-surface p-3 sm:w-[220px] sm:flex-none">
           <div className="px-1.5 pt-1 pb-2 text-xs font-semibold tracking-wider text-muted uppercase">Tegn</div>
@@ -286,7 +288,11 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
           {sted && feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
           {sted && <ByggetPanel stedId={sted.id} />}
           {sted && brannvernPa && <BrannvernPanel stedId={sted.id} stedNavn={sted.name} />}
-          {sted && <Dokumenter stedId={sted.id} />}
+          {sted && (
+            <div id="dokumenter" className="scroll-mt-4">
+              <Dokumenter stedId={sted.id} />
+            </div>
+          )}
           {sted && vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Rapport stedId={sted.id} stedNavn={sted.name} />}
           {sted && <Historikk entity="site" id={sted.id} />}

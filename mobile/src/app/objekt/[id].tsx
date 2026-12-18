@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../../components/Ikon";
+import { Knapp } from "../../components/Knapp";
 import * as lager from "../../lib/lager";
+import { hentBygget, lesRunde } from "../../lib/runde";
 import { ApiFeil, hent } from "../../lib/sesongdrift";
 import { api } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
@@ -24,6 +26,8 @@ export default function Objekt() {
   const [d, setD] = useState<Detalj | null>(null);
   const [feil, setFeil] = useState<string | null>(null);
   const nokkel = `objekt_${id}`;
+  // Står objektet i et bygg som kontrolleres, tilbys kontrollen med en gang (også uten oppgave).
+  const [kontroll, setKontroll] = useState<{ sted: string; paagar: boolean } | null>(null);
 
   useEffect(() => {
     hent(({ signal, header }) => api.GET("/api/objekter/{id}", { params: { header, path: { id } }, signal }))
@@ -38,6 +42,17 @@ export default function Objekt() {
         else setFeil("Ingen dekning. Du kan likevel melde avvik på objektet.");
       });
   }, [id]);
+
+  useEffect(() => {
+    const sted = d?.object.site_id;
+    if (!sted) return;
+    void hentBygget(sted)
+      .then(async (b) => {
+        if (!b?.units.some((u) => u.id === id)) return;
+        setKontroll({ sted, paagar: !!(await lesRunde(sted)) });
+      })
+      .catch(() => {});
+  }, [d?.object.site_id, id]);
 
   const apne = oppgaver.filter((o) => o.object_id === id && (o.status === "apen" || o.status === "pagar"));
   const o = d?.object;
@@ -94,7 +109,14 @@ export default function Objekt() {
         })}
       </ScrollView>
 
-      <View style={[styles.bunn, { borderColor: c.line }]}>
+      <View style={[styles.bunn, { borderColor: c.line, gap: 8 }]}>
+        {kontroll && (
+          <Knapp
+            tekst={kontroll.paagar ? "Fortsett kontrollen" : "Start kontroll"}
+            ikon="liste"
+            onPress={() => router.push({ pathname: "/runde/[sted]", params: { sted: kontroll.sted } })}
+          />
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={() =>
