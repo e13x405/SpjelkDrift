@@ -31,7 +31,7 @@ import { appRoute } from "../../router";
 
 export function StedEditor() {
   const { id } = stedEditorRoute.useParams();
-  const { kunde } = stedEditorRoute.useSearch();
+  const { kunde, fane: sokFane } = stedEditorRoute.useSearch();
   const steder = useQuery(stederQuery);
   const ny = id === "ny";
   const sted = ny ? null : steder.data?.find((s) => s.id === id);
@@ -40,7 +40,7 @@ export function StedEditor() {
     return steder.isPending ? null : <ErrorText>{steder.error?.message ?? "Fant ikke stedet."}</ErrorText>;
   }
   // key gjør at skjemaet starter på nytt når man bytter sted.
-  return <Skjema key={id} sted={sted ?? null} kundeId={kunde} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
+  return <Skjema key={id} sted={sted ?? null} kundeId={kunde} fraSok={sokFane} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
 }
 
 const verktoyFraType = (k: StedType): Verktoy =>
@@ -71,7 +71,7 @@ function nesteSteg(v: Verktoy, antall: number): string | null {
   return antall === 0 ? null : "Punktet er satt. Klikk et annet sted i kartet for å flytte det.";
 }
 
-function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string; andre: Sted[] }) {
+function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?: string; fraSok?: "oversikt" | "aktivitet" | "dokumenter"; andre: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
@@ -194,90 +194,102 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
   const kanLagre = navn.trim().length > 0 && !!tegning.geometri && !tegning.venter;
   const aktivt = verktoyListe.find((v) => v.id === tegning.verktoy)!;
 
+  const [redigerer, setRedigerer] = useState(!sted);
+  const fane = sted ? (fraSok ?? "oversikt") : "oversikt";
+  const kanTegne = redigerer;
+
   return (
-    <form onSubmit={onSubmit} className="flex h-full flex-col gap-5">
+    <form onSubmit={onSubmit} className="flex h-full flex-col gap-4">
       {ulagret.dialog}
       <PageHeader over="Steder" title={sted ? sted.name : "Nytt sted"}>
-        <SecondaryButton onClick={() => navigate({ to: "/steder" })}>Avbryt</SecondaryButton>
+        <SecondaryButton onClick={() => navigate({ to: "/steder" })}>{sted ? "Tilbake" : "Avbryt"}</SecondaryButton>
       </PageHeader>
-      {sted && <StedFaner stedId={sted.id} aktiv="oversikt" />}
-      <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
-        <div className="flex w-full flex-col gap-1 self-start rounded-card bg-surface p-3 sm:w-[220px] sm:flex-none">
-          <div className="px-1.5 pt-1 pb-2 text-xs font-semibold tracking-wider text-muted uppercase">Tegn</div>
-          <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-col">
-          {verktoyListe.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={tegning.verktoy === v.id}
-              onClick={() => tegning.setVerktoy(v.id)}
-              className={
-                "flex h-12 items-center gap-2.5 rounded-control border px-3.5 text-left " +
-                (tegning.verktoy === v.id
-                  ? "border-text bg-bg font-medium"
-                  : "border-transparent font-medium hover:bg-raised")
-              }
-            >
-              <Ikon navn={v.ikon} className={tegning.verktoy === v.id ? "text-link" : "text-muted"} />
-              {v.navn}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={tegning.angre}
-            disabled={tegning.tom}
-            className="flex h-12 items-center gap-2.5 rounded-control border border-transparent px-3.5 font-medium hover:bg-raised disabled:opacity-40"
-          >
-            <Ikon navn="angre" className="text-muted" />
-            Angre
-          </button>
-          </div>
-          {!tegning.tom && (
-            <button
-              type="button"
-              onClick={tegning.nullstill}
-              className="flex h-12 items-center gap-2.5 rounded-control border border-transparent px-3.5 text-left font-medium hover:bg-raised"
-            >
-              <Ikon navn="slett" className="text-muted" />
-              Start på nytt
-            </button>
-          )}
-          <p className="mx-1.5 mt-2 text-[13px] leading-5 text-muted" aria-live="polite">
-            {nesteSteg(tegning.verktoy, tegning.antall) ?? aktivt.hjelp}
-          </p>
-          {tegning.verktoy === "vei" && (
-            <label className="mx-1.5 mt-2 flex min-h-12 cursor-pointer items-center gap-3 text-sm font-medium">
-              <input
-                type="checkbox"
-                className="size-5 accent-[var(--sd-link)]"
-                checked={tegning.folgVeien}
-                onChange={(e) => tegning.setFolgVeien(e.target.checked)}
-              />
-              Følg veien
-            </label>
-          )}
-          {tegning.verktoy === "vei" && tegning.venter && (
-            <p className="mx-1.5 mt-1 text-[13px] text-muted">Finner veien …</p>
-          )}
-          {tegning.verktoy === "vei" && tegning.folgVeien && tegning.snapperIkke && (
-            <p className="mt-2 rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
-              Veisnapping er ikke satt opp på serveren ennå, så streken går rett mellom klikkene.
-            </p>
-          )}
-          {!!(tegning.mal.lengde || tegning.mal.areal) && (
-            <p className="tall mx-1.5 mt-2 text-sm font-semibold">
-              {tegning.mal.lengde ? visMeter(tegning.mal.lengde) : visAreal(tegning.mal.areal!)}
-            </p>
-          )}
-        </div>
+      {sted && <StedFaner stedId={sted.id} aktiv={fane} />}
 
-        <div className="flex h-[min(75vh,720px)] min-h-[420px] flex-[999_1_380px] flex-col self-start sm:sticky sm:top-0">
-        <Kart className="flex-1" avgrens={omfang} markor="crosshair">
-          <GeoJsonLag id="andre" data={andreGeo} lag={stedLag("andre")} />
-          <GeoJsonLag id="tegning" data={tegning.visning} lag={tegneLag()} />
-          <Klikk onKlikk={(p) => tegning.klikk(p)} />
-          <FlyTil mal={flyTil} />
-        </Kart>
+      <div className={"flex min-h-0 flex-1 flex-wrap items-stretch gap-5 " + (fane === "oversikt" ? "" : "hidden")}>
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-3 self-start sm:sticky sm:top-0">
+          {kanTegne ? (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-card bg-surface p-2">
+              {verktoyListe.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={tegning.verktoy === v.id}
+                  onClick={() => tegning.setVerktoy(v.id)}
+                  className={
+                    "flex h-12 items-center gap-2 rounded-control px-3.5 font-medium " +
+                    (tegning.verktoy === v.id ? "bg-raised" : "hover:bg-raised")
+                  }
+                >
+                  <Ikon navn={v.ikon} className={tegning.verktoy === v.id ? "text-link" : "text-muted"} />
+                  {v.navn}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={tegning.angre}
+                disabled={tegning.tom}
+                className="flex h-12 items-center gap-2 rounded-control px-3.5 font-medium hover:bg-raised disabled:opacity-40"
+              >
+                <Ikon navn="angre" className="text-muted" />
+                Angre
+              </button>
+              {!tegning.tom && (
+                <button
+                  type="button"
+                  onClick={tegning.nullstill}
+                  className="flex h-12 items-center gap-2 rounded-control px-3.5 font-medium hover:bg-raised"
+                >
+                  <Ikon navn="slett" className="text-muted" />
+                  Start på nytt
+                </button>
+              )}
+              {tegning.verktoy === "vei" && (
+                <label className="flex min-h-12 cursor-pointer items-center gap-2.5 px-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-[var(--sd-link)]"
+                    checked={tegning.folgVeien}
+                    onChange={(e) => tegning.setFolgVeien(e.target.checked)}
+                  />
+                  Følg veien
+                </label>
+              )}
+              {!!(tegning.mal.lengde || tegning.mal.areal) && (
+                <span className="tall ml-auto px-2 text-sm font-semibold">
+                  {tegning.mal.lengde ? visMeter(tegning.mal.lengde) : visAreal(tegning.mal.areal!)}
+                </span>
+              )}
+              <p className="w-full px-2 pb-1 text-[13px] leading-5 text-muted" aria-live="polite">
+                {tegning.verktoy === "vei" && tegning.venter
+                  ? "Finner veien …"
+                  : (nesteSteg(tegning.verktoy, tegning.antall) ?? aktivt.hjelp)}
+              </p>
+              {tegning.verktoy === "vei" && tegning.folgVeien && tegning.snapperIkke && (
+                <p className="w-full rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
+                  Veisnapping er ikke satt opp på serveren ennå, så streken går rett mellom klikkene.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-muted">Trykk på «Endre plassering» for å tegne stedet på nytt.</p>
+              <SecondaryButton onClick={() => setRedigerer(true)}>
+                <span className="inline-flex items-center gap-2">
+                  <Ikon navn="vei" />
+                  Endre plassering
+                </span>
+              </SecondaryButton>
+            </div>
+          )}
+          <div className="flex h-[calc(100vh-17rem)] min-h-[400px] flex-col">
+            <Kart className="flex-1" avgrens={omfang} markor={kanTegne ? "crosshair" : undefined}>
+              <GeoJsonLag id="andre" data={andreGeo} lag={stedLag("andre")} />
+              <GeoJsonLag id="tegning" data={tegning.visning} lag={tegneLag()} />
+              {kanTegne && <Klikk onKlikk={(p) => tegning.klikk(p)} />}
+              <FlyTil mal={flyTil} />
+            </Kart>
+          </div>
         </div>
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card bg-surface p-4 lg:max-w-sm">
@@ -292,16 +304,6 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
               if (tegning.tom) tegning.setVerktoy(verktoyFraType(ny));
             }}
           />
-          <Adressesok
-            verdi={adresse}
-            onEndre={setAdresse}
-            onVelg={(t) => {
-              // Uten navn blir adressen navnet («Storgata 1»), som kan endres etterpå.
-              if (!navn.trim()) setNavn(t.tekst.split(",")[0]);
-              setFlyTil([t.lon, t.lat]);
-              if (tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
-            }}
-          />
           <Velger
             etikett="Kunde"
             husk="kunde"
@@ -314,28 +316,34 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
             onNy={(tekst) => nyKunde.mutate(tekst)}
           />
           <ErrorText>{nyKunde.error?.message}</ErrorText>
-          <Field
-            label="Regnes som besøkt innenfor (meter)"
-            type="number"
-            min={5}
-            max={500}
-            inputMode="numeric"
-            value={radius}
-            onChange={(e) => setRadius(e.target.value)}
+          <Adressesok
+            verdi={adresse}
+            onEndre={setAdresse}
+            onVelg={(t) => {
+              // Uten navn blir adressen navnet («Storgata 1»), som kan endres etterpå.
+              if (!navn.trim()) setNavn(t.tekst.split(",")[0]);
+              setFlyTil([t.lon, t.lat]);
+              if (kanTegne && tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
+            }}
           />
-          <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
-          {sted && <SisteTurer stedId={sted.id} />}
-          {sted && feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
-          {sted && <ByggetPanel stedId={sted.id} />}
-          {sted && brannvernPa && <BrannvernPanel stedId={sted.id} stedNavn={sted.name} />}
-          {sted && (
-            <div id="dokumenter" className="scroll-mt-4">
-              <Dokumenter stedId={sted.id} />
+          <details className="group" open={!!sted?.note}>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">
+              Notat og flere valg
+            </summary>
+            <div className="flex flex-col gap-4 pt-2">
+              <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
+              <Field
+                label="Regnes som besøkt innenfor (meter)"
+                type="number"
+                min={5}
+                max={500}
+                inputMode="numeric"
+                value={radius}
+                onChange={(e) => setRadius(e.target.value)}
+              />
             </div>
-          )}
-          {sted && vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}
-          {sted && <Rapport stedId={sted.id} stedNavn={sted.name} />}
-          {sted && <Historikk entity="site" id={sted.id} />}
+          </details>
+          {sted && <ByggetPanel stedId={sted.id} />}
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
           {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
           <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending}>
@@ -345,12 +353,41 @@ function Skjema({ sted, kundeId, andre }: { sted: Sted | null; kundeId?: string;
             </span>
           </PrimaryButton>
           {sted && (
-            <SecondaryButton onClick={() => arkiver.mutate()} disabled={arkiver.isPending}>
+            <button
+              type="button"
+              onClick={() => arkiver.mutate()}
+              disabled={arkiver.isPending}
+              className="min-h-12 text-sm font-medium text-muted hover:text-text"
+            >
               Arkiver stedet
-            </SecondaryButton>
+            </button>
           )}
         </div>
       </div>
+
+      {sted && fane === "aktivitet" && (
+        <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-4 rounded-card bg-surface p-4">
+            <SisteTurer stedId={sted.id} />
+            <Rapport stedId={sted.id} stedNavn={sted.name} />
+          </div>
+          {(feilmeldingPa || brannvernPa || vedlikeholdPa) && (
+            <div className="space-y-4 rounded-card bg-surface p-4">
+              {feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
+              {brannvernPa && <BrannvernPanel stedId={sted.id} stedNavn={sted.name} />}
+              {vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}
+            </div>
+          )}
+          <div className="rounded-card bg-surface p-4">
+            <Historikk entity="site" id={sted.id} />
+          </div>
+        </div>
+      )}
+      {sted && fane === "dokumenter" && (
+        <div className="max-w-3xl rounded-card bg-surface p-4">
+          <Dokumenter stedId={sted.id} />
+        </div>
+      )}
     </form>
   );
 }

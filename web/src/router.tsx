@@ -113,7 +113,10 @@ const stedEditorRoute = createRoute({
   path: "/steder/$id",
   component: lazyRouteComponent(() => import("./routes/steder/StedEditor"), "StedEditor"),
   // ?kunde=… fyller inn kunden når stedet lages fra kundesiden.
-  validateSearch: (s: Record<string, unknown>): { kunde?: string } => (typeof s.kunde === "string" ? { kunde: s.kunde } : {}),
+  validateSearch: (s: Record<string, unknown>): { kunde?: string; fane?: "aktivitet" | "dokumenter" } => ({
+    ...(typeof s.kunde === "string" ? { kunde: s.kunde } : {}),
+    ...(s.fane === "aktivitet" || s.fane === "dokumenter" ? { fane: s.fane } : {}),
+  }),
 });
 // Bygget på et sted: etasjer, utstyr og kontroller.
 const byggetRoute = createRoute({
