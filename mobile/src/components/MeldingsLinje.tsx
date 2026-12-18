@@ -12,7 +12,10 @@ export function MeldingsLinje() {
   if (!m) return null;
   const venter = m.tone === "venter";
   return (
-    <View pointerEvents="box-none" style={[styles.ramme, { bottom: Math.max(inn.bottom, 12) + 96 }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.ramme, m.plass === "topp" ? { top: inn.top + 150 } : { bottom: Math.max(inn.bottom, 12) + 96 }]}
+    >
       <View
         accessibilityLiveRegion="polite"
         style={[styles.boks, { backgroundColor: c.text, borderRadius: radius.card }]}
