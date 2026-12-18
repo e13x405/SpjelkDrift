@@ -7,6 +7,7 @@ import { KomIGang } from "./oversikt/KomIGang";
 import { Hurtiglenker } from "./oversikt/Hurtiglenker";
 import { TrengerDeg } from "./oversikt/TrengerDeg";
 import { Oversikt } from "./oversikt/Oversikt";
+import { Verdi } from "./oversikt/Verdi";
 
 export function Home() {
   const { me, orgId } = appRoute.useRouteContext();
@@ -41,6 +42,7 @@ export function Home() {
       </PageHeader>
       {komIGang}
       {orgId && leder && <TrengerDeg timer={timer} />}
+      {orgId && leder && <Verdi />}
       {orgId && !leder && (
         <Card>
           <p>

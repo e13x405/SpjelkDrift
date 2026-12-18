@@ -12,6 +12,7 @@ import { aktivitetNavn, klokke } from "../../lib/tekst";
 import type { LiveTur } from "../../lib/typer";
 import { Badge, Empty, ErrorText, PageHeader, Progress } from "../../ui";
 import { TrengerDeg } from "./TrengerDeg";
+import { Verdi } from "./Verdi";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 const iDag = () =>
@@ -175,8 +176,9 @@ export function Oversikt({ timer = false, leder = false, topp }: { timer?: boole
           </section>
         </div>
         {leder && (
-          <div className="min-w-0 flex-[1_1_320px]">
+          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
             <TrengerDeg timer={timer} sesongdrift />
+            <Verdi sesongdrift />
           </div>
         )}
       </div>

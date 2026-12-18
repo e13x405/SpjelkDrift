@@ -3584,6 +3584,75 @@
         }
       }
     },
+    "/api/kontrollrapporter": {
+      "get": {
+        "tags": [
+          "rapport"
+        ],
+        "summary": "Kontrollrapportene i perioden, nyeste først (høyst 200). Bare runder med kontrollerte enheter.",
+        "operationId": "kontrollrapporter_list",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid). Standard: 1. i denne måneden.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid). Standard: i dag.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ControlReport"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kunder": {
       "get": {
         "tags": [
@@ -10000,6 +10069,87 @@
         }
       }
     },
+    "/api/sesongdrift/fakturagrunnlag.pdf": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Fakturagrunnlaget som PDF: det som sendes til regnskapsføreren eller legges ved når kunden spør.",
+        "operationId": "fakturagrunnlag_pdf",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/live": {
       "get": {
         "tags": [
@@ -14710,6 +14860,71 @@
           }
         }
       }
+    },
+    "/api/verdi": {
+      "get": {
+        "tags": [
+          "rapport"
+        ],
+        "operationId": "verdi_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid). Standard: 1. i denne måneden.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid). Standard: i dag.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneFigures"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15581,6 +15796,63 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ControlReport": {
+        "type": "object",
+        "description": "En kontrollrapport i lista på tvers av steder.",
+        "required": [
+          "round_id",
+          "site_id",
+          "site_name",
+          "started_at",
+          "checked",
+          "deviations"
+        ],
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customer_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deviations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Punkter som fortsatt må følges opp fra runden."
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "round_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -16554,6 +16826,48 @@
               "null"
             ],
             "format": "date"
+          }
+        }
+      },
+      "DoneFigures": {
+        "type": "object",
+        "description": "Det som er gjort i perioden.",
+        "required": [
+          "controls_done",
+          "units_checked",
+          "deviations_closed",
+          "tasks_done",
+          "hours_approved",
+          "hours_waiting"
+        ],
+        "properties": {
+          "controls_done": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Avsluttede kontrollrunder."
+          },
+          "deviations_closed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hours_approved": {
+            "type": "number",
+            "format": "double",
+            "description": "Timer med godkjenning."
+          },
+          "hours_waiting": {
+            "type": "number",
+            "format": "double",
+            "description": "Timer som venter på godkjenning."
+          },
+          "tasks_done": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "units_checked": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Enheter kontrollert i de rundene."
           }
         }
       },

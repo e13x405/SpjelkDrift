@@ -130,6 +130,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::hms::close))
         .routes(routes!(routes::hms::add_image))
         .routes(routes!(routes::hms::report))
+        .routes(routes!(routes::verdi::get))
+        .routes(routes!(routes::verdi::control_reports))
         .routes(routes!(routes::rapport::key_figures))
         .routes(routes!(routes::rapport::key_figures_csv))
         .routes(routes!(routes::rapport::hour_rate_get, routes::rapport::hour_rate_set))
@@ -238,6 +240,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
             routes::sesongdrift::vilkar::delete
         ))
         .routes(routes!(routes::sesongdrift::fakturagrunnlag::csv))
+        .routes(routes!(routes::sesongdrift::fakturagrunnlag::pdf))
         .routes(routes!(routes::timer::list, routes::timer::create))
         .routes(routes!(routes::fravaer::list, routes::fravaer::create))
         .routes(routes!(routes::fravaer::update, routes::fravaer::delete))

@@ -736,6 +736,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kontrollrapporter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kontrollrapportene i perioden, nyeste først (høyst 200). Bare runder med kontrollerte enheter. */
+        get: operations["kontrollrapporter_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kunder": {
         parameters: {
             query?: never;
@@ -2087,6 +2104,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/fakturagrunnlag.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fakturagrunnlaget som PDF: det som sendes til regnskapsføreren eller legges ved når kunden spør. */
+        get: operations["fakturagrunnlag_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/live": {
         parameters: {
             query?: never;
@@ -2997,6 +3031,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/verdi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["verdi_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3286,6 +3336,27 @@ export interface components {
             completed_at?: string | null;
             note?: string | null;
         };
+        /** @description En kontrollrapport i lista på tvers av steder. */
+        ControlReport: {
+            /** Format: int64 */
+            checked: number;
+            customer_email?: string | null;
+            customer_name?: string | null;
+            /**
+             * Format: int64
+             * @description Punkter som fortsatt må følges opp fra runden.
+             */
+            deviations: number;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            round_id: string;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+            /** Format: date-time */
+            started_at: string;
+        };
         CountInput: {
             /** Format: int32 */
             count: number;
@@ -3568,6 +3639,33 @@ export interface components {
             title: string;
             /** Format: date */
             valid_until?: string | null;
+        };
+        /** @description Det som er gjort i perioden. */
+        DoneFigures: {
+            /**
+             * Format: int64
+             * @description Avsluttede kontrollrunder.
+             */
+            controls_done: number;
+            /** Format: int64 */
+            deviations_closed: number;
+            /**
+             * Format: double
+             * @description Timer med godkjenning.
+             */
+            hours_approved: number;
+            /**
+             * Format: double
+             * @description Timer som venter på godkjenning.
+             */
+            hours_waiting: number;
+            /** Format: int64 */
+            tasks_done: number;
+            /**
+             * Format: int64
+             * @description Enheter kontrollert i de rundene.
+             */
+            units_checked: number;
         };
         /**
          * @description Tegningen av en etasje, og hvordan pikslene ligger i meterne enhetene står i:
@@ -7892,6 +7990,41 @@ export interface operations {
             };
         };
     };
+    kontrollrapporter_list: {
+        parameters: {
+            query?: {
+                /** @description Fra og med dato (norsk tid). Standard: 1. i denne måneden. */
+                fra?: string;
+                /** @description Til og med dato (norsk tid). Standard: i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlReport"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     kunder_list: {
         parameters: {
             query?: {
@@ -11829,6 +11962,49 @@ export interface operations {
             };
         };
     };
+    fakturagrunnlag_pdf: {
+        parameters: {
+            query: {
+                /** @description Fra og med dato (norsk tid). */
+                fra: string;
+                /** @description Til og med dato (norsk tid). */
+                til: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     sesongdrift_live: {
         parameters: {
             query?: never;
@@ -14600,6 +14776,41 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    verdi_get: {
+        parameters: {
+            query?: {
+                /** @description Fra og med dato (norsk tid). Standard: 1. i denne måneden. */
+                fra?: string;
+                /** @description Til og med dato (norsk tid). Standard: i dag. */
+                til?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneFigures"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
