@@ -607,6 +607,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hurtiglenker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hurtiglenkene mine og om de er slått på. */
+        get: operations["hurtiglenker_list"];
+        put?: never;
+        /** Legg til en hurtiglenke. */
+        post: operations["hurtiglenker_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hurtiglenker/innstillinger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Slå hurtiglenker av eller på, for bedriften eller for meg. */
+        put: operations["hurtiglenker_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hurtiglenker/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Fjern en hurtiglenke. Egne lenker kan alle fjerne, felles lenker bare ledere. */
+        delete: operations["hurtiglenker_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invitasjon/{token}": {
         parameters: {
             query?: never;
@@ -4497,6 +4549,13 @@ export interface components {
             client?: components["schemas"]["Client"];
             password: string;
         };
+        NewQuickLink: {
+            label: string;
+            /** @description Felles for hele bedriften. Bare ledere. */
+            shared?: boolean;
+            /** @description Må begynne med http:// eller https://. */
+            url: string;
+        };
         NewTimeEntry: {
             /** Format: date-time */
             end: string;
@@ -4890,6 +4949,30 @@ export interface components {
             platform: components["schemas"]["Platform"];
             /** @description Expo-token, `ExponentPushToken[...]`. */
             token: string;
+        };
+        QuickLink: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @description Felles lenke for hele bedriften. Ellers min egen. */
+            shared: boolean;
+            url: string;
+        };
+        QuickLinkSettings: {
+            /** @description Slå på eller av for meg. */
+            me_enabled?: boolean | null;
+            /** @description Slå på eller av for hele bedriften. Bare ledere. */
+            org_enabled?: boolean | null;
+        };
+        QuickLinks: {
+            /** @description Jeg kan lage og slette felles lenker. */
+            can_manage: boolean;
+            /** @description Felles lenker først, så mine egne. */
+            links: components["schemas"]["QuickLink"][];
+            /** @description Jeg har hurtiglenker på. */
+            me_enabled: boolean;
+            /** @description Bedriften har hurtiglenker på. */
+            org_enabled: boolean;
         };
         ReadingInput: {
             /**
@@ -7480,6 +7563,150 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hurtiglenker_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickLinks"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hurtiglenker_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewQuickLink"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickLink"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hurtiglenker_settings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickLinkSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickLinks"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hurtiglenker_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

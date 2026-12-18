@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Hurtiglenker på «I dag»: `GET/POST /api/hurtiglenker`, `DELETE /api/hurtiglenker/{id}` og `PUT /api/hurtiglenker/innstillinger`. Ledere lager felles lenker (SD-anlegg, andre systemer), alle ansatte kan lage egne. Bare adresser med http(s) godtas. Av/på for hele bedriften (ledere, `organizations.quick_links_enabled`) og for den enkelte (`quick_link_prefs`). Tabellene quick_links og quick_link_prefs med RLS, alt skrives til endringsloggen.
 - Verdi til lederen: `GET /api/verdi?fra=&til=` gir det som er gjort i perioden (avsluttede kontrollrunder og kontrollerte enheter, lukkede avvik, utførte oppgaver, godkjente timer og timer som venter), og `GET /api/kontrollrapporter?fra=&til=` lister kontrollrunder på tvers av steder med sted, kunde og e-post (høyst 200). Bare ledelsen og andre med innsyn i alt. `GET /api/sesongdrift/fakturagrunnlag.pdf?fra=&til=`: fakturagrunnlaget som PDF med bedriftens logo, nøkkeltall, advarsler og en tabell per kunde med delsum.
 - Kontrollrapport (PDF) per runde: `GET /api/runder/{id}/rapport`, kort som standard (1–2 sider): bedriftens logo, nøkkeltall (kontrollert, i orden, fikset på stedet, må følges opp), avvikene med status og bilde, utstyr per etasje og type og neste kontroll. `?detaljer=true` tar med tegningene med avvikene markert og alle enheter med klokkeslett. Hjemmel (forskrift om brannforebygging § 5 og § 10) står som fotnote. Statusfelt øverst (rødt ved avvik, grønt ellers), fargede nøkkeltall og SpjelkDrift-logoen og en blå stripe øverst på hver side. `GET /api/steder/{id}/runder` lister rundene. Eieren henter rapporten på kundesiden (`rounds` i `GET /api/kundeside`, `GET /api/kundeside/runder/{id}/rapport`). PDF-en kan nå tegne nøkkeltall, små bilder og en tegning med prikker.
 - Årshjulet som årsvisning: `GET /api/arshjul?ar=` gir per sted det som er utført, forfalt og planlagt i året, både faste oppgaver og kontroll av utstyret (beregnet fra intervallet på utstyrstypene og rundene som er gått).
@@ -218,6 +219,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web for driftsleder
 
+- Hurtiglenker på «I dag»: knapper til egne lenker (for eksempel SD-anlegget) som åpnes i ny fane. «Endre» legger til og fjerner lenker, ledere kan velge «Vis for alle i bedriften», og bryterne slår hurtiglenker av og på for seg selv og for hele bedriften. Når de er av, står bare «Slå på hurtiglenker» igjen.
 - «I dag» viser hva appen har gitt dere: «Dette har dere fått gjort» (utførte oppgaver, kontroller, lukkede avvik og godkjente timer denne måneden) og «Klart til å sende» med fakturagrunnlaget for forrige måned og kontrollrapportene fra de siste 30 dagene.
 - Ny side «Kontrollrapporter» under Oppfølging: alle rapportene på tvers av steder, med PDF, detaljert PDF og «Send» (delingsark på telefon, e-post med emne og tekst klare på datamaskin).
 - Fakturagrunnlag: oppsummering med totalbeløp, antall kunder og «Klart til å sende» eller hva som må sjekkes, hovedknappen «Send til regnskapet» og nedlasting som PDF eller CSV.

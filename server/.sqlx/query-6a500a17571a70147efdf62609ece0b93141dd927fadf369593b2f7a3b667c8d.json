@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO quick_links (organization_id, user_id, label, url, sort_order)\n           VALUES ($1, $2, $3, $4,\n                   (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM quick_links\n                     WHERE user_id IS NOT DISTINCT FROM $2))\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6a500a17571a70147efdf62609ece0b93141dd927fadf369593b2f7a3b667c8d"
+}

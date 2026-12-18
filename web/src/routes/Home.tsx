@@ -4,6 +4,7 @@ import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
 import { Card, PageHeader } from "../ui";
 import { KomIGang } from "./oversikt/KomIGang";
+import { Hurtiglenker } from "./oversikt/Hurtiglenker";
 import { TrengerDeg } from "./oversikt/TrengerDeg";
 import { Oversikt } from "./oversikt/Oversikt";
 import { Verdi } from "./oversikt/Verdi";
@@ -16,7 +17,12 @@ export function Home() {
   const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
 
   const moduler = org.data?.modules.filter((m) => m.enabled).map((m) => m.module) ?? [];
-  const komIGang = orgId && leder ? <KomIGang orgId={orgId} moduler={moduler} /> : null;
+  const komIGang = orgId ? (
+    <>
+      {leder && <KomIGang orgId={orgId} moduler={moduler} />}
+      <Hurtiglenker />
+    </>
+  ) : null;
 
   if (sesongdrift) return <Oversikt timer={timer} leder={leder} topp={komIGang} />;
 
