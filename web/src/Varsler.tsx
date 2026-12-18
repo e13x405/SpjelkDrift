@@ -12,6 +12,8 @@ const varslerQuery = { queryKey: ["varsler"], queryFn: () => krev(api.GET("/api/
 
 /** Mobilappens skjermer har andre adresser enn web. Ukjente åpner ingenting. */
 function tilWeb(sti: string | null | undefined): { to: string; search?: Record<string, string> } | null {
+  if (sti === "/apne-avvik") return { to: "/avvik" };
+  if (sti === "/godkjenn-timer") return { to: "/timer" };
   const m = sti?.match(/^\/([a-zæøå-]+)\/([^/?#]+)/);
   if (!m) return null;
   const [, skjerm, id] = m;
