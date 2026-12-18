@@ -10,6 +10,9 @@ import { Bilder } from "../components/Bilder";
 import { Ikon } from "../components/Ikon";
 import { MeldValg } from "../components/MeldValg";
 import { meldAvvik, type Alvorlighet } from "../lib/kjerne";
+import { meldLagret } from "../lib/melding";
+import { useTur } from "../lib/tur";
+import { NettBanner } from "../components/NettBanner";
 import { synkNa } from "../lib/synk";
 import { useTheme } from "../lib/theme";
 import { useOppgaver } from "../lib/useOppgaver";
@@ -31,6 +34,7 @@ export default function MeldAvvik() {
     hms?: string;
   }>();
   const { c, radius, size } = useTheme();
+  const { tilkoblet } = useTur();
   const { oppgaver } = useOppgaver();
   const oppgave = oppgaver.find((o) => o.id === oppgaveId);
   const [tittel, setTittel] = useState("");
@@ -71,6 +75,7 @@ export default function MeldAvvik() {
     );
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void synkNa();
+    meldLagret("Avvik meldt", tilkoblet);
     router.back();
   }
 
@@ -82,6 +87,7 @@ export default function MeldAvvik() {
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
           <Text style={{ color: c.link, fontSize: 17 }}>Avbryt</Text>
         </Pressable>
+        <NettBanner />
         <Text style={[styles.tittel, { color: c.text }]}>{meld ? "Meld" : "Meld avvik"}</Text>
         {meld && hms === "1" && <MeldValg valgt="avvik" />}
         {oppgave && <Text style={{ color: c.muted, fontSize: 15 }}>{[oppgave.title, oppgave.site_name].filter(Boolean).join(" · ")}</Text>}

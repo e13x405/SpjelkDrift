@@ -7,7 +7,10 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bilder } from "../../components/Bilder";
+import { Bilder, BildeRad, useHent } from "../../components/Bilder";
+import { NettBanner } from "../../components/NettBanner";
+import { meldLagret } from "../../lib/melding";
+import { useTur } from "../../lib/tur";
 import { AvvikDetaljer } from "../../components/AvvikDetaljer";
 import { Dokumenter } from "../../components/Dokumenter";
 import { Ikon } from "../../components/Ikon";
@@ -37,6 +40,7 @@ export default function OppgaveSkjerm() {
   const [feil, setFeil] = useState<string | null>(null);
   const [henterRapport, setHenterRapport] = useState(false);
   const [starter, setStarter] = useState(false);
+  const { tilkoblet } = useTur();
 
   useEffect(() => {
     if (id) void lesUtkast(id).then(setUtkast);
@@ -93,6 +97,7 @@ export default function OppgaveSkjerm() {
     await fullforOppgave(oppgave!.id, utkast!);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void synkNa();
+    meldLagret(`Ferdig: ${oppgave!.title}`, tilkoblet);
     router.back();
   }
 
@@ -106,6 +111,7 @@ export default function OppgaveSkjerm() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
         <Tilbake />
+        <NettBanner />
         <Text style={[styles.tittel, { color: c.text }]}>{oppgave.title}</Text>
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
           <Merke tekst={ferdig ? "Utført" : apen ? "Ikke startet" : "Pågår"} tone={ferdig ? "ok" : apen ? "rolig" : "aktiv"} />
@@ -247,31 +253,77 @@ export default function OppgaveSkjerm() {
       </ScrollView>
 
       {!ferdig && (
-        <View style={[styles.bunn, { borderColor: c.line }]}>
-          {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control, marginTop: 0 }]}>{feil}</Text>}
-          {apen ? (
-            <Knapp tekst="Start oppgave" ikon="spill" onPress={start} opptatt={starter} />
-          ) : (
-            <>
-              {ubesvart.length > 0 && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={restenOk}
-                  style={[styles.resten, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
-                >
-                  <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Resten er OK ({ubesvart.length})</Text>
-                </Pressable>
-              )}
-              <Knapp
-                tekst={antallAvvik === 0 ? "Ferdig" : `Ferdig · ${antallAvvik} avvik`}
-                ikon="hake"
-                onPress={fullfor}
-              />
-            </>
-          )}
-        </View>
+        <Bunn
+          feil={feil}
+          apen={apen}
+          utkast={utkast}
+          harSjekkliste={oppgave.checklist.length > 0}
+          ubesvart={ubesvart.length}
+          antallAvvik={antallAvvik}
+          starter={starter}
+          start={start}
+          restenOk={restenOk}
+          fullfor={fullfor}
+          endreBilder={(bilder) => endre({ ...utkast, bilder })}
+        />
       )}
     </SafeAreaView>
+  );
+}
+
+/** Bunnen på skjermen. Én hovedhandling om gangen: «Ta bilde» på en oppgave uten sjekkliste, så «Ferdig».
+ * En oppgave med bilde tar da to trykk. «Start oppgave» trengs bare når man vil starte før man har gjort noe. */
+function Bunn(p: {
+  feil: string | null;
+  apen: boolean;
+  utkast: Utkast;
+  harSjekkliste: boolean;
+  ubesvart: number;
+  antallAvvik: number;
+  starter: boolean;
+  start: () => void;
+  restenOk: () => void;
+  fullfor: () => void;
+  endreBilder: (b: string[]) => void;
+}) {
+  const { c, radius, size } = useTheme();
+  const hent = useHent(p.utkast.bilder, p.endreBilder);
+  const harBilde = p.utkast.bilder.length > 0;
+  const harGjortNoe = harBilde || p.utkast.svar.length > 0;
+  const bildeForst = !p.harSjekkliste && !harBilde;
+  const startForst = p.apen && p.harSjekkliste && !harGjortNoe;
+  return (
+    <View style={[styles.bunn, { borderColor: c.line }]}>
+      {p.feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control, marginTop: 0 }]}>{p.feil}</Text>}
+      {!p.harSjekkliste && harBilde && <BildeRad bilder={p.utkast.bilder} endre={p.endreBilder} />}
+      {startForst ? (
+        <Knapp tekst="Start oppgave" ikon="spill" onPress={p.start} opptatt={p.starter} />
+      ) : bildeForst ? (
+        <>
+          <Knapp tekst="Ta bilde" ikon="kamera" onPress={() => void hent(true)} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={p.fullfor}
+            style={{ minHeight: size.touchTarget, alignItems: "center", justifyContent: "center" }}
+          >
+            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Ferdig uten bilde</Text>
+          </Pressable>
+        </>
+      ) : (
+        <>
+          {p.ubesvart > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={p.restenOk}
+              style={[styles.resten, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+            >
+              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Resten er OK ({p.ubesvart})</Text>
+            </Pressable>
+          )}
+          <Knapp tekst={p.antallAvvik === 0 ? "Ferdig" : `Ferdig · ${p.antallAvvik} avvik`} ikon="hake" onPress={p.fullfor} />
+        </>
+      )}
+    </View>
   );
 }
 

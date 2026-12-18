@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { NettBanner } from "../../components/NettBanner";
 import { Ikon } from "../../components/Ikon";
 import { Knapp } from "../../components/Knapp";
 import { Gruppe, GruppeTittel, IkonFlis, OppgaveRad, Rad } from "../../components/Liste";
@@ -173,11 +174,7 @@ export default function Na() {
       </View>
 
       <ScrollView contentContainerStyle={styles.innhold}>
-        {!tilkoblet && (
-          <Text style={[styles.merknad, { color: c.warn, backgroundColor: c.warnBg, borderRadius: radius.control }]}>
-            Ingen dekning. Du kan starte turen likevel, den sendes når du er på nett igjen.
-          </Text>
-        )}
+        <NettBanner />
 
         {ubesvarteUtkall.map((u) => (
           <View key={u.id} style={[styles.kort, kort, { borderColor: c.action }]}>

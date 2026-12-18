@@ -3,6 +3,7 @@ import "../lib/gps";
 import { Stack } from "expo-router";
 import { View } from "react-native";
 import { ForsteGangPassord } from "../components/ForsteGangPassord";
+import { MeldingsLinje } from "../components/MeldingsLinje";
 import { Laas } from "../components/Laas";
 import { StatusBar } from "expo-status-bar";
 import { usePush } from "../lib/push";
@@ -57,6 +58,7 @@ function RootStack() {
           <Stack.Screen name="logg-inn" />
         </Stack.Protected>
       </Stack>
+      <MeldingsLinje />
       <Laas />
     </View>
   );
