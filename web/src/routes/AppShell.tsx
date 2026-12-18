@@ -11,7 +11,7 @@ import { orgQuery } from "../lib/queries";
 import { aktivApp, alleSider, apper } from "../navigasjon";
 import { appRoute } from "../router";
 import { AppRad, huskSist, Meg } from "./AppRad";
-import { Toppmeny } from "./Toppmeny";
+import { AktivContext, Toppmeny } from "./Toppmeny";
 import { ForsteGangPassord } from "./ForsteGangPassord";
 
 export function AppShell() {
@@ -100,7 +100,9 @@ export function AppShell() {
             }
           />
           <main ref={hoved} className="min-w-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:px-10 lg:py-8">
-            <Outlet />
+            <AktivContext.Provider value={aktiv}>
+              <Outlet />
+            </AktivContext.Provider>
           </main>
         </div>
         <Meldinger />

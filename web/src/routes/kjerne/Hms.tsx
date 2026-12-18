@@ -29,6 +29,7 @@ import { appRoute } from "../../router";
 import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea } from "../../ui";
 import { passer, Segmenter, Valgknapper, Velger } from "../../Velger";
 import { Bilder } from "./Bilder";
+import { SideFilter } from "../Toppmeny";
 
 const faner: { verdi: AvvikStatus; navn: string }[] = [
   { verdi: "apen", navn: "Åpne" },
@@ -80,6 +81,7 @@ export function Hms() {
   return (
     <div className="space-y-5">
       <PageHeader title="HMS">
+        <SideFilter />
         <PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>
           <span className="inline-flex items-center gap-2">
             <Ikon navn="pluss" />

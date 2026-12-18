@@ -26,6 +26,7 @@ import { Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryBu
 import { Segmenter, Velger } from "../../Velger";
 import { useNavigate } from "@tanstack/react-router";
 import { useSnarvei } from "../../lib/snarvei";
+import { SideFilter } from "../Toppmeny";
 
 const MANEDER = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"];
 
@@ -95,6 +96,7 @@ export function Arshjul() {
   return (
     <div className="space-y-5">
       <PageHeader title="Årshjul">
+        <SideFilter />
         <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
           <span className="inline-flex items-center gap-2">
             <Ikon navn="pluss" />
