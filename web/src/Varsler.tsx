@@ -72,7 +72,7 @@ export function Varsler({ variant }: { variant: "topp" | "meny" }) {
           {merke}
         </button>
       ) : (
-        <button onClick={apne} aria-expanded={apen} className="relative flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-left text-[15px] text-muted hover:bg-surface hover:text-text">
+        <button onClick={apne} aria-expanded={apen} className="relative flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-left text-[15px] text-muted hover:bg-raised hover:text-text">
           <Ikon navn="bjelle" />
           <span className="flex-1">Varsler</span>
           {uleste > 0 && (
@@ -87,7 +87,7 @@ export function Varsler({ variant }: { variant: "topp" | "meny" }) {
           className={
             // Fast plassert: menyen klipper alt som stikker ut, og på mobil er det ikke plass ved siden av knappen.
             "fixed z-50 max-h-[70vh] overflow-y-auto rounded-card border border-line bg-bg " +
-            (variant === "topp" ? "top-14 right-2 left-2 sm:left-auto sm:w-96" : "top-4 left-62 w-96")
+            (variant === "topp" ? "top-14 right-2 left-2 sm:left-auto sm:w-96" : "top-4 left-66 w-96")
           }
         >
           <div className="border-b border-line px-4 py-3 font-semibold">Varsler</div>
