@@ -28,6 +28,7 @@ import { useRullTilValgt } from "../../lib/rull";
 import { Bilder } from "./Bilder";
 import { Historikk } from "../Historikk";
 import { useSnarvei } from "../../lib/snarvei";
+import { SideFilter } from "../Toppmeny";
 
 const faner: { verdi: AvvikStatus; navn: string }[] = [
   { verdi: "apen", navn: "Åpne" },
@@ -77,6 +78,7 @@ export function Avvik() {
   return (
     <div className="space-y-5">
       <PageHeader title="Avvik">
+        <SideFilter />
         <SecondaryButton className="h-14" onClick={() => rapport.mutate()} disabled={rapport.isPending} title="Alle avvik meldt det siste året, som PDF">
           <Ikon navn="dokument" />
           {rapport.isPending ? "Lager …" : "Rapport"}

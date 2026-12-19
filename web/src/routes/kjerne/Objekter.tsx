@@ -9,6 +9,7 @@ import { importerObjekter, lagreObjekt, objektEtiketter, objekterQuery, objektQu
 import { Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { passer, sistBrukt, Velger } from "../../Velger";
 import { useSnarvei } from "../../lib/snarvei";
+import { SideFilter } from "../Toppmeny";
 
 export function Objekter() {
   const objekter = useQuery(objekterQuery);
@@ -45,6 +46,7 @@ export function Objekter() {
   return (
     <div className="space-y-5">
       <PageHeader title="Objekter">
+        <SideFilter />
         <SecondaryButton disabled={etiketter.isPending || !objekter.data?.length} onClick={() => etiketter.mutate({})}>
           <Ikon navn="dokument" /> QR-etiketter
         </SecondaryButton>

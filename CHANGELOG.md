@@ -212,6 +212,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
 
+### Web: apper i appen
+
+- Ny navigasjon på web: en fast rad med apper til venstre (Hjem, Brøyting, Bygg, Penger, Mannskap, Steder og kunder) og Innstillinger nederst, i stedet for en lang meny med faner og «Mer». På telefon er raden en fanelinje nederst. Hver app åpner der du sist var i den.
+- Toppmeny i hver app med høyst fire valg (Brøyting: Live, Ruter, Turlogg. Bygg: Saker, Byggene, Plan, Rapporter), søk (⌘K), varsler og deg selv med Min konto og Logg ut. Valg som dekker flere sider (Saker = Oppgaver, Avvik, Hendelser. Byggene = Kontroll, Brannvern, Objekter og QR. Plan = Årshjul, Vedlikeholdsplan) viser sidene som filterknapper i sidens egen tittellinje, ikke som en ny meny. Alle gamle adresser, QR-koder og varsler virker som før.
+- Brøytingens «I dag» heter nå Live (ny adresse `/live`). Hjem samler det som trenger deg, med et kort for Live når brøytemodulen er på. Valgt fane og app har dempet aksentfarge, full Miami-blå er bare for hovedknappen.
+
 ### Nedlastinger på Mac
 
 - Nedlasting av filer fra web (PDF-rapporter, CSV, ZIP, vedlegg) virket ikke i Safari på Mac. Alle nedlastinger går nå gjennom én felles funksjon (`web/src/lib/nedlasting.ts`) som legger lenken i siden før klikket og venter med å frigi filen. Før ble den frigitt med en gang, eller lenken lå utenfor siden.

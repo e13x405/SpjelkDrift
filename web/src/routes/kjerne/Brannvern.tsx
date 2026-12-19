@@ -10,6 +10,7 @@ import { useSnarvei } from "../../lib/snarvei";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
 import { bekreft } from "../../lib/bekreft";
+import { SideFilter } from "../Toppmeny";
 
 /** Antall ting som må følges opp i et bygg; de med mest står øverst. */
 const problemer = (b: Byggstatus) => (b.drill_overdue ? 1 : 0) + Number(b.open_deviations) + Number(b.overdue_tasks) + (b.responsible_name ? 0 : 1);
@@ -30,6 +31,7 @@ export function Brannvern() {
   return (
     <div className="space-y-5">
       <PageHeader title="Brannvern">
+        <SideFilter />
         {!registrerer && (
           <PrimaryButton className="sm:w-auto" onClick={() => setRegistrerer(true)}>
             <span className="inline-flex items-center gap-2">

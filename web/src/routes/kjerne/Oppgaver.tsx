@@ -30,6 +30,7 @@ import { Historikk } from "../Historikk";
 import { Kommentarer } from "./Kommentarer";
 import { useSnarvei } from "../../lib/snarvei";
 import { bekreft } from "../../lib/bekreft";
+import { SideFilter } from "../Toppmeny";
 
 type Fane = "aktive" | "utfort" | "avbrutt";
 const faner: { verdi: Fane; navn: string }[] = [
@@ -82,6 +83,7 @@ export function Oppgaver() {
   return (
     <div className="space-y-5">
       <PageHeader title="Oppgaver">
+        <SideFilter />
         {!(ingenOppgaver && valgt !== "ny") && (
           <PrimaryButton className="sm:w-auto" onClick={() => setValgt("ny")}>
             <span className="inline-flex items-center gap-2">

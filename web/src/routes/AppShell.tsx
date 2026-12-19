@@ -1,16 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate, useRouterState, type LinkProps } from "@tanstack/react-router";
+import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Bekreftelser } from "../lib/bekreft";
 import { Meldinger } from "../lib/melding";
 import { Hurtigsok, type Side } from "../Hurtigsok";
 import { Varsler } from "../Varsler";
-import { Ikon, type IkonNavn } from "../ikoner";
+import { Ikon } from "../ikoner";
 import { api, orgStore, supportStore } from "../lib/api";
 import { orgQuery } from "../lib/queries";
-import { aktivFane, omrader } from "../navigasjon";
+import { aktivApp, alleSider, apper } from "../navigasjon";
 import { appRoute } from "../router";
-import { Faner } from "./Faner";
+import { AppRad, huskSist, Meg } from "./AppRad";
+import { AktivContext, Toppmeny } from "./Toppmeny";
 import { ForsteGangPassord } from "./ForsteGangPassord";
 
 export function AppShell() {
@@ -25,8 +26,6 @@ export function AppShell() {
   useEffect(() => {
     hoved.current?.scrollTo(0, 0);
   }, [sti]);
-  // Menyen er en skuff på telefon og fast til venstre på større skjermer.
-  const [meny, setMeny] = useState(false);
 
   async function logout() {
     await api.POST("/api/auth/logout");
@@ -45,10 +44,24 @@ export function AppShell() {
   const sesongdrift = enabled.some((m) => m.module === "sesongdrift");
   const isAdmin = org.data?.role === "administrator" && !support;
   const [sokApen, setSokApen] = useState(false);
-  const omradene = orgId ? omrader({ moduler: enabled.map((m) => m.module), rolle: org.data?.role, admin: isAdmin }) : [];
-  const aktiv = aktivFane(omradene, sti);
-  // Hurtigsøket finner alle sidene, også dem under «Mer».
-  const sider: Side[] = omradene.flatMap((o) => o.faner.map((f) => ({ til: f.til, navn: f.til === "/" ? "I dag" : f.navn, ikon: f.ikon })));
+  const appene = orgId ? apper({ moduler: enabled.map((m) => m.module), rolle: org.data?.role, admin: isAdmin }) : [];
+  const aktiv = aktivApp(appene, sti);
+  useEffect(() => {
+    if (aktiv) huskSist(aktiv.app, sti);
+  }, [aktiv, sti]);
+  // Hurtigsøket finner alle sidene, også dem som ennå ligger som små valg under et valg.
+  const sider: Side[] = alleSider(appene).map((s) => ({ til: s.til, navn: s.navn, ikon: s.app.ikon }));
+  const meg = <Meg navn={me.user.name} bedrift={org.data?.name} loggUt={logout} />;
+  const sok = (
+    <button
+      onClick={() => setSokApen(true)}
+      aria-label="Søk"
+      className="flex min-h-12 items-center gap-2 rounded-control border border-line bg-bg px-3 text-sm text-muted hover:bg-raised hover:text-text"
+    >
+      <Ikon navn="sok" />
+      <kbd className="hidden font-sans md:inline">{navigator.platform.startsWith("Mac") ? "⌘K" : "Ctrl K"}</kbd>
+    </button>
+  );
 
   if (me.must_change_password && !support) return <ForsteGangPassord navn={me.user.name} />;
 
@@ -65,106 +78,36 @@ export function AppShell() {
           </button>
         </div>
       )}
-      <div className="flex items-center gap-2 border-b border-line bg-bg px-2 md:hidden">
-        <button onClick={() => setMeny(true)} aria-label="Meny" className="grid h-12 w-12 place-items-center rounded-control hover:bg-raised">
-          <Ikon navn="meny" />
-        </button>
-        <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-6 dark:hidden" />
-        <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-6 dark:block" />
-        <div className="ml-auto">{orgId && <Varsler variant="topp" />}</div>
-        <button onClick={() => setSokApen(true)} aria-label="Søk" className="grid h-12 w-12 place-items-center rounded-control hover:bg-raised">
-          <Ikon navn="sok" />
-        </button>
-      </div>
       <Hurtigsok sider={sider} sesongdrift={sesongdrift} apen={sokApen} setApen={setSokApen} />
       <div className="relative flex min-h-0 flex-1">
-        {meny && <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setMeny(false)} aria-hidden />}
-        <nav
-          onClick={(e) => (e.target as HTMLElement).closest("a") && setMeny(false)}
-          className={
-            "fixed inset-y-0 left-0 z-40 w-72 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-bg p-4 md:static md:flex md:w-60 " +
-            (meny ? "flex" : "hidden")
-          }
-        >
-          <div className="mb-4 px-2">
-            <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-8 dark:hidden" />
-            <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-8 dark:block" />
-            <div className="mt-3 truncate text-sm font-semibold">{org.data?.name}</div>
-            <Link to="/innstillinger/konto" onClick={() => setMeny(false)} className="block truncate text-sm text-muted hover:text-text hover:underline">
-              {me.user.name}
-            </Link>
-          </div>
-          <button
-            onClick={() => {
-              setMeny(false);
-              setSokApen(true);
-            }}
-            className="mb-3 flex min-h-12 items-center gap-3 rounded-control bg-surface px-3 text-left text-[15px] text-muted hover:bg-raised"
-          >
-            <Ikon navn="sok" />
-            <span className="flex-1">Søk</span>
-            <kbd className="hidden text-xs text-muted md:inline">{navigator.platform.startsWith("Mac") ? "⌘K" : "Ctrl K"}</kbd>
-          </button>
-          {orgId && (
-            <div className="hidden md:block">
-              <Varsler variant="meny" />
-            </div>
-          )}
-          {me.platform_admin && (
-            <NavLink to="/plattform" ikon="rapport">
-              Driftsdashbord
-            </NavLink>
-          )}
-          {omradene.map((o) => (
-            <Link
-              key={o.id}
-              to={o.faner[0].til}
-              className={
-                "flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] hover:bg-surface " +
-                (aktiv?.omrade.id === o.id ? "bg-surface font-medium text-text" : "text-muted hover:text-text")
-              }
-            >
-              <Ikon navn={o.ikon} />
-              {o.navn}
-            </Link>
-          ))}
-          <div className="mt-auto flex flex-col gap-1 pt-4">
-            <button onClick={logout} className="min-h-12 rounded-control px-3 text-left text-[15px] text-muted hover:bg-surface hover:text-text">
-              Logg ut
-            </button>
-          </div>
-        </nav>
-        <main ref={hoved} className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-8">
-          {aktiv && <Faner omrade={aktiv.omrade} aktiv={aktiv.fane} />}
-          <Outlet />
-        </main>
+        <AppRad
+          apper={appene}
+          aktivId={aktiv?.app.id}
+          ekstra={me.platform_admin ? { til: "/plattform", navn: "Drift", ikon: "rapport" } : null}
+          meg={meg}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Toppmeny
+            aktiv={aktiv}
+            hoyre={
+              <>
+                {orgId && <Varsler variant="topp" />}
+                {sok}
+                <div className="md:hidden">
+                  <Meg navn={me.user.name} bedrift={org.data?.name} loggUt={logout} oppover={false} />
+                </div>
+              </>
+            }
+          />
+          <main ref={hoved} className="min-w-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:px-10 lg:py-8">
+            <AktivContext.Provider value={aktiv}>
+              <Outlet />
+            </AktivContext.Provider>
+          </main>
+        </div>
         <Meldinger />
         <Bekreftelser />
       </div>
     </div>
-  );
-}
-
-function NavLink({
-  to,
-  ikon,
-  exact,
-  children,
-}: {
-  to: LinkProps["to"];
-  ikon: IkonNavn;
-  exact?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      to={to}
-      className="flex min-h-12 items-center gap-3 rounded-control px-3 text-[15px] text-muted hover:bg-surface hover:text-text"
-      activeProps={{ className: "bg-surface !font-medium !text-text" }}
-      activeOptions={{ exact: !!exact }}
-    >
-      <Ikon navn={ikon} />
-      {children}
-    </Link>
   );
 }

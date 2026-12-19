@@ -23,6 +23,7 @@ import {
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Valgknapper, Velger } from "../../Velger";
 import { bekreft } from "../../lib/bekreft";
+import { SideFilter } from "../Toppmeny";
 
 const iAr = new Date().getFullYear();
 const PERIODE = 10;
@@ -65,6 +66,7 @@ export function Vedlikehold() {
   return (
     <div className="space-y-5">
       <PageHeader title="Vedlikeholdsplan">
+        <SideFilter />
         {sted && (
           <SecondaryButton disabled={pdf.isPending} onClick={() => pdf.mutate()}>
             <Ikon navn="dokument" />

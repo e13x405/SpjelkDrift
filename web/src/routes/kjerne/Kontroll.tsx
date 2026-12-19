@@ -7,6 +7,7 @@ import { stederQuery } from "../../lib/drift";
 import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
 import { Segmenter } from "../../Velger";
 import { Kontrollrapporter } from "./Kontrollrapporter";
+import { SideFilter } from "../Toppmeny";
 
 const dato = (s: string) => new Date(s).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
 
@@ -24,7 +25,9 @@ export function Kontroll() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Kontroll" />
+      <PageHeader title="Kontroll">
+        <SideFilter />
+      </PageHeader>
       <Segmenter
         etikett="Visning"
         valg={[
