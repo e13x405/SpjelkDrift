@@ -23707,6 +23707,13 @@
           "open_deviations"
         ],
         "properties": {
+          "asset_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lesbar ID (BS201), foreslått automatisk når enheten lages."
+          },
           "floor_id": {
             "type": [
               "string",

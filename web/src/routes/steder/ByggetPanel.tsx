@@ -18,6 +18,7 @@ function RaskLeggTil({ stedId, bygget }: { stedId: string; bygget: Bygget }) {
   const [nokkel, setNokkel] = useState(valg[0]?.nokkel ?? "");
   const [etasje, setEtasje] = useState(bygget.floors[0]?.id ?? "");
   const [antall, setAntall] = useState(1);
+  const [nye, setNye] = useState<string[]>([]);
   const lagre = useMutation({
     meta: { melding: "Utstyret er lagt til" },
     mutationFn: () => {
@@ -40,7 +41,10 @@ function RaskLeggTil({ stedId, bygget }: { stedId: string; bygget: Bygget }) {
       });
       return lagreBygget(stedId, { floors });
     },
-    onSuccess: () => {
+    onSuccess: (nytt) => {
+      // Enhetene som ikke fantes før, med ID-en serveren foreslo (BS201).
+      const for_ = new Set(bygget.units.map((u) => u.id));
+      setNye(nytt.units.filter((u) => !for_.has(u.id)).map((u) => u.asset_code ?? u.name));
       void qc.invalidateQueries({ queryKey: ["bygget", stedId] });
       setAntall(1);
     },
@@ -97,6 +101,11 @@ function RaskLeggTil({ stedId, bygget }: { stedId: string; bygget: Bygget }) {
         </button>
       </div>
       <ErrorText>{lagre.error?.message}</ErrorText>
+      {nye.length > 0 && (
+        <p className="text-sm" aria-live="polite">
+          Lagt til: <span className="tall font-mono font-semibold">{nye.join(", ")}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -122,7 +131,7 @@ export function ByggetPanel({ stedId }: { stedId: string }) {
         <Ikon navn="bygg" />
         {b?.total ? "Åpne bygget" : "Registrer utstyret"}
       </Link>
-      {b && <RaskLeggTil key={b.floors.length + ":" + b.total} stedId={stedId} bygget={b} />}
+      {b && <RaskLeggTil key={stedId} stedId={stedId} bygget={b} />}
     </div>
   );
 }

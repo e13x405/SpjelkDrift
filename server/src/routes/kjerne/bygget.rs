@@ -182,6 +182,8 @@ pub struct Unit {
     pub round_order: Option<i32>,
     pub pos_x_m: Option<f64>,
     pub pos_y_m: Option<f64>,
+    /// Lesbar ID (BS201), foreslått automatisk når enheten lages.
+    pub asset_code: Option<String>,
     /// Sist kontrollert i en runde.
     pub last_checked_at: Option<DateTime<Utc>>,
     /// Om alt var i orden sist (avvik fikset på stedet teller som i orden).
@@ -263,7 +265,7 @@ pub(crate) async fn fetch(tx: &mut Tx, ctx: &OrgContext, site_id: Uuid) -> AppRe
     .await?;
     let units = sqlx::query_as!(
         Unit,
-        r#"SELECT o.id, o.name, o.floor_id, o.template_id AS type_id, o.round_order, o.pos_x_m, o.pos_y_m,
+        r#"SELECT o.id, o.name, o.floor_id, o.template_id AS type_id, o.round_order, o.pos_x_m, o.pos_y_m, o.asset_code,
                   c.checked_at AS "last_checked_at?", c.ok AS "last_ok?",
                   (c.checked_at + make_interval(months => COALESCE(t.interval_months, 3)))::date AS "next_due?",
                   (SELECT count(*) FROM deviations d WHERE d.object_id = o.id AND d.status = 'apen') AS "open_deviations!"
