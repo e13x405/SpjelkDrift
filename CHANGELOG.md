@@ -241,6 +241,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web: apper i appen
 
+- Folk (Mannskap) er tilpasset ny design: personkort i to eller tre kolonner med initialer, rolle og status, filter for Ledelse, Felt og Kunder med antall, og søk som alltid er der. Invitasjoner som venter står øverst på samme måte.
 - «Avansert» i innstillingene er borte. Moduler heter nå Funksjoner (med en linje om hva hver gir), og sammen med Endringslogg og Support-tilgang ligger de som deler av Bedriften, ved siden av Opplysninger, Timer og lønn og Data. Gamle adresser sender deg til riktig del.
 - Maler samler sjekklister og avtalevilkår (flyttet fra Bedriften) på én side, med en forklaring på hva maler er til.
 - **Saker** løftet: fire nøkkeltall øverst (åpne saker fordelt på type, haster, uten ansvarlig, eldste), tabellen i full bredde med faste kolonner, og type (Alle, Oppgaver, Avvik, Hendelser), status og Hvem (fast bredde) som filtre i selve listen. Listen beholder det gamle mens den nye lastes og har fast minstehøyde, så ingenting hopper når man bytter. «Ny oppgave» og «Meld avvik» i tittellinjen.
