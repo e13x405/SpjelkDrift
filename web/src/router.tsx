@@ -100,11 +100,11 @@ const appRoute = createRoute({
 
 const homeRoute = createRoute({ getParentRoute: () => appRoute, path: "/", component: lazyRouteComponent(() => import("./routes/Home"), "Home") });
 
-const moduleSettingsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/innstillinger/moduler",
-  component: lazyRouteComponent(() => import("./routes/ModuleSettings"), "ModuleSettings"),
-});
+// Gamle adresser til sidene som nå er deler av Bedriften. Lenker og bokmerker virker fortsatt.
+const tilBedrift = (hash: string) => () => {
+  throw redirect({ to: "/innstillinger/bedrift", hash });
+};
+const moduleSettingsRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/moduler", beforeLoad: tilBedrift("funksjoner") });
 
 // Sesongdrift: steder, ruter, kunder og avtaler. «ny» som id betyr nytt.
 const stederRoute = createRoute({ getParentRoute: () => appRoute, path: "/steder", component: lazyRouteComponent(() => import("./routes/steder/Steder"), "Steder") });
@@ -202,7 +202,7 @@ const hmsRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/kjerne/Hms"), "Hms"),
   validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}),
 });
-const sjekklisterRoute = createRoute({ getParentRoute: () => appRoute, path: "/sjekklister", component: lazyRouteComponent(() => import("./routes/kjerne/Sjekklister"), "Sjekklister") });
+const sjekklisterRoute = createRoute({ getParentRoute: () => appRoute, path: "/sjekklister", component: lazyRouteComponent(() => import("./routes/Maler"), "Maler") });
 
 const bedriftRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -216,17 +216,9 @@ const kontoRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/Konto"), "Konto"),
 });
 
-const endringsloggRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/innstillinger/endringslogg",
-  component: lazyRouteComponent(() => import("./routes/Endringslogg"), "Endringslogg"),
-});
+const endringsloggRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/endringslogg", beforeLoad: tilBedrift("endringslogg") });
 
-const supportSettingsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/innstillinger/support",
-  component: lazyRouteComponent(() => import("./routes/SupportSettings"), "SupportSettings"),
-});
+const supportSettingsRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/support", beforeLoad: tilBedrift("support") });
 
 // Emils driftsdashbord. Serveren sperrer for alle andre enn plattform-administratoren.
 const plattformRoute = createRoute({
