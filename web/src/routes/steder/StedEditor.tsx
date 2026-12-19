@@ -307,7 +307,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card bg-surface p-4 lg:max-w-sm">
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card bg-surface p-4 xl:max-w-md">
           <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!sted} />
           <Valgknapper
             etikett="Type"
