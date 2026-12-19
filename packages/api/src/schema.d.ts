@@ -1143,6 +1143,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/tofaktor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Er tofaktor slått på for meg? */
+        get: operations["auth_totp_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tofaktor/aktiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Slår på tofaktor når koden fra autentiseringsappen stemmer med hemmeligheten. */
+        post: operations["auth_totp_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tofaktor/slett": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Slår av tofaktor. Krever passordet og en kode fra autentiseringsappen. */
+        post: operations["auth_totp_disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tofaktor/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lager en ny hemmelighet og QR-kode. Ingenting lagres før koden er bekreftet med `aktiver`. */
+        post: operations["auth_totp_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nytt-passord/{token}": {
         parameters: {
             query?: never;
@@ -5617,6 +5685,30 @@ export interface components {
             /** Format: int64 */
             total_minutes: number;
         };
+        TotpActivate: {
+            /** @description Koden autentiseringsappen viser nå. */
+            code: string;
+            /** @description Hemmeligheten fra `start`. */
+            secret: string;
+        };
+        TotpDisable: {
+            /** @description Koden autentiseringsappen viser nå. */
+            code: string;
+            /** @description Passordet, som bekreftelse. */
+            password: string;
+        };
+        TotpSetup: {
+            /** @description Lenken QR-koden inneholder. */
+            otpauth_uri: string;
+            /** @description QR-koden som SVG, klar til å vises. */
+            qr_svg: string;
+            /** @description Hemmeligheten som skrives inn for hånd i autentiseringsappen. Lagres først når koden er bekreftet. */
+            secret: string;
+        };
+        TotpStatus: {
+            /** @description Kontoen krever kode fra autentiseringsappen ved innlogging. */
+            active: boolean;
+        };
         Track: {
             /** @description GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet). */
             geometry?: {
@@ -8999,6 +9091,142 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    auth_totp_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpStatus"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    auth_totp_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpActivate"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    auth_totp_disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpDisable"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    auth_totp_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpSetup"];
+                };
             };
             400: {
                 headers: {
