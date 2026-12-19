@@ -25,13 +25,14 @@ const NIVAER: { verdi: Alvorlighet; tekst: string }[] = [
 
 export default function MeldAvvik() {
   // Fra en oppgave, eller fra et skannet objekt (sted, objekt og navnet som vises).
-  const { oppgave: oppgaveId, sted, objekt, navn, meld, hms } = useLocalSearchParams<{
+  const { oppgave: oppgaveId, sted, objekt, navn, meld, hms, ved } = useLocalSearchParams<{
     oppgave?: string;
     sted?: string;
     objekt?: string;
     navn?: string;
     meld?: string;
     hms?: string;
+    ved?: string;
   }>();
   const { c, radius, size } = useTheme();
   const { tilkoblet } = useTur();
@@ -89,7 +90,7 @@ export default function MeldAvvik() {
         </Pressable>
         <NettBanner />
         <Text style={[styles.tittel, { color: c.text }]}>{meld ? "Meld" : "Meld avvik"}</Text>
-        {meld && hms === "1" && <MeldValg valgt="avvik" />}
+        {meld && (hms === "1" || ved === "1") && <MeldValg valgt="avvik" hms={hms === "1"} ved={ved === "1"} />}
         {oppgave && <Text style={{ color: c.muted, fontSize: 15 }}>{[oppgave.title, oppgave.site_name].filter(Boolean).join(" · ")}</Text>}
         {!oppgave && navn && <Text style={{ color: c.muted, fontSize: 15 }}>{navn}</Text>}
 

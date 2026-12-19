@@ -369,7 +369,7 @@ export default function Na() {
             variant="sekundar"
             tekst="Meld"
             ikon="pluss"
-            onPress={() => router.push({ pathname: "/avvik", params: { meld: "1", hms: modul("hms") ? "1" : "" } })}
+            onPress={() => router.push({ pathname: "/avvik", params: { meld: "1", hms: modul("hms") ? "1" : "", ved: modul("vedlikehold") ? "1" : "" } })}
           />
         )}
       </View>

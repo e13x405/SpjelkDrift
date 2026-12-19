@@ -26,7 +26,7 @@ const TYPER: { verdi: Hendelsestype; tekst: string; hint: string }[] = [
 export default function MeldHendelse() {
   const { c, radius, size } = useTheme();
   const { tilkoblet } = useTur();
-  const { meld } = useLocalSearchParams<{ meld?: string }>();
+  const { meld, ved } = useLocalSearchParams<{ meld?: string; ved?: string }>();
   const [type, setType] = useState<Hendelsestype | null>(null);
   const [tittel, setTittel] = useState("");
   const [beskrivelse, setBeskrivelse] = useState("");
@@ -78,7 +78,7 @@ export default function MeldHendelse() {
         </Pressable>
         <NettBanner />
         <Text style={[styles.tittel, { color: c.text }]}>{meld ? "Meld" : "Meld uønsket hendelse"}</Text>
-        {meld && <MeldValg valgt="hendelse" />}
+        {meld && <MeldValg valgt="hendelse" hms ved={ved === "1"} />}
         <Text style={{ color: c.muted, fontSize: 15 }}>Ledelsen får beskjed med en gang. Bare de og du ser meldingen.</Text>
 
         <Text style={[styles.overskrift, { color: c.muted }]}>Hva skjedde</Text>

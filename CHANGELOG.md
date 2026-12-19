@@ -249,6 +249,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web: apper i appen
 
+- **Mobil: Meld › Behov.** Tredje valg i «Meld» (når vedlikeholdsmodulen er på): sted (forvalgt hvis du står der), kort tekst, hvor mye det haster og valgfritt anslag. Lagres på telefonen og sendes når det er dekning, lederen avgjør i Plan på web. Valget Avvik · Hendelse · Behov vises bare med minst to alternativer. Bilde er ikke med ennå. Ikke prøvd på telefon.
 - **Plan › Vedlikeholdsplan** har «Meldt inn» øverst: behov fra vaktmestere og andre med hastegrad og valgfritt anslag. Et trykk åpner behovet, og lederen velger Godkjenn (blir et tiltak i planen, med år og kostnad), Utsett eller Avslå, med valgfri merknad. Vises bare når noe venter.
 - Folk (Mannskap) er tilpasset ny design: personkort i to eller tre kolonner med initialer, rolle og status, filter for Ledelse, Felt og Kunder med antall, og søk som alltid er der. Invitasjoner som venter står øverst på samme måte.
 - «Avansert» i innstillingene er borte. Moduler heter nå Funksjoner (med en linje om hva hver gir), og sammen med Endringslogg og Support-tilgang ligger de som deler av Bedriften, ved siden av Opplysninger, Timer og lønn og Data. Gamle adresser sender deg til riktig del.
