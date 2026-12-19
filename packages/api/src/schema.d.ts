@@ -5912,6 +5912,8 @@ export interface components {
             interval_months: number;
         };
         Unit: {
+            /** @description Lesbar ID (BS201), foreslått automatisk når enheten lages. */
+            asset_code?: string | null;
             /** Format: uuid */
             floor_id?: string | null;
             /** Format: uuid */

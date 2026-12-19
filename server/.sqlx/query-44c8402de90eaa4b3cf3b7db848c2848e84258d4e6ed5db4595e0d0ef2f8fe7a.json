@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.id, o.name, o.floor_id, o.template_id AS type_id, o.round_order, o.pos_x_m, o.pos_y_m,\n                  c.checked_at AS \"last_checked_at?\", c.ok AS \"last_ok?\",\n                  (c.checked_at + make_interval(months => COALESCE(t.interval_months, 3)))::date AS \"next_due?\",\n                  (SELECT count(*) FROM deviations d WHERE d.object_id = o.id AND d.status = 'apen') AS \"open_deviations!\"\n             FROM objects o\n             LEFT JOIN site_floors f ON f.id = o.floor_id\n             LEFT JOIN checklist_templates t ON t.id = o.template_id\n             LEFT JOIN LATERAL (SELECT checked_at, ok FROM object_checks\n                                 WHERE object_id = o.id ORDER BY checked_at DESC LIMIT 1) c ON true\n            WHERE o.site_id = $1 AND o.archived_at IS NULL AND o.template_id IS NOT NULL\n            ORDER BY f.sort_order NULLS LAST, o.round_order NULLS LAST, o.created_at",
+  "query": "SELECT o.id, o.name, o.floor_id, o.template_id AS type_id, o.round_order, o.pos_x_m, o.pos_y_m, o.asset_code,\n                  c.checked_at AS \"last_checked_at?\", c.ok AS \"last_ok?\",\n                  (c.checked_at + make_interval(months => COALESCE(t.interval_months, 3)))::date AS \"next_due?\",\n                  (SELECT count(*) FROM deviations d WHERE d.object_id = o.id AND d.status = 'apen') AS \"open_deviations!\"\n             FROM objects o\n             LEFT JOIN site_floors f ON f.id = o.floor_id\n             LEFT JOIN checklist_templates t ON t.id = o.template_id\n             LEFT JOIN LATERAL (SELECT checked_at, ok FROM object_checks\n                                 WHERE object_id = o.id ORDER BY checked_at DESC LIMIT 1) c ON true\n            WHERE o.site_id = $1 AND o.archived_at IS NULL AND o.template_id IS NOT NULL\n            ORDER BY f.sort_order NULLS LAST, o.round_order NULLS LAST, o.created_at",
   "describe": {
     "columns": [
       {
@@ -40,21 +40,26 @@
       },
       {
         "ordinal": 7,
+        "name": "asset_code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
         "name": "last_checked_at?",
         "type_info": "Timestamptz"
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "last_ok?",
         "type_info": "Bool"
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "next_due?",
         "type_info": "Date"
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "open_deviations!",
         "type_info": "Int8"
       }
@@ -72,11 +77,12 @@
       true,
       true,
       true,
+      true,
       false,
       false,
       null,
       null
     ]
   },
-  "hash": "9d0f7ebcf1afad11bee3b9872ed42470367a7ab24dc6c4db0937adf32b53731d"
+  "hash": "44c8402de90eaa4b3cf3b7db848c2848e84258d4e6ed5db4595e0d0ef2f8fe7a"
 }
