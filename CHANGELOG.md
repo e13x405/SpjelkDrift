@@ -230,6 +230,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - **Ruter**: hver rute viser antall steder, sist kjørt (dato, sjåfør, steder besøkt) og turer i sesongen, med «Rapport (PDF)» for sesongen rett i lista.
 - **Turlogg**: `deploy/demo/turlogg-demo.sql` legger inn demoturer for en demo-organisasjon (kan kjøres på nytt, `-v rydd=1` fjerner dem).
 
+### Web: felles skjema, PDF-mal og toppfelt
+
+- Felles skjema-ark (`Skjemaark` i `web/src/Skjemaark.tsx`): ett ark for innfylling, nederst på telefon og midt på siden på stor skjerm, med Lagre og Avbryt, Esc lukker, og `Forslag` for felt som er fylt ut på forhånd. Tatt i bruk på «Før utført service» (dato og teller foreslått). Andre sider tar det i bruk etter hvert.
+- SpjelkDrift-logoen øverst i menyen går til Hjem (også på telefon), profilbildet går til Min konto, og «Logg ut» står synlig under profilbildet og øverst på Min konto.
+- Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
+- Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
+
 ### Web: apper i appen
 
 - **Saker** løftet: fire nøkkeltall øverst (åpne saker fordelt på type, haster, uten ansvarlig, eldste), tabellen i full bredde med faste kolonner, og type (Alle, Oppgaver, Avvik, Hendelser), status og Hvem (fast bredde) som filtre i selve listen. Listen beholder det gamle mens den nye lastes og har fast minstehøyde, så ingenting hopper når man bytter. «Ny oppgave» og «Meld avvik» i tittellinjen.

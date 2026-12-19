@@ -315,7 +315,6 @@ pub(crate) async fn build(tx: &mut Tx, org_id: Uuid, id: Uuid, detailed: bool) -
     .into_iter()
     .flatten()
     .collect();
-    pdf.branded();
     pdf.letterhead(logo, &org.name, &info);
     pdf.text("Kontrollrapport", Weight::Bold, 26.0, color::TEXT);
     pdf.text("Egenkontroll av brannutstyr", Weight::Regular, 11.0, color::MUTED);

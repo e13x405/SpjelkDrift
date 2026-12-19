@@ -38,7 +38,12 @@ export function Toppmeny({ aktiv, hoyre }: { aktiv: Aktiv | null; hoyre: ReactNo
   return (
     <header className="shrink-0 border-b border-line bg-bg">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-10">
-        <div className="min-w-0 flex-1 truncate text-xl font-semibold">{app?.navn}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Link to="/" aria-label="SpjelkDrift, til Hjem" className="grid size-12 shrink-0 place-items-center rounded-control hover:bg-raised md:hidden">
+            <img src="/favicon.svg" alt="" className="size-8" />
+          </Link>
+          <div className="min-w-0 truncate text-xl font-semibold">{app?.navn}</div>
+        </div>
         <div className="order-last w-full overflow-x-auto md:order-none md:w-auto">
           {app && app.valg.length > 1 && (
             <nav aria-label={app.navn} className="inline-flex gap-0.5 rounded-control border border-line bg-surface p-0.5">

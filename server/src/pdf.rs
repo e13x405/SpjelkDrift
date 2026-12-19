@@ -288,7 +288,7 @@ impl Pdf {
             pages: vec![Vec::new()],
             y: TOP,
             org_logo: None,
-            branded: false,
+            branded: true,
         }
     }
 
@@ -648,9 +648,29 @@ impl Pdf {
         }
     }
 
-    /// Profilert dokument: Miami-blå stripe øverst og SpjelkDrift-logoen øverst til høyre på hver side.
+    /// Felles mal: alle dokumenter har Miami-blå stripe øverst, SpjelkDrift-logoen øverst til høyre og
+    /// bunntekst med sidetall. Den profilerte malen er standard (`branded` er bare igjen for lesbarhetens skyld).
     pub fn branded(&mut self) {
         self.branded = true;
+    }
+
+    /// Uten stripe og logo, for etiketter og andre ark som skal skjæres eller limes.
+    pub fn plain(&mut self) {
+        self.branded = false;
+    }
+
+    /// Felles tittelblokk: liten merkelapp over (f.eks. «KONTROLLRAPPORT»), stor tittel og en dempet linje under.
+    pub fn title_block(&mut self, kicker: Option<&str>, title: &str, sub: Option<&str>) {
+        if let Some(k) = kicker {
+            self.text(&k.to_uppercase(), Weight::SemiBold, 8.5, color::LINK);
+            self.space(4.0);
+        }
+        self.text(title, Weight::Bold, 22.0, color::TEXT);
+        if let Some(sub) = sub {
+            self.space(2.0);
+            self.text(sub, Weight::Regular, 11.0, color::MUTED);
+        }
+        self.space(6.0);
     }
 
     /// Statusfelt over hele bredden: en tydelig overskrift og en linje under, med en kraftig strek til venstre.

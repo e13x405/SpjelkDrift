@@ -172,8 +172,7 @@ pub async fn site_report(
     } else {
         "Drift, egenkontroll og vedlikehold"
     };
-    pdf.text(overskrift, Weight::Bold, 22.0, color::TEXT);
-    pdf.space(4.0);
+    pdf.title_block(Some("Rapport"), overskrift, None);
     let mut facts = vec![("Sted", site.name.clone())];
     if let Some(a) = site.address {
         facts.push(("Adresse", a));
@@ -520,8 +519,7 @@ pub(crate) async fn build_task_report(
     .flatten()
     .collect();
     pdf.letterhead(logo, &org.name, &info);
-    pdf.text(&t.title, Weight::Bold, 22.0, color::TEXT);
-    pdf.space(4.0);
+    pdf.title_block(Some("Arbeidsrapport"), &t.title, None);
     let mut facts = Vec::new();
     if let Some(s) = t.site_name {
         facts.push(("Sted", s));
@@ -695,8 +693,7 @@ pub async fn deviation_report(
     .flatten()
     .collect();
     pdf.letterhead(logo, &org.name, &info);
-    pdf.text(&title, Weight::Bold, 22.0, color::TEXT);
-    pdf.space(4.0);
+    pdf.title_block(Some("Avviksrapport"), &title, None);
     let apne = rows.iter().filter(|r| r.status == "apen").count();
     let forfalt = rows
         .iter()
