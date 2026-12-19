@@ -1,10 +1,11 @@
-//! Ruter: steder i kjørerekkefølge.
+//! Ruter: steder i kjørerekkefølge, og veiroder (veistykker for jobb og transport).
 
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
@@ -24,13 +25,36 @@ pub struct Route {
     pub name: String,
     /// Stedene i kjørerekkefølge.
     pub site_ids: Vec<Uuid>,
+    /// Veiroder i rekkefølge: veistykker det skal jobbes på («jobb») eller kjøres for å komme videre («transport»).
+    pub roads: Vec<RouteRoad>,
     pub archived: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RouteRoad {
+    pub id: Uuid,
+    /// «jobb» eller «transport».
+    pub kind: String,
+    pub name: Option<String>,
+    /// GeoJSON LineString.
+    pub geometry: Value,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct RouteRoadInput {
+    /// «jobb» eller «transport».
+    pub kind: String,
+    pub name: Option<String>,
+    /// GeoJSON LineString med minst to punkter.
+    pub geometry: Value,
 }
 
 #[derive(Deserialize, ToSchema)]
 pub struct RouteInput {
     pub name: String,
     pub site_ids: Vec<Uuid>,
+    /// Utelates det, beholdes veirodene ruten har fra før.
+    pub roads: Option<Vec<RouteRoadInput>>,
     #[serde(default)]
     pub archived: bool,
 }
@@ -44,8 +68,7 @@ pub struct ListQuery {
 }
 
 async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResult<Vec<Route>> {
-    let rows = sqlx::query_as!(
-        Route,
+    let rows = sqlx::query!(
         r#"SELECT r.id, r.name,
                   COALESCE((SELECT array_agg(rs.site_id ORDER BY rs.position)
                               FROM route_sites rs WHERE rs.route_id = r.id), '{}') AS "site_ids!",
@@ -59,7 +82,33 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
     )
     .fetch_all(&mut **tx)
     .await?;
-    Ok(rows)
+    let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
+    let road_rows = sqlx::query!(
+        r#"SELECT route_id, id, kind, name, ST_AsGeoJSON(shape)::jsonb AS "geometry!"
+             FROM route_roads WHERE route_id = ANY($1) ORDER BY position"#,
+        &ids,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| Route {
+            roads: road_rows
+                .iter()
+                .filter(|w| w.route_id == r.id)
+                .map(|w| RouteRoad {
+                    id: w.id,
+                    kind: w.kind.clone(),
+                    name: w.name.clone(),
+                    geometry: w.geometry.clone(),
+                })
+                .collect(),
+            id: r.id,
+            name: r.name,
+            site_ids: r.site_ids,
+            archived: r.archived,
+        })
+        .collect())
 }
 
 async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Route> {
@@ -71,7 +120,51 @@ fn check(input: &RouteInput) -> AppResult<String> {
     if !input.site_ids.iter().all(|id| seen.insert(*id)) {
         return Err(AppError::BadRequest("Et sted kan bare stå én gang i ruten".into()));
     }
+    for road in input.roads.iter().flatten() {
+        if !matches!(road.kind.as_str(), "jobb" | "transport") {
+            return Err(AppError::BadRequest("Veiroden må være jobb eller transport".into()));
+        }
+        let ok = road.geometry.get("type").and_then(Value::as_str) == Some("LineString")
+            && road
+                .geometry
+                .get("coordinates")
+                .and_then(Value::as_array)
+                .is_some_and(|c| c.len() >= 2);
+        if !ok {
+            return Err(AppError::BadRequest(
+                "Veiroden må være en linje med minst to punkter".into(),
+            ));
+        }
+    }
     required_name(&input.name, "Ruten")
+}
+
+async fn set_roads(tx: &mut Tx, org_id: Uuid, route_id: Uuid, roads: &[RouteRoadInput]) -> AppResult<()> {
+    sqlx::query!("DELETE FROM route_roads WHERE route_id = $1", route_id)
+        .execute(&mut **tx)
+        .await?;
+    for (i, road) in roads.iter().enumerate() {
+        let name = road.name.as_deref().map(str::trim).filter(|n| !n.is_empty());
+        sqlx::query!(
+            r#"INSERT INTO route_roads (organization_id, route_id, position, kind, name, shape)
+               VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_GeomFromGeoJSON($6::text), 4326))"#,
+            org_id,
+            route_id,
+            i as i32,
+            road.kind,
+            name,
+            road.geometry.to_string(),
+        )
+        .execute(&mut **tx)
+        .await
+        .map_err(|e| match &e {
+            sqlx::Error::Database(d) if matches!(d.code().as_deref(), Some("XX000" | "22023" | "22P02")) => {
+                AppError::BadRequest("Veiroden kunne ikke leses".into())
+            }
+            _ => AppError::Db(e),
+        })?;
+    }
+    Ok(())
 }
 
 async fn set_sites(tx: &mut Tx, org_id: Uuid, route_id: Uuid, site_ids: &[Uuid]) -> AppResult<()> {
@@ -128,6 +221,7 @@ pub async fn create(
     .fetch_one(&mut *tx)
     .await?;
     set_sites(&mut tx, ctx.org_id, id, &input.site_ids).await?;
+    set_roads(&mut tx, ctx.org_id, id, input.roads.as_deref().unwrap_or_default()).await?;
     let created = fetch_one(&mut tx, id).await?;
     audit::record(
         &mut tx,
@@ -162,6 +256,9 @@ pub async fn update(
     .execute(&mut *tx)
     .await?;
     set_sites(&mut tx, ctx.org_id, id, &input.site_ids).await?;
+    if let Some(roads) = &input.roads {
+        set_roads(&mut tx, ctx.org_id, id, roads).await?;
+    }
     let after = fetch_one(&mut tx, id).await?;
     audit::record(
         &mut tx,

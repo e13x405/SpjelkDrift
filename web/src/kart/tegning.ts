@@ -75,6 +75,7 @@ export function useTegning(start: Geometry | null | undefined) {
     setVei({ klikk: [], segmenter: [], ider: [] });
     setOmrade([]);
     setPunkt(null);
+    setSnapperIkke(false);
   }
 
   const veiLinje = useMemo(() => {
