@@ -4852,6 +4852,8 @@ export interface components {
         };
         ObjectInput: {
             archived?: boolean;
+            /** @description ID. Uten verdi foreslås en ved nytt objekt og den gamle beholdes ved endring. Tom tekst fjerner den. */
+            asset_code?: string | null;
             category?: string | null;
             location?: string | null;
             name: string;
@@ -4862,6 +4864,8 @@ export interface components {
         /** @description Heter `Objekt` fordi utoipa gjør navnet `Object` om til et tomt objekt i OpenAPI. */
         Objekt: {
             archived: boolean;
+            /** @description Lesbar ID, f.eks. «BS201» (brannslange, 2. etasje, nr. 1). */
+            asset_code?: string | null;
             category?: string | null;
             /** Format: uuid */
             id: string;
@@ -9661,7 +9665,7 @@ export interface operations {
             query: {
                 /** @description Bare objekter på dette stedet. Uten: alle. */
                 site_id?: string;
-                /** @description Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{objekt-id}`, som appen kjenner igjen. */
+                /** @description Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{kort-id}`, som appen kjenner igjen (den lange uuid-en virker også). */
                 base: string;
             };
             header?: {

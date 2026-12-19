@@ -5918,7 +5918,7 @@
           {
             "name": "base",
             "in": "query",
-            "description": "Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{objekt-id}`, som appen kjenner igjen.",
+            "description": "Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{kort-id}`, som appen kjenner igjen (den lange uuid-en virker også).",
             "required": true,
             "schema": {
               "type": "string"
@@ -20440,6 +20440,13 @@
           "archived": {
             "type": "boolean"
           },
+          "asset_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID. Uten verdi foreslås en ved nytt objekt og den gamle beholdes ved endring. Tom tekst fjerner den."
+          },
           "category": {
             "type": [
               "string",
@@ -20480,6 +20487,13 @@
         "properties": {
           "archived": {
             "type": "boolean"
+          },
+          "asset_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lesbar ID, f.eks. «BS201» (brannslange, 2. etasje, nr. 1)."
           },
           "category": {
             "type": [

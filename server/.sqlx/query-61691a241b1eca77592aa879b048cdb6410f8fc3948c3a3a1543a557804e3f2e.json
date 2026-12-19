@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM objects WHERE site_id = $1 AND upper(asset_code) = $2\n                            AND ($3::uuid IS NULL OR id <> $3)) AS \"used!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "used!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "61691a241b1eca77592aa879b048cdb6410f8fc3948c3a3a1543a557804e3f2e"
+}

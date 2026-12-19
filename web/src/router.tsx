@@ -1,3 +1,4 @@
+import { kortIdTilUuid } from "./lib/kortid";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   Outlet,
@@ -137,12 +138,12 @@ const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/faktu
 const oppgaverRoute = createRoute({ getParentRoute: () => appRoute, path: "/oppgaver", component: lazyRouteComponent(() => import("./routes/kjerne/Oppgaver"), "Oppgaver"), validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
 const avvikRoute = createRoute({ getParentRoute: () => appRoute, path: "/avvik", component: lazyRouteComponent(() => import("./routes/kjerne/Avvik"), "Avvik"), validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
 const objekterRoute = createRoute({ getParentRoute: () => appRoute, path: "/objekter", component: lazyRouteComponent(() => import("./routes/kjerne/Objekter"), "Objekter"), validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}), });
-// QR-etiketten på et objekt peker hit: {base}/o/{id}.
+// QR-etiketten på et objekt peker hit: {base}/o/{kort-id}. Den lange uuid-en fra eldre etiketter virker også.
 const objektLenkeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/o/$id",
   beforeLoad: ({ params }) => {
-    throw redirect({ to: "/objekter", search: { id: params.id } });
+    throw redirect({ to: "/objekter", search: { id: kortIdTilUuid(params.id) ?? params.id } });
   },
 });
 const brukereRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/brukere", component: lazyRouteComponent(() => import("./routes/Brukere"), "Brukere") });
