@@ -221,6 +221,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web: apper i appen
 
+- **Saker** løftet: fire nøkkeltall øverst (åpne saker fordelt på type, haster, uten ansvarlig, eldste), tabellen i full bredde med faste kolonner, og type (Alle, Oppgaver, Avvik, Hendelser), status og Hvem (fast bredde) som filtre i selve listen. Listen beholder det gamle mens den nye lastes og har fast minstehøyde, så ingenting hopper når man bytter. «Ny oppgave» og «Meld avvik» i tittellinjen.
 - **Saker** har statusvalg (Åpne, Utført, Avbrutt) og Hvem-filter. Utført viser utførte oppgaver og lukkede avvik og hendelser.
 - **Stedet** åpner på fanen til appen du kom fra: Bygg åpner Utstyr, Brøyting åpner Aktivitet.
 - **Penger › Måneden** (`/maneden`) samler månedsslutten i tre steg: godkjenn timene, sjekk grunnlaget og send til regnskapet. Fakturagrunnlaget ligger som egen side under samme valg.
