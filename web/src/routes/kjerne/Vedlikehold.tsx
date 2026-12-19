@@ -24,6 +24,7 @@ import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryBut
 import { Valgknapper, Velger } from "../../Velger";
 import { bekreft } from "../../lib/bekreft";
 import { SideFilter } from "../Toppmeny";
+import { BehovKo } from "./Behov";
 
 const iAr = new Date().getFullYear();
 const PERIODE = 10;
@@ -81,6 +82,7 @@ export function Vedlikehold() {
         </PrimaryButton>
       </PageHeader>
       <p className="max-w-2xl text-muted">Det som skal gjøres de neste årene, med kostnad og prioritet. Velg et sted for å lage en PDF til eier eller styret.</p>
+      <BehovKo />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-72">
