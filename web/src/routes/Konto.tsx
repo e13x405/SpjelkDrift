@@ -9,6 +9,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Card, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
 import { kopier } from "../lib/kopier";
+import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
 
 const MIN = 8;
 
@@ -34,6 +35,7 @@ export function Konto() {
         </dl>
       </Card>
       {me.organizations.some((o) => o.role !== "kunde") && <Kalender />}
+      {me.organizations.some((o) => o.role !== "kunde") && <HurtiglenkerRediger />}
       <ByttPassord />
       <SlettKonto />
     </div>

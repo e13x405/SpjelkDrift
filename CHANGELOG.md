@@ -212,6 +212,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   lov til å endre, og kan trekke den når som helst. Supporten må velge endringsmodus selv, og hvert
   kall står i kundens endringslogg.
 
+### Web: ryddigere «I dag» og nyttigere varsler
+
+- Hurtiglenker på «I dag» er små ikonknapper uten ramme og «Endre». Lenkene redigeres under Innstillinger › Min konto. Adressen kan skrives uten https://, den legges på automatisk, og http:// står som skrevet.
+- «I dag» bruker hele skjermbredden på store skjermer.
+- Varsler viser hva de gjelder (oppgave, avvik, utkall …) og «Åpne saken ›», og de nye står markert mens lista er åpen.
+
 ### Web: apper i appen
 
 - **Saker** har statusvalg (Åpne, Utført, Avbrutt) og Hvem-filter. Utført viser utførte oppgaver og lukkede avvik og hendelser.
