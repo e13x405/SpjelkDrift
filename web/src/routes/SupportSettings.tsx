@@ -64,8 +64,7 @@ export function SupportSettings() {
   const valgt = person ?? (personer.length === 1 ? personer[0].id : null);
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-2xl font-semibold">Support-tilgang</h1>
+    <div className="space-y-4">
       <p className="text-muted">
         Trenger dere hjelp, kan SpjelkDrift-supporten se det dere ser, i en begrenset tid. Alt supporten gjør, står i
         loggen under. Dere kan trekke tilgangen når som helst.

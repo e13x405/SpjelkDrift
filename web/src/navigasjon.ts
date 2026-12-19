@@ -118,11 +118,6 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
         ...valg("Bedriften", leder ? [{ til: "/innstillinger/bedrift", navn: "Bedriften" }] : []),
         ...valg("Maler", leder ? [{ til: "/sjekklister", navn: "Maler" }] : []),
         ...valg("Min konto", [{ til: "/innstillinger/konto", navn: "Min konto" }]),
-        ...valg("Avansert", [
-          ...hvis(admin, { til: "/innstillinger/moduler", navn: "Moduler" }),
-          ...hvis(leder, { til: "/innstillinger/endringslogg", navn: "Endringslogg" }),
-          ...hvis(admin, { til: "/innstillinger/support", navn: "Support-tilgang" }),
-        ]),
       ],
     },
   ];

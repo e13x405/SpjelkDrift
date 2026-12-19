@@ -4,7 +4,7 @@ import { useState } from "react";
 import { brukereQuery, brukerValg } from "../lib/kjerne";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
-import { Card, PageHeader } from "../ui";
+import { Card } from "../ui";
 import { Velger } from "../Velger";
 import { Linjer } from "./Historikk";
 
@@ -35,8 +35,7 @@ export function Endringslogg() {
   const filter = { ...(type ? { entity: type } : {}), ...(person ? { user_id: person } : {}) };
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <PageHeader over="Innstillinger" title="Endringslogg" />
+    <div className="space-y-4">
       <p className="text-muted">
         Alt som lagres, står her: hvem som gjorde det og når.{" "}
         {admin ? "Trykk «Vis endringen» for å se hva som sto der før." : "Administrator kan også se hva som sto der før."}

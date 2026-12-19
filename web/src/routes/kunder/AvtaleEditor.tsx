@@ -5,7 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { forslagQuery, lagreMal, malerQuery } from "../../lib/avtaler";
 import { lagreAvtale, leggIListe } from "../../lib/drift";
-import { VilkarHjelp } from "../Bedrift";
+import { VilkarHjelp } from "../Vilkarsmaler";
 import { aktivitetNavn, linjeTyper } from "../../lib/tekst";
 import type { Avtale, Avtalelinje, Sted } from "../../lib/typer";
 import { ErrorText, Field, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
