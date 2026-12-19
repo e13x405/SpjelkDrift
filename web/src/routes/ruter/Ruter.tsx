@@ -1,8 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Ikon } from "../../ikoner";
-import { ruterQuery, stederQuery } from "../../lib/drift";
+import { useMemo } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { ruterQuery, stederQuery, turloggQuery } from "../../lib/drift";
 import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
+import { iDag, lastNed, sesongStart } from "./RodeRapport";
+import { klokke } from "../../lib/tekst";
+import type { TurOppsummering } from "../../lib/typer";
 import { useSnarvei } from "../../lib/snarvei";
 
 export function Ruter() {
@@ -11,9 +16,20 @@ export function Ruter() {
   const ruter = useQuery(ruterQuery);
   const steder = useQuery(stederQuery);
   const aktive = (ruter.data ?? []).filter((r) => !r.archived);
+  // Turene denne sesongen, for «siste tur» og antall per rute.
+  const fra = sesongStart();
+  const til = iDag();
+  const turer = useQuery(turloggQuery(fra, til, "", ""));
+  const perRute = useMemo(() => {
+    const m = new Map<string, TurOppsummering[]>();
+    for (const t of turer.data ?? []) if (t.route_id) m.set(t.route_id, [...(m.get(t.route_id) ?? []), t]);
+    for (const l of m.values()) l.sort((a, b) => b.started_at.localeCompare(a.started_at));
+    return m;
+  }, [turer.data]);
+  const rapport = useMutation({ mutationFn: (r: { id: string; name: string }) => lastNed(r.id, r.name, fra, til) });
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="max-w-4xl space-y-5">
       <PageHeader title="Ruter">
         <Link
           to="/ruter/$id"
@@ -25,7 +41,7 @@ export function Ruter() {
         </Link>
       </PageHeader>
       <p className="text-muted">En rute er stedene en sjåfør tar i fast rekkefølge. Sjåføren velger rute når turen startes.</p>
-      <ErrorText>{ruter.error?.message}</ErrorText>
+      <ErrorText>{ruter.error?.message ?? rapport.error?.message}</ErrorText>
       <section className="rounded-card bg-surface">
         <ul className="divide-y divide-line">
           {aktive.map((r) => {
@@ -33,17 +49,35 @@ export function Ruter() {
               .map((id) => steder.data?.find((s) => s.id === id)?.name)
               .filter(Boolean)
               .slice(0, 4);
+            const lopt = perRute.get(r.id) ?? [];
+            const siste = lopt[0];
             return (
-              <li key={r.id}>
-                <Link to="/ruter/$id" params={{ id: r.id }} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-raised">
+              <li key={r.id} className="flex items-stretch">
+                <Link to="/ruter/$id" params={{ id: r.id }} className="flex min-h-20 min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-raised">
                   <Ikon navn="rute" className="text-muted" />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">{r.name}</div>
                     <div className="truncate text-sm text-muted">
                       {r.site_ids.length} steder{navn.length > 0 && ` · ${navn.join(", ")}${r.site_ids.length > 4 ? " …" : ""}`}
                     </div>
+                    <div className="tall text-sm text-muted">
+                      {siste
+                        ? `Sist kjørt ${new Date(siste.started_at).toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${klokke(siste.started_at)} av ${siste.user_name} · ${siste.visited}/${siste.total} steder`
+                        : turer.isSuccess
+                          ? "Ikke kjørt denne sesongen"
+                          : " "}
+                      {lopt.length > 0 && ` · ${lopt.length} ${lopt.length === 1 ? "tur" : "turer"} i sesongen`}
+                    </div>
                   </div>
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => rapport.mutate(r)}
+                  disabled={rapport.isPending}
+                  className="m-2 min-h-12 shrink-0 self-center rounded-control px-4 text-sm font-semibold text-link hover:bg-raised"
+                >
+                  Rapport (PDF)
+                </button>
               </li>
             );
           })}

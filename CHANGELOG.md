@@ -224,6 +224,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Kunder: søket finner nå på alt (navn, kundenummer, adresse, e-post, telefon, notat, avtale og navn/adresse på kundens steder), med nøkkeltall øverst (kunder, steder, mangler avtale, uten steder), filter på type og «Mangler avtale» og sortering på antall steder.
 - Steder: listen viser hvilken rute stedet ligger på (og «Ikke på noen rute»), har filter «Ikke på rute», søker også på notat, type og rute, og lar deg legge et sted på en rute rett fra raden («+ Rute»). Listen får mer plass på store skjermer. Nytt sted har «Lagre og legg til neste», som beholder kunden.
 
+### Web: Brøyting (Live, Ruter, Turlogg)
+
+- **Live**: kartet er mindre dominerende, og sjåførene har egne kort til høyre med initialer (profilbilde kommer senere), navn, statusprikk (grønn jobber, gul innlogget og venter på GPS, rød frakoblet), rute, aktivitet og fremdrift i prosent. Trykk på et kort (eller på bilen) for å zoome til sjåføren og ruten han har kjørt i dag.
+- **Ruter**: hver rute viser antall steder, sist kjørt (dato, sjåfør, steder besøkt) og turer i sesongen, med «Rapport (PDF)» for sesongen rett i lista.
+- **Turlogg**: `deploy/demo/turlogg-demo.sql` legger inn demoturer for en demo-organisasjon (kan kjøres på nytt, `-v rydd=1` fjerner dem).
+
 ### Web: apper i appen
 
 - **Saker** løftet: fire nøkkeltall øverst (åpne saker fordelt på type, haster, uten ansvarlig, eldste), tabellen i full bredde med faste kolonner, og type (Alle, Oppgaver, Avvik, Hendelser), status og Hvem (fast bredde) som filtre i selve listen. Listen beholder det gamle mens den nye lastes og har fast minstehøyde, så ingenting hopper når man bytter. «Ny oppgave» og «Meld avvik» i tittellinjen.
