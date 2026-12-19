@@ -113,9 +113,9 @@ const stedEditorRoute = createRoute({
   path: "/steder/$id",
   component: lazyRouteComponent(() => import("./routes/steder/StedEditor"), "StedEditor"),
   // ?kunde=… fyller inn kunden når stedet lages fra kundesiden.
-  validateSearch: (s: Record<string, unknown>): { kunde?: string; fane?: "aktivitet" | "dokumenter" } => ({
+  validateSearch: (s: Record<string, unknown>): { kunde?: string; fane?: "oversikt" | "aktivitet" | "dokumenter" } => ({
     ...(typeof s.kunde === "string" ? { kunde: s.kunde } : {}),
-    ...(s.fane === "aktivitet" || s.fane === "dokumenter" ? { fane: s.fane } : {}),
+    ...(s.fane === "oversikt" || s.fane === "aktivitet" || s.fane === "dokumenter" ? { fane: s.fane } : {}),
   }),
 });
 // Bygget på et sted: etasjer, utstyr og kontroller.
@@ -160,6 +160,7 @@ const brannvernRoute = createRoute({
 });
 const liveRoute = createRoute({ getParentRoute: () => appRoute, path: "/live", component: lazyRouteComponent(() => import("./routes/oversikt/Live"), "Live") });
 const sakerRoute = createRoute({ getParentRoute: () => appRoute, path: "/saker", component: lazyRouteComponent(() => import("./routes/kjerne/Saker"), "Saker") });
+const manedenRoute = createRoute({ getParentRoute: () => appRoute, path: "/maneden", component: lazyRouteComponent(() => import("./routes/faktura/Maneden"), "Maneden") });
 const timerRoute = createRoute({ getParentRoute: () => appRoute, path: "/timer", component: lazyRouteComponent(() => import("./routes/timer/Timer"), "Timer") });
 const arshjulRoute = createRoute({ getParentRoute: () => appRoute, path: "/arshjul", component: lazyRouteComponent(() => import("./routes/kjerne/Arshjul"), "Arshjul") });
 const utkallRoute = createRoute({
@@ -260,6 +261,7 @@ const routeTree = rootRoute.addChildren([
     arshjulRoute,
     kontrollrapporterRoute,
     kontrollRoute,
+    manedenRoute,
     timerRoute,
     brannvernRoute,
     vedlikeholdRoute,

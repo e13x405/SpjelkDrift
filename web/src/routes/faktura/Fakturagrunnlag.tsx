@@ -6,6 +6,7 @@ import { visKroner } from "../../lib/tekst";
 import { fakturagrunnlagCsv, fakturagrunnlagPdf, lagre, send, sendtTekst } from "../../lib/verdi";
 import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton } from "../../ui";
 import { Segmenter } from "../../Velger";
+import { SideFilter } from "../Toppmeny";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -84,7 +85,9 @@ export function Fakturagrunnlag() {
 
   return (
     <div className="max-w-5xl space-y-5">
-      <PageHeader title="Fakturagrunnlag" />
+      <PageHeader title="Fakturagrunnlag">
+        <SideFilter />
+      </PageHeader>
       <Segmenter etikett="Periode" valg={snarveier} verdi={snarvei} onVelg={velg} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-[calc(50%-6px)] sm:w-44">
