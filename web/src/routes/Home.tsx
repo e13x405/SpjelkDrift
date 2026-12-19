@@ -23,7 +23,7 @@ export function Home() {
   const moduler = org.data?.modules.filter((m) => m.enabled).map((m) => m.module) ?? [];
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div className="max-w-[120rem] space-y-5">
       <PageHeader over={`${iDag()} · hei, ${me.user.name.split(" ")[0]}`} title="I dag">
         {orgId && leder && sesongdrift && (
           <Link to="/utkall" className="flex h-14 items-center rounded-control bg-action px-6 font-semibold text-on-action">
