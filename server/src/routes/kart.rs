@@ -1,5 +1,5 @@
 //! Kart: la en tegnet vei følge veinettet (OSRM, selvdriftet). Uten OSRM svarer vi 503,
-//! og web-appen tegner rette streker mellom klikkene.
+//! og web-appen tegner rette streker mellom klikkene. Og veiene i et tegnet område (Vegvesenets NVDB).
 
 use std::time::Duration;
 
@@ -82,5 +82,180 @@ pub async fn snap(
             distance_m: distance_m.round(),
         })),
         _ => Err(AppError::SnapUnavailable),
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct RoadsInArea {
+    /// Hjørnene i området som [lon, lat], 3–200 punkter. Området lukkes av seg selv.
+    pub polygon: Vec<[f64; 2]>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct FoundRoad {
+    /// Veitype fra vegnettet, f.eks. «Enkel bilveg».
+    pub kind: Option<String>,
+    /// Vegsystemreferanse, f.eks. «KV1234 S1D1 m0-120». Vegnavn finnes ikke i dette uttrekket.
+    pub reference: Option<String>,
+    pub length_m: f64,
+    /// GeoJSON LineString.
+    #[schema(value_type = std::collections::HashMap<String, serde_json::Value>)]
+    pub geometry: Value,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RoadsInAreaResult {
+    pub roads: Vec<FoundRoad>,
+    /// Sant når området var så stort at vi stoppet å hente flere. Tegn et mindre område.
+    pub truncated: bool,
+}
+
+/// Største utstrekning på området, i grader. Omtrent 3 × 3 km.
+const MAX_SPAN_LAT: f64 = 0.03;
+const MAX_SPAN_LON: f64 = 0.06;
+const PAGE_SIZE: usize = 1000;
+const MAX_PAGES: usize = 5;
+
+/// «LINESTRING Z (lat lon z, ...)» fra NVDB (bredde først) til [lon, lat].
+fn parse_wkt(wkt: &str) -> Option<Vec<[f64; 2]>> {
+    let rest = wkt.trim().strip_prefix("LINESTRING")?;
+    let inner = rest.split_once('(')?.1.rsplit_once(')')?.0;
+    let line: Vec<[f64; 2]> = inner
+        .split(',')
+        .filter_map(|p| {
+            let mut n = p.split_whitespace().map(str::parse::<f64>);
+            let lat = n.next()?.ok()?;
+            let lon = n.next()?.ok()?;
+            Some([lon, lat])
+        })
+        .collect();
+    (line.len() >= 2).then_some(line)
+}
+
+/// Punkt i polygon (strålemetoden).
+fn inside(poly: &[[f64; 2]], p: [f64; 2]) -> bool {
+    let mut in_poly = false;
+    let mut j = poly.len() - 1;
+    for i in 0..poly.len() {
+        let (a, b) = (poly[i], poly[j]);
+        if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] {
+            in_poly = !in_poly;
+        }
+        j = i;
+    }
+    in_poly
+}
+
+/// Veiene i et tegnet område, fra Vegvesenets åpne vegnett. Ruteeditoren viser dem som forslag.
+#[utoipa::path(post, operation_id = "kart_veier_i_omrade", path = "/api/kart/veier-i-omrade", tag = "kart",
+    params(("x-org-id" = Option<uuid::Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    request_body = RoadsInArea,
+    responses((status = 200, body = RoadsInAreaResult), (status = 400, body = ErrorBody), (status = 503, body = ErrorBody)))]
+pub async fn roads_in_area(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Json(input): Json<RoadsInArea>,
+) -> AppResult<Json<RoadsInAreaResult>> {
+    ctx.require_manager()?;
+    let poly = input.polygon;
+    if !(3..=200).contains(&poly.len()) {
+        return Err(AppError::BadRequest("Området trenger mellom 3 og 200 hjørner".into()));
+    }
+    if poly
+        .iter()
+        .any(|[lon, lat]| !(-180.0..=180.0).contains(lon) || !(-90.0..=90.0).contains(lat))
+    {
+        return Err(AppError::BadRequest("Ugyldig posisjon".into()));
+    }
+    let fold = |i: usize, f: fn(f64, f64) -> f64, init: f64| poly.iter().map(|p| p[i]).fold(init, f);
+    let (min_lon, max_lon) = (fold(0, f64::min, f64::MAX), fold(0, f64::max, f64::MIN));
+    let (min_lat, max_lat) = (fold(1, f64::min, f64::MAX), fold(1, f64::max, f64::MIN));
+    if max_lat - min_lat > MAX_SPAN_LAT || max_lon - min_lon > MAX_SPAN_LON {
+        return Err(AppError::BadRequest(
+            "Området er for stort. Tegn et mindre område, omtrent 3 × 3 km.".into(),
+        ));
+    }
+
+    let client = reqwest::Client::new();
+    let mut roads = Vec::new();
+    let mut truncated = false;
+    let mut next: Option<String> = None;
+    for page in 0..MAX_PAGES {
+        let url = match &next {
+            Some(href) => href.clone(),
+            None => reqwest::Url::parse_with_params(
+                &state.cfg.nvdb_url,
+                &[
+                    (
+                        "kartutsnitt",
+                        format!("{min_lon:.6},{min_lat:.6},{max_lon:.6},{max_lat:.6}"),
+                    ),
+                    ("srid", "4326".to_string()),
+                    ("antall", PAGE_SIZE.to_string()),
+                ],
+            )
+            .map_err(|_| AppError::SnapUnavailable)?
+            .to_string(),
+        };
+        let res: Value = async {
+            client
+                .get(&url)
+                .header("X-Client", "spjelkdrift")
+                .timeout(Duration::from_secs(15))
+                .send()
+                .await?
+                .error_for_status()?
+                .json()
+                .await
+        }
+        .await
+        .map_err(|e| {
+            tracing::warn!(error = %e, "NVDB svarte ikke");
+            AppError::SnapUnavailable
+        })?;
+        for o in res["objekter"].as_array().into_iter().flatten() {
+            let Some(line) = o["geometri"]["wkt"].as_str().and_then(parse_wkt) else {
+                continue;
+            };
+            // Segmentet hører til området når midtpunktet ligger i det.
+            if !inside(&poly, line[line.len() / 2]) {
+                continue;
+            }
+            roads.push(FoundRoad {
+                kind: o["typeVeg"].as_str().map(str::to_string),
+                reference: o["vegsystemreferanse"]["kortform"].as_str().map(str::to_string),
+                length_m: o["lengde"].as_f64().unwrap_or(0.0).round(),
+                geometry: serde_json::json!({ "type": "LineString", "coordinates": line }),
+            });
+        }
+        next = res["metadata"]["neste"]["href"].as_str().map(str::to_string);
+        if next.is_none() {
+            break;
+        }
+        if page + 1 == MAX_PAGES {
+            truncated = true;
+        }
+    }
+    Ok(Json(RoadsInAreaResult { roads, truncated }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wkt_fra_nvdb_snus_til_lon_lat() {
+        let l = parse_wkt("LINESTRING Z (59.9 10.7 -14.8, 59.91 10.71 -13.0)").unwrap();
+        assert_eq!(l, vec![[10.7, 59.9], [10.71, 59.91]]);
+        assert!(parse_wkt("POINT (1 2)").is_none());
+        assert!(parse_wkt("LINESTRING (59.9 10.7)").is_none());
+    }
+
+    #[test]
+    fn punkt_i_polygon() {
+        let kvadrat = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        assert!(inside(&kvadrat, [0.5, 0.5]));
+        assert!(!inside(&kvadrat, [1.5, 0.5]));
+        assert!(!inside(&kvadrat, [0.5, -0.1]));
     }
 }

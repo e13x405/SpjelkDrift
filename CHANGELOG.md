@@ -248,6 +248,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Ruter kan ha **veiroder** i tillegg til steder: `roads` i `GET/POST/PUT /api/sesongdrift/ruter`. En veirode er en tegnet linje med type `jobb` (veien det skal gjøres jobb på) eller `transport` (veien du kjører for å komme til neste jobb) og et valgfritt navn. Utelates `roads` ved oppdatering, beholdes de som finnes. Tabellen route_roads med RLS og test. Veirodene gir ikke fakturagrunnlag og har ingen kundeavtale.
 - **Ruteeditoren**: «Opprett nytt sted» (skriv navn, klikk i kartet, stedet legges rett inn i ruten), «Tegn jobbvei» og «Tegn transport» med Angre og Følg veien. Jobb vises som hel grønn linje og transport som stiplet grå. Kartet står fast ved siden av skjemaet.
+- **Veifelt**: «Velg veifelt som område» i ruteeditoren. Tegn et område (opptil omtrent 3 × 3 km), trykk «Finn veier», trykk på veier i kartet for å ta dem ut, og «Legg til» gjør resten til én jobb-veirode («Veifelt»). Serveren henter veiene fra Vegvesenets åpne vegnett (NVDB), `POST /api/kart/veier-i-omrade`, og `NVDB_URL` kan peke et annet sted. En veirode kan nå være flere linjer (`MultiLineString`). Vegnavn finnes ikke i uttrekket, bare vegsystemreferanse. Testet mot en etterligning av API-et og mot svaret fra spjelkstation; ikke mot hele Norge.
 
 ### Web: apper i appen
 

@@ -3805,6 +3805,72 @@
         }
       }
     },
+    "/api/kart/veier-i-omrade": {
+      "post": {
+        "tags": [
+          "kart"
+        ],
+        "summary": "Veiene i et tegnet område, fra Vegvesenets åpne vegnett. Ruteeditoren viser dem som forslag.",
+        "operationId": "kart_veier_i_omrade",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadsInArea"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadsInAreaResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kontroller": {
       "post": {
         "tags": [
@@ -18359,6 +18425,41 @@
           }
         }
       },
+      "FoundRoad": {
+        "type": "object",
+        "required": [
+          "length_m",
+          "geometry"
+        ],
+        "properties": {
+          "geometry": {
+            "type": "object",
+            "description": "GeoJSON LineString.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Veitype fra vegnettet, f.eks. «Enkel bilveg»."
+          },
+          "length_m": {
+            "type": "number",
+            "format": "double"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Vegsystemreferanse, f.eks. «KV1234 S1D1 m0-120». Vegnavn finnes ikke i dette uttrekket."
+          }
+        }
+      },
       "GpsPoint": {
         "type": "object",
         "required": [
@@ -21628,6 +21729,44 @@
           "melding"
         ]
       },
+      "RoadsInArea": {
+        "type": "object",
+        "required": [
+          "polygon"
+        ],
+        "properties": {
+          "polygon": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Hjørnene i området som [lon, lat], 3–200 punkter. Området lukkes av seg selv."
+          }
+        }
+      },
+      "RoadsInAreaResult": {
+        "type": "object",
+        "required": [
+          "roads",
+          "truncated"
+        ],
+        "properties": {
+          "roads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundRoad"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Sant når området var så stort at vi stoppet å hente flere. Tegn et mindre område."
+          }
+        }
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -21808,7 +21947,7 @@
         ],
         "properties": {
           "geometry": {
-            "description": "GeoJSON LineString."
+            "description": "GeoJSON LineString, eller MultiLineString for et veifelt."
           },
           "id": {
             "type": "string",
@@ -21834,7 +21973,7 @@
         ],
         "properties": {
           "geometry": {
-            "description": "GeoJSON LineString med minst to punkter."
+            "description": "GeoJSON LineString eller MultiLineString."
           },
           "kind": {
             "type": "string",

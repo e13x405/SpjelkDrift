@@ -130,3 +130,36 @@ async fn veiroder_lagres_i_rekkefolge_og_er_skilt_mellom_kunder(pool: PgPool) {
         .unwrap();
     assert_eq!(andres, 0);
 }
+
+#[sqlx::test]
+async fn veifelt_som_flere_linjer(pool: PgPool) {
+    let (org_a, _) = org(&pool, "A", "a@test.no").await;
+    enable(&pool, org_a, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let a = login(&app, "a@test.no").await;
+    let felt = json!({ "type": "MultiLineString", "coordinates": [
+        [[10.0, 59.9], [10.001, 59.901]], [[10.002, 59.9], [10.003, 59.901]] ] });
+    let (s, rute) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&a),
+        Some(org_a),
+        Some(json!({ "name": "Felt", "site_ids": [], "roads": [{ "kind": "jobb", "name": "Granlia", "geometry": felt }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{rute}");
+    assert_eq!(rute["roads"][0]["geometry"]["type"], "MultiLineString");
+    assert_eq!(rute["roads"][0]["geometry"]["coordinates"].as_array().unwrap().len(), 2);
+    let ugyldig = json!({ "type": "MultiLineString", "coordinates": [[[10.0, 59.9]]] });
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&a),
+        Some(org_a),
+        Some(json!({ "name": "Feil", "site_ids": [], "roads": [{ "kind": "jobb", "geometry": ugyldig }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+}

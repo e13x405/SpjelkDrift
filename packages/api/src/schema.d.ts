@@ -771,6 +771,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kart/veier-i-omrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Veiene i et tegnet område, fra Vegvesenets åpne vegnett. Ruteeditoren viser dem som forslag. */
+        post: operations["kart_veier_i_omrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kontroller": {
         parameters: {
             query?: never;
@@ -4143,6 +4160,18 @@ export interface components {
             /** @description Usann når serveren ikke kan sende e-post. Da må en leder lage lenken. */
             email_enabled: boolean;
         };
+        FoundRoad: {
+            /** @description GeoJSON LineString. */
+            geometry: {
+                [key: string]: unknown;
+            };
+            /** @description Veitype fra vegnettet, f.eks. «Enkel bilveg». */
+            kind?: string | null;
+            /** Format: double */
+            length_m: number;
+            /** @description Vegsystemreferanse, f.eks. «KV1234 S1D1 m0-120». Vegnavn finnes ikke i dette uttrekket. */
+            reference?: string | null;
+        };
         GpsPoint: {
             /** Format: float */
             accuracy_m?: number | null;
@@ -5215,6 +5244,15 @@ export interface components {
         };
         /** @enum {string} */
         RequestKind: "ekstra_tur" | "melding";
+        RoadsInArea: {
+            /** @description Hjørnene i området som [lon, lat], 3–200 punkter. Området lukkes av seg selv. */
+            polygon: number[][];
+        };
+        RoadsInAreaResult: {
+            roads: components["schemas"]["FoundRoad"][];
+            /** @description Sant når området var så stort at vi stoppet å hente flere. Tegn et mindre område. */
+            truncated: boolean;
+        };
         /** @enum {string} */
         Role: "administrator" | "driftsleder" | "feltarbeider" | "forvalter" | "brannvernleder" | "leverandor" | "leser" | "kunde";
         Round: {
@@ -5281,7 +5319,7 @@ export interface components {
             site_ids: string[];
         };
         RouteRoad: {
-            /** @description GeoJSON LineString. */
+            /** @description GeoJSON LineString, eller MultiLineString for et veifelt. */
             geometry: unknown;
             /** Format: uuid */
             id: string;
@@ -5290,7 +5328,7 @@ export interface components {
             name?: string | null;
         };
         RouteRoadInput: {
-            /** @description GeoJSON LineString med minst to punkter. */
+            /** @description GeoJSON LineString eller MultiLineString. */
             geometry: unknown;
             /** @description «jobb» eller «transport». */
             kind: string;
@@ -8339,6 +8377,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kart_veier_i_omrade: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadsInArea"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadsInAreaResult"];
                 };
             };
             400: {
