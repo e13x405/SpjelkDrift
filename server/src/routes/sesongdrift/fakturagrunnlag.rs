@@ -590,7 +590,6 @@ pub async fn pdf(
     .into_iter()
     .flatten()
     .collect();
-    pdf.branded();
     pdf.letterhead(logo, &org.name, &info);
     pdf.text("Fakturagrunnlag", Weight::Bold, 26.0, color::TEXT);
     pdf.text(

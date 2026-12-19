@@ -200,3 +200,26 @@ export function Switch({
     </button>
   );
 }
+
+/**
+ * Felles grunnlag for bredde: kort som fyller raden og brytes etter skjermen. Ett kort på smal telefon, to på
+ * nettbrett, tre til fem på store skjermer. Bruk den i stedet for faste maks-bredder på sidene.
+ * `min` er smaleste kort (standard 20 rem).
+ */
+export function Rutenett({ children, min = "20rem", className = "" }: { children: ReactNode; min?: string; className?: string }) {
+  return (
+    <div className={"grid items-start gap-4 " + className} style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}), 1fr))` }}>
+      {children}
+    </div>
+  );
+}
+
+/** Hovedinnhold med en smal kolonne ved siden av (hjelp, status, siste hendelser). Under xl står kolonnen under. */
+export function MedSidekolonne({ children, side }: { children: ReactNode; side: ReactNode }) {
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="min-w-0 space-y-5">{children}</div>
+      <aside className="min-w-0 space-y-5">{side}</aside>
+    </div>
+  );
+}

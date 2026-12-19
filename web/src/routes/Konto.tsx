@@ -6,8 +6,9 @@ import { krev } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
 import { appRoute } from "../router";
 import { useNavigate } from "@tanstack/react-router";
-import { Card, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
+import { Card, ErrorText, Field, PageHeader, PrimaryButton, Rutenett, SecondaryButton, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
+import { Ikon } from "../ikoner";
 import { kopier } from "../lib/kopier";
 import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
 
@@ -15,29 +16,44 @@ const MIN = 8;
 
 export function Konto() {
   const { me } = appRoute.useRouteContext();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  async function loggUt() {
+    await api.POST("/api/auth/logout");
+    orgStore.clear();
+    qc.clear();
+    navigate({ to: "/logg-inn" });
+  }
   return (
-    <div className="max-w-xl space-y-5">
-      <PageHeader over="Innstillinger" title="Min konto" />
-      <Card>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-          <dt className="text-muted">Navn</dt>
-          <dd className="min-w-0 break-words">{me.user.name}</dd>
-          <dt className="text-muted">E-post</dt>
-          <dd className="min-w-0 break-words">{me.user.email}</dd>
-          {me.organizations.map((o) => (
-            <div key={o.organization_id} className="contents">
-              <dt className="text-muted">Bedrift</dt>
-              <dd className="min-w-0 break-words">
-                {o.organization_name} <span className="text-muted">· {rolleTekst[o.role] ?? o.role}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-      {me.organizations.some((o) => o.role !== "kunde") && <Kalender />}
-      {me.organizations.some((o) => o.role !== "kunde") && <HurtiglenkerRediger />}
-      <ByttPassord />
-      <SlettKonto />
+    <div className="space-y-5">
+      <PageHeader over="Innstillinger" title="Min konto">
+        <SecondaryButton onClick={loggUt}>
+          <Ikon navn="loggut" />
+          Logg ut
+        </SecondaryButton>
+      </PageHeader>
+      <Rutenett min="24rem">
+        <Card>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+            <dt className="text-muted">Navn</dt>
+            <dd className="min-w-0 break-words">{me.user.name}</dd>
+            <dt className="text-muted">E-post</dt>
+            <dd className="min-w-0 break-words">{me.user.email}</dd>
+            {me.organizations.map((o) => (
+              <div key={o.organization_id} className="contents">
+                <dt className="text-muted">Bedrift</dt>
+                <dd className="min-w-0 break-words">
+                  {o.organization_name} <span className="text-muted">· {rolleTekst[o.role] ?? o.role}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+        {me.organizations.some((o) => o.role !== "kunde") && <Kalender />}
+        {me.organizations.some((o) => o.role !== "kunde") && <HurtiglenkerRediger />}
+        <ByttPassord />
+        <SlettKonto />
+      </Rutenett>
     </div>
   );
 }

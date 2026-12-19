@@ -1,7 +1,6 @@
 // Raden med apper: fast til venstre på store skjermer, som fanelinje nederst på telefon. Hver app åpner der
 // du sist var i den. Tannhjulet (Innstillinger) og deg selv står nederst.
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
 import { Ikon, type IkonNavn } from "../ikoner";
 import type { App } from "../navigasjon";
 
@@ -61,7 +60,9 @@ export function AppRad({
   return (
     <>
       <nav aria-label="Apper" className="hidden w-[88px] shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-line bg-surface py-4 md:flex">
-        <img src="/favicon.svg" alt="SpjelkDrift" className="mb-3 size-9" />
+        <Link to="/" aria-label="SpjelkDrift, til Hjem" className="mb-3 grid size-12 place-items-center rounded-control hover:bg-raised">
+          <img src="/favicon.svg" alt="" className="size-9" />
+        </Link>
         {vanlige.map((a, i) => (
           <div key={a.id} className="flex flex-col items-center">
             {i === delStart && i > 0 && <span className="my-2 h-px w-10 bg-line" aria-hidden />}
@@ -94,16 +95,8 @@ export function AppRad({
   );
 }
 
-/** Deg selv nederst i raden: navn, bedrift, Min konto og Logg ut. */
-export function Meg({ navn, bedrift, loggUt, oppover = true }: { navn: string; bedrift?: string; loggUt: () => void; oppover?: boolean }) {
-  const [apen, setApen] = useState(false);
-  const boks = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!apen) return;
-    const lukk = (e: MouseEvent) => !boks.current?.contains(e.target as Node) && setApen(false);
-    document.addEventListener("mousedown", lukk);
-    return () => document.removeEventListener("mousedown", lukk);
-  }, [apen]);
+/** Deg selv: profilbildet går til Min konto, «Logg ut» står tydelig ved siden av. */
+export function Meg({ navn, loggUt, kompakt }: { navn: string; bedrift?: string; loggUt: () => void; kompakt?: boolean }) {
   const initialer = navn
     .split(" ")
     .filter(Boolean)
@@ -111,33 +104,23 @@ export function Meg({ navn, bedrift, loggUt, oppover = true }: { navn: string; b
     .map((d) => d[0]?.toUpperCase())
     .join("");
   return (
-    <div ref={boks} className="relative">
-      <button
-        onClick={() => setApen((v) => !v)}
-        aria-expanded={apen}
-        aria-label={`${navn}, meny`}
+    <div className={kompakt ? "flex items-center" : "flex flex-col items-center gap-1"}>
+      <Link
+        to="/innstillinger/konto"
+        aria-label={`${navn}, Min konto`}
+        title="Min konto"
         className="grid size-12 place-items-center rounded-full bg-raised text-sm font-semibold hover:bg-line"
       >
         {initialer}
-      </button>
-      {apen && (
-        <div
-          className={
-            "absolute z-40 flex w-64 flex-col rounded-card border border-line bg-bg p-1 " +
-            (oppover ? "bottom-0 left-full ml-2" : "top-full right-0 mt-2")
-          }
+      </Link>
+      {!kompakt && (
+        <button
+          onClick={loggUt}
+          className="flex min-h-12 w-[72px] flex-col items-center justify-center gap-0.5 rounded-control text-xs text-muted hover:bg-raised hover:text-text"
         >
-          <div className="px-3 py-2">
-            <div className="truncate font-semibold">{navn}</div>
-            {bedrift && <div className="truncate text-sm text-muted">{bedrift}</div>}
-          </div>
-          <Link to="/innstillinger/konto" onClick={() => setApen(false)} className="flex min-h-12 items-center rounded-control px-3 hover:bg-raised">
-            Min konto
-          </Link>
-          <button onClick={loggUt} className="flex min-h-12 items-center rounded-control px-3 text-left hover:bg-raised">
-            Logg ut
-          </button>
-        </div>
+          <Ikon navn="loggut" />
+          Logg ut
+        </button>
       )}
     </div>
   );
