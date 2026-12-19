@@ -5245,13 +5245,33 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Veiroder i rekkefølge: veistykker det skal jobbes på («jobb») eller kjøres for å komme videre («transport»). */
+            roads: components["schemas"]["RouteRoad"][];
             /** @description Stedene i kjørerekkefølge. */
             site_ids: string[];
         };
         RouteInput: {
             archived?: boolean;
             name: string;
+            /** @description Utelates det, beholdes veirodene ruten har fra før. */
+            roads?: components["schemas"]["RouteRoadInput"][] | null;
             site_ids: string[];
+        };
+        RouteRoad: {
+            /** @description GeoJSON LineString. */
+            geometry: unknown;
+            /** Format: uuid */
+            id: string;
+            /** @description «jobb» eller «transport». */
+            kind: string;
+            name?: string | null;
+        };
+        RouteRoadInput: {
+            /** @description GeoJSON LineString med minst to punkter. */
+            geometry: unknown;
+            /** @description «jobb» eller «transport». */
+            kind: string;
+            name?: string | null;
         };
         RouteShare: {
             /** Format: date-time */

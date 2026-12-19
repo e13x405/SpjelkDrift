@@ -21623,6 +21623,7 @@
           "id",
           "name",
           "site_ids",
+          "roads",
           "archived"
         ],
         "properties": {
@@ -21635,6 +21636,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "roads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteRoad"
+            },
+            "description": "Veiroder i rekkefølge: veistykker det skal jobbes på («jobb») eller kjøres for å komme videre («transport»)."
           },
           "site_ids": {
             "type": "array",
@@ -21659,12 +21667,71 @@
           "name": {
             "type": "string"
           },
+          "roads": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RouteRoadInput"
+            },
+            "description": "Utelates det, beholdes veirodene ruten har fra før."
+          },
           "site_ids": {
             "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "RouteRoad": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "geometry"
+        ],
+        "properties": {
+          "geometry": {
+            "description": "GeoJSON LineString."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "«jobb» eller «transport»."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RouteRoadInput": {
+        "type": "object",
+        "required": [
+          "kind",
+          "geometry"
+        ],
+        "properties": {
+          "geometry": {
+            "description": "GeoJSON LineString med minst to punkter."
+          },
+          "kind": {
+            "type": "string",
+            "description": "«jobb» eller «transport»."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

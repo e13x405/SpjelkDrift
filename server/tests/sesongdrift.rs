@@ -98,6 +98,7 @@ async fn kundeskille_paa_nye_tabeller(pool: PgPool) {
         "sites",
         "routes",
         "route_sites",
+        "route_roads",
         "agreements",
         "agreement_lines",
         "trips",

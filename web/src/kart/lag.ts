@@ -109,3 +109,31 @@ export function sporLag(id: string): Lag[] {
     },
   ];
 }
+
+/** Veiroder i en rute: jobb er hel linje i grønt, transport er stiplet og dempet. */
+export function veirodeLag(prefix: string): Lag[] {
+  const f = kartfarger();
+  return [
+    {
+      id: `${prefix}-jobb-under`,
+      type: "line",
+      filter: ["==", ["get", "kind"], "jobb"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": f.bg, "line-width": 9 },
+    },
+    {
+      id: `${prefix}-jobb`,
+      type: "line",
+      filter: ["==", ["get", "kind"], "jobb"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": f.ok, "line-width": 5 },
+    },
+    {
+      id: `${prefix}-transport`,
+      type: "line",
+      filter: ["==", ["get", "kind"], "transport"],
+      layout: { "line-join": "round" },
+      paint: { "line-color": f.muted, "line-width": 3, "line-dasharray": [2, 2] },
+    },
+  ];
+}
