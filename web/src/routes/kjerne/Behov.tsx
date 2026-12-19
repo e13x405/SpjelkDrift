@@ -6,6 +6,7 @@ import { useState } from "react";
 import { dato } from "../../lib/kjerne";
 import { visKroner } from "../../lib/tekst";
 import { avgjorBehov, behovQuery, kronerTilOre, oreTilKroner, prioritetValg, type Behov } from "../../lib/vedlikehold";
+import { Bilder } from "./Bilder";
 import { Badge, ErrorText, Field, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 
 const haster = (b: Behov) => prioritetValg.find((p) => p.verdi === String(b.urgency)) ?? prioritetValg[1];
@@ -73,6 +74,7 @@ function Avgjor({ behov, ferdig }: { behov: Behov; ferdig: () => void }) {
   return (
     <div className="space-y-3 border-t border-line bg-bg px-4 py-4">
       {behov.description && <p className="max-w-2xl whitespace-pre-line text-sm">{behov.description}</p>}
+      {behov.image_ids.length > 0 && <Bilder ider={behov.image_ids} />}
       <p className="text-sm text-muted">
         Meldt {dato(behov.created_at)}
         {behov.reported_by_name ? ` av ${behov.reported_by_name}` : ""}

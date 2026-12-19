@@ -6,6 +6,7 @@
 
 use axum::{
     Json,
+    body::Body,
     extract::{Path, Query, State},
 };
 use chrono::{DateTime, Datelike, Utc};
@@ -13,7 +14,10 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use super::kjerne::{can_work, check_place};
+use super::kjerne::{
+    bilder::{self, Image, UploadQuery},
+    can_work, check_place,
+};
 use crate::{
     app::AppState,
     audit,
@@ -45,6 +49,8 @@ pub struct Need {
     /// Tiltaket i planen når behovet er godkjent.
     pub maintenance_item_id: Option<Uuid>,
     pub created_at: DateTime<Utc>,
+    /// Bilder (hent med `/api/bilder/{id}`).
+    pub image_ids: Vec<Uuid>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -92,7 +98,9 @@ async fn fetch(tx: &mut Tx, ctx: &OrgContext, id: Option<Uuid>, status: Option<&
     let rows = sqlx::query!(
         r#"SELECT n.id, n.site_id, s.name AS site_name, n.object_id, n.title, n.description, n.urgency,
                   n.estimated_cost_ore, n.status, r.name AS "reported_by_name?", d.name AS "decided_by_name?",
-                  n.decided_at, n.decision_note, n.maintenance_item_id, n.created_at
+                  n.decided_at, n.decision_note, n.maintenance_item_id, n.created_at,
+                  ARRAY(SELECT f.id FROM files f WHERE f.entity = 'maintenance_need' AND f.entity_id = n.id
+                         ORDER BY f.created_at) AS "image_ids!"
              FROM maintenance_needs n
              JOIN sites s ON s.id = n.site_id
              LEFT JOIN users r ON r.id = n.reported_by
@@ -125,11 +133,12 @@ async fn fetch(tx: &mut Tx, ctx: &OrgContext, id: Option<Uuid>, status: Option<&
             decision_note: r.decision_note,
             maintenance_item_id: r.maintenance_item_id,
             created_at: r.created_at,
+            image_ids: r.image_ids,
         })
         .collect())
 }
 
-async fn fetch_one(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> AppResult<Need> {
+pub(crate) async fn fetch_one(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> AppResult<Need> {
     fetch(tx, ctx, Some(id), None).await?.pop().ok_or(AppError::NotFound)
 }
 
@@ -274,4 +283,25 @@ pub async fn decide(
     .await?;
     tx.commit().await?;
     Ok(Json(after))
+}
+
+/// Legg et bilde på et behov. Den som meldte det og lederne ser bildet.
+#[utoipa::path(post, operation_id = "behov_add_image", path = "/api/behov/{id}/bilder", tag = "vedlikehold",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+           ("id" = Uuid, Path), UploadQuery),
+    request_body(content = Vec<u8>, content_type = "image/jpeg"),
+    responses((status = 200, body = Image), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn add_image(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Query(q): Query<UploadQuery>,
+    body: Body,
+) -> AppResult<Json<Image>> {
+    access(&ctx)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    fetch_one(&mut tx, &ctx, id).await?;
+    let image = bilder::store(&mut tx, &ctx, "maintenance_need", id, q.id, body).await?;
+    tx.commit().await?;
+    Ok(Json(image))
 }

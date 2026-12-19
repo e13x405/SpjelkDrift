@@ -169,7 +169,7 @@ pub async fn add_to_deviation(
 pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<Uuid>) -> AppResult<impl IntoResponse> {
     let mut tx = ctx.begin(&state.pool).await?;
     let f = sqlx::query!(
-        "SELECT entity, entity_id, content_type, data FROM files WHERE id = $1 AND entity IN ('task', 'deviation', 'incident')",
+        "SELECT entity, entity_id, content_type, data FROM files WHERE id = $1 AND entity IN ('task', 'deviation', 'incident', 'maintenance_need')",
         id
     )
     .fetch_optional(&mut *tx)
@@ -180,6 +180,8 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
         oppgaver::fetch_visible(&mut tx, &ctx, f.entity_id).await?;
     } else if f.entity == "incident" {
         crate::routes::hms::fetch_visible(&mut tx, &ctx, f.entity_id).await?;
+    } else if f.entity == "maintenance_need" {
+        crate::routes::behov::fetch_one(&mut tx, &ctx, f.entity_id).await?;
     } else {
         avvik::fetch_visible(&mut tx, &ctx, f.entity_id).await?;
     }
