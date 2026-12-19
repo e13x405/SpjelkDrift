@@ -92,6 +92,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
   const bilde = JSON.stringify([navn, type, adresse, kunde, radius, notat, tegning.geometri]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
+  const [leggTilNeste, setLeggTilNeste] = useState(false);
   const [flyTil, setFlyTil] = useState<[number, number] | null>(null);
 
   // Ctrl/Cmd+Z angrer siste klikk når man ikke skriver i et felt.
@@ -160,7 +161,9 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
     onSuccess: (lagret) => {
       leggIListe(queryClient, "steder", lagret);
       ulagret.slipp();
-      navigate({ to: "/steder" });
+      // «Lagre og legg til neste» beholder kunden, så flere steder hos samme kunde går raskt.
+      if (leggTilNeste && !sted) navigate({ to: "/steder/$id", params: { id: "ny" }, search: lagret.customer_id ? { kunde: lagret.customer_id } : {} });
+      else navigate({ to: "/steder" });
     },
   });
 
@@ -358,12 +361,21 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
           {sted && <ByggetPanel stedId={sted.id} />}
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
           {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
-          <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending}>
+          <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending} onClick={() => setLeggTilNeste(false)}>
             <span className="inline-flex items-center gap-2">
               <Ikon navn="lagre" />
               Lagre sted
             </span>
           </PrimaryButton>
+          {!sted && (
+            <SecondaryButton
+              type="submit"
+              disabled={!kanLagre || lagre.isPending}
+              onClick={() => setLeggTilNeste(true)}
+            >
+              Lagre og legg til neste
+            </SecondaryButton>
+          )}
           {sted && (
             <button
               type="button"
