@@ -7,10 +7,10 @@ import { useMemo, useState } from "react";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { sporLag, stedLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
-import { liveQuery, sporQuery, stederQuery } from "../../lib/drift";
+import { heltSporQuery, liveQuery, sporQuery, stederQuery } from "../../lib/drift";
 import { aktivitetNavn, klokke } from "../../lib/tekst";
 import type { LiveTur } from "../../lib/typer";
-import { Badge, Empty, ErrorText, PageHeader, Progress } from "../../ui";
+import { Empty, ErrorText, PageHeader } from "../../ui";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 const iDag = () =>
@@ -54,6 +54,19 @@ export function Oversikt({ leder = false }: { leder?: boolean }) {
     [klar, steder.data, turer],
   );
 
+  const valgtTur = turer.find((t) => t.trip_id === valgt) ?? null;
+  const heltSpor = useQuery({ ...heltSporQuery(valgt ?? ""), enabled: !!valgt });
+  const zoomTil = useMemo(() => {
+    if (!valgtTur) return null;
+    const g: Geometry[] = [];
+    const sporGeo = heltSpor.data?.geometry as Geometry | null | undefined;
+    if (sporGeo) g.push(sporGeo);
+    if (valgtTur.lat != null && valgtTur.lon != null) g.push({ type: "Point", coordinates: [valgtTur.lon, valgtTur.lat] });
+    const b = avgrensning(g);
+    // Nøkkelen inkluderer om sporet er kommet, så kartet zoomer på nytt når hele ruten er lastet.
+    return b ? { nokkel: `${valgtTur.trip_id}-${sporGeo ? "spor" : "pos"}`, avgrens: b } : null;
+  }, [valgtTur, heltSpor.data]);
+
   return (
     <div className="flex h-full flex-col gap-5">
       <PageHeader title="Live">
@@ -75,112 +88,91 @@ export function Oversikt({ leder = false }: { leder?: boolean }) {
       </p>
       <ErrorText>{live.error ? `Får ikke kontakt med serveren: ${live.error.message}` : null}</ErrorText>
 
-      <div className="flex min-h-0 flex-1 flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-5">
-          <Kart className="min-h-[420px]" avgrens={omfang}>
-            <GeoJsonLag id="steder" data={stederGeo} lag={stedLag("steder")} />
-            {turer.map((t) => (
-              <Spor key={t.trip_id} turId={t.trip_id} />
-            ))}
-            {turer.map((t) =>
-              t.lat != null && t.lon != null ? (
-                <Markor key={t.trip_id} lon={t.lon} lat={t.lat} onKlikk={() => setValgt(t.trip_id)}>
-                  <Bil tur={t} valgt={t.trip_id === valgt} />
-                </Markor>
-              ) : null,
-            )}
-          </Kart>
-          <section className="min-w-0 overflow-x-auto rounded-card bg-surface">
-            <ul className="divide-y divide-line md:hidden">
-              {turer.map((t) => (
-                <li key={t.trip_id}>
-                  <button
-                    type="button"
-                    onClick={() => setValgt(t.trip_id === valgt ? null : t.trip_id)}
-                    className={
-                      "flex min-h-12 w-full flex-col gap-1.5 px-4 py-3 text-left " +
-                      (t.trip_id === valgt ? "bg-accent-bg" : "hover:bg-raised")
-                    }
-                  >
-                    <div className="flex w-full items-baseline justify-between gap-3">
-                      <span className="truncate font-semibold">{t.user_name}</span>
-                      <span className="tall shrink-0 text-sm text-muted">{t.position_at ? klokke(t.position_at) : "Venter på GPS"}</span>
-                    </div>
-                    <div className="flex w-full flex-wrap items-center gap-2 text-sm">
-                      <span className="text-muted">
-                        {t.route_name ?? "Uten rute"}
-                        {t.activity ? ` · ${aktivitetNavn[t.activity]}` : ""}
-                      </span>
-                      <Status tur={t} />
-                      {t.total > 0 && (
-                        <span className="flex items-center gap-2">
-                          <Progress verdi={t.done / t.total} />
-                          <span className="tall text-muted">
-                            {t.done}/{t.total}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <table className="hidden w-full border-collapse md:table">
-              <thead>
-                <tr className="text-left text-[13px] whitespace-nowrap text-muted">
-                  <th className="px-3 py-3.5 font-semibold">Sjåfør</th>
-                  <th className="px-3 py-3.5 font-semibold">Rute</th>
-                  <th className="px-3 py-3.5 font-semibold">Status</th>
-                  <th className="px-3 py-3.5 font-semibold">Fremdrift</th>
-                  <th className="px-3 py-3.5 font-semibold">Siste posisjon</th>
-                </tr>
-              </thead>
-              <tbody>
-                {turer.map((t) => (
-                  <tr
-                    key={t.trip_id}
-                    onClick={() => setValgt(t.trip_id === valgt ? null : t.trip_id)}
-                    className={
-                      "cursor-pointer border-t border-line whitespace-nowrap " + (t.trip_id === valgt ? "bg-accent-bg" : "hover:bg-raised")
-                    }
-                  >
-                    <td className="px-3 py-3.5 font-semibold">{t.user_name}</td>
-                    <td className="px-3 py-3.5">
-                      {t.route_name ?? <span className="text-muted">Uten rute</span>}
-                      {t.activity && <span className="text-muted"> · {aktivitetNavn[t.activity]}</span>}
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <Status tur={t} />
-                    </td>
-                    <td className="px-3 py-3.5">
-                      {t.total > 0 ? (
-                        <div className="flex items-center gap-2">
-                          <Progress verdi={t.done / t.total} />
-                          <span className="tall text-sm text-muted">
-                            {t.done}/{t.total}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-muted">–</span>
-                      )}
-                    </td>
-                    <td className="tall px-3 py-3.5 text-muted">{t.position_at ? klokke(t.position_at) : "Venter på GPS"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {live.isSuccess && turer.length === 0 && <Empty>Ingen turer i gang akkurat nå.</Empty>}
-          </section>
-        </div>
+      <div className="grid min-h-0 flex-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Kart className="h-[420px] lg:h-[calc(100vh-15rem)] lg:min-h-[420px] lg:max-h-[640px]" avgrens={omfang} zoomTil={zoomTil}>
+          <GeoJsonLag id="steder" data={stederGeo} lag={stedLag("steder")} />
+          {turer.map((t) => (
+            <Spor key={t.trip_id} turId={t.trip_id} helt={t.trip_id === valgt} />
+          ))}
+          {turer.map((t) =>
+            t.lat != null && t.lon != null ? (
+              <Markor key={t.trip_id} lon={t.lon} lat={t.lat} onKlikk={() => setValgt(t.trip_id)}>
+                <Bil tur={t} valgt={t.trip_id === valgt} />
+              </Markor>
+            ) : null,
+          )}
+        </Kart>
+        <section aria-label="Sjåfører" className="flex min-w-0 flex-col gap-3">
+          {turer.map((t) => (
+            <SjaforKort key={t.trip_id} tur={t} valgt={t.trip_id === valgt} onVelg={() => setValgt(t.trip_id === valgt ? null : t.trip_id)} />
+          ))}
+          {live.isSuccess && turer.length === 0 && (
+            <div className="rounded-card bg-surface">
+              <Empty>Ingen turer i gang akkurat nå.</Empty>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
 }
 
-function Status({ tur }: { tur: LiveTur }) {
-  if (tur.position_at && Date.now() - new Date(tur.position_at).getTime() > GAMMEL_MS)
-    return <Badge tone="warn">Ingen GPS siden {klokke(tur.position_at)}</Badge>;
-  return <Badge tone="info">Pågår siden {klokke(tur.started_at)}</Badge>;
+type Tilstand = { tone: "ok" | "warn" | "crit"; tekst: string };
+
+/** Grønn: jobber. Gul: innlogget og på tur, men venter på GPS. Rød: frakoblet (ingen GPS på over 5 minutter). */
+function tilstand(t: LiveTur): Tilstand {
+  if (!t.position_at) return { tone: "warn", tekst: "Innlogget, venter på GPS" };
+  if (Date.now() - new Date(t.position_at).getTime() > GAMMEL_MS) return { tone: "crit", tekst: `Frakoblet siden ${klokke(t.position_at)}` };
+  return { tone: "ok", tekst: `Jobber siden ${klokke(t.started_at)}` };
+}
+
+const prikkFarge = { ok: "bg-ok", warn: "bg-warn", crit: "bg-crit" } as const;
+
+function initialer(navn: string) {
+  const d = navn.trim().split(/\s+/);
+  return ((d[0]?.[0] ?? "") + (d.length > 1 ? (d[d.length - 1][0] ?? "") : "")).toUpperCase();
+}
+
+function SjaforKort({ tur, valgt, onVelg }: { tur: LiveTur; valgt: boolean; onVelg: () => void }) {
+  const st = tilstand(tur);
+  const andel = tur.total > 0 ? tur.done / tur.total : 0;
+  return (
+    <button
+      type="button"
+      onClick={onVelg}
+      aria-pressed={valgt}
+      className={"flex min-h-16 w-full flex-col gap-3 rounded-card border p-4 text-left " + (valgt ? "border-link bg-accent-bg" : "border-transparent bg-surface hover:bg-raised")}
+    >
+      <div className="flex items-center gap-3">
+        <span className="relative shrink-0">
+          {/* Profilbilde kommer når brukerne kan laste opp bilde; til da vises initialer. */}
+          <span aria-hidden className="flex size-12 items-center justify-center rounded-full bg-raised font-semibold text-text">
+            {initialer(tur.user_name)}
+          </span>
+          <span aria-hidden className={"absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-surface " + prikkFarge[st.tone]} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-bold">{tur.user_name}</span>
+          <span className="block truncate text-sm text-muted">{st.tekst}</span>
+        </span>
+      </div>
+      <div className="text-sm">
+        <span className="font-medium">{tur.route_name ?? "Uten rute"}</span>
+        {tur.activity && <span className="text-muted"> · {aktivitetNavn[tur.activity]}</span>}
+      </div>
+      {tur.total > 0 && (
+        <div className="flex items-center gap-3">
+          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={Math.round(andel * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-2 bg-text" style={{ width: `${Math.round(andel * 100)}%` }} />
+          </div>
+          <span className="tall shrink-0 text-sm font-semibold">{Math.round(andel * 100)} %</span>
+          <span className="tall shrink-0 text-sm text-muted">
+            {tur.done}/{tur.total}
+          </span>
+        </div>
+      )}
+    </button>
+  );
 }
 
 function Bil({ tur, valgt }: { tur: LiveTur; valgt: boolean }) {
@@ -200,8 +192,10 @@ function Bil({ tur, valgt }: { tur: LiveTur; valgt: boolean }) {
   );
 }
 
-function Spor({ turId }: { turId: string }) {
-  const spor = useQuery(sporQuery(turId));
+function Spor({ turId, helt }: { turId: string; helt: boolean }) {
+  const kort = useQuery({ ...sporQuery(turId), enabled: !helt });
+  const hel = useQuery({ ...heltSporQuery(turId), enabled: helt });
+  const spor = helt ? hel : kort;
   const geometri = spor.data?.geometry as Geometry | null | undefined;
   const data = useMemo(
     () => ({

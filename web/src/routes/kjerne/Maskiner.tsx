@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Skjemaark, Forslag } from "../../Skjemaark";
 import { Ikon } from "../../ikoner";
 import { bekreft } from "../../lib/bekreft";
 import { brukereQuery, brukerValg, dato } from "../../lib/kjerne";
@@ -240,38 +241,34 @@ function Service({ m }: { m: Maskin }) {
       void qc.invalidateQueries({ queryKey: ["maskiner"] });
     },
   });
-  if (!apen)
-    return (
+  return (
+    <>
       <SecondaryButton onClick={() => setApen(true)}>
         <Ikon navn="verktoy" />
         Før utført service
       </SecondaryButton>
-    );
-  return (
-    <form
-      className="space-y-3 rounded-control border border-line p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        lagre.mutate();
-      }}
-    >
-      <div className="font-semibold">Utført service</div>
-      <div className="grid grid-cols-2 gap-2">
+      <Skjemaark
+        apen={apen}
+        onLukk={() => setApen(false)}
+        tittel="Utført service"
+        beskrivelse={m.name}
+        lagreTekst="Lagre service"
+        onLagre={() => lagre.mutate()}
+        kanLagre={!!dag}
+        pending={lagre.isPending}
+        feil={lagre.error?.message}
+      >
         <Field label="Dato" type="date" value={dag} onChange={(e) => setDag(e.target.value)} required />
-        {m.meter_unit && <Field label={`Teller (${m.meter_unit === "km" ? "km" : "timer"})`} inputMode="decimal" value={teller} onChange={(e) => setTeller(e.target.value)} />}
-      </div>
-      <TextArea label="Hva ble gjort (valgfritt)" rows={2} value={notat} onChange={(e) => setNotat(e.target.value)} />
-      <Field label="Neste service (dato, valgfritt)" type="date" value={neste} onChange={(e) => setNeste(e.target.value)} />
-      <ErrorText>{lagre.error?.message}</ErrorText>
-      <div className="flex flex-wrap gap-2">
-        <PrimaryButton type="submit" className="sm:w-auto" disabled={!dag || lagre.isPending}>
-          Lagre service
-        </PrimaryButton>
-        <SecondaryButton className="h-14" onClick={() => setApen(false)}>
-          Avbryt
-        </SecondaryButton>
-      </div>
-    </form>
+        {m.meter_unit && (
+          <>
+            <Field label={`Teller (${m.meter_unit === "km" ? "km" : "timer"})`} inputMode="decimal" value={teller} onChange={(e) => setTeller(e.target.value)} />
+            {m.meter_value != null && teller === String(m.meter_value) && <Forslag>sist avleste teller</Forslag>}
+          </>
+        )}
+        <TextArea label="Hva ble gjort (valgfritt)" rows={2} value={notat} onChange={(e) => setNotat(e.target.value)} />
+        <Field label="Neste service (dato, valgfritt)" type="date" value={neste} onChange={(e) => setNeste(e.target.value)} />
+      </Skjemaark>
+    </>
   );
 }
 

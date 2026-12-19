@@ -223,11 +223,26 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Web: Kunder og Steder
 
 - Kunder: søket finner nå på alt (navn, kundenummer, adresse, e-post, telefon, notat, avtale og navn/adresse på kundens steder), med nøkkeltall øverst (kunder, steder, mangler avtale, uten steder), filter på type og «Mangler avtale» og sortering på antall steder.
+- Steder: listen viser hvilken rute stedet ligger på (og «Ikke på noen rute»), har filter «Ikke på rute», søker også på notat, type og rute, og lar deg legge et sted på en rute rett fra raden («+ Rute»). Listen får mer plass på store skjermer. Nytt sted har «Lagre og legg til neste», som beholder kunden.
+
+### Web: Brøyting (Live, Ruter, Turlogg)
+
+- **Live**: kartet er mindre dominerende, og sjåførene har egne kort til høyre med initialer (profilbilde kommer senere), navn, statusprikk (grønn jobber, gul innlogget og venter på GPS, rød frakoblet), rute, aktivitet og fremdrift i prosent. Trykk på et kort (eller på bilen) for å zoome til sjåføren og ruten han har kjørt i dag.
+- **Ruter**: hver rute viser antall steder, sist kjørt (dato, sjåfør, steder besøkt) og turer i sesongen, med «Rapport (PDF)» for sesongen rett i lista.
+- **Turlogg**: `deploy/demo/turlogg-demo.sql` legger inn demoturer for en demo-organisasjon (kan kjøres på nytt, `-v rydd=1` fjerner dem).
+
+### Web: felles skjema, PDF-mal og toppfelt
+
+- Felles skjema-ark (`Skjemaark` i `web/src/Skjemaark.tsx`): ett ark for innfylling, nederst på telefon og midt på siden på stor skjerm, med Lagre og Avbryt, Esc lukker, og `Forslag` for felt som er fylt ut på forhånd. Tatt i bruk på «Før utført service» (dato og teller foreslått). Andre sider tar det i bruk etter hvert.
+- SpjelkDrift-logoen øverst i menyen går til Hjem (også på telefon), profilbildet går til Min konto, og «Logg ut» står synlig under profilbildet og øverst på Min konto.
+- Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
+- Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
 ### Web: apper i appen
 
 - **Saker** løftet: fire nøkkeltall øverst (åpne saker fordelt på type, haster, uten ansvarlig, eldste), tabellen i full bredde med faste kolonner, og type (Alle, Oppgaver, Avvik, Hendelser), status og Hvem (fast bredde) som filtre i selve listen. Listen beholder det gamle mens den nye lastes og har fast minstehøyde, så ingenting hopper når man bytter. «Ny oppgave» og «Meld avvik» i tittellinjen.
 - Min konto har fått samme oppsett som resten av innstillingene: en rolig liste til venstre (Profil, Sikkerhet, Kalender, Konto) og én del om gangen, så plassen brukes. Tofaktor med QR-kode ligger under Sikkerhet.
+- **Rapporter** (Bygg) er én side: oversikt øverst (rapporter, enheter kontrollert, andel uten avvik, må følges opp) og en graf over rapporter per måned, så alle kontrollrapportene i en tabell som kan sorteres på dato, sted, kunde, enheter og status, med søk og filter (Alle, Må følges opp, I orden) og periode opptil 12 måneder. «Rapporter» i Kontroll er fjernet; gamle lenker (`/kontroll?vis=rapporter`) sendes til den samlede siden.
 - **Saker** har statusvalg (Åpne, Utført, Avbrutt) og Hvem-filter. Utført viser utførte oppgaver og lukkede avvik og hendelser.
 - **Stedet** åpner på fanen til appen du kom fra: Bygg åpner Utstyr, Brøyting åpner Aktivitet.
 - **Penger › Måneden** (`/maneden`) samler månedsslutten i tre steg: godkjenn timene, sjekk grunnlaget og send til regnskapet. Fakturagrunnlaget ligger som egen side under samme valg.

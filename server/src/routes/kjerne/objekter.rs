@@ -268,6 +268,7 @@ pub async fn labels(
         _ => "Etiketter".to_string(),
     };
     let mut pdf = Pdf::new(title.clone(), format!("{} · laget med SpjelkDrift", org.name));
+    pdf.plain();
     pdf.labels(&labels);
     Ok(pdf_response(&title, pdf.render()?))
 }

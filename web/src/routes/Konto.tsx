@@ -8,6 +8,7 @@ import { appRoute } from "../router";
 import { useNavigate } from "@tanstack/react-router";
 import { Card, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
+import { Ikon } from "../ikoner";
 import { Deler, useDel, type Del } from "./Deler";
 import { kopier } from "../lib/kopier";
 import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
@@ -38,9 +39,22 @@ export function Konto() {
   const visKalender = me.organizations.some((o) => o.role !== "kunde");
   const synlige = deler.filter((d) => (d.id !== "kalender" && d.id !== "hurtiglenker") || visKalender);
   const [valgt, velg] = useDel(synlige);
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  async function loggUt() {
+    await api.POST("/api/auth/logout");
+    orgStore.clear();
+    qc.clear();
+    navigate({ to: "/logg-inn" });
+  }
   return (
     <div className="space-y-6">
-      <PageHeader over="Innstillinger" title="Min konto" />
+      <PageHeader over="Innstillinger" title="Min konto">
+        <SecondaryButton onClick={loggUt}>
+          <Ikon navn="loggut" />
+          Logg ut
+        </SecondaryButton>
+      </PageHeader>
       <Deler deler={synlige} valgt={valgt} onVelg={velg}>
         {valgt === "profil" && (
           <section className="rounded-card bg-surface p-6">

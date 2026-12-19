@@ -11,13 +11,13 @@ import { ErrorText, Field, SecondaryButton, TextButton } from "../../ui";
 import { kopier } from "../../lib/kopier";
 import { lagreFil } from "../../lib/nedlasting";
 
-const iDag = () => new Date().toLocaleDateString("sv-SE");
-const sesongStart = () => {
+export const iDag = () => new Date().toLocaleDateString("sv-SE");
+export const sesongStart = () => {
   const d = new Date();
   return `${d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1}-10-01`;
 };
 
-async function lastNed(id: string, navn: string, fra: string, til: string) {
+export async function lastNed(id: string, navn: string, fra: string, til: string) {
   const { data, response } = await api.GET("/api/sesongdrift/ruter/{id}/rapport", { params: { path: { id }, query: { fra, til } }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
   lagreFil(data as Blob, `brøyterapport-${navn.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${fra}-${til}.pdf`);

@@ -28,6 +28,7 @@ export function Kart({
   children,
   className,
   avgrens,
+  zoomTil,
   markor,
   sok = true,
 }: {
@@ -35,6 +36,8 @@ export function Kart({
   className?: string;
   /** Zoom til dette området første gang det er kjent. */
   avgrens?: LngLatBoundsLike | null;
+  /** Zoom (med animasjon) hver gang nøkkelen endres, f.eks. når en sjåfør velges. */
+  zoomTil?: { nokkel: string; avgrens: LngLatBoundsLike } | null;
   /** CSS-markør på kartet, f.eks. «crosshair» mens man tegner. */
   markor?: string;
   /** Søkefelt for stedsnavn og adresser oppe til venstre. */
@@ -82,6 +85,13 @@ export function Kart({
     zoomet.current = true;
     kart.fitBounds(avgrens, { padding: 60, maxZoom: 17, duration: 0 });
   }, [kart, avgrens]);
+
+  const sistZoomNokkel = useRef<string | null>(null);
+  useEffect(() => {
+    if (!kart || !zoomTil || sistZoomNokkel.current === zoomTil.nokkel) return;
+    sistZoomNokkel.current = zoomTil.nokkel;
+    kart.fitBounds(zoomTil.avgrens, { padding: 80, maxZoom: 16, duration: 600 });
+  }, [kart, zoomTil]);
 
   useEffect(() => {
     if (kart) kart.getCanvas().style.cursor = markor ?? "";
