@@ -185,3 +185,7 @@ export const importerSteder = (fil: File, prov: boolean) =>
       headers: { "Content-Type": "text/csv" },
     }),
   );
+
+/** Veiene (fra Vegvesenets vegnett) som ligger i et tegnet område. */
+export const veierIOmrade = (polygon: Position[]) =>
+  krev(api.POST("/api/kart/veier-i-omrade", { body: { polygon: polygon as [number, number][] } }));

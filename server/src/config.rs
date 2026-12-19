@@ -27,6 +27,14 @@ pub struct Config {
     #[arg(long, env = "OSRM_URL")]
     pub osrm_url: Option<String>,
 
+    /// Vegnettet fra Vegvesenets åpne NVDB-API, for å finne veiene i et tegnet område i ruteeditoren.
+    #[arg(
+        long,
+        env = "NVDB_URL",
+        default_value = "https://nvdbapiles.atlas.vegvesen.no/vegnett/api/v4/veglenkesekvenser/segmentert"
+    )]
+    pub nvdb_url: String,
+
     /// Adressesøk for import av steder uten koordinater (Kartverkets åpne adresse-API).
     #[arg(
         long,

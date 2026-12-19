@@ -74,6 +74,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::stedsimport::template))
         .routes(routes!(routes::steder::update))
         .routes(routes!(routes::kart::snap))
+        .routes(routes!(routes::kart::roads_in_area))
         .routes(routes!(
             routes::feilmelding::link_get,
             routes::feilmelding::link_create,

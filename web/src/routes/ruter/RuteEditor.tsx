@@ -8,7 +8,7 @@ import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag, tegneLag, veirodeLag } from "../../kart/lag";
 import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
-import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
+import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { avstandM, lengdeM, midtpunkt, visMeter } from "../../lib/geo";
 import { stedTypeNavn } from "../../lib/tekst";
@@ -54,6 +54,11 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const [tegnerKind, setTegnerKind] = useState<VeiKind | null>(null);
   const [nyttSted, setNyttSted] = useState<string | null>(null);
   const tegn = useTegning(null);
+  // Veifelt: tegn et område, hent veiene i det som forslag, fjern de du ikke vil ha, og legg resten til som én veirode.
+  const [feltModus, setFeltModus] = useState<"tegner" | "valg" | null>(null);
+  const [forslag, setForslag] = useState<{ geometry: Geometry; length_m: number; kind?: string | null }[]>([]);
+  const [uten, setUten] = useState<Set<number>>(new Set());
+  const [avkortet, setAvkortet] = useState(false);
   const bilde = JSON.stringify([navn, valgte, veier]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
@@ -117,7 +122,54 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   function avbrytVei() {
     tegn.nullstill();
     setTegnerKind(null);
+    avbrytFelt();
   }
+  function startFelt() {
+    setNyttSted(null);
+    setTegnerKind(null);
+    tegn.nullstill();
+    tegn.setVerktoy("omrade");
+    setForslag([]);
+    setUten(new Set());
+    setFeltModus("tegner");
+  }
+  function avbrytFelt() {
+    tegn.nullstill();
+    setFeltModus(null);
+    setForslag([]);
+    setUten(new Set());
+  }
+  const finnVeier = useMutation({
+    mutationFn: () => {
+      const g = tegn.geometri;
+      if (g?.type !== "Polygon") throw new Error("Tegn området først");
+      return veierIOmrade(g.coordinates[0].slice(0, -1));
+    },
+    onSuccess: (r) => {
+      setForslag(r.roads.map((x) => ({ geometry: x.geometry as unknown as Geometry, length_m: x.length_m, kind: x.kind })));
+      setAvkortet(r.truncated);
+      setUten(new Set());
+      setFeltModus("valg");
+    },
+  });
+  const valgteForslag = forslag.filter((_, i) => !uten.has(i));
+  function leggTilFelt() {
+    const linjer = valgteForslag.flatMap((f) => (f.geometry.type === "LineString" ? [f.geometry.coordinates] : []));
+    if (linjer.length === 0) return;
+    setVeier((v) => [...v, { kind: "jobb", name: "Veifelt", geometry: { type: "MultiLineString", coordinates: linjer } }]);
+    avbrytFelt();
+  }
+  const forslagGeo = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: forslag.map((f, i) => ({
+        type: "Feature" as const,
+        properties: { kind: uten.has(i) ? "transport" : "jobb", i },
+        geometry: f.geometry,
+      })),
+    }),
+    [forslag, uten],
+  );
 
   const nyttStedMut = useMutation({
     mutationFn: (p: Position) => lagreSted(null, { name: (nyttSted ?? "").trim(), kind: "vei", lon: p[0], lat: p[1] }),
@@ -214,6 +266,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                       <div className="tall text-xs text-muted">
                         {veiKindNavn[v.kind]}
                         {v.geometry.type === "LineString" && ` · ${visMeter(Math.round(lengdeM(v.geometry.coordinates)))}`}
+                        {v.geometry.type === "MultiLineString" &&
+                          ` · ${v.geometry.coordinates.length} veier, ${visMeter(Math.round(v.geometry.coordinates.reduce((sum, l) => sum + lengdeM(l), 0)))}`}
                       </div>
                     </div>
                     <IkonKnapp
@@ -225,10 +279,51 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                 ))}
               </ol>
             )}
-            {tegnerKind === null ? (
-              <div className="grid grid-cols-2 gap-2">
-                <SecondaryButton onClick={() => startVei("jobb")}>Tegn jobbvei</SecondaryButton>
-                <SecondaryButton onClick={() => startVei("transport")}>Tegn transport</SecondaryButton>
+            {feltModus !== null ? (
+              <div className="space-y-2 rounded-control border border-line p-3">
+                <div className="font-semibold">Veifelt</div>
+                {feltModus === "tegner" ? (
+                  <>
+                    <p className="text-sm text-muted">
+                      {tegn.antall < 3
+                        ? "Klikk i kartet for å tegne hjørnene rundt veifeltet (minst tre). Området kan være omtrent 3 × 3 km."
+                        : "Trykk «Finn veier» når området dekker veiene du vil ha."}
+                    </p>
+                    <ErrorText>{finnVeier.error?.message}</ErrorText>
+                    <div className="grid grid-cols-3 gap-2">
+                      <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
+                        Angre
+                      </SecondaryButton>
+                      <SecondaryButton onClick={avbrytFelt}>Avbryt</SecondaryButton>
+                      <PrimaryButton type="button" onClick={() => finnVeier.mutate()} disabled={!tegn.geometri || finnVeier.isPending}>
+                        {finnVeier.isPending ? "Henter …" : "Finn veier"}
+                      </PrimaryButton>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted">
+                      {forslag.length === 0
+                        ? "Fant ingen veier i området. Prøv et annet område."
+                        : `Fant ${forslag.length} veistykker, ${visMeter(Math.round(forslag.reduce((s, f) => s + f.length_m, 0)))}. Trykk på en vei i kartet for å ta den ut (grå, stiplet) eller sette den inn igjen.`}
+                    </p>
+                    {avkortet && <p className="text-sm text-muted">Området var stort, så det kan mangle veier. Tegn et mindre område for å få med alt.</p>}
+                    <div className="grid grid-cols-2 gap-2">
+                      <SecondaryButton onClick={avbrytFelt}>Avbryt</SecondaryButton>
+                      <PrimaryButton type="button" onClick={leggTilFelt} disabled={valgteForslag.length === 0}>
+                        Legg til {valgteForslag.length}
+                      </PrimaryButton>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : tegnerKind === null ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <SecondaryButton onClick={() => startVei("jobb")}>Tegn jobbvei</SecondaryButton>
+                  <SecondaryButton onClick={() => startVei("transport")}>Tegn transport</SecondaryButton>
+                </div>
+                <SecondaryButton onClick={startFelt}>Velg veifelt som område</SecondaryButton>
               </div>
             ) : (
               <div className="space-y-2 rounded-control border border-line p-3">
@@ -286,14 +381,26 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         <Kart
           className="min-h-[520px] flex-[999_1_520px] self-start lg:sticky lg:top-4 lg:h-[calc(100vh-9rem)]"
           avgrens={omfang}
-          markor={tegnerKind || (nyttSted?.trim() ? true : false) ? "crosshair" : undefined}
+          markor={tegnerKind || feltModus === "tegner" || nyttSted?.trim() ? "crosshair" : undefined}
         >
           <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
           <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
-          {tegnerKind && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
-          {tegnerKind && <KartKlikk onKlikk={tegn.klikk} />}
+          {(tegnerKind || feltModus === "tegner") && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
+          {(tegnerKind || feltModus === "tegner") && <KartKlikk onKlikk={tegn.klikk} />}
+          {feltModus === "valg" && <GeoJsonLag id="forslag" data={forslagGeo} lag={veirodeLag("forslag")} />}
+          {feltModus === "valg" && (
+            <VelgForslag
+              onVelg={(i) =>
+                setUten((u) => {
+                  const n = new Set(u);
+                  if (!n.delete(i)) n.add(i);
+                  return n;
+                })
+              }
+            />
+          )}
           {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
-          {!tegnerKind && nyttSted === null && <VelgFraKart onVelg={veksle} />}
+          {!tegnerKind && feltModus === null && nyttSted === null && <VelgFraKart onVelg={veksle} />}
           {iRuta.map((s, i) =>
             s.lat != null && s.lon != null ? (
               <Markor key={s.id} lon={s.lon} lat={s.lat}>
@@ -307,6 +414,17 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       </div>
     </form>
   );
+}
+
+function VelgForslag({ onVelg }: { onVelg: (i: number) => void }) {
+  useKartKlikk(
+    (e) => {
+      const i = e.features?.[0]?.properties?.i;
+      if (typeof i === "number") onVelg(i);
+    },
+    ["forslag-jobb", "forslag-transport"],
+  );
+  return null;
 }
 
 function KartKlikk({ onKlikk }: { onKlikk: (p: Position) => void }) {

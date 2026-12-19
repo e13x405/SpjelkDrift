@@ -36,7 +36,7 @@ pub struct RouteRoad {
     /// «jobb» eller «transport».
     pub kind: String,
     pub name: Option<String>,
-    /// GeoJSON LineString.
+    /// GeoJSON LineString, eller MultiLineString for et veifelt.
     pub geometry: Value,
 }
 
@@ -45,7 +45,7 @@ pub struct RouteRoadInput {
     /// «jobb» eller «transport».
     pub kind: String,
     pub name: Option<String>,
-    /// GeoJSON LineString med minst to punkter.
+    /// GeoJSON LineString eller MultiLineString.
     pub geometry: Value,
 }
 
@@ -115,6 +115,17 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Route> {
     fetch(tx, Some(id), true).await?.pop().ok_or(AppError::NotFound)
 }
 
+/// LineString med minst to punkter, eller MultiLineString av slike.
+fn valid_road_geometry(g: &Value) -> bool {
+    let line = |l: &Value| l.as_array().is_some_and(|c| c.len() >= 2);
+    let coords = g.get("coordinates").and_then(Value::as_array);
+    match (g.get("type").and_then(Value::as_str), coords) {
+        (Some("LineString"), Some(c)) => c.len() >= 2,
+        (Some("MultiLineString"), Some(c)) => !c.is_empty() && c.iter().all(line),
+        _ => false,
+    }
+}
+
 fn check(input: &RouteInput) -> AppResult<String> {
     let mut seen = std::collections::HashSet::new();
     if !input.site_ids.iter().all(|id| seen.insert(*id)) {
@@ -124,15 +135,9 @@ fn check(input: &RouteInput) -> AppResult<String> {
         if !matches!(road.kind.as_str(), "jobb" | "transport") {
             return Err(AppError::BadRequest("Veiroden må være jobb eller transport".into()));
         }
-        let ok = road.geometry.get("type").and_then(Value::as_str) == Some("LineString")
-            && road
-                .geometry
-                .get("coordinates")
-                .and_then(Value::as_array)
-                .is_some_and(|c| c.len() >= 2);
-        if !ok {
+        if !valid_road_geometry(&road.geometry) {
             return Err(AppError::BadRequest(
-                "Veiroden må være en linje med minst to punkter".into(),
+                "Veiroden må være en linje (eller flere linjer) med minst to punkter".into(),
             ));
         }
     }
