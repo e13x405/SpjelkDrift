@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Tofaktor kan slås på og av av brukeren selv: `GET /api/me/tofaktor`, `POST /api/me/tofaktor/start` (ny hemmelighet og QR-kode som SVG, ingenting lagres), `POST /api/me/tofaktor/aktiver` (lagrer når koden stemmer) og `POST /api/me/tofaktor/slett` (krever passord og kode, nektes for plattform-administratorer). Innloggingen krevde allerede koden for kontoer med hemmelighet. Skrives til endringsloggen (`user.totp_on`, `user.totp_off`).
 - Veisnapping kan slås på: `deploy/osrm/klargjor.sh` laster ned veinettet for Norge (Geofabrik) og bygger det for OSRM, med en profil som også slipper inn på private innkjørsler og gårdsveier. Tjenesten `osrm` i `deploy/compose.yml` (profil `kart`, valgfri) og `OSRM_URL` på serveren. Utestet i drift ennå. `DOCKER=podman ./klargjor.sh` der Docker nektes, og OSRM lytter på 127.0.0.1:5000 for en server utenfor compose.
 - Hurtiglenker på «I dag»: `GET/POST /api/hurtiglenker`, `DELETE /api/hurtiglenker/{id}` og `PUT /api/hurtiglenker/innstillinger`. Ledere lager felles lenker (SD-anlegg, andre systemer), alle ansatte kan lage egne. Bare adresser med http(s) godtas. Av/på for hele bedriften (ledere, `organizations.quick_links_enabled`) og for den enkelte (`quick_link_prefs`). Tabellene quick_links og quick_link_prefs med RLS, alt skrives til endringsloggen.
 - Verdi til lederen: `GET /api/verdi?fra=&til=` gir det som er gjort i perioden (avsluttede kontrollrunder og kontrollerte enheter, lukkede avvik, utførte oppgaver, godkjente timer og timer som venter), og `GET /api/kontrollrapporter?fra=&til=` lister kontrollrunder på tvers av steder med sted, kunde og e-post (høyst 200). Bare ledelsen og andre med innsyn i alt. `GET /api/sesongdrift/fakturagrunnlag.pdf?fra=&til=`: fakturagrunnlaget som PDF med bedriftens logo, nøkkeltall, advarsler og en tabell per kunde med delsum.
@@ -214,6 +215,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web: apper i appen
 
+- Min konto har fått samme oppsett som resten av innstillingene: en rolig liste til venstre (Profil, Sikkerhet, Kalender, Konto) og én del om gangen, så plassen brukes. Tofaktor med QR-kode ligger under Sikkerhet.
 - **Saker** har statusvalg (Åpne, Utført, Avbrutt) og Hvem-filter. Utført viser utførte oppgaver og lukkede avvik og hendelser.
 - **Stedet** åpner på fanen til appen du kom fra: Bygg åpner Utstyr, Brøyting åpner Aktivitet.
 - **Penger › Måneden** (`/maneden`) samler månedsslutten i tre steg: godkjenn timene, sjekk grunnlaget og send til regnskapet. Fakturagrunnlaget ligger som egen side under samme valg.

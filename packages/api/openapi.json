@@ -5270,6 +5270,166 @@
         }
       }
     },
+    "/api/me/tofaktor": {
+      "get": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Er tofaktor slått på for meg?",
+        "operationId": "auth_totp_status",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tofaktor/aktiver": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Slår på tofaktor når koden fra autentiseringsappen stemmer med hemmeligheten.",
+        "operationId": "auth_totp_activate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpActivate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tofaktor/slett": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Slår av tofaktor. Krever passordet og en kode fra autentiseringsappen.",
+        "operationId": "auth_totp_disable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpDisable"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tofaktor/start": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Lager en ny hemmelighet og QR-kode. Ingenting lagres før koden er bekreftet med `aktiver`.",
+        "operationId": "auth_totp_start",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpSetup"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/nytt-passord/{token}": {
       "get": {
         "tags": [
@@ -22803,6 +22963,74 @@
           "total_minutes": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "TotpActivate": {
+        "type": "object",
+        "required": [
+          "secret",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Koden autentiseringsappen viser nå."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Hemmeligheten fra `start`."
+          }
+        }
+      },
+      "TotpDisable": {
+        "type": "object",
+        "required": [
+          "password",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Koden autentiseringsappen viser nå."
+          },
+          "password": {
+            "type": "string",
+            "description": "Passordet, som bekreftelse."
+          }
+        }
+      },
+      "TotpSetup": {
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_uri",
+          "qr_svg"
+        ],
+        "properties": {
+          "otpauth_uri": {
+            "type": "string",
+            "description": "Lenken QR-koden inneholder."
+          },
+          "qr_svg": {
+            "type": "string",
+            "description": "QR-koden som SVG, klar til å vises."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Hemmeligheten som skrives inn for hånd i autentiseringsappen. Lagres først når koden er bekreftet."
+          }
+        }
+      },
+      "TotpStatus": {
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Kontoen krever kode fra autentiseringsappen ved innlogging."
           }
         }
       },
