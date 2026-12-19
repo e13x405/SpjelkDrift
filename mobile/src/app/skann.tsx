@@ -1,14 +1,15 @@
 // Skann QR-etiketten på et objekt (brannslukker, sluk, lekeplass) og gå rett til det.
-// Etiketten har lenken {web}/o/{objekt-id}; bare id-en brukes, så det virker også uten dekning.
+// Etiketten har lenken {web}/o/{kort-id} (eldre etiketter har hele uuid-en). Bare id-en brukes, så det virker også uten dekning.
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { kortIdTilUuid } from "../lib/kortid";
 import { useTheme } from "../lib/theme";
 
-const OBJEKT = /\/o\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
+const OBJEKT = /\/o\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/i;
 
 export default function Skann() {
   const { c, radius, size } = useTheme();
@@ -19,10 +20,11 @@ export default function Skann() {
   function skannet(data: string) {
     if (ferdig.current) return;
     const m = data.match(OBJEKT);
-    if (!m) return setUkjent(true);
+    const id = m && (kortIdTilUuid(m[1]) ?? (m[1].length === 36 ? m[1] : null));
+    if (!id) return setUkjent(true);
     ferdig.current = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.replace({ pathname: "/objekt/[id]", params: { id: m[1].toLowerCase() } });
+    router.replace({ pathname: "/objekt/[id]", params: { id: id.toLowerCase() } });
   }
 
   return (

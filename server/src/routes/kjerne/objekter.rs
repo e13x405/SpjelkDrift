@@ -222,8 +222,24 @@ pub async fn get(
 pub struct LabelQuery {
     /// Bare objekter på dette stedet. Uten: alle.
     pub site_id: Option<Uuid>,
-    /// Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{objekt-id}`, som appen kjenner igjen.
+    /// Adressen til web-appen. Lenken i QR-koden blir `{base}/o/{kort-id}`, som appen kjenner igjen (den lange uuid-en virker også).
     pub base: String,
+}
+
+/// Id-en som 22 tegn (base64url av de 16 bytene). Appene gjør den om til uuid igjen, uten oppslag.
+fn compact_id(id: Uuid) -> String {
+    use base64::Engine as _;
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(id.as_bytes())
+}
+
+/// Fem tegn fra id-en, uten tegn som kan forveksles (ikke 0, 1, I, L, O), til å lese opp eller skrive inn.
+fn short_code(id: Uuid) -> String {
+    const ALPHABET: &[u8] = b"23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    id.as_bytes()[..8]
+        .iter()
+        .take(5)
+        .map(|b| ALPHABET[*b as usize % ALPHABET.len()] as char)
+        .collect()
 }
 
 /// QR-etiketter (A4-PDF, tre i bredden) for objektene, til å klistre på brannslukkere, sluk og lignende.
@@ -250,17 +266,24 @@ pub async fn labels(
     }
     let mut labels = Vec::with_capacity(objects.len());
     for o in &objects {
-        let (dark, width) = qr_modules(&format!("{base}/o/{}", o.id))?;
-        let sub = [Some(o.site_name.as_str()), o.location.as_deref()]
+        // Id-en kortes ned (22 tegn i stedet for 36), så koden får færre moduler og blir enklere å lese.
+        let (dark, width) = qr_modules(&format!("{base}/o/{}", compact_id(o.id)))?;
+        let place = [Some(o.site_name.as_str()), o.location.as_deref()]
             .into_iter()
             .flatten()
             .collect::<Vec<_>>()
             .join(" · ");
+        // Det universelle navnet (typen) øverst. Uten type er det objektets eget navn.
+        let (title, sub) = match o.category.as_deref().filter(|c| !c.trim().is_empty()) {
+            Some(kind) => (kind.to_string(), format!("{} · {place}", o.name)),
+            None => (o.name.clone(), place),
+        };
         labels.push(Label {
             dark,
             width,
-            title: o.name.clone(),
+            title,
             sub,
+            code: format!("ID {}", short_code(o.id)),
         });
     }
     let title = match (q.site_id, objects.first()) {
@@ -271,4 +294,18 @@ pub async fn labels(
     pdf.plain();
     pdf.labels(&labels);
     Ok(pdf_response(&title, pdf.render()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kort_id_og_kode() {
+        let id = Uuid::parse_str("11111111-2222-3333-4444-555555555555").unwrap();
+        assert_eq!(compact_id(id), "ERERESIiMzNERFVVVVVVVQ");
+        let kode = short_code(id);
+        assert_eq!(kode.len(), 5);
+        assert!(!kode.contains(['0', '1', 'I', 'L', 'O']));
+    }
 }

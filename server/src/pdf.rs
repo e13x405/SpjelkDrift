@@ -241,12 +241,14 @@ impl OrgLogo {
     }
 }
 
-/// En etikett med QR-kode: modulene rad for rad, bredden og to linjer tekst under.
+/// En etikett med QR-kode: modulene rad for rad og bredden. Øverst det universelle navnet (f.eks. «Brannslange»),
+/// så stedet, så QR-koden og til slutt en kort ID til å lese opp eller skrive inn.
 pub struct Label {
     pub dark: Vec<bool>,
     pub width: usize,
     pub title: String,
     pub sub: String,
+    pub code: String,
 }
 
 /// En kolonne i en tabell.
@@ -413,8 +415,8 @@ impl Pdf {
     /// Etiketter med QR-kode i et rutenett, tre i bredden, med tynne skjærelinjer mellom.
     pub fn labels(&mut self, labels: &[Label]) {
         const COLS: usize = 3;
-        const H: f32 = 150.0;
-        const QR: f32 = 96.0;
+        const H: f32 = 168.0;
+        const QR: f32 = 100.0;
         let w = CONTENT_W / COLS as f32;
         for row in labels.chunks(COLS) {
             self.ensure(H);
@@ -431,17 +433,21 @@ impl Pdf {
                         color: color::LINE,
                     });
                 }
-                self.qr_at(x + (w - QR) / 2.0, y + 6.0, &label.dark, label.width, QR);
-                let mut ty = y + QR + 18.0;
-                for (text, weight, size, color) in [
-                    (&label.title, Weight::SemiBold, 10.0, color::TEXT),
-                    (&label.sub, Weight::Regular, 8.0, color::MUTED),
-                ] {
+                let one_line = |text: &str, weight: Weight, size: f32| {
                     let lines = wrap(text, weight, size, w - 20.0);
                     let mut line = lines.first().cloned().unwrap_or_default();
                     if lines.len() > 1 {
                         line.push('…');
                     }
+                    line
+                };
+                self.qr_at(x + (w - QR) / 2.0, y + 34.0, &label.dark, label.width, QR);
+                for (text, weight, size, color, ty) in [
+                    (&label.title, Weight::Bold, 12.0, color::TEXT, y + 18.0),
+                    (&label.sub, Weight::Regular, 8.0, color::MUTED, y + 30.0),
+                    (&label.code, Weight::SemiBold, 10.0, color::LINK, y + 34.0 + QR + 8.0),
+                ] {
+                    let line = one_line(text, weight, size);
                     let lx = x + (w - text_width(&line, weight, size)) / 2.0;
                     self.ops().push(Op::Text {
                         x: lx,
@@ -451,7 +457,6 @@ impl Pdf {
                         color,
                         text: line,
                     });
-                    ty += size * 1.5;
                 }
             }
             self.y += H;
@@ -1172,16 +1177,20 @@ mod tests {
 
     #[test]
     fn runde_qr_etiketter_lages() {
-        let code = qrcode::QrCode::with_error_correction_level(b"https://app.spjelkdrift.no/o/abc", qrcode::EcLevel::H)
-            .unwrap();
+        let code = qrcode::QrCode::with_error_correction_level(
+            b"https://app.spjelkdrift.no/o/q83Zt1xRSXeTcA6uF0zLqw",
+            qrcode::EcLevel::M,
+        )
+        .unwrap();
         let width = code.width();
         let dark = code.to_colors().into_iter().map(|c| c == qrcode::Color::Dark).collect();
         let mut pdf = Pdf::new("Etiketter", "test");
         pdf.labels(&[Label {
             dark,
             width,
-            title: "Slange 1".into(),
-            sub: "Rådhuset".into(),
+            title: "Brannslange".into(),
+            sub: "Slange 1 · Rådhuset · 2. etg".into(),
+            code: "ID A3K9F".into(),
         }]);
         let bytes = pdf.render().unwrap();
         assert!(bytes.starts_with(b"%PDF"));
