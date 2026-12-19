@@ -78,7 +78,10 @@ export function Objekter() {
                   <li key={o.id}>
                     <button type="button" onClick={() => setRedigerer(o)} className="flex w-full min-h-12 items-center gap-3 px-4 py-2 text-left hover:bg-raised">
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-semibold">{o.name}</div>
+                        <div className="truncate font-semibold">
+                          {o.asset_code && <span className="tall mr-2 font-mono text-sm font-semibold text-link">{o.asset_code}</span>}
+                          {o.name}
+                        </div>
                         <div className="truncate text-sm text-muted">{[o.category, o.location].filter(Boolean).join(" · ")}</div>
                       </div>
                     </button>
@@ -176,12 +179,13 @@ function ObjektSkjema({ objekt, ferdig }: { objekt: Objekt | null; ferdig: () =>
   const [kategori, setKategori] = useState(objekt?.category ?? "");
   const [plassering, setPlassering] = useState(objekt?.location ?? "");
   const [notat, setNotat] = useState(objekt?.note ?? "");
+  const [id, setId] = useState(objekt?.asset_code ?? "");
   const detalj = useQuery({ ...objektQuery(objekt?.id ?? ""), enabled: !!objekt });
 
   const lagre = useMutation({
     meta: { melding: (arkiv) => (arkiv ? "Objektet er arkivert" : "Objektet er lagret") },
     mutationFn: (archived: boolean) =>
-      lagreObjekt(objekt?.id ?? null, { site_id: sted, name: navn.trim(), category: kategori.trim() || null, location: plassering.trim() || null, note: notat.trim() || null, archived }),
+      lagreObjekt(objekt?.id ?? null, { site_id: sted, name: navn.trim(), category: kategori.trim() || null, location: plassering.trim() || null, note: notat.trim() || null, archived, asset_code: objekt || id.trim() ? id.trim() : undefined }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: objekterQuery.queryKey });
       ferdig();
@@ -208,6 +212,10 @@ function ObjektSkjema({ objekt, ferdig }: { objekt: Objekt | null; ferdig: () =>
       <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!objekt} placeholder="For eksempel Brannslukker 2. etasje" />
       <Field label="Kategori (valgfritt)" value={kategori} onChange={(e) => setKategori(e.target.value)} placeholder="Brannslukker, sluk, lekeplass …" />
       <Field label="Plassering (valgfritt)" value={plassering} onChange={(e) => setPlassering(e.target.value)} placeholder="Ved hovedinngangen" />
+      <div className="max-w-56">
+        <Field label="ID (foreslås automatisk)" value={id} onChange={(e) => setId(e.target.value.toUpperCase())} placeholder="BS201" maxLength={16} />
+      </div>
+      <p className="-mt-2 text-sm text-muted">Type, etasje og nummer, for eksempel BS201 = brannslange, 2. etasje, nr. 1. Står stort på QR-etiketten.</p>
       <TextArea label="Notat (valgfritt)" value={notat} onChange={(e) => setNotat(e.target.value)} />
       <ErrorText>{lagre.error?.message}</ErrorText>
       <div className="flex flex-wrap gap-2">

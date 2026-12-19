@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT upper(asset_code) AS \"code!\" FROM objects WHERE site_id = $1 AND asset_code IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "abb3eced4a8e08e26a894a8de469a33a6c095cd45ef2d053ef1c759b628a1ec7"
+}

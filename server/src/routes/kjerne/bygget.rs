@@ -624,10 +624,12 @@ pub(crate) async fn create_unit(
     )
     .fetch_one(&mut **tx)
     .await?;
+    let asset_code = super::objekter::suggest_code(tx, site_id, type_name, Some(floor_name)).await?;
     sqlx::query!(
-        r#"INSERT INTO objects (id, organization_id, site_id, name, category, location, floor_id, template_id, round_order)
+        r#"INSERT INTO objects (id, organization_id, site_id, name, category, location, floor_id, template_id, round_order,
+                                asset_code)
            VALUES ($8, $1, $2, $3, $4, $5, $6, $7,
-                   (SELECT COALESCE(max(round_order), 0) + 1 FROM objects WHERE floor_id = $6))"#,
+                   (SELECT COALESCE(max(round_order), 0) + 1 FROM objects WHERE floor_id = $6), $9)"#,
         ctx.org_id,
         site_id,
         format!("{type_name} {}", n + 1),
@@ -636,6 +638,7 @@ pub(crate) async fn create_unit(
         floor_id,
         type_id,
         id,
+        asset_code,
     )
     .execute(&mut **tx)
     .await?;

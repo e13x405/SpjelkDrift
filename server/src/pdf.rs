@@ -415,7 +415,7 @@ impl Pdf {
     /// Etiketter med QR-kode i et rutenett, tre i bredden, med tynne skjærelinjer mellom.
     pub fn labels(&mut self, labels: &[Label]) {
         const COLS: usize = 3;
-        const H: f32 = 168.0;
+        const H: f32 = 182.0;
         const QR: f32 = 100.0;
         let w = CONTENT_W / COLS as f32;
         for row in labels.chunks(COLS) {
@@ -445,7 +445,7 @@ impl Pdf {
                 for (text, weight, size, color, ty) in [
                     (&label.title, Weight::Bold, 12.0, color::TEXT, y + 18.0),
                     (&label.sub, Weight::Regular, 8.0, color::MUTED, y + 30.0),
-                    (&label.code, Weight::SemiBold, 10.0, color::LINK, y + 34.0 + QR + 8.0),
+                    (&label.code, Weight::Bold, 20.0, color::TEXT, y + 34.0 + QR + 24.0),
                 ] {
                     let line = one_line(text, weight, size);
                     let lx = x + (w - text_width(&line, weight, size)) / 2.0;
@@ -1190,7 +1190,7 @@ mod tests {
             width,
             title: "Brannslange".into(),
             sub: "Slange 1 · Rådhuset · 2. etg".into(),
-            code: "ID A3K9F".into(),
+            code: "BS201".into(),
         }]);
         let bytes = pdf.render().unwrap();
         assert!(bytes.starts_with(b"%PDF"));
