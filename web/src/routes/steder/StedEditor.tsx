@@ -408,7 +408,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
         </div>
       )}
       {sted && fane === "dokumenter" && (
-        <div className="max-w-3xl rounded-card bg-surface p-4">
+        <div className="rounded-card bg-surface p-4">
           <Dokumenter stedId={sted.id} />
         </div>
       )}

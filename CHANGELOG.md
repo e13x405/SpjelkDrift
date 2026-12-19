@@ -224,7 +224,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Kunder: søket finner nå på alt (navn, kundenummer, adresse, e-post, telefon, notat, avtale og navn/adresse på kundens steder), med nøkkeltall øverst (kunder, steder, mangler avtale, uten steder), filter på type og «Mangler avtale» og sortering på antall steder.
 - Steder: listen viser hvilken rute stedet ligger på (og «Ikke på noen rute»), har filter «Ikke på rute», søker også på notat, type og rute, og lar deg legge et sted på en rute rett fra raden («+ Rute»). Listen får mer plass på store skjermer. Nytt sted har «Lagre og legg til neste», som beholder kunden.
-- Stedet: «Legg til raskt» i Bygget-kortet (type, etasje og antall med + og −, uten å åpne hele Bygget), og skjemaet får litt mer plass på store skjermer.
+- Stedet: «Legg til raskt» i Bygget-kortet (type, etasje og antall med + og −, uten å åpne hele Bygget), og skjemaet får litt mer plass på store skjermer. Dokumentfanen bruker hele bredden.
 
 ### Web: Brøyting (Live, Ruter, Turlogg)
 
