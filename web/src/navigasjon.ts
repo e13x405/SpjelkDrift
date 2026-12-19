@@ -65,6 +65,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       ikon: "bygg",
       valg: [
         ...valg("Saker", [
+          { til: "/saker", navn: "Alle" },
           { til: "/oppgaver", navn: "Oppgaver" },
           { til: "/avvik", navn: "Avvik" },
           ...hvis(har("hms"), { til: "/hms", navn: "Hendelser" }),

@@ -159,6 +159,7 @@ const brannvernRoute = createRoute({
   validateSearch: (s: Record<string, unknown>): { sted?: string } => (typeof s.sted === "string" ? { sted: s.sted } : {}),
 });
 const liveRoute = createRoute({ getParentRoute: () => appRoute, path: "/live", component: lazyRouteComponent(() => import("./routes/oversikt/Live"), "Live") });
+const sakerRoute = createRoute({ getParentRoute: () => appRoute, path: "/saker", component: lazyRouteComponent(() => import("./routes/kjerne/Saker"), "Saker") });
 const timerRoute = createRoute({ getParentRoute: () => appRoute, path: "/timer", component: lazyRouteComponent(() => import("./routes/timer/Timer"), "Timer") });
 const arshjulRoute = createRoute({ getParentRoute: () => appRoute, path: "/arshjul", component: lazyRouteComponent(() => import("./routes/kjerne/Arshjul"), "Arshjul") });
 const utkallRoute = createRoute({
@@ -272,6 +273,7 @@ const routeTree = rootRoute.addChildren([
     byggetRoute,
     turloggRoute,
     liveRoute,
+    sakerRoute,
     utkallRoute,
     ruterRoute,
     ruteRoute,
