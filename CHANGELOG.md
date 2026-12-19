@@ -219,6 +219,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - «I dag» bruker hele skjermbredden på store skjermer.
 - Varsler viser hva de gjelder (oppgave, avvik, utkall …) og «Åpne saken ›», og de nye står markert mens lista er åpen.
 
+### Web: Kunder og Steder
+
+- Kunder: søket finner nå på alt (navn, kundenummer, adresse, e-post, telefon, notat, avtale og navn/adresse på kundens steder), med nøkkeltall øverst (kunder, steder, mangler avtale, uten steder), filter på type og «Mangler avtale» og sortering på antall steder.
+
 ### Web: apper i appen
 
 - **Saker** har statusvalg (Åpne, Utført, Avbrutt) og Hvem-filter. Utført viser utførte oppgaver og lukkede avvik og hendelser.
