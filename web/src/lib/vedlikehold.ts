@@ -49,3 +49,15 @@ export function kronerTilOre(tekst: string): number | null {
 }
 
 export const oreTilKroner = (ore?: number | null) => (ore == null ? "" : String(ore / 100).replace(".", ","));
+
+// Behov: noe vaktmestere og andre melder inn som bør gjøres senere. Lederen godkjenner, utsetter eller avslår.
+export type Behov = Schemas["Need"];
+
+export const behovQuery = (status?: "ny" | "godkjent" | "utsatt" | "avslatt") =>
+  queryOptions({
+    queryKey: ["behov", status ?? "alle"],
+    queryFn: () => krev(api.GET("/api/behov", { params: { query: status ? { status } : {} } })),
+  });
+
+export const avgjorBehov = (id: string, body: Schemas["NeedDecision"]) =>
+  krev(api.POST("/api/behov/{id}/avgjor", { params: { path: { id } }, body }));
