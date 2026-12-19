@@ -26,6 +26,8 @@ static REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.otf");
 static SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Inter-SemiBold.otf");
 static BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-Bold.otf");
 static LOGO: &str = include_str!("../assets/spjelkdrift-logo-lys.svg");
+/// Ikonet alene, midt i QR-koder.
+static ICON: &str = include_str!("../assets/spjelkdrift-ikon.svg");
 /// Bredde og høyde på logoen (viewBox), for plassering.
 const LOGO_SIZE: (f32, f32) = (514.0, 120.0);
 
@@ -153,6 +155,21 @@ enum Op {
         w: f32,
         h: f32,
         img: Image,
+    },
+    /// Avrundet firkant. `r` er hjørneradius.
+    RoundRect {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        r: f32,
+        color: &'static str,
+    },
+    /// SpjelkDrift-ikonet, `side` punkter bredt og høyt.
+    Icon {
+        x: f32,
+        y: f32,
+        side: f32,
     },
     /// Fylt sirkel med sentrum i (x, y).
     Dot {
@@ -334,19 +351,63 @@ impl Pdf {
         let cell = side / (width as f32 + 8.0);
         let x0 = x + 4.0 * cell;
         let y0 = y + 4.0 * cell;
+        // Ikonet midt i koden dekker høyst ca. 6 % av flaten; feilrettingsnivå H tåler 30 %.
+        let mid = width as f32 / 2.0;
+        let clear = (width as f32 * 0.22).max(5.0);
+        let in_finder = |cx: usize, cy: usize| {
+            let (kant_x, kant_y) = (cx < 7 || cx >= width - 7, cy < 7 || cy >= width - 7);
+            kant_x && kant_y && !(cx >= width - 7 && cy >= width - 7)
+        };
+        let in_clear = |cx: usize, cy: usize| {
+            let (dx, dy) = (cx as f32 + 0.5 - mid, cy as f32 + 0.5 - mid);
+            dx * dx + dy * dy <= (clear / 2.0) * (clear / 2.0)
+        };
         for (i, on) in dark.iter().enumerate() {
-            if *on {
-                let (cx, cy) = ((i % width) as f32, (i / width) as f32);
-                // Litt overlapp, så det ikke blir hårfine hvite streker mellom modulene i noen visere.
-                self.ops().push(Op::Rect {
-                    x: x0 + cx * cell,
-                    y: y0 + cy * cell,
-                    w: cell + 0.3,
-                    h: cell + 0.3,
-                    color: color::TEXT,
+            let (cx, cy) = (i % width, i / width);
+            if !*on || in_finder(cx, cy) || in_clear(cx, cy) {
+                continue;
+            }
+            // Runde prikker; de dekker så mye at kameraet leser dem like trygt som firkanter.
+            self.ops().push(Op::Dot {
+                x: x0 + (cx as f32 + 0.5) * cell,
+                y: y0 + (cy as f32 + 0.5) * cell,
+                r: cell * 0.5,
+                color: color::TEXT,
+            });
+        }
+        // Søkemerkene: avrundet ring med en fylt kjerne i aksentfargen.
+        for (fx, fy) in [(0usize, 0usize), (width - 7, 0), (0, width - 7)] {
+            let (px, py) = (x0 + fx as f32 * cell, y0 + fy as f32 * cell);
+            for (off, size, r, c) in [
+                (0.0, 7.0, 2.2, color::TEXT),
+                (1.0, 5.0, 1.4, color::BG),
+                (2.0, 3.0, 1.0, color::LINK),
+            ] {
+                self.ops().push(Op::RoundRect {
+                    x: px + off * cell,
+                    y: py + off * cell,
+                    w: size * cell,
+                    h: size * cell,
+                    r: r * cell,
+                    color: c,
                 });
             }
         }
+        // Hvit plate og ikonet i midten.
+        let plate = clear * cell;
+        let icon = plate * 0.78;
+        let (mx, my) = (x0 + mid * cell, y0 + mid * cell);
+        self.ops().push(Op::Dot {
+            x: mx,
+            y: my,
+            r: plate / 2.0,
+            color: color::BG,
+        });
+        self.ops().push(Op::Icon {
+            x: mx - icon / 2.0,
+            y: my - icon / 2.0,
+            side: icon,
+        });
     }
 
     /// Etiketter med QR-kode i et rutenett, tre i bredden, med tynne skjærelinjer mellom.
@@ -894,6 +955,7 @@ impl Pdf {
         let fonts = [Weight::Regular, Weight::SemiBold, Weight::Bold]
             .map(|w| Font::new(w.data().into(), 0).expect("Inter kan leses"));
         let logo = usvg::Tree::from_str(LOGO, &usvg::Options::default())?;
+        let icon = usvg::Tree::from_str(ICON, &usvg::Options::default())?;
         let mut doc = match before {
             None => Document::new(),
             Some(_) => Document::new_with(SerializeSettings {
@@ -940,11 +1002,11 @@ impl Pdf {
                         h,
                     },
                 ] {
-                    draw(&mut s, &fonts, &logo, None, &op);
+                    draw(&mut s, &fonts, &logo, &icon, None, &op);
                 }
             }
             for op in &ops {
-                draw(&mut s, &fonts, &logo, self.org_logo.as_ref(), op);
+                draw(&mut s, &fonts, &logo, &icon, self.org_logo.as_ref(), op);
             }
             let page_no = format!("Side {} av {}", i + 1, total);
             for op in [
@@ -965,7 +1027,7 @@ impl Pdf {
                     text: page_no,
                 },
             ] {
-                draw(&mut s, &fonts, &logo, None, &op);
+                draw(&mut s, &fonts, &logo, &icon, None, &op);
             }
             s.finish();
             page.finish();
@@ -974,7 +1036,14 @@ impl Pdf {
     }
 }
 
-fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, org_logo: Option<&OrgLogo>, op: &Op) {
+fn draw(
+    s: &mut Surface<'_>,
+    fonts: &[Font; 3],
+    logo: &usvg::Tree,
+    icon: &usvg::Tree,
+    org_logo: Option<&OrgLogo>,
+    op: &Op,
+) {
     match op {
         Op::Text {
             x,
@@ -1011,6 +1080,33 @@ fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, org_logo: Opt
                 s.push_transform(&krilla::geom::Transform::from_translate(*x, *y));
                 s.draw_svg(logo, sz, SvgSettings::default());
                 s.pop();
+            }
+        }
+        Op::Icon { x, y, side } => {
+            if let Some(sz) = Size::from_wh(*side, *side) {
+                s.push_transform(&krilla::geom::Transform::from_translate(*x, *y));
+                s.draw_svg(icon, sz, SvgSettings::default());
+                s.pop();
+            }
+        }
+        Op::RoundRect { x, y, w, h, r, color } => {
+            let (x, y, w, h) = (*x, *y, *w, *h);
+            let r = r.min(w / 2.0).min(h / 2.0);
+            let k = 0.552_284_8 * r;
+            let mut pb = PathBuilder::new();
+            pb.move_to(x + r, y);
+            pb.line_to(x + w - r, y);
+            pb.cubic_to(x + w - r + k, y, x + w, y + r - k, x + w, y + r);
+            pb.line_to(x + w, y + h - r);
+            pb.cubic_to(x + w, y + h - r + k, x + w - r + k, y + h, x + w - r, y + h);
+            pb.line_to(x + r, y + h);
+            pb.cubic_to(x + r - k, y + h, x, y + h - r + k, x, y + h - r);
+            pb.line_to(x, y + r);
+            pb.cubic_to(x, y + r - k, x + r - k, y, x + r, y);
+            pb.close();
+            if let Some(path) = pb.finish() {
+                s.set_fill(Some(fill(color)));
+                s.draw_path(&path);
             }
         }
         Op::OrgLogo { x, y, w, h } => {
@@ -1053,6 +1149,26 @@ fn draw(s: &mut Surface<'_>, fonts: &[Font; 3], logo: &usvg::Tree, org_logo: Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runde_qr_etiketter_lages() {
+        let code = qrcode::QrCode::with_error_correction_level(b"https://app.spjelkdrift.no/o/abc", qrcode::EcLevel::H)
+            .unwrap();
+        let width = code.width();
+        let dark = code.to_colors().into_iter().map(|c| c == qrcode::Color::Dark).collect();
+        let mut pdf = Pdf::new("Etiketter", "test");
+        pdf.labels(&[Label {
+            dark,
+            width,
+            title: "Slange 1".into(),
+            sub: "Rådhuset".into(),
+        }]);
+        let bytes = pdf.render().unwrap();
+        assert!(bytes.starts_with(b"%PDF"));
+        if let Ok(sti) = std::env::var("QR_TESTFIL") {
+            std::fs::write(sti, bytes).unwrap();
+        }
+    }
 
     #[test]
     fn fargene_er_like_designtokens() {
