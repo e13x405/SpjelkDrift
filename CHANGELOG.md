@@ -240,6 +240,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
 - Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
+### Web: Brøyting (Live, Ruter, Turlogg)
+
+- **Live**: kartet er mindre dominerende, og sjåførene har egne kort til høyre med initialer (profilbilde kommer senere), navn, statusprikk (grønn jobber, gul innlogget og venter på GPS, rød frakoblet), rute, aktivitet og fremdrift i prosent. Trykk på et kort (eller på bilen) for å zoome til sjåføren og ruten han har kjørt i dag.
+- **Ruter**: hver rute viser antall steder, sist kjørt (dato, sjåfør, steder besøkt) og turer i sesongen, med «Rapport (PDF)» for sesongen rett i lista.
+- **Turlogg**: `deploy/demo/turlogg-demo.sql` legger inn demoturer for en demo-organisasjon (kan kjøres på nytt, `-v rydd=1` fjerner dem).
+
 ### Web: apper i appen
 
 - Folk (Mannskap) er tilpasset ny design: personkort i to eller tre kolonner med initialer, rolle og status, filter for Ledelse, Felt og Kunder med antall, og søk som alltid er der. Invitasjoner som venter står øverst på samme måte.
