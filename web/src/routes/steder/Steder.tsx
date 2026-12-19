@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag } from "../../kart/lag";
-import { stederQuery } from "../../lib/drift";
+import { lagreRute, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
 import { passer } from "../../Velger";
 import { stedMal, stedTypeNavn, stedTyper } from "../../lib/tekst";
 import type { StedType } from "../../lib/typer";
@@ -20,6 +20,24 @@ export function Steder() {
   const navigate = useNavigate();
   const [sok, setSok] = useState("");
   const [type, setType] = useState<StedType | "">("");
+  const [utenRute, setUtenRute] = useState(false);
+  const ruter = useQuery(ruterQuery);
+  const qc = useQueryClient();
+  const aktiveRuter = useMemo(() => (ruter.data ?? []).filter((r) => !r.archived), [ruter.data]);
+  const ruterPerSted = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const r of aktiveRuter) for (const id of r.site_ids) m.set(id, [...(m.get(id) ?? []), r.name]);
+    return m;
+  }, [aktiveRuter]);
+  // Legg stedet på en rute rett fra listen.
+  const pekPaRute = useMutation({
+    meta: { melding: "Stedet er lagt på ruta" },
+    mutationFn: ({ ruteId, stedId }: { ruteId: string; stedId: string }) => {
+      const r = aktiveRuter.find((x) => x.id === ruteId)!;
+      return lagreRute(r.id, { name: r.name, site_ids: [...r.site_ids, stedId] });
+    },
+    onSuccess: (r) => leggIListe(qc, "ruter", r),
+  });
   const [pekt, setPekt] = useState<string | null>(null);
   const [importerer, setImporterer] = useState(false);
 
@@ -28,8 +46,16 @@ export function Steder() {
     return (steder.data ?? [])
       .filter((x) => !x.archived)
       .filter((x) => !type || x.kind === type)
-      .filter((x) => passer({ id: x.id, navn: x.name, detalj: `${x.address ?? ""} ${x.customer_name ?? ""}` }, s));
-  }, [steder.data, sok, type]);
+      .filter((x) => !utenRute || !ruterPerSted.has(x.id))
+      .filter((x) =>
+        passer(
+          { id: x.id, navn: x.name, detalj: `${x.address ?? ""} ${x.customer_name ?? ""} ${x.note ?? ""} ${stedTypeNavn(x.kind)} ${(ruterPerSted.get(x.id) ?? []).join(" ")}` },
+          s,
+        ),
+      );
+  }, [steder.data, sok, type, utenRute, ruterPerSted]);
+  const aktive = (steder.data ?? []).filter((x) => !x.archived);
+  const antallUtenRute = ruter.isSuccess ? aktive.filter((x) => !ruterPerSted.has(x.id)).length : 0;
 
   const geojson = useMemo(() => stederSomGeoJson(synlige, pekt), [synlige, pekt]);
   const omfang = useMemo(() => avgrensning(synlige.map(stedGeometri)), [synlige]);
@@ -76,10 +102,10 @@ export function Steder() {
           Nytt sted
         </Link>
       </PageHeader>
-      <ErrorText>{steder.error?.message}</ErrorText>
+      <ErrorText>{steder.error?.message ?? pekPaRute.error?.message}</ErrorText>
       {importerer && <StedImport ferdig={() => setImporterer(false)} />}
       <div className="flex min-h-0 flex-1 flex-wrap gap-5">
-        <section className="flex max-h-full min-w-0 flex-[1_1_320px] flex-col rounded-card bg-surface lg:max-w-sm">
+        <section className="flex max-h-full min-w-0 flex-[1_1_320px] flex-col rounded-card bg-surface xl:max-w-xl">
           <div className="space-y-2 border-b border-line p-3">
             <label className="relative block">
               <span className="sr-only">Søk</span>
@@ -87,7 +113,7 @@ export function Steder() {
               <input
                 value={sok}
                 onChange={(e) => setSok(e.target.value)}
-                placeholder="Søk på navn, adresse eller kunde"
+                placeholder="Søk på navn, adresse, kunde eller rute"
                 className="h-12 w-full rounded-control border border-line bg-bg pr-3 pl-10 text-text outline-none focus:border-link"
               />
             </label>
@@ -107,6 +133,16 @@ export function Steder() {
                   {t.navn}
                 </button>
               ))}
+              {antallUtenRute > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={utenRute}
+                  onClick={() => setUtenRute(!utenRute)}
+                  className={"h-12 rounded-full border px-3 text-sm " + (utenRute ? "border-text bg-bg font-medium" : "border-line text-warn hover:bg-raised")}
+                >
+                  Ikke på rute ({antallUtenRute})
+                </button>
+              )}
             </div>
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto">
@@ -119,8 +155,31 @@ export function Steder() {
                     <div className="truncate text-sm text-muted">
                       {[stedTypeNavn(s.kind), stedMal(s), s.customer_name].filter(Boolean).join(" · ")}
                     </div>
+                    {ruter.isSuccess && (
+                      <div className={"truncate text-sm " + (ruterPerSted.has(s.id) ? "text-muted" : "text-warn")}>
+                        {ruterPerSted.has(s.id) ? `Rute: ${ruterPerSted.get(s.id)!.join(", ")}` : "Ikke på noen rute"}
+                      </div>
+                    )}
                   </div>
                 </Link>
+                {aktiveRuter.some((r) => !r.site_ids.includes(s.id)) && (
+                    <select
+                      aria-label={`Legg ${s.name} på rute`}
+                      value=""
+                      disabled={pekPaRute.isPending}
+                      onChange={(e) => e.target.value && pekPaRute.mutate({ ruteId: e.target.value, stedId: s.id })}
+                      className="hidden h-12 max-w-32 rounded-control border border-line bg-bg px-2 text-sm text-muted sm:block"
+                    >
+                      <option value="">+ Rute</option>
+                      {aktiveRuter
+                        .filter((r) => !r.site_ids.includes(s.id))
+                        .map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}
+                          </option>
+                        ))}
+                    </select>
+                )}
                 <Link
                   to="/steder/$id/bygget"
                   params={{ id: s.id }}
