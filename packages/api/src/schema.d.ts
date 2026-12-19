@@ -162,6 +162,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/behov": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Behovene som er meldt inn: ledere ser alle, andre ansatte sine egne. Nye først, så etter hastegrad. */
+        get: operations["behov_list"];
+        put?: never;
+        /** Meld inn et behov. Samme id sendt på nytt gir det som allerede er lagret. */
+        post: operations["behov_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/behov/{id}/avgjor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Avgjør et behov: godkjenn (blir et tiltak i planen), utsett eller avslå. Bare ledere. Kan avgjøres på nytt,
+         *     men et godkjent behov har allerede et tiltak, og det endres i planen.
+         */
+        post: operations["behov_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bilder/{id}": {
         parameters: {
             query?: never;
@@ -4528,6 +4566,56 @@ export interface components {
             /** @description «2026-12». */
             month: string;
         };
+        Need: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+            decided_by_name?: string | null;
+            decision_note?: string | null;
+            description?: string | null;
+            /**
+             * Format: int64
+             * @description Øre eks. mva. Valgfritt.
+             */
+            estimated_cost_ore?: number | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Tiltaket i planen når behovet er godkjent.
+             */
+            maintenance_item_id?: string | null;
+            /** Format: uuid */
+            object_id?: string | null;
+            reported_by_name?: string | null;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+            /** @description ny, godkjent, utsatt eller avslatt. */
+            status: string;
+            title: string;
+            /**
+             * Format: int32
+             * @description 1 = haster, 2 = bør gjøres, 3 = kan vente.
+             */
+            urgency: number;
+        };
+        NeedDecision: {
+            /** @description godkjent, utsatt eller avslatt. */
+            decision: string;
+            /**
+             * Format: int64
+             * @description Ved godkjenning: kostnad. Standard anslaget fra den som meldte.
+             */
+            estimated_cost_ore?: number | null;
+            note?: string | null;
+            /**
+             * Format: int32
+             * @description Ved godkjenning: året tiltaket planlegges. Standard i år.
+             */
+            planned_year?: number | null;
+        };
         NewCallout: {
             /**
              * Format: uuid
@@ -4612,6 +4700,26 @@ export interface components {
             login: string;
             name: string;
             role: components["schemas"]["Role"];
+        };
+        NewNeed: {
+            description?: string | null;
+            /** Format: int64 */
+            estimated_cost_ore?: number | null;
+            /**
+             * Format: uuid
+             * @description Lages av appen, så samme behov kan sendes på nytt uten å bli to.
+             */
+            id: string;
+            /** Format: uuid */
+            object_id?: string | null;
+            /** Format: uuid */
+            site_id: string;
+            title: string;
+            /**
+             * Format: int32
+             * @description Standard 2.
+             */
+            urgency?: number | null;
         };
         NewPasswordInput: {
             client?: components["schemas"]["Client"];
@@ -6267,6 +6375,141 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    behov_list: {
+        parameters: {
+            query?: {
+                /** @description ny, godkjent, utsatt eller avslatt. Uten: alle. */
+                status?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Need"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    behov_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewNeed"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Need"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    behov_decide: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeedDecision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Need"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

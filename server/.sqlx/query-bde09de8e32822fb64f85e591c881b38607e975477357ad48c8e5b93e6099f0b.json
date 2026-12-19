@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.id, n.site_id, s.name AS site_name, n.object_id, n.title, n.description, n.urgency,\n                  n.estimated_cost_ore, n.status, r.name AS \"reported_by_name?\", d.name AS \"decided_by_name?\",\n                  n.decided_at, n.decision_note, n.maintenance_item_id, n.created_at\n             FROM maintenance_needs n\n             JOIN sites s ON s.id = n.site_id\n             LEFT JOIN users r ON r.id = n.reported_by\n             LEFT JOIN users d ON d.id = n.decided_by\n            WHERE ($1::uuid IS NULL OR n.id = $1)\n              AND ($2::text IS NULL OR n.status = $2)\n              AND ($3::uuid IS NULL OR n.reported_by = $3)\n            ORDER BY (n.status = 'ny') DESC, n.urgency, n.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "object_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "urgency",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "estimated_cost_ore",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "reported_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "decided_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "decided_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 12,
+        "name": "decision_note",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 13,
+        "name": "maintenance_item_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 14,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "bde09de8e32822fb64f85e591c881b38607e975477357ad48c8e5b93e6099f0b"
+}
