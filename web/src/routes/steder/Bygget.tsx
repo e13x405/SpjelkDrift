@@ -362,6 +362,7 @@ function Status({ bygget, tilAntall }: { bygget: ByggetData; tilAntall: () => vo
                       (statusFarge(u) === "ok" ? "border-ok bg-ok" : statusFarge(u) === "avvik" ? "border-crit bg-crit" : "border-muted")
                     }
                   />
+                  {u.asset_code && <span className="tall font-mono text-[13px] font-semibold">{u.asset_code}</span>}
                   {u.name}
                 </button>
               ))}
@@ -401,7 +402,10 @@ function EnhetPanel({ enhet, type, etasje, stedId }: { enhet: Enhet; type: strin
     <div className="space-y-3">
       <div>
         <div className="text-[13px] text-muted">Valgt enhet</div>
-        <h2 className="text-lg font-semibold">{enhet.name}</h2>
+        <h2 className="text-lg font-semibold">
+          {enhet.asset_code && <span className="tall mr-2 font-mono text-link">{enhet.asset_code}</span>}
+          {enhet.name}
+        </h2>
         <div className="text-sm text-muted">
           {etasje}
           {type ? ` · ${type}` : ""}
