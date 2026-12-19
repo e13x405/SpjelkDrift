@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT email::text AS \"epost!\", totp_secret IS NOT NULL AS \"har!\" FROM users WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "epost!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "har!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "9adfa144dff485268e72702430133060fce9ee042f477d3abe25ac5188b5c145"
+}

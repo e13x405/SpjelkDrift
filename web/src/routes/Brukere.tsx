@@ -1,4 +1,4 @@
-// Innstillinger > Brukere: hvem som er med i bedriften, invitasjoner med lenke, rolle og fjerning.
+// Mannskap > Folk: alle som er med i bedriften (filter etter ledelse, felt og kunder), invitasjoner med lenke, rolle og fjerning.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import type { Schemas } from "@spjelkdrift/api";
@@ -39,6 +39,7 @@ export function Brukere() {
   const invitasjoner = useQuery(invitasjonerQuery);
   const [inviterer, setInviterer] = useState(false);
   const [sok, setSok] = useState("");
+  const [gruppe, setGruppe] = useState<Gruppe | "alle">("alle");
   const qc = useQueryClient();
 
   const trekk = useMutation({
@@ -46,16 +47,19 @@ export function Brukere() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["invitasjoner"] }),
   });
 
+  const alle = medlemmer.data ?? [];
+  const antall = (g: Gruppe | "alle") => (g === "alle" ? alle.length : alle.filter((m) => gruppeAv(m.role) === g).length);
   const synlige = useMemo(() => {
     const ord = sok.trim().toLocaleLowerCase("nb");
-    return (medlemmer.data ?? [])
+    return alle
+      .filter((m) => gruppe === "alle" || gruppeAv(m.role) === gruppe)
       .filter((m) => !ord || `${m.name} ${m.email} ${m.customer_name ?? ""} ${rolleNavn(m.role)}`.toLocaleLowerCase("nb").includes(ord))
-      .sort((a, b) => a.name.localeCompare(b.name, "nb"));
-  }, [medlemmer.data, sok]);
+      .sort((a, b) => gruppeRekkefolge.indexOf(gruppeAv(a.role)) - gruppeRekkefolge.indexOf(gruppeAv(b.role)) || a.name.localeCompare(b.name, "nb"));
+  }, [alle, sok, gruppe]);
 
   return (
-    <div className="max-w-4xl space-y-5">
-      <PageHeader title="Brukere">
+    <div className="space-y-5">
+      <PageHeader over="Mannskap" title="Folk">
         {!inviterer && (
           <PrimaryButton className="sm:w-auto" onClick={() => setInviterer(true)}>
             <span className="inline-flex items-center gap-2">
@@ -66,14 +70,19 @@ export function Brukere() {
         )}
       </PageHeader>
 
-      {inviterer && <Inviter erAdmin={erAdmin} lukk={() => setInviterer(false)} />}
+      {inviterer && (
+        <div className="max-w-3xl">
+          <Inviter erAdmin={erAdmin} lukk={() => setInviterer(false)} />
+        </div>
+      )}
 
       {!!invitasjoner.data?.length && (
         <section className="space-y-2">
-          <h2 className="font-semibold">Venter på svar</h2>
-          <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
+          <h2 className="font-semibold">Venter på svar ({invitasjoner.data.length})</h2>
+          <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {invitasjoner.data.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+              <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-card bg-surface px-4 py-3">
+                <Avatar navn={i.name || i.email} dempet />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{i.name || i.email}</div>
                   <div className="truncate text-sm text-muted">
@@ -92,17 +101,62 @@ export function Brukere() {
         </section>
       )}
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">Med i bedriften</h2>
-        {(medlemmer.data?.length ?? 0) > 8 && <Field label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Navn, e-post, rolle eller kunde" />}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-end gap-2">
+          <nav aria-label="Vis" className="flex flex-wrap gap-2">
+            {(["alle", ...gruppeRekkefolge] as const)
+              .filter((g) => g === "alle" || antall(g) > 0)
+              .map((g) => {
+                const valgt = g === gruppe;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={valgt}
+                    onClick={() => setGruppe(g)}
+                    className={
+                      "flex min-h-12 items-center gap-2 rounded-control border px-4 text-[15px] whitespace-nowrap " +
+                      (valgt ? "border-text bg-text font-medium text-bg" : "border-line bg-bg text-muted hover:bg-raised hover:text-text")
+                    }
+                  >
+                    {g === "alle" ? "Alle" : gruppeNavn[g]}
+                    <span className={"tall text-sm " + (valgt ? "text-bg/70" : "text-muted")}>{antall(g)}</span>
+                  </button>
+                );
+              })}
+          </nav>
+          <div className="ml-auto w-full sm:w-72">
+            <Field label="Søk" aria-label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Navn, e-post, rolle eller kunde" />
+          </div>
+        </div>
         <ErrorText>{medlemmer.error?.message}</ErrorText>
-        <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
+        <ul className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {synlige.map((m) => (
             <MedlemRad key={m.id} medlem={m} megSelv={m.id === me.user.id} erAdmin={erAdmin} />
           ))}
         </ul>
         {medlemmer.isSuccess && synlige.length === 0 && <Empty>Ingen treff.</Empty>}
       </section>
+    </div>
+  );
+}
+
+type Gruppe = "ledelse" | "felt" | "kunde";
+const gruppeRekkefolge: Gruppe[] = ["ledelse", "felt", "kunde"];
+const gruppeNavn: Record<Gruppe, string> = { ledelse: "Ledelse", felt: "Felt", kunde: "Kunder" };
+const gruppeAv = (r: Rolle): Gruppe => (r === "administrator" || r === "driftsleder" ? "ledelse" : r === "kunde" ? "kunde" : "felt");
+
+function Avatar({ navn, dempet }: { navn: string; dempet?: boolean }) {
+  const bokstaver =
+    navn
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((d) => d[0]!.toLocaleUpperCase("nb"))
+      .join("") || "?";
+  return (
+    <div aria-hidden className={"grid size-12 shrink-0 place-items-center rounded-full font-semibold " + (dempet ? "bg-raised text-muted" : "bg-accent-bg text-link")}>
+      {bokstaver}
     </div>
   );
 }
@@ -131,20 +185,23 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
   const lenke = passordlenke.data ? `${window.location.origin}/nytt-passord/${passordlenke.data.token}` : null;
 
   return (
-    <li>
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2">
-        <div className="min-h-12 min-w-0 flex-1 py-1">
+    <li className={"overflow-hidden rounded-card bg-surface " + (apen ? "md:col-span-full" : "")}>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <Avatar navn={medlem.name} />
+        <div className="min-h-12 min-w-0 flex-1 py-0.5">
           <div className="truncate font-semibold">
             {medlem.name}
             {megSelv && <span className="font-normal text-muted"> (deg)</span>}
           </div>
           <div className="truncate text-sm text-muted">{medlem.email}</div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm">
+            <Badge tone={medlem.role === "kunde" ? "info" : "neutral"}>
+              {rolleNavn(medlem.role)}
+              {medlem.customer_name && ` · ${medlem.customer_name}`}
+            </Badge>
+            {medlem.disabled && <Badge tone="crit">Sperret</Badge>}
+          </div>
         </div>
-        {medlem.disabled && <Badge tone="crit">Sperret</Badge>}
-        <Badge tone={medlem.role === "kunde" ? "info" : "neutral"}>
-          {rolleNavn(medlem.role)}
-          {medlem.customer_name && ` · ${medlem.customer_name}`}
-        </Badge>
         {kanEndre && !apen && <TextButton onClick={() => setApen(true)}>Endre</TextButton>}
       </div>
       {apen && (

@@ -1,4 +1,4 @@
-// Min konto: hvem jeg er, oppgaver i kalenderen og bytte av passord.
+// Min konto: profil, sikkerhet (passord og tofaktor), oppgaver i kalenderen og sletting av kontoen.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, orgStore } from "../lib/api";
@@ -6,16 +6,39 @@ import { krev } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
 import { appRoute } from "../router";
 import { useNavigate } from "@tanstack/react-router";
-import { Card, ErrorText, Field, PageHeader, PrimaryButton, Rutenett, SecondaryButton, TextButton } from "../ui";
+import { Card, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
 import { Ikon } from "../ikoner";
+import { Deler, useDel, type Del } from "./Deler";
 import { kopier } from "../lib/kopier";
 import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
 
 const MIN = 8;
 
+const deler: Del[] = [
+  { id: "profil", navn: "Profil", hjelp: "Hvem du er og hvor du er med" },
+  { id: "sikkerhet", navn: "Sikkerhet", hjelp: "Passord og tofaktor" },
+  { id: "kalender", navn: "Kalender", hjelp: "Oppgavene dine i kalenderen" },
+  { id: "hurtiglenker", navn: "Hurtiglenker", hjelp: "Snarveiene på I dag" },
+  { id: "konto", navn: "Konto", hjelp: "Slett kontoen din" },
+];
+
+function initialer(navn: string) {
+  return (
+    navn
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((d) => d[0]!.toLocaleUpperCase("nb"))
+      .join("") || "?"
+  );
+}
+
 export function Konto() {
   const { me } = appRoute.useRouteContext();
+  const visKalender = me.organizations.some((o) => o.role !== "kunde");
+  const synlige = deler.filter((d) => (d.id !== "kalender" && d.id !== "hurtiglenker") || visKalender);
+  const [valgt, velg] = useDel(synlige);
   const navigate = useNavigate();
   const qc = useQueryClient();
   async function loggUt() {
@@ -25,35 +48,46 @@ export function Konto() {
     navigate({ to: "/logg-inn" });
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader over="Innstillinger" title="Min konto">
         <SecondaryButton onClick={loggUt}>
           <Ikon navn="loggut" />
           Logg ut
         </SecondaryButton>
       </PageHeader>
-      <Rutenett min="24rem">
-        <Card>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-            <dt className="text-muted">Navn</dt>
-            <dd className="min-w-0 break-words">{me.user.name}</dd>
-            <dt className="text-muted">E-post</dt>
-            <dd className="min-w-0 break-words">{me.user.email}</dd>
-            {me.organizations.map((o) => (
-              <div key={o.organization_id} className="contents">
-                <dt className="text-muted">Bedrift</dt>
-                <dd className="min-w-0 break-words">
-                  {o.organization_name} <span className="text-muted">· {rolleTekst[o.role] ?? o.role}</span>
-                </dd>
+      <Deler deler={synlige} valgt={valgt} onVelg={velg}>
+        {valgt === "profil" && (
+          <section className="rounded-card bg-surface p-6">
+            <div className="flex items-center gap-4">
+              <div aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full bg-accent-bg text-xl font-semibold text-link">
+                {initialer(me.user.name)}
               </div>
-            ))}
-          </dl>
-        </Card>
-        {me.organizations.some((o) => o.role !== "kunde") && <Kalender />}
-        {me.organizations.some((o) => o.role !== "kunde") && <HurtiglenkerRediger />}
-        <ByttPassord />
-        <SlettKonto />
-      </Rutenett>
+              <div className="min-w-0">
+                <div className="truncate text-xl font-semibold">{me.user.name}</div>
+                <div className="truncate text-muted">{me.user.email}</div>
+              </div>
+            </div>
+            <h2 className="mt-6 mb-2 text-sm text-muted">Du er med i</h2>
+            <ul className="divide-y divide-line">
+              {me.organizations.map((o) => (
+                <li key={o.organization_id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                  <span className="min-w-0 truncate font-medium">{o.organization_name}</span>
+                  <span className="shrink-0 text-muted">{rolleTekst[o.role] ?? o.role}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {valgt === "sikkerhet" && (
+          <>
+            <Tofaktor />
+            <ByttPassord />
+          </>
+        )}
+        {valgt === "kalender" && <Kalender />}
+        {valgt === "hurtiglenker" && <HurtiglenkerRediger />}
+        {valgt === "konto" && <SlettKonto />}
+      </Deler>
     </div>
   );
 }
@@ -87,9 +121,13 @@ function ByttPassord() {
           <h2 className="text-lg font-semibold">Bytt passord</h2>
           <p className="text-sm text-muted">Du blir logget ut på andre enheter, men ikke her.</p>
         </div>
-        <Field label="Passordet du har nå" type="password" autoComplete="current-password" value={naa} onChange={(e) => setNaa(e.target.value)} required />
-        <Field label={`Nytt passord (minst ${MIN} tegn)`} type="password" autoComplete="new-password" value={nytt} onChange={(e) => setNytt(e.target.value)} required />
-        <Field label="Nytt passord en gang til" type="password" autoComplete="new-password" value={igjen} onChange={(e) => setIgjen(e.target.value)} required />
+        <div className="max-w-sm">
+          <Field label="Passordet du har nå" type="password" autoComplete="current-password" value={naa} onChange={(e) => setNaa(e.target.value)} required />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={`Nytt passord (minst ${MIN} tegn)`} type="password" autoComplete="new-password" value={nytt} onChange={(e) => setNytt(e.target.value)} required />
+          <Field label="Nytt passord en gang til" type="password" autoComplete="new-password" value={igjen} onChange={(e) => setIgjen(e.target.value)} required />
+        </div>
         <ErrorText>{bytt.error?.message ?? (forKort ? `Passordet må ha minst ${MIN} tegn.` : ulike ? "Passordene er ikke like." : null)}</ErrorText>
         <PrimaryButton type="submit" className="sm:w-auto sm:px-8" disabled={!kan}>
           {bytt.isPending ? "Bytter …" : "Bytt passord"}
@@ -195,9 +233,13 @@ function SlettKonto() {
   });
   if (!apen)
     return (
-      <div className="px-1">
-        <TextButton onClick={() => setApen(true)}>Slett kontoen min</TextButton>
-      </div>
+      <Card>
+        <h2 className="text-lg font-semibold">Slett kontoen min</h2>
+        <p className="mt-1 mb-3 text-sm text-muted">Navnet og e-posten din fjernes, og du tas ut av alle bedrifter.</p>
+        <SecondaryButton className="border-crit text-crit" onClick={() => setApen(true)}>
+          Slett kontoen min
+        </SecondaryButton>
+      </Card>
     );
   return (
     <Card>
@@ -224,6 +266,125 @@ function SlettKonto() {
           <TextButton onClick={() => { setApen(false); setPassord(""); }}>Avbryt</TextButton>
         </div>
       </form>
+    </Card>
+  );
+}
+
+const tofaktorQuery = { queryKey: ["tofaktor"], queryFn: () => krev(api.GET("/api/me/tofaktor")), retry: false };
+
+/** Tofaktor: en kode fra en app på telefonen (Microsoft Authenticator, Google Authenticator, 1Password) i tillegg til passordet. */
+function Tofaktor() {
+  const qc = useQueryClient();
+  const status = useQuery(tofaktorQuery);
+  const [fase, setFase] = useState<"ingen" | "oppsett" | "av">("ingen");
+  const [kode, setKode] = useState("");
+  const [passord, setPassord] = useState("");
+  const [visHemmelighet, setVisHemmelighet] = useState(false);
+  const start = useMutation({ mutationFn: () => krev(api.POST("/api/me/tofaktor/start")), onSuccess: () => setFase("oppsett") });
+  const ferdig = () => {
+    setFase("ingen");
+    setKode("");
+    setPassord("");
+    setVisHemmelighet(false);
+    start.reset();
+    void qc.invalidateQueries({ queryKey: tofaktorQuery.queryKey });
+  };
+  const slaPa = useMutation({
+    meta: { melding: "Tofaktor er på" },
+    mutationFn: () => krev(api.POST("/api/me/tofaktor/aktiver", { body: { secret: start.data!.secret, code: kode } })),
+    onSuccess: ferdig,
+  });
+  const slaAv = useMutation({
+    meta: { melding: "Tofaktor er av" },
+    mutationFn: () => krev(api.POST("/api/me/tofaktor/slett", { body: { password: passord, code: kode } })),
+    onSuccess: ferdig,
+  });
+  const aktiv = status.data?.active;
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold">Tofaktor</h2>
+          <p className="mt-1 text-sm text-muted">
+            Ved innlogging taster du også en kode fra en app på telefonen. Da hjelper det ikke at noen får tak i passordet ditt.
+          </p>
+        </div>
+        {status.isSuccess && <span className={"text-sm font-medium " + (aktiv ? "text-ok" : "text-muted")}>{aktiv ? "På" : "Av"}</span>}
+      </div>
+      <ErrorText>{status.error?.message}</ErrorText>
+
+      {status.isSuccess && fase === "ingen" && (
+        <div className="mt-4">
+          {aktiv ? (
+            <SecondaryButton onClick={() => setFase("av")}>Slå av tofaktor</SecondaryButton>
+          ) : (
+            <PrimaryButton className="sm:w-auto sm:px-8" disabled={start.isPending} onClick={() => start.mutate()}>
+              {start.isPending ? "Gjør klar …" : "Slå på tofaktor"}
+            </PrimaryButton>
+          )}
+          <ErrorText>{start.error?.message}</ErrorText>
+        </div>
+      )}
+
+      {fase === "oppsett" && start.data && (
+        <form
+          className="mt-5 grid gap-5 sm:grid-cols-[auto_1fr]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            slaPa.mutate();
+          }}
+        >
+          <div
+            role="img"
+            aria-label="QR-kode til autentiseringsappen"
+            className="size-44 shrink-0 overflow-hidden rounded-control border border-line [&>svg]:size-full"
+            dangerouslySetInnerHTML={{ __html: start.data.qr_svg }}
+          />
+          <div className="min-w-0 space-y-3">
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              <li>Åpne autentiseringsappen på telefonen og velg å legge til en konto.</li>
+              <li>Skann QR-koden.</li>
+              <li>Skriv inn de seks sifrene appen viser.</li>
+            </ol>
+            <Field label="Kode fra appen" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus required value={kode} onChange={(e) => setKode(e.target.value)} />
+            <ErrorText>{slaPa.error?.message}</ErrorText>
+            <div className="flex flex-wrap gap-2">
+              <PrimaryButton type="submit" className="sm:w-auto sm:px-8" disabled={kode.replace(/\s/g, "").length !== 6 || slaPa.isPending}>
+                {slaPa.isPending ? "Sjekker …" : "Bekreft og slå på"}
+              </PrimaryButton>
+              <TextButton onClick={ferdig}>Avbryt</TextButton>
+            </div>
+            <div>
+              <TextButton className="!px-0" onClick={() => setVisHemmelighet((v) => !v)}>
+                {visHemmelighet ? "Skjul nøkkelen" : "Kan ikke skanne? Vis nøkkelen"}
+              </TextButton>
+              {visHemmelighet && <div className="rounded-control bg-raised p-3 font-mono text-sm break-all">{start.data.secret}</div>}
+            </div>
+          </div>
+        </form>
+      )}
+
+      {fase === "av" && (
+        <form
+          className="mt-5 max-w-sm space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            slaAv.mutate();
+          }}
+        >
+          <p className="text-sm text-muted">For å slå av må du bekrefte med passordet og en kode fra appen.</p>
+          <Field label="Passordet ditt" type="password" autoComplete="current-password" autoFocus required value={passord} onChange={(e) => setPassord(e.target.value)} />
+          <Field label="Kode fra appen" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required value={kode} onChange={(e) => setKode(e.target.value)} />
+          <ErrorText>{slaAv.error?.message}</ErrorText>
+          <div className="flex flex-wrap gap-2">
+            <SecondaryButton type="submit" className="border-crit text-crit" disabled={!passord || kode.replace(/\s/g, "").length !== 6 || slaAv.isPending}>
+              {slaAv.isPending ? "Slår av …" : "Slå av tofaktor"}
+            </SecondaryButton>
+            <TextButton onClick={ferdig}>Avbryt</TextButton>
+          </div>
+        </form>
+      )}
     </Card>
   );
 }

@@ -105,7 +105,7 @@ export function Steder() {
       <ErrorText>{steder.error?.message ?? pekPaRute.error?.message}</ErrorText>
       {importerer && <StedImport ferdig={() => setImporterer(false)} />}
       <div className="flex min-h-0 flex-1 flex-wrap gap-5">
-        <section className="flex max-h-full min-w-0 flex-[1_1_320px] flex-col rounded-card bg-surface xl:max-w-xl">
+        <section className="flex max-h-full min-w-0 flex-[1_1_320px] flex-col rounded-card bg-surface xl:flex-[0_0_480px]">
           <div className="space-y-2 border-b border-line p-3">
             <label className="relative block">
               <span className="sr-only">Søk</span>
@@ -168,7 +168,7 @@ export function Steder() {
                       value=""
                       disabled={pekPaRute.isPending}
                       onChange={(e) => e.target.value && pekPaRute.mutate({ ruteId: e.target.value, stedId: s.id })}
-                      className="hidden h-12 max-w-32 rounded-control border border-line bg-bg px-2 text-sm text-muted sm:block"
+                      className="hidden h-12 w-28 shrink-0 rounded-control border border-line bg-bg px-2 text-sm text-muted xl:block"
                     >
                       <option value="">+ Rute</option>
                       {aktiveRuter

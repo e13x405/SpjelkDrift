@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
-import { Card, ErrorText, Switch } from "../ui";
+import { ErrorText, Switch } from "../ui";
 
 type Org = Schemas["OrgResponse"];
 
@@ -40,26 +40,37 @@ export function ModuleSettings() {
   });
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-2xl font-semibold">Moduler</h1>
-      <p className="text-muted">Kjernen er alltid på. Slå på det organisasjonen trenger, resten blir skjult.</p>
+    <div className="space-y-4">
       <ErrorText>{toggle.error?.message}</ErrorText>
-      <Card>
+      <section className="rounded-card bg-surface p-6">
+        <h2 className="text-lg font-semibold">Funksjoner</h2>
+        <p className="mt-1 mb-2 text-sm text-muted">Kjernen er alltid på. Slå på det bedriften trenger, resten blir skjult for alle.</p>
         <ul className="divide-y divide-line">
           {org.data?.modules.map((m) => (
             <li key={m.module}>
-              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 py-1">
-                <span>{m.name}</span>
-                <Switch
-                  label={m.name}
-                  checked={m.enabled}
-                  onChange={(enabled) => toggle.mutate({ module: m.module, enabled })}
-                />
+              <label className="flex min-h-16 cursor-pointer items-center justify-between gap-4 py-2">
+                <span className="min-w-0">
+                  <span className="block font-medium">{m.name}</span>
+                  {hjelp[m.module] && <span className="block text-sm text-muted">{hjelp[m.module]}</span>}
+                </span>
+                <Switch label={m.name} checked={m.enabled} onChange={(enabled) => toggle.mutate({ module: m.module, enabled })} />
               </label>
             </li>
           ))}
         </ul>
-      </Card>
+      </section>
     </div>
   );
 }
+
+/** Hva en funksjon gir, i én linje. */
+const hjelp: Record<string, string> = {
+  timer: "Timer, fravær og lønn",
+  vedlikehold: "Vedlikeholdsplan for bygg og utstyr",
+  sesongdrift: "Brøyting, strøing, ruter, kunder og avtaler",
+  brannvern: "Kontroll av slukkere, slanger, nødlys og røykvarslere",
+  hms: "Hendelser og nestenulykker",
+  feilmelding: "Kunder og andre melder feil via QR-kode",
+  rapport: "Nøkkeltall og rapporter",
+  integrasjoner: "Regnskap og andre systemer",
+};
