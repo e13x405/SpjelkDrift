@@ -3,7 +3,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{app, call, enable, login, member, org};
+use common::{app, call, enable, get_bytes, login, member, org, post_bytes};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -46,6 +46,37 @@ async fn behov_meldes_avgjores_og_blir_tiltak(pool: sqlx::PgPool) {
     call(&app, "POST", "/api/behov", Some(&ole), Some(o), Some(behov)).await;
     let (_, alle) = call(&app, "GET", "/api/behov", Some(&admin), Some(o), None).await;
     assert_eq!(alle.as_array().unwrap().len(), 1);
+
+    // Bilde: den som meldte det og lederne ser det, andre ansatte ikke.
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+    let bilde = Uuid::new_v4();
+    let (s, _) = post_bytes(
+        &app,
+        &format!("/api/behov/{id}/bilder?id={bilde}"),
+        &per,
+        o,
+        "image/png",
+        png.clone(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = post_bytes(
+        &app,
+        &format!("/api/behov/{id}/bilder?id={bilde}"),
+        &ole,
+        o,
+        "image/png",
+        png.clone(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (_, med) = call(&app, "GET", "/api/behov", Some(&admin), Some(o), None).await;
+    assert_eq!(med[0]["image_ids"][0], bilde.to_string());
+    let (s, _, _, bytes) = get_bytes(&app, &format!("/api/bilder/{bilde}"), &admin, o).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(bytes, png);
+    let (s, _, _, _) = get_bytes(&app, &format!("/api/bilder/{bilde}"), &per, o).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
 
     // Ledere ser alle, andre ansatte bare sine egne, og en annen organisasjon ingenting.
     let (_, egne) = call(&app, "GET", "/api/behov", Some(&per), Some(o), None).await;

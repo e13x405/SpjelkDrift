@@ -863,6 +863,96 @@
         }
       }
     },
+    "/api/behov/{id}/bilder": {
+      "post": {
+        "tags": [
+          "vedlikehold"
+        ],
+        "summary": "Legg et bilde på et behov. Den som meldte det og lederne ser bildet.",
+        "operationId": "behov_add_image",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Id laget av appen. Samme id sendt to ganger lagres én gang.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/bilder/{id}": {
       "get": {
         "tags": [
@@ -19614,7 +19704,8 @@
           "title",
           "urgency",
           "status",
-          "created_at"
+          "created_at",
+          "image_ids"
         ],
         "properties": {
           "created_at": {
@@ -19657,6 +19748,14 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "image_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Bilder (hent med `/api/bilder/{id}`)."
           },
           "maintenance_item_id": {
             "type": [

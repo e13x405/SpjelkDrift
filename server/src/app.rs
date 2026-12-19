@@ -126,6 +126,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::vedlikehold::pdf))
         .routes(routes!(routes::behov::list, routes::behov::create))
         .routes(routes!(routes::behov::decide))
+        .routes(routes!(routes::behov::add_image))
         .routes(routes!(routes::brannvern::profile, routes::brannvern::save_profile))
         .routes(routes!(routes::brannvern::drills, routes::brannvern::create_drill))
         .routes(routes!(routes::brannvern::delete_drill))
