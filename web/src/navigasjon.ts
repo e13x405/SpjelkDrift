@@ -87,7 +87,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       navn: "Penger",
       ikon: "kort",
       valg: [
-        ...valg("Fakturagrunnlag", har("sesongdrift") ? [{ til: "/fakturagrunnlag", navn: "Fakturagrunnlag" }] : []),
+        ...valg("Måneden", leder && (har("sesongdrift") || har("timer")) ? [{ til: "/maneden", navn: "Måneden" }, ...(har("sesongdrift") ? [{ til: "/fakturagrunnlag", navn: "Fakturagrunnlag" }] : [])] : []),
         ...valg("Timer", har("timer") ? [{ til: "/timer", navn: "Timer" }] : []),
         ...valg("Nøkkeltall", har("rapport") ? [{ til: "/rapport", navn: "Nøkkeltall" }] : []),
       ],

@@ -196,6 +196,18 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
 
   const [redigerer, setRedigerer] = useState(!sted);
   const fane = sted ? (fraSok ?? "oversikt") : "oversikt";
+  // Åpnes stedet uten valgt fane, starter det på fanen til appen du kom fra: Bygg → Utstyr, Brøyting → Aktivitet.
+  useEffect(() => {
+    if (!sted || fraSok) return;
+    let fra: string | null = null;
+    try {
+      fra = sessionStorage.getItem("sd-kom-fra");
+    } catch {
+      return;
+    }
+    if (fra === "bygg") navigate({ to: "/steder/$id/bygget", params: { id: sted.id }, replace: true });
+    else if (fra === "broyting") navigate({ to: "/steder/$id", params: { id: sted.id }, search: { fane: "aktivitet" }, replace: true });
+  }, [sted, fraSok, navigate]);
   const kanTegne = redigerer;
 
   return (

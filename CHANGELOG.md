@@ -214,6 +214,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Web: apper i appen
 
+- **Saker** har statusvalg (Åpne, Utført, Avbrutt) og Hvem-filter. Utført viser utførte oppgaver og lukkede avvik og hendelser.
+- **Stedet** åpner på fanen til appen du kom fra: Bygg åpner Utstyr, Brøyting åpner Aktivitet.
+- **Penger › Måneden** (`/maneden`) samler månedsslutten i tre steg: godkjenn timene, sjekk grunnlaget og send til regnskapet. Fakturagrunnlaget ligger som egen side under samme valg.
 - Ny navigasjon på web: en fast rad med apper til venstre (Hjem, Brøyting, Bygg, Penger, Mannskap, Steder og kunder) og Innstillinger nederst, i stedet for en lang meny med faner og «Mer». På telefon er raden en fanelinje nederst. Hver app åpner der du sist var i den.
 - Toppmeny i hver app med høyst fire valg (Brøyting: Live, Ruter, Turlogg. Bygg: Saker, Byggene, Plan, Rapporter), søk (⌘K), varsler og deg selv med Min konto og Logg ut. Valg som dekker flere sider (Saker = Oppgaver, Avvik, Hendelser. Byggene = Kontroll, Brannvern, Objekter og QR. Plan = Årshjul, Vedlikeholdsplan) viser sidene som filterknapper i sidens egen tittellinje, ikke som en ny meny. Alle gamle adresser, QR-koder og varsler virker som før.
 - Bygg › Saker har en samlet liste (`/saker`): oppgaver, avvik og hendelser sammen, det som haster øverst, med en merkelapp per type. Et trykk åpner saken på sin vanlige side, og knappene Oppgaver, Avvik og Hendelser går til hele listen for typen.

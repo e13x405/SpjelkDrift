@@ -48,6 +48,14 @@ export function AppShell() {
   const aktiv = aktivApp(appene, sti);
   useEffect(() => {
     if (aktiv) huskSist(aktiv.app, sti);
+    // Stedet åpner på fanen til appen du kom fra.
+    if (aktiv && aktiv.app.id !== "steder" && aktiv.app.id !== "innstillinger") {
+      try {
+        sessionStorage.setItem("sd-kom-fra", aktiv.app.id);
+      } catch {
+        // Uten lagring åpner stedet på Oversikt.
+      }
+    }
   }, [aktiv, sti]);
   // Hurtigsøket finner alle sidene, også dem som ennå ligger som små valg under et valg.
   const sider: Side[] = alleSider(appene).map((s) => ({ til: s.til, navn: s.navn, ikon: s.app.ikon }));
