@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE maintenance_needs\n              SET status = $2, decided_by = $3, decided_at = now(), decision_note = $4, maintenance_item_id = $5\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a6fbcb0e7c313e92bd937b2a9cebb01270391641cb8456eb86accb3b32f08f00"
+}
