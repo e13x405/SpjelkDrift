@@ -187,6 +187,12 @@ export async function meldHendelse(h: Omit<NyHendelse, "id" | "occurred_at">, bi
   for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "hendelse", id }, fil);
 }
 
+/** Behov i vedlikeholdsplanen. Lagres på telefonen og sendes når det er dekning; id fra appen, så det tåler å sendes på nytt. */
+export async function meldBehov(b: Omit<Schemas["NewNeed"], "id">) {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("behov", id, { ...b, id } satisfies Schemas["NewNeed"]);
+}
+
 /** Brannøvelse. Lagres på telefonen og sendes når det er dekning. */
 export async function forOvelse(o: Omit<Schemas["FireDrillInput"], "id">) {
   const id = Crypto.randomUUID();
@@ -267,6 +273,7 @@ const NAVN: Record<lager.OppgaveKoRad["kind"], string> = {
   avvik: "Avvik",
   lukk_avvik: "Lukking av avvik",
   hendelse: "Uønsket hendelse",
+  behov: "Behov",
   ovelse: "Brannøvelse",
   avlesning: "Avlesning",
   service: "Service",
@@ -332,6 +339,8 @@ async function sendOp(op: lager.OppgaveKoRad) {
       await hent(({ signal, header }) => api.POST("/api/timer", { params: { header }, body, signal }));
     } else if (op.kind === "hendelse") {
       await hent(({ signal, header }) => api.POST("/api/hms/hendelser", { params: { header }, body, signal }));
+    } else if (op.kind === "behov") {
+      await hent(({ signal, header }) => api.POST("/api/behov", { params: { header }, body, signal }));
     } else if (op.kind === "kontroll") {
       const svar = await hent(({ signal, header }) => api.POST("/api/kontroller", { params: { header }, body, signal }));
       // Samme feil som allerede er åpen blir ikke et nytt avvik. Bildene skal da til avviket som finnes.

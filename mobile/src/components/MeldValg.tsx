@@ -1,15 +1,17 @@
-// Valget øverst i «Meld»: avvik eller uønsket hendelse, så én knapp på startskjermen dekker begge.
-// Vises bare når man kommer fra «Meld» og HMS-modulen er på.
+// Valget øverst i «Meld»: avvik, uønsket hendelse (HMS-modulen) eller behov (vedlikeholdsmodulen), så én knapp
+// på startskjermen dekker alle. Vises bare når man kommer fra «Meld» og minst to valg finnes.
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../lib/theme";
 
-export function MeldValg({ valgt }: { valgt: "avvik" | "hendelse" }) {
+export function MeldValg({ valgt, hms = false, ved = false }: { valgt: "avvik" | "hendelse" | "behov"; hms?: boolean; ved?: boolean }) {
   const { c, radius, size } = useTheme();
   const valg = [
     { id: "avvik", tekst: "Avvik", til: "/avvik" },
-    { id: "hendelse", tekst: "Uønsket hendelse", til: "/hendelse" },
+    ...(hms ? [{ id: "hendelse", tekst: "Hendelse", til: "/hendelse" } as const] : []),
+    ...(ved ? [{ id: "behov", tekst: "Behov", til: "/behov" } as const] : []),
   ] as const;
+  if (valg.length < 2) return null;
   return (
     <View style={styles.rad}>
       {valg.map((v) => {
@@ -19,7 +21,7 @@ export function MeldValg({ valgt }: { valgt: "avvik" | "hendelse" }) {
             key={v.id}
             accessibilityRole="radio"
             accessibilityState={{ selected: på }}
-            onPress={() => !på && router.replace({ pathname: v.til, params: { meld: "1", hms: "1" } })}
+            onPress={() => !på && router.replace({ pathname: v.til, params: { meld: "1", hms: hms ? "1" : "", ved: ved ? "1" : "" } })}
             style={[
               styles.valg,
               { borderRadius: radius.control, minHeight: size.touchTarget, borderColor: på ? c.text : c.line, backgroundColor: på ? c.accentBg : c.surface },
