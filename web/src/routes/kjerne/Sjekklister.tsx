@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
 import { bibliotekQuery, lagreSjekkliste, sjekklisterQuery, taIBruk, sjekkpunktTyper, type Sjekkliste, type Sjekkpunkt } from "../../lib/kjerne";
-import { Badge, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton, Tom } from "../../ui";
+import { Badge, ErrorText, Field, PrimaryButton, SecondaryButton, TextButton, Tom } from "../../ui";
 import { useSnarvei } from "../../lib/snarvei";
 import { nyId } from "../../lib/uuid";
 
@@ -17,7 +17,8 @@ export function Sjekklister() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Maler">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-muted">Punkter som skal sjekkes når en oppgave eller en kontroll utføres. Punkter som ikke er OK blir avvik av seg selv.</p>
         {(maler.data?.length ?? 0) > 0 && (
           <PrimaryButton className="sm:w-auto" onClick={() => setRedigerer("ny")}>
             <span className="inline-flex items-center gap-2">
@@ -26,8 +27,7 @@ export function Sjekklister() {
             </span>
           </PrimaryButton>
         )}
-      </PageHeader>
-      <p className="max-w-2xl text-muted">Punkter som skal sjekkes når en oppgave utføres. Punkter som ikke er OK blir avvik av seg selv.</p>
+      </div>
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[1_1_320px]">
           <ErrorText>{maler.error?.message}</ErrorText>
