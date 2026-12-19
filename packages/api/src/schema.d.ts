@@ -200,6 +200,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/behov/{id}/bilder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Legg et bilde på et behov. Den som meldte det og lederne ser bildet. */
+        post: operations["behov_add_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bilder/{id}": {
         parameters: {
             query?: never;
@@ -4581,6 +4598,8 @@ export interface components {
             estimated_cost_ore?: number | null;
             /** Format: uuid */
             id: string;
+            /** @description Bilder (hent med `/api/bilder/{id}`). */
+            image_ids: string[];
             /**
              * Format: uuid
              * @description Tiltaket i planen når behovet er godkjent.
@@ -6534,6 +6553,53 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    behov_add_image: {
+        parameters: {
+            query: {
+                /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
+                id: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

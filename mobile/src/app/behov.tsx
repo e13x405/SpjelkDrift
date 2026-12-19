@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Bilder } from "../components/Bilder";
 import { MeldValg } from "../components/MeldValg";
 import { NettBanner } from "../components/NettBanner";
 import { naermesteSted } from "../lib/forvalg";
@@ -44,6 +45,7 @@ export default function MeldBehov() {
   const [beskrivelse, setBeskrivelse] = useState("");
   const [haster, setHaster] = useState<1 | 2 | 3>(2);
   const [anslag, setAnslag] = useState("");
+  const [bilder, setBilder] = useState<string[]>([]);
   const [sender, setSender] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
 
@@ -66,13 +68,16 @@ export default function MeldBehov() {
     const ore = kronerTilOre(anslag);
     if (Number.isNaN(ore)) return setFeil("Skriv anslaget som et tall, eller la det stå tomt");
     setSender(true);
-    await meldBehov({
+    await meldBehov(
+      {
       site_id: sted,
       title: tittel.trim(),
       description: beskrivelse.trim() || null,
       urgency: haster,
       estimated_cost_ore: ore,
-    });
+      },
+      bilder,
+    );
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void synkNa();
     meldLagret("Behov meldt", tilkoblet);
@@ -141,6 +146,9 @@ export default function MeldBehov() {
 
         <Text style={[styles.overskrift, { color: c.muted }]}>Anslått kostnad (valgfritt)</Text>
         <TextInput value={anslag} onChangeText={setAnslag} placeholder="kr, hvis du vet omtrent" placeholderTextColor={c.muted} keyboardType="decimal-pad" style={felt} />
+
+        <Text style={[styles.overskrift, { color: c.muted }]}>Bilder</Text>
+        <Bilder bilder={bilder} endre={setBilder} />
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line }]}>

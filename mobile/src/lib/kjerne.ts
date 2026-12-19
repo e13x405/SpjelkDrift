@@ -188,9 +188,10 @@ export async function meldHendelse(h: Omit<NyHendelse, "id" | "occurred_at">, bi
 }
 
 /** Behov i vedlikeholdsplanen. Lagres på telefonen og sendes når det er dekning; id fra appen, så det tåler å sendes på nytt. */
-export async function meldBehov(b: Omit<Schemas["NewNeed"], "id">) {
+export async function meldBehov(b: Omit<Schemas["NewNeed"], "id">, bilder: string[]) {
   const id = Crypto.randomUUID();
   await lager.leggIOppgaveKo("behov", id, { ...b, id } satisfies Schemas["NewNeed"]);
+  for (const fil of bilder) await lager.leggIOppgaveKo("bilde", Crypto.randomUUID(), { mal: "behov", id }, fil);
 }
 
 /** Brannøvelse. Lagres på telefonen og sendes når det er dekning. */
@@ -242,12 +243,12 @@ export async function svarUtkall(id: string, answer: "ja" | "nei") {
   await lager.leggIOppgaveKo("utkall_svar", id, { answer } satisfies Schemas["AnswerInput"]);
 }
 
-async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse", id: string, bildeId: string, fil: string) {
+async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse" | "behov", id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
   const file = new File(fil);
   if (!file.exists) return; // Slettet fra telefonen. Ikke noe å sende.
-  const sti = mal === "oppgave" ? "oppgaver" : mal === "avvik" ? "avvik" : "hms/hendelser";
+  const sti = mal === "oppgave" ? "oppgaver" : mal === "avvik" ? "avvik" : mal === "behov" ? "behov" : "hms/hendelser";
   const kontroll = new AbortController();
   const timer = setTimeout(() => kontroll.abort(), 60_000);
   let svar: Response;
