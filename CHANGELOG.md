@@ -219,6 +219,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - «I dag» bruker hele skjermbredden på store skjermer.
 - Varsler viser hva de gjelder (oppgave, avvik, utkall …) og «Åpne saken ›», og de nye står markert mens lista er åpen.
 
+### Web: Kunder og Steder
+
+- Kunder: søket finner nå på alt (navn, kundenummer, adresse, e-post, telefon, notat, avtale og navn/adresse på kundens steder), med nøkkeltall øverst (kunder, steder, mangler avtale, uten steder), filter på type og «Mangler avtale» og sortering på antall steder.
+
 ### Web: apper i appen
 
 - **Saker** løftet: fire nøkkeltall øverst (åpne saker fordelt på type, haster, uten ansvarlig, eldste), tabellen i full bredde med faste kolonner, og type (Alle, Oppgaver, Avvik, Hendelser), status og Hvem (fast bredde) som filtre i selve listen. Listen beholder det gamle mens den nye lastes og har fast minstehøyde, så ingenting hopper når man bytter. «Ny oppgave» og «Meld avvik» i tittellinjen.
