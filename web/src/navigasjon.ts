@@ -34,6 +34,14 @@ export interface Tilgang {
   admin: boolean;
 }
 
+/** «Appene» bedriften kan kjøpe, og modulen som slår hver av dem på. Hjem, Steder og kunder og Innstillinger er felles. */
+export const KJOPTE_APPER: Record<string, string> = { broyting: "sesongdrift", bygg: "bygg", penger: "penger", mannskap: "mannskap" };
+
+/** Bare én kjøpt app (eller ingen): da vises ikke app-raden, bare appens egen meny. */
+export function erEnkeltApp(liste: App[]): boolean {
+  return liste.filter((a) => a.id in KJOPTE_APPER).length <= 1;
+}
+
 export function apper({ moduler, rolle, admin }: Tilgang): App[] {
   const har = (m: string) => moduler.includes(m);
   const leder = admin || rolle === "driftsleder";
@@ -63,7 +71,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       id: "bygg",
       navn: "Bygg",
       ikon: "bygg",
-      valg: [
+      valg: !har("bygg") ? [] : [
         ...valg("Saker", [
           { til: "/saker", navn: "Alle" },
           { til: "/oppgaver", navn: "Oppgaver" },
@@ -86,7 +94,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       id: "penger",
       navn: "Penger",
       ikon: "kort",
-      valg: [
+      valg: !har("penger") ? [] : [
         ...valg("Måneden", leder && (har("sesongdrift") || har("timer")) ? [{ til: "/maneden", navn: "Måneden" }, ...(har("sesongdrift") ? [{ til: "/fakturagrunnlag", navn: "Fakturagrunnlag" }] : [])] : []),
         ...valg("Timer", har("timer") ? [{ til: "/timer", navn: "Timer" }] : []),
         ...valg("Nøkkeltall", har("rapport") ? [{ til: "/rapport", navn: "Nøkkeltall" }] : []),
@@ -96,7 +104,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       id: "mannskap",
       navn: "Mannskap",
       ikon: "kunder",
-      valg: [
+      valg: !har("mannskap") ? [] : [
         ...valg("Folk", leder ? [{ til: "/innstillinger/brukere", navn: "Folk" }] : []),
         ...valg("Maskiner", [{ til: "/maskiner", navn: "Maskiner" }]),
       ],
@@ -116,12 +124,23 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       nederst: true,
       valg: [
         ...valg("Bedriften", leder ? [{ til: "/innstillinger/bedrift", navn: "Bedriften" }] : []),
-        ...valg("Maler", leder ? [{ til: "/sjekklister", navn: "Maler" }] : []),
+        // Maler og Folk hører til appene Bygg og Mannskap, men Folk trengs uansett for å gi folk tilgang.
+        ...valg("Maler", leder && har("bygg") ? [{ til: "/sjekklister", navn: "Maler" }] : []),
+        ...valg("Folk", leder && !har("mannskap") ? [{ til: "/innstillinger/brukere", navn: "Folk" }] : []),
         ...valg("Min konto", [{ til: "/innstillinger/konto", navn: "Min konto" }]),
       ],
     },
   ];
-  return alle.filter((a) => a.valg.length > 0);
+  const liste = alle.filter((a) => a.valg.length > 0);
+  if (!erEnkeltApp(liste)) return liste;
+  // Én app: ingen app-rad. Kunder og steder (felles for Brøyting) flyttes inn i appens egen meny, og Hjem
+  // utgår, siden appen er hjemmet. Innstillinger nås fra tannhjulet i toppen.
+  const enkelt = liste.find((a) => a.id in KJOPTE_APPER);
+  if (!enkelt) return liste;
+  const steder = liste.find((a) => a.id === "steder");
+  const innst = liste.find((a) => a.id === "innstillinger");
+  const stedValg: Valg[] = steder ? [{ navn: "Steder og kunder", sider: steder.valg.flatMap((v) => v.sider) }] : [];
+  return [{ ...enkelt, valg: [...enkelt.valg, ...stedValg] }, ...(innst ? [innst] : [])];
 }
 
 function treffer(til: string, sti: string, exact?: boolean) {

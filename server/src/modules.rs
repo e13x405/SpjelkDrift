@@ -18,10 +18,14 @@ pub enum Module {
     Innkjop,
     Rapport,
     Integrasjoner,
+    // «Appene» i menyen. Brøyting er `Sesongdrift`; de andre kjøpes hver for seg.
+    Bygg,
+    Penger,
+    Mannskap,
 }
 
 impl Module {
-    pub const ALL: [Module; 9] = [
+    pub const ALL: [Module; 12] = [
         Module::Timer,
         Module::Vedlikehold,
         Module::Sesongdrift,
@@ -31,6 +35,9 @@ impl Module {
         Module::Innkjop,
         Module::Rapport,
         Module::Integrasjoner,
+        Module::Bygg,
+        Module::Penger,
+        Module::Mannskap,
     ];
 
     pub fn key(self) -> &'static str {
@@ -44,6 +51,9 @@ impl Module {
             Module::Innkjop => "innkjop",
             Module::Rapport => "rapport",
             Module::Integrasjoner => "integrasjoner",
+            Module::Bygg => "bygg",
+            Module::Penger => "penger",
+            Module::Mannskap => "mannskap",
         }
     }
 
@@ -58,6 +68,9 @@ impl Module {
             Module::Innkjop => "Leverandør og innkjøp",
             Module::Rapport => "Rapport og økonomi",
             Module::Integrasjoner => "Integrasjoner",
+            Module::Bygg => "App: Bygg",
+            Module::Penger => "App: Penger",
+            Module::Mannskap => "App: Mannskap",
         }
     }
 
