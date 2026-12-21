@@ -12,6 +12,8 @@ import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, stederQuery,
 import type { Geometry } from "geojson";
 import { avstandM, lengdeM, midtpunkt, visMeter } from "../../lib/geo";
 import { stedTypeNavn } from "../../lib/tekst";
+import { useDraOmsortering } from "../../lib/dra";
+import { flyttElement, foreslaRekkefolge, lengdeIRekkefolge } from "../../lib/rekkefolge";
 import type { Rute, Sted } from "../../lib/typer";
 import { ruteRoute } from "../../router";
 import { RodeRapport } from "./RodeRapport";
@@ -92,12 +94,21 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   );
 
   const veksle = (id: string) => setValgte((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
-  const flytt = (i: number, d: -1 | 1) =>
-    setValgte((v) => {
-      const n = v.slice();
-      [n[i], n[i + d]] = [n[i + d], n[i]];
-      return n;
-    });
+  const flytt = (i: number, d: -1 | 1) => setValgte((v) => flyttElement(v, i, i + d));
+  const draSteder = useDraOmsortering((fra, til) => setValgte((v) => flyttElement(v, fra, til)));
+  const draVeier = useDraOmsortering((fra, til) => setVeier((v) => flyttElement(v, fra, til)));
+  const stedPunkter = useMemo(() => iRuta.map((s) => midtpunkt(stedGeometri(s))), [iRuta]);
+  // Forslaget starter på det første stedet du har satt, så du bestemmer hvor ruta begynner.
+  const [forrigeRekkefolge, setForrigeRekkefolge] = useState<string[] | null>(null);
+  function foreslaRekkefolgen() {
+    const orden = foreslaRekkefolge(stedPunkter);
+    setForrigeRekkefolge(valgte);
+    setValgte(orden.map((i) => iRuta[i].id));
+  }
+  const sparKm = forrigeRekkefolge
+    ? lengdeIRekkefolge(forrigeRekkefolge.map((id) => midtpunkt(stedGeometri(steder.find((s) => s.id === id) as Sted)))) -
+      lengdeIRekkefolge(stedPunkter)
+    : 0;
 
   const veiGeo = useMemo(
     () => ({
@@ -216,7 +227,22 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             ) : (
               <ol className="divide-y divide-line rounded-control border border-line">
                 {iRuta.map((s, i) => (
-                  <li key={s.id} className="flex items-center gap-2 py-1 pr-1 pl-3">
+                  <li
+                    key={s.id}
+                    {...draSteder.rad(i)}
+                    className={
+                      "flex items-center gap-1 py-1 pr-1 pl-1 " +
+                      (draSteder.fra === i ? "opacity-40 " : "") +
+                      (draSteder.over === i && draSteder.fra !== null && draSteder.fra !== i ? "bg-raised" : "")
+                    }
+                  >
+                    <span
+                      {...draSteder.handtak(i)}
+                      title="Dra for å flytte"
+                      className="grid size-12 shrink-0 cursor-grab place-items-center rounded-control text-muted hover:bg-raised active:cursor-grabbing"
+                    >
+                      <Ikon navn="dra" />
+                    </span>
                     <span className="tall w-6 text-sm font-semibold text-muted">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold">{s.name}</div>
@@ -228,6 +254,30 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   </li>
                 ))}
               </ol>
+            )}
+            {iRuta.length >= 3 && (
+              <div className="mt-2 space-y-1">
+                <SecondaryButton onClick={foreslaRekkefolgen}>Foreslå rekkefølge</SecondaryButton>
+                <p className="text-sm text-muted">
+                  Starter på «{iRuta[0].name}» og tar nærmeste sted hele veien. Du kan dra om etterpå.
+                  {forrigeRekkefolge && sparKm > 50 && ` Kortere med ${visMeter(Math.round(sparKm))}.`}
+                  {forrigeRekkefolge && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className="font-semibold text-link"
+                        onClick={() => {
+                          setValgte(forrigeRekkefolge);
+                          setForrigeRekkefolge(null);
+                        }}
+                      >
+                        Angre
+                      </button>
+                    </>
+                  )}
+                </p>
+              </div>
             )}
           </div>
           <div className="space-y-2">
@@ -253,7 +303,22 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             {veier.length > 0 && (
               <ol className="divide-y divide-line rounded-control border border-line">
                 {veier.map((v, i) => (
-                  <li key={i} className="flex items-center gap-2 py-1 pr-1 pl-3">
+                  <li
+                    key={i}
+                    {...draVeier.rad(i)}
+                    className={
+                      "flex items-center gap-2 py-1 pr-1 pl-1 " +
+                      (draVeier.fra === i ? "opacity-40 " : "") +
+                      (draVeier.over === i && draVeier.fra !== null && draVeier.fra !== i ? "bg-raised" : "")
+                    }
+                  >
+                    <span
+                      {...draVeier.handtak(i)}
+                      title="Dra for å flytte"
+                      className="grid size-12 shrink-0 cursor-grab place-items-center rounded-control text-muted hover:bg-raised active:cursor-grabbing"
+                    >
+                      <Ikon navn="dra" />
+                    </span>
                     <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : "border-t-2 border-dashed border-muted")} />
                     <div className="min-w-0 flex-1">
                       <input

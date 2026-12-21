@@ -7,7 +7,8 @@ import { ruterQuery, stederQuery, turloggQuery } from "../../lib/drift";
 import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
 import { iDag, lastNed, sesongStart } from "./RodeRapport";
 import { klokke } from "../../lib/tekst";
-import type { TurOppsummering } from "../../lib/typer";
+import { lengdeM, visMeter } from "../../lib/geo";
+import type { Rute, TurOppsummering } from "../../lib/typer";
 import { useSnarvei } from "../../lib/snarvei";
 
 export function Ruter() {
@@ -58,7 +59,7 @@ export function Ruter() {
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">{r.name}</div>
                     <div className="truncate text-sm text-muted">
-                      {r.site_ids.length} steder{navn.length > 0 && ` · ${navn.join(", ")}${r.site_ids.length > 4 ? " …" : ""}`}
+                      {r.site_ids.length} steder{lengdeVeier(r) > 0 && ` · ${visMeter(Math.round(lengdeVeier(r)))} vei`}{navn.length > 0 && ` · ${navn.join(", ")}${r.site_ids.length > 4 ? " …" : ""}`}
                     </div>
                     <div className="tall text-sm text-muted">
                       {siste
@@ -87,4 +88,15 @@ export function Ruter() {
       </section>
     </div>
   );
+}
+
+/** Samlet lengde på veiene som er tegnet i ruten (jobb og transport), i meter. */
+function lengdeVeier(r: Rute): number {
+  let sum = 0;
+  for (const v of r.roads) {
+    const g = v.geometry as { type?: string; coordinates?: unknown };
+    if (g.type === "LineString") sum += lengdeM(g.coordinates as [number, number][]);
+    else if (g.type === "MultiLineString") for (const l of g.coordinates as [number, number][][]) sum += lengdeM(l);
+  }
+  return sum;
 }
