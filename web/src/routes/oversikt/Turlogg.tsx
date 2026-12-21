@@ -11,6 +11,7 @@ import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { api } from "../../lib/api";
 import { heltSporQuery, krev, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
 import { visMeter } from "../../lib/geo";
+import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
 import { aktivitetNavn, klokke, stedTypeNavn } from "../../lib/tekst";
@@ -25,6 +26,25 @@ const perioder: { verdi: Periode; navn: string }[] = [
   { verdi: "maned", navn: "Måned" },
   { verdi: "sesong", navn: "Sesong" },
 ];
+
+/** Én tur som CSV (semikolon og BOM, så Excel åpner den riktig på norsk): ett steg per sted med status og tider. */
+function turSomCsv(t: Tur): string {
+  const celle = (v: string | number | null | undefined) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+  const tid = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("nb-NO") : "");
+  const rader = [
+    ["Nr", "Sted", "Adresse", "Status", "Aktivitet", "Ankom", "Forlot"],
+    ...t.stops.map((s, i) => [
+      i + 1,
+      s.name,
+      s.address,
+      stoppTekst[s.status],
+      s.activities.map((a) => aktivitetNavn[a]).join(", "),
+      tid(s.arrived_at),
+      tid(s.left_at),
+    ]),
+  ];
+  return "\uFEFF" + rader.map((r) => r.map(celle).join(";")).join("\r\n");
+}
 
 /** YYYY-MM-DD i lokal tid. */
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -238,6 +258,16 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
           </Markor>
         ))}
       </Kart>
+      {t.stops.length > 0 && (
+        <SecondaryButton
+          type="button"
+          onClick={() =>
+            lagreFil(new Blob([turSomCsv(t)], { type: "text/csv;charset=utf-8" }), `tur-${iso(new Date(t.started_at))}-${t.user_name}.csv`.replaceAll(" ", "-"))
+          }
+        >
+          Last ned som regneark (CSV)
+        </SecondaryButton>
+      )}
       {!t.ended_at && (
         <div className="flex items-center justify-between gap-3 rounded-card bg-warn-bg p-4">
           <p className="text-sm">Turen er ikke avsluttet. Er den glemt, kan du avslutte den her.</p>

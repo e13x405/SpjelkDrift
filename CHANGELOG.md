@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Web: tur som regneark
+
+- Turloggen: «Last ned som regneark (CSV)» på en tur gir ett steg per sted med status, aktivitet og tidene bilen kom og dro. Semikolon og BOM, så Excel åpner den riktig.
+
 ### Mobil: GPS-status på turen
 
 - Statuskortet på turen viser «Venter på GPS-signal», «Svakt GPS-signal» (nøyaktighet over 50 m) og «Mistet GPS-signal» (bilen var i fart og det har gått over et minutt uten punkt). Står bilen stille gir det ingen advarsel.
