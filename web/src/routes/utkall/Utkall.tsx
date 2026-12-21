@@ -84,7 +84,7 @@ function NyttUtkall() {
           </button>
         ))}
       </div>
-      <TextArea label="Melding" rows={2} value={melding} onChange={(e) => setMelding(e.target.value)} required placeholder="For eksempel: Brøyting nå, start med rode 1" />
+      <TextArea label="Melding" rows={2} value={melding} onChange={(e) => setMelding(e.target.value)} required placeholder="For eksempel: Brøyting nå, start med rute 1" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Velger etikett="Rute (valgfritt)" tomValg="Ingen rute" plassholder="Søk rute" valg={(ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name }))} verdi={rute} onVelg={setRute} />
         <Velger etikett="Sted (valgfritt)" husk="sted" tomValg="Intet sted" plassholder="Søk sted" valg={(steder.data ?? []).filter((s) => !s.archived).map((s) => ({ id: s.id, navn: s.name, detalj: s.customer_name ?? undefined }))} verdi={sted} onVelg={setSted} />

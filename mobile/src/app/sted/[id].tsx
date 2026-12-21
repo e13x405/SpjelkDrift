@@ -3,7 +3,7 @@
 import type { Schemas } from "@spjelkdrift/api";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../../components/Ikon";
 import * as lager from "../../lib/lager";
@@ -15,6 +15,8 @@ import { frist, useOppgaver } from "../../lib/useOppgaver";
 import { Tilbake } from "../../components/Tilbake";
 import { Knapp } from "../../components/Knapp";
 import * as runde from "../../lib/runde";
+import { useMeg } from "../../lib/useMeg";
+import { kjorHit } from "../../lib/veibeskrivelse";
 
 type Objekt = Schemas["Objekt"];
 
@@ -23,6 +25,9 @@ export default function Sted() {
   const { c, radius, size } = useTheme();
   const { steder } = useTur();
   const { oppgaver } = useOppgaver();
+  // Oppgaver, objekter, kontroll og avvik hører til appen Bygg. Med bare Sesong er stedet adresse, merknad og vei dit.
+  const { org, modul } = useMeg();
+  const harBygg = !!org && modul("bygg");
   const [objekter, setObjekter] = useState<Objekt[] | null>(null);
   const [bygget, setBygget] = useState<runde.Bygget | null>(null);
   const [paagar, setPaagar] = useState<runde.LokalRunde | null>(null);
@@ -30,6 +35,7 @@ export default function Sted() {
   const nokkel = `sted_objekter_${id}`;
 
   useEffect(() => {
+    if (!harBygg) return;
     hent(({ signal, header }) => api.GET("/api/objekter", { params: { header, query: { site_id: id } }, signal }))
       .then((svar) => {
         setObjekter(svar);
@@ -40,7 +46,7 @@ export default function Sted() {
     const les = () => void runde.lesRunde(id).then(setPaagar);
     les();
     return lager.vedEndring(les);
-  }, [id]);
+  }, [id, harBygg]);
 
   // Utstyr til kontroll: en runde gjennom bygget, etasje for etasje.
   const iDag = new Date().toISOString().slice(0, 10);
@@ -51,16 +57,6 @@ export default function Sted() {
   const andreObjekter = objekter?.filter((o) => !iBygget.has(o.id)) ?? null;
 
   const apne = oppgaver.filter((o) => o.site_id === id && (o.status === "apen" || o.status === "pagar"));
-
-  function veibeskrivelse() {
-    if (!sted) return;
-    const navn = encodeURIComponent(sted.name);
-    const url =
-      Platform.OS === "ios"
-        ? `maps:?q=${navn}&ll=${sted.lat},${sted.lon}`
-        : `geo:${sted.lat},${sted.lon}?q=${sted.lat},${sted.lon}(${navn})`;
-    void Linking.openURL(url).catch(() => {});
-  }
 
   const kort = [styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }];
   const rad = [styles.rad, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card, minHeight: size.touchTarget }];
@@ -75,16 +71,13 @@ export default function Sted() {
           <View style={kort}>
             {!!sted.customer_name && <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{sted.customer_name}</Text>}
             {!!sted.address && <Text style={{ color: c.text, fontSize: 16 }}>{sted.address}</Text>}
-            {!!sted.note && <Text style={{ color: c.muted, fontSize: 15, marginTop: 6 }}>{sted.note}</Text>}
-            <Pressable accessibilityRole="button" onPress={veibeskrivelse} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-              <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Veibeskrivelse i kartappen</Text>
-            </Pressable>
+            {!!sted.note && <Text style={{ color: c.text, fontSize: 16, marginTop: 6 }}>{sted.note}</Text>}
           </View>
         )}
 
-        <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Åpne oppgaver</Text>
-        {apne.length === 0 && <Text style={{ color: c.muted, fontSize: 16 }}>Ingen åpne oppgaver her.</Text>}
-        {apne.map((t) => {
+        {harBygg && <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Åpne oppgaver</Text>}
+        {harBygg && apne.length === 0 && <Text style={{ color: c.muted, fontSize: 16 }}>Ingen åpne oppgaver her.</Text>}
+        {harBygg && apne.map((t) => {
           const f = frist(t.due_date);
           return (
             <Pressable key={t.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/oppgave/[id]", params: { id: t.id } })} style={rad}>
@@ -130,6 +123,9 @@ export default function Sted() {
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line, gap: 8 }]}>
+        {!!sted && (
+          <Knapp tekst="Kjør hit" ikon="kjor" variant={bygget && bygget.total > 0 ? "sekundar" : "hoved"} onPress={() => kjorHit(sted)} />
+        )}
         {!!bygget && bygget.total > 0 && (
           <Knapp
             tekst={paagar ? "Fortsett kontrollen" : "Start kontroll"}
@@ -137,14 +133,14 @@ export default function Sted() {
             onPress={() => router.push({ pathname: "/runde/[sted]", params: { sted: id } })}
           />
         )}
-        <Pressable
+        {harBygg && <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })}
           style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
         >
           <Ikon navn="avvik" farge={c.text} str={20} />
           <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld avvik her</Text>
-        </Pressable>
+        </Pressable>}
       </View>
     </SafeAreaView>
   );
