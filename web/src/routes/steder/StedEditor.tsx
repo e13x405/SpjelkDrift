@@ -11,7 +11,7 @@ import { useTegning, type Verktoy } from "../../kart/tegning";
 import { useUlagret } from "../../lib/ulagret";
 import { kunderQuery, lagreKunde, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
-import { stedTyper } from "../../lib/tekst";
+import { stedTyper, visMinutter } from "../../lib/tekst";
 import type { Sted, StedType } from "../../lib/typer";
 import { stedEditorRoute } from "../../router";
 import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
@@ -89,7 +89,8 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
   const [kunde, setKunde] = useState(sted?.customer_id ?? kundeId ?? "");
   const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
   const [notat, setNotat] = useState(sted?.note ?? "");
-  const bilde = JSON.stringify([navn, type, adresse, kunde, radius, notat, tegning.geometri]);
+  const [tid, setTid] = useState(sted?.plan_minutes ? String(sted.plan_minutes) : "");
+  const bilde = JSON.stringify([navn, type, adresse, kunde, radius, notat, tid, tegning.geometri]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
   const [leggTilNeste, setLeggTilNeste] = useState(false);
@@ -153,6 +154,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
         customer_id: kunde || null,
         radius_m: Number(radius) || null,
         note: notat.trim() || null,
+        plan_minutes: Number(tid) || null,
         geometry: { ...g },
         lat: punkt ? punkt[1] : null,
         lon: punkt ? punkt[0] : null,
@@ -177,6 +179,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
         customer_id: sted!.customer_id,
         radius_m: sted!.radius_m,
         note: sted!.note,
+        plan_minutes: sted!.plan_minutes,
         geometry: sted!.geometry,
         lat: sted!.lat,
         lon: sted!.lon,
@@ -341,11 +344,28 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
               if (kanTegne && tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
             }}
           />
-          <details className="group" open={!!sted?.note}>
+          <details className="group" open={!!sted?.note || !!sted?.plan_minutes}>
             <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">
               Notat og flere valg
             </summary>
             <div className="flex flex-col gap-4 pt-2">
+              <div>
+                <Field
+                  label="Tid på stedet (minutter)"
+                  type="number"
+                  min={1}
+                  max={1440}
+                  inputMode="numeric"
+                  value={tid}
+                  onChange={(e) => setTid(e.target.value)}
+                  placeholder={sted?.typical_minutes ? `Typisk ${sted.typical_minutes}` : "Valgfritt"}
+                />
+                <p className="mt-1 text-sm text-muted">
+                  {sted?.typical_minutes
+                    ? `Typisk ${visMinutter(sted.typical_minutes)}, målt på de siste ${sted.visits_counted} besøkene. La feltet stå tomt for å bruke den.`
+                    : "Brukes til å regne ut hvor lang tid en rute tar. Uten tid brukes typisk tid fra turene, når stedet er besøkt minst to ganger."}
+                </p>
+              </div>
               <TextArea label="Notat til sjåføren" value={notat} onChange={(e) => setNotat(e.target.value)} />
               <Field
                 label="Regnes som besøkt innenfor (meter)"

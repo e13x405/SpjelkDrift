@@ -5322,6 +5322,8 @@ export interface components {
             /** @description Hvem som vanligvis kjører ruten, og med hvilken maskin. */
             assignment: components["schemas"]["RouteAssignment"];
             assignment_for_date?: null | components["schemas"]["RouteAssignment"];
+            /** @description Tid på stedene i ruten: stedets egen tid, ellers typisk tid fra turene. Kjøring mellom stedene er ikke med. */
+            estimate: components["schemas"]["RouteEstimate"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -5351,6 +5353,20 @@ export interface components {
              * @description Fast sjåfør. Tom: ingen.
              */
             user_id?: string | null;
+        };
+        RouteEstimate: {
+            /**
+             * Format: int32
+             * @description Summen av tiden på stedene som har en tid, i minutter.
+             */
+            minutes: number;
+            /** Format: int32 */
+            sites_total: number;
+            /**
+             * Format: int32
+             * @description Hvor mange av stedene som har en tid å regne med.
+             */
+            sites_with_time: number;
         };
         RouteInput: {
             archived?: boolean;
@@ -5555,8 +5571,23 @@ export interface components {
             lon: number;
             name: string;
             note?: string | null;
+            /**
+             * Format: int32
+             * @description Tiden stedet tar, satt for hånd (minutter).
+             */
+            plan_minutes?: number | null;
             /** Format: int32 */
             radius_m: number;
+            /**
+             * Format: int32
+             * @description Typisk tid fra de siste ferdige besøkene (median, minutter). Tom når det er færre enn to besøk.
+             */
+            typical_minutes?: number | null;
+            /**
+             * Format: int64
+             * @description Antall besøk typisk tid bygger på (høyst 10).
+             */
+            visits_counted: number;
         };
         SiteChange: {
             /** Format: date-time */
@@ -5621,6 +5652,11 @@ export interface components {
             lon?: number | null;
             name: string;
             note?: string | null;
+            /**
+             * Format: int32
+             * @description Tiden stedet vanligvis tar, i minutter (1–1440). Tom: bruk typisk tid fra turene.
+             */
+            plan_minutes?: number | null;
             /**
              * Format: int32
              * @description Hvor nær bilen må være for at stedet regnes som besøkt. Standard 30 m.

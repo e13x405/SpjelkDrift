@@ -22057,6 +22057,7 @@
           "roads",
           "assignment",
           "nights",
+          "estimate",
           "archived"
         ],
         "properties": {
@@ -22077,6 +22078,10 @@
                 "description": "Hvem som kjører på datoen det spørres om (`dato`): byttet for den natten hvis det finnes, ellers den faste.\nTom når listen hentes uten dato."
               }
             ]
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/RouteEstimate",
+            "description": "Tid på stedene i ruten: stedets egen tid, ellers typisk tid fra turene. Kjøring mellom stedene er ikke med."
           },
           "id": {
             "type": "string",
@@ -22158,6 +22163,30 @@
             ],
             "format": "uuid",
             "description": "Fast sjåfør. Tom: ingen."
+          }
+        }
+      },
+      "RouteEstimate": {
+        "type": "object",
+        "required": [
+          "minutes",
+          "sites_with_time",
+          "sites_total"
+        ],
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Summen av tiden på stedene som har en tid, i minutter."
+          },
+          "sites_total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sites_with_time": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hvor mange av stedene som har en tid å regne med."
           }
         }
       },
@@ -22700,6 +22729,7 @@
           "lat",
           "lon",
           "radius_m",
+          "visits_counted",
           "archived"
         ],
         "properties": {
@@ -22776,9 +22806,30 @@
               "null"
             ]
           },
+          "plan_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Tiden stedet tar, satt for hånd (minutter)."
+          },
           "radius_m": {
             "type": "integer",
             "format": "int32"
+          },
+          "typical_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Typisk tid fra de siste ferdige besøkene (median, minutter). Tom når det er færre enn to besøk."
+          },
+          "visits_counted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Antall besøk typisk tid bygger på (høyst 10)."
           }
         }
       },
@@ -22992,6 +23043,14 @@
               "string",
               "null"
             ]
+          },
+          "plan_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Tiden stedet vanligvis tar, i minutter (1–1440). Tom: bruk typisk tid fra turene."
           },
           "radius_m": {
             "type": [

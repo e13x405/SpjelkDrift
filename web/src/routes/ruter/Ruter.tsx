@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ruterQuery, stederQuery, turloggQuery } from "../../lib/drift";
 import { Empty, ErrorText, Laster, PageHeader } from "../../ui";
 import { iDag, lastNed, sesongStart } from "./RodeRapport";
-import { klokke } from "../../lib/tekst";
+import { klokke, visMinutter } from "../../lib/tekst";
 import { lengdeM, visMeter } from "../../lib/geo";
 import type { Rute, TurOppsummering } from "../../lib/typer";
 import { useSnarvei } from "../../lib/snarvei";
@@ -65,7 +65,7 @@ export function Ruter() {
                       </div>
                     )}
                     <div className="truncate text-sm text-muted">
-                      {r.site_ids.length} steder{lengdeVeier(r) > 0 && ` · ${visMeter(Math.round(lengdeVeier(r)))} vei`}{navn.length > 0 && ` · ${navn.join(", ")}${r.site_ids.length > 4 ? " …" : ""}`}
+                      {r.site_ids.length} steder{r.estimate.sites_with_time > 0 && ` · ca. ${visMinutter(r.estimate.minutes)}${r.estimate.sites_with_time < r.estimate.sites_total ? ` (${r.estimate.sites_with_time} av ${r.estimate.sites_total} har tid)` : ""}`}{lengdeVeier(r) > 0 && ` · ${visMeter(Math.round(lengdeVeier(r)))} vei`}{navn.length > 0 && ` · ${navn.join(", ")}${r.site_ids.length > 4 ? " …" : ""}`}
                     </div>
                     <div className="tall text-sm text-muted">
                       {siste

@@ -419,11 +419,14 @@ const styles = StyleSheet.create({
 /** «· din rute · Volvo L60» eller «· sist kjørt», til linjen under rutenavnet. */
 function ruteMerke(r: Schemas["Route"], din: boolean, sistRute: string | null): string {
   const maskin = tildeling(r)?.equipment_name;
-  if (din) return ` · din rute${maskin ? ` · ${maskin}` : ""}`;
-  if (r.id === sistRute) return " · sist kjørt";
+  const tid = r.estimate?.sites_with_time ? ` · ca. ${visTid(r.estimate.minutes)}` : "";
+  if (din) return `${tid} · din rute${maskin ? ` · ${maskin}` : ""}`;
+  if (r.id === sistRute) return `${tid} · sist kjørt`;
   const navn = tildeling(r)?.user_name;
-  return navn ? ` · ${navn}` : "";
+  return `${tid}${navn ? ` · ${navn}` : ""}`;
 }
+
+const visTid = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ""}`);
 
 /** Hvem som kjører i natt: byttet for i dag hvis det finnes, ellers den faste (og for ruter i gammelt mellomlager). */
 function tildeling(r: Schemas["Route"]) {
