@@ -82,11 +82,11 @@ export const sesongdrift = {
     hent(({ signal, header }) =>
       api.POST("/api/sesongdrift/turer/{id}/aktivitet", { params: { header, path: { id } }, body: { activity, at }, signal }),
     ),
-  settStatus: (id: string, site_id: string, status: Markering | null) =>
+  settStatus: (id: string, site_id: string, status: Markering | null, at?: string) =>
     hent(({ signal, header }) =>
       api.PUT("/api/sesongdrift/turer/{id}/steder/{site_id}", {
         params: { header, path: { id, site_id } },
-        body: { status },
+        body: { status, at },
         signal,
       }),
     ),

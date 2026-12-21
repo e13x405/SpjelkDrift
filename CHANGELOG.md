@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Server og drift
 
+- Turlogging: «ferdig»/«hoppet over» på et sted får tidspunktet fra telefonen (`at` på `PUT /api/sesongdrift/turer/{id}/steder/{site_id}`, valgfri, nektes mer enn 10 minutter frem i tid). Før fikk en markering gjort uten dekning tiden serveren mottok den, som ga feil klokkeslett, aktivitet og timeforslag. I appen forkastes GPS-punkter som serveren avviser (f.eks. ukjent tur) og sjåføren får beskjed, så én ødelagt tur ikke låser synken for resten.
 - Apper per bedrift: Bygg, Penger og Mannskap er egne moduler (`bygg`, `penger`, `mannskap`) ved siden av Brøyting (`sesongdrift`), og bedriften ser bare de den har. Eksisterende bedrifter får dem slått på av migrasjonen, nye får dem ikke. `deploy/demo/bare-broyting.sql` gjør en demobedrift til bare Brøyting. Koden til de andre appene ligger urørt. Serveren sperrer ennå ikke endepunktene til Bygg, Penger og Mannskap; bare menyene skjules.
 - Rettet: to migrasjoner hadde samme versjon (`20261219180000`), så databasen kunne ikke migreres. Veiroder-migrasjonen er flyttet til `20261219190000`.
 - Web: har bedriften bare én app, vises ikke app-raden. Appen får egen meny med Steder og kunder, tannhjulet for Innstillinger er i toppen, og Folk ligger under Innstillinger. Mobil: Oppgaver-fanen skjules uten appen Bygg.

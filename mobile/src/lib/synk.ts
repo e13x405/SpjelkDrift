@@ -46,9 +46,20 @@ async function sendPunkter() {
     for (;;) {
       const punkter = await lager.usendtePunkter(tripId, BUNT);
       if (punkter.length === 0) break;
-      const svar = await sesongdrift.sendPunkter(tripId, punkter);
-      await lager.merkSendt(tripId, punkter);
-      await oppdaterStopp(tripId, svar.stops);
+      try {
+        const svar = await sesongdrift.sendPunkter(tripId, punkter);
+        await lager.merkSendt(tripId, punkter);
+        await oppdaterStopp(tripId, svar.stops);
+      } catch (e) {
+        // Serveren kjenner ikke turen (f.eks. start ble avvist). Nye forsøk hjelper ikke, og køen skal ikke låses.
+        if (e instanceof ApiFeil && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
+          console.warn(`Forkastet punkter for tur ${tripId}: ${e.message}`);
+          await lager.merkSendt(tripId, punkter);
+          await lager.leggTilAvvist("GPS-punkter", e.message);
+          continue;
+        }
+        throw e;
+      }
     }
   }
 }
@@ -63,7 +74,7 @@ async function sendOp(op: lager.KoRad) {
     } else if (op.kind === "avslutt") {
       await sesongdrift.avsluttTur(op.trip_id, body.ended_at);
     } else if (op.kind === "status") {
-      await sesongdrift.settStatus(op.trip_id, body.site_id, body.status);
+      await sesongdrift.settStatus(op.trip_id, body.site_id, body.status, body.at);
     } else if (op.kind === "aktivitet") {
       await sesongdrift.settAktivitet(op.trip_id, body.activity, body.at);
     }

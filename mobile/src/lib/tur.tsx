@@ -152,7 +152,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
           s.site_id === siteId ? { ...s, status: status ?? "venter", left_at: status ? naa : s.left_at } : s,
         );
         await lager.settStopp(tur.id, stops);
-        await lager.leggIKo(tur.id, "status", { site_id: siteId, status });
+        await lager.leggIKo(tur.id, "status", { site_id: siteId, status, at: naa });
         void synkNa();
       },
     }),

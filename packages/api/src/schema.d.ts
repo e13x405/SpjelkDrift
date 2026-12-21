@@ -5641,6 +5641,12 @@ export interface components {
             status: components["schemas"]["StopStatus"];
         };
         StopInput: {
+            /**
+             * Format: date-time
+             * @description Når sjåføren trykket, fra telefonen. Settes når markeringen sendes etter at dekningen er tilbake.
+             *     Uten tidspunkt brukes tiden serveren mottok kallet.
+             */
+            at?: string | null;
             status?: null | components["schemas"]["VisitMark"];
         };
         /**

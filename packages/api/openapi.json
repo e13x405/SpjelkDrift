@@ -22891,6 +22891,14 @@
       "StopInput": {
         "type": "object",
         "properties": {
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når sjåføren trykket, fra telefonen. Settes når markeringen sendes etter at dekningen er tilbake.\nUten tidspunkt brukes tiden serveren mottok kallet."
+          },
           "status": {
             "oneOf": [
               {

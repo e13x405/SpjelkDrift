@@ -301,6 +301,37 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{stopp}");
     assert_eq!(stopp["status"], "ferdig");
 
+    // Tidspunkt fra telefonen brukes (markering gjort uten dekning), men ikke fra fremtiden.
+    let sted_url = format!("/api/sesongdrift/turer/{tur_id}/steder/{}", a["id"].as_str().unwrap());
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &sted_url,
+        Some(&sjafor),
+        o,
+        Some(json!({ "status": "ferdig", "at": ts(base, 12) })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, feil) = call(
+        &app,
+        "PUT",
+        &sted_url,
+        Some(&sjafor),
+        o,
+        Some(json!({ "status": "ferdig", "at": ts(Utc::now(), 120) })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{feil}");
+    let status_at: DateTime<Utc> =
+        sqlx::query_scalar("SELECT status_at FROM site_visits WHERE trip_id = $1::uuid AND site_id = $2::uuid")
+            .bind(tur_id)
+            .bind(a["id"].as_str().unwrap())
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(status_at, base + Duration::minutes(12));
+
     // Avslutt (to ganger), og punkter fra bufferet som kommer etterpå.
     let avslutt = json!({ "ended_at": ts(base, 30) });
     let (s, slutt) = call(
