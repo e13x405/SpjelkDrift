@@ -57,3 +57,14 @@ export function midtpunkt(g: Geometry | null): Position | null {
       return null;
   }
 }
+
+/** Ligger punktet inne i ringen (strålemetoden)? Ringen kan være lukket eller åpen. */
+export function punktIRing(ring: Position[], p: Position): boolean {
+  let inne = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inne = !inne;
+  }
+  return inne;
+}
