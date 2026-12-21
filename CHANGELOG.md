@@ -12,6 +12,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 - Ruteeditoren fyller visningsflaten nøyaktig, så siden ikke kan rulles. Bare rutekortet ruller inni seg.
 
+### Web: Hjem tilpasser seg appene
+
+- Hjem viser kort for appene bedriften har. Med Sesong: Live, siste natt, «Må ryddes» (glemte turer og steder uten kunde) og nattens ruter med hvem som kjører og fremdrift.
+- «Tilpass» på Hjem: slå kort av og på og flytt dem opp og ned. Valget gjelder bare den som er innlogget.
+
 ### Web: ruteeditoren krasjet over http
 
 - Ruteeditoren brukte `crypto.randomUUID`, som ikke finnes på sider over vanlig http (som demoen). Bruker nå den felles `nyId` med reserve.

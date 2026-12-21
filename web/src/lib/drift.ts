@@ -43,6 +43,13 @@ export const ruterQuery = queryOptions({
   queryFn: () => krev(api.GET("/api/sesongdrift/ruter")),
 });
 
+/** Rutene med hvem som kjører på en bestemt dato (YYYY-MM-DD). */
+export const ruterDatoQuery = (dato: string) =>
+  queryOptions({
+    queryKey: ["ruter", "dato", dato],
+    queryFn: () => krev(api.GET("/api/sesongdrift/ruter", { params: { query: { dato } } })),
+  });
+
 /** Bytt sjåfør og/eller maskin for én natt (tom verdi = ingen den natten). */
 export const settNatt = (id: string, dato: string, body: { user_id: string | null; equipment_id: string | null }) =>
   krev(api.PUT("/api/sesongdrift/ruter/{id}/natt/{dato}", { params: { path: { id, dato } }, body }));
