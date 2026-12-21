@@ -61,7 +61,7 @@ impl Module {
         match self {
             Module::Timer => "Timer og fravær",
             Module::Vedlikehold => "Periodisk vedlikehold",
-            Module::Sesongdrift => "Sesongdrift",
+            Module::Sesongdrift => "App: Sesong",
             Module::Brannvern => "Brannvern",
             Module::Hms => "HMS og internkontroll",
             Module::Feilmelding => "Feilmelding",

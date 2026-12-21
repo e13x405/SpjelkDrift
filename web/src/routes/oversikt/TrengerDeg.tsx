@@ -2,6 +2,7 @@
 // maskiner, timer og dokumenter). Det som er i orden vises ikke. Tom liste betyr at alt er i orden.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import type { Apper } from "../../lib/apper";
 import { utloperQuery } from "../../lib/fdv";
 import { arshjulQuery, avvikQuery, forfalt, hendelserQuery, oppgaverQuery } from "../../lib/kjerne";
 import { maskinerQuery } from "../../lib/maskiner";
@@ -10,23 +11,26 @@ import { appRoute } from "../../router";
 import { isoDato, mandag, plussDager, timerQuery, varighet } from "../../lib/timer";
 import { utkallQuery } from "../../lib/utkall";
 
-export function TrengerDeg({ timer, sesongdrift = false }: { timer: boolean; sesongdrift?: boolean }) {
+export function TrengerDeg({ timer: timerPa, sesongdrift = false, apper }: { timer: boolean; sesongdrift?: boolean; apper: Apper }) {
+  // Bare det som hører til appene bedriften har kjøpt: Bygg (oppgaver, avvik, kontroll, dokumenter, HMS), Penger (timer) og Mannskap (maskiner).
+  const { bygg, penger, mannskap } = apper;
+  const timer = timerPa && penger;
   const { orgId } = appRoute.useRouteContext();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
   const hms = !!org.data?.modules.some((m) => m.module === "hms" && m.enabled);
-  const hendelser = useQuery({ ...hendelserQuery("apen"), enabled: hms });
+  const hendelser = useQuery({ ...hendelserQuery("apen"), enabled: hms && bygg });
   const utenTiltak = (hendelser.data ?? []).filter((h) => !h.measures).length;
-  const maskiner = useQuery(maskinerQuery);
+  const maskiner = useQuery({ ...maskinerQuery, enabled: mannskap });
   const maskinFrist = (maskiner.data ?? []).filter((m) => m.service_status !== "ok" || m.eu_status !== "ok");
   const maskinForfalt = maskinFrist.filter((m) => m.service_status === "forfalt" || m.eu_status === "forfalt").length;
-  const oppgaver = useQuery(oppgaverQuery());
+  const oppgaver = useQuery({ ...oppgaverQuery(), enabled: bygg });
   // Kontroll av utstyret som har passert datoen.
-  const aret = useQuery(arshjulQuery(new Date().getFullYear()));
+  const aret = useQuery({ ...arshjulQuery(new Date().getFullYear()), enabled: bygg });
   const forfalteKontroller = (aret.data?.rows ?? []).reduce(
     (n, r) => n + r.entries.filter((e) => e.kind === "kontroll" && e.status === "forfalt").length,
     0,
   );
-  const avvik = useQuery(avvikQuery());
+  const avvik = useQuery({ ...avvikQuery(), enabled: bygg });
   // Timer fra forrige og denne uka, så det som ble glemt sist uke også synes.
   const fra = isoDato(plussDager(mandag(new Date()), -7));
   const til = isoDato(plussDager(mandag(new Date()), 6));
@@ -37,7 +41,7 @@ export function TrengerDeg({ timer, sesongdrift = false }: { timer: boolean; ses
   const apneAvvik = avvik.data ?? [];
   const hoye = apneAvvik.filter((a) => a.severity === "hoy").length;
   const venter = (timene.data ?? []).filter((t) => t.status !== "godkjent");
-  const utloper = useQuery(utloperQuery(60));
+  const utloper = useQuery({ ...utloperQuery(60), enabled: bygg });
   // Utkall fra siste 12 timer der noen ikke har svart ennå.
   const utkall = useQuery({
     ...utkallQuery(isoDato(plussDager(new Date(), -1))),

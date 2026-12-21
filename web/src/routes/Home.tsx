@@ -2,6 +2,7 @@
 // hovedhandlingen er «Kall ut sjåfører». Uten brøyting er hovedhandlingen «Ny oppgave».
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useApper } from "../lib/apper";
 import { liveQuery } from "../lib/drift";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
@@ -20,6 +21,7 @@ export function Home() {
   const sesongdrift = !!org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled);
   const timer = !!org.data?.modules.some((m) => m.module === "timer" && m.enabled);
   const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
+  const apper = useApper();
   const moduler = org.data?.modules.filter((m) => m.enabled).map((m) => m.module) ?? [];
 
   return (
@@ -30,7 +32,7 @@ export function Home() {
             Kall ut sjåfører
           </Link>
         )}
-        {orgId && leder && !sesongdrift && (
+        {orgId && leder && !sesongdrift && apper.bygg && (
           <Link to="/oppgaver" search={{ id: "ny" }} className="flex h-14 items-center rounded-control bg-action px-6 font-semibold text-on-action">
             Ny oppgave
           </Link>
@@ -42,14 +44,16 @@ export function Home() {
       {orgId && leder && (
         <div className="flex flex-wrap items-start gap-5">
           <div className="min-w-0 flex-[2_1_480px]">
-            <TrengerDeg timer={timer} sesongdrift={sesongdrift} />
+            <TrengerDeg timer={timer} sesongdrift={sesongdrift} apper={apper} />
           </div>
-          <div className="min-w-0 flex-[1_1_320px]">
-            <Verdi sesongdrift={sesongdrift} />
-          </div>
+          {(apper.bygg || apper.penger) && (
+            <div className="min-w-0 flex-[1_1_320px]">
+              <Verdi sesongdrift={sesongdrift} apper={apper} />
+            </div>
+          )}
         </div>
       )}
-      {orgId && !leder && (
+      {orgId && !leder && apper.bygg && (
         <Card>
           <p>
             Oppgavene dine finner du under{" "}

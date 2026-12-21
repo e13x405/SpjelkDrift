@@ -2,6 +2,7 @@
 // Tallene kommer fra det feltarbeiderne allerede har gjort, så lederen slipper å lete etter dem.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import type { Apper } from "../../lib/apper";
 import { fakturagrunnlagQuery } from "../../lib/drift";
 import { visKroner } from "../../lib/tekst";
 import { iso, kontrollrapporterQuery, maaned, verdiQuery } from "../../lib/verdi";
@@ -9,13 +10,13 @@ import { iso, kontrollrapporterQuery, maaned, verdiQuery } from "../../lib/verdi
 const tall = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 1 });
 const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function Verdi({ sesongdrift = false }: { sesongdrift?: boolean }) {
+export function Verdi({ sesongdrift = false, apper }: { sesongdrift?: boolean; apper: Apper }) {
   const denne = maaned(0);
   const forrige = maaned(-1);
   const verdi = useQuery(verdiQuery(denne.fra, denne.til));
-  const faktura = useQuery({ ...fakturagrunnlagQuery(forrige.fra, forrige.til), enabled: sesongdrift });
+  const faktura = useQuery({ ...fakturagrunnlagQuery(forrige.fra, forrige.til), enabled: sesongdrift && apper.penger });
   const sisteMaaned = iso(new Date(Date.now() - 30 * 86_400_000));
-  const rapporter = useQuery(kontrollrapporterQuery(sisteMaaned, iso(new Date())));
+  const rapporter = useQuery({ ...kontrollrapporterQuery(sisteMaaned, iso(new Date())), enabled: apper.bygg });
 
   const v = verdi.data;
   const rader: KlarRad[] = [];
@@ -42,14 +43,22 @@ export function Verdi({ sesongdrift = false }: { sesongdrift?: boolean }) {
 
   const fliser: { navn: string; verdi: string; under?: string }[] = v
     ? [
-        { navn: "Oppgaver utført", verdi: String(v.tasks_done) },
-        { navn: "Kontroller", verdi: String(v.controls_done), under: v.units_checked ? `${v.units_checked} enheter kontrollert` : undefined },
-        { navn: "Avvik lukket", verdi: String(v.deviations_closed) },
-        {
-          navn: "Timer godkjent",
-          verdi: tall.format(v.hours_approved),
-          under: v.hours_waiting ? `${tall.format(v.hours_waiting)} venter på deg` : undefined,
-        },
+        ...(apper.bygg
+          ? [
+              { navn: "Oppgaver utført", verdi: String(v.tasks_done) },
+              { navn: "Kontroller", verdi: String(v.controls_done), under: v.units_checked ? `${v.units_checked} enheter kontrollert` : undefined },
+              { navn: "Avvik lukket", verdi: String(v.deviations_closed) },
+            ]
+          : []),
+        ...(apper.penger
+          ? [
+              {
+                navn: "Timer godkjent",
+                verdi: tall.format(v.hours_approved),
+                under: v.hours_waiting ? `${tall.format(v.hours_waiting)} venter på deg` : undefined,
+              },
+            ]
+          : []),
       ]
     : [];
   const tomt = !!v && fliser.every((f) => f.verdi === "0");
@@ -63,7 +72,7 @@ export function Verdi({ sesongdrift = false }: { sesongdrift?: boolean }) {
       {verdi.isPending ? (
         <div className="h-28" aria-busy />
       ) : tomt ? (
-        <p className="py-4 text-muted">Tallene fyller seg opp etter hvert som oppgaver, kontroller og timer blir ført i appen.</p>
+        <p className="py-4 text-muted">Tallene fyller seg opp etter hvert som arbeidet blir ført i appen.</p>
       ) : (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-5 py-4">
           {fliser.map((f) => (

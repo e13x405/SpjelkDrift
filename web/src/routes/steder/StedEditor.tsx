@@ -8,6 +8,7 @@ import { Adressesok } from "../../kart/Adressesok";
 import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
 import { stedLag, tegneLag } from "../../kart/lag";
 import { useTegning, type Verktoy } from "../../kart/tegning";
+import { useApper } from "../../lib/apper";
 import { useUlagret } from "../../lib/ulagret";
 import { kunderQuery, lagreKunde, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
@@ -77,9 +78,10 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
   const kunder = useQuery(kunderQuery);
   const { orgId } = appRoute.useRouteContext();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
-  const brannvernPa = !!org.data?.modules.some((m) => m.module === "brannvern" && m.enabled);
-  const vedlikeholdPa = !!org.data?.modules.some((m) => m.module === "vedlikehold" && m.enabled);
-  const feilmeldingPa = !!org.data?.modules.some((m) => m.module === "feilmelding" && m.enabled);
+  const apper = useApper();
+  const brannvernPa = apper.bygg && !!org.data?.modules.some((m) => m.module === "brannvern" && m.enabled);
+  const vedlikeholdPa = apper.bygg && !!org.data?.modules.some((m) => m.module === "vedlikehold" && m.enabled);
+  const feilmeldingPa = apper.bygg && !!org.data?.modules.some((m) => m.module === "feilmelding" && m.enabled);
   const start = sted ? stedGeometri(sted) : null;
   const tegning = useTegning(start);
 
@@ -211,7 +213,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
     } catch {
       return;
     }
-    if (fra === "bygg") navigate({ to: "/steder/$id/bygget", params: { id: sted.id }, replace: true });
+    if (fra === "bygg" && apper.bygg) navigate({ to: "/steder/$id/bygget", params: { id: sted.id }, replace: true });
     else if (fra === "broyting") navigate({ to: "/steder/$id", params: { id: sted.id }, search: { fane: "aktivitet" }, replace: true });
   }, [sted, fraSok, navigate]);
   const kanTegne = redigerer;
