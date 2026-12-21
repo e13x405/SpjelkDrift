@@ -310,7 +310,13 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Route> {
 }
 
 /// LineString med minst to punkter, eller MultiLineString av slike.
-fn valid_road_geometry(g: &Value) -> bool {
+fn valid_road_geometry(g: &Value, kind: &str) -> bool {
+    if kind == "omrade" {
+        // Et område er én lukket ring med minst tre ulike hjørner.
+        let ring = g.get("coordinates").and_then(|c| c.get(0)).and_then(Value::as_array);
+        return g.get("type").and_then(Value::as_str) == Some("Polygon")
+            && ring.is_some_and(|r| r.len() >= 4 && r.first() == r.last());
+    }
     let line = |l: &Value| l.as_array().is_some_and(|c| c.len() >= 2);
     let coords = g.get("coordinates").and_then(Value::as_array);
     match (g.get("type").and_then(Value::as_str), coords) {
@@ -326,12 +332,14 @@ fn check(input: &RouteInput) -> AppResult<String> {
         return Err(AppError::BadRequest("Et sted kan bare stå én gang i ruten".into()));
     }
     for road in input.roads.iter().flatten() {
-        if !matches!(road.kind.as_str(), "jobb" | "transport") {
-            return Err(AppError::BadRequest("Veiroden må være jobb eller transport".into()));
-        }
-        if !valid_road_geometry(&road.geometry) {
+        if !matches!(road.kind.as_str(), "jobb" | "transport" | "omrade") {
             return Err(AppError::BadRequest(
-                "Veiroden må være en linje (eller flere linjer) med minst to punkter".into(),
+                "Veiroden må være jobb, transport eller område".into(),
+            ));
+        }
+        if !valid_road_geometry(&road.geometry, &road.kind) {
+            return Err(AppError::BadRequest(
+                "Veiroden må være en linje med minst to punkter, og et område en lukket flate".into(),
             ));
         }
     }

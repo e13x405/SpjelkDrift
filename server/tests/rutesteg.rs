@@ -105,3 +105,39 @@ async fn steder_og_veier_har_en_felles_rekkefolge(pool: PgPool) {
         assert_eq!(s, StatusCode::BAD_REQUEST, "{svar}");
     }
 }
+
+#[sqlx::test]
+async fn omrade_lagres_som_flate_og_apen_ring_avvises(pool: PgPool) {
+    let (o, _) = org(&pool, "A", "admin@test.no").await;
+    enable(&pool, o, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let t = login(&app, "admin@test.no").await;
+
+    let ring =
+        json!({ "type": "Polygon", "coordinates": [[[10.0, 59.9], [10.001, 59.9], [10.001, 59.901], [10.0, 59.9]]] });
+    let (s, r) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "A", "site_ids": [], "roads": [{ "kind": "omrade", "name": "P-plassen", "geometry": ring }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["roads"][0]["kind"], "omrade");
+    assert_eq!(r["roads"][0]["geometry"]["type"], "Polygon");
+
+    let aapen =
+        json!({ "type": "Polygon", "coordinates": [[[10.0, 59.9], [10.001, 59.9], [10.001, 59.901], [10.002, 59.9]]] });
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "B", "site_ids": [], "roads": [{ "kind": "omrade", "geometry": aapen }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+}
