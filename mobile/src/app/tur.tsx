@@ -10,6 +10,7 @@ import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { meld } from "../lib/melding";
+import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, type Rute, type Stopp } from "../lib/sesongdrift";
@@ -50,6 +51,14 @@ function visAvstand(m: number) {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
 
+/** Så nært regnes bilen for å være framme på stedet. */
+const FRAMME_M = 80;
+
+function visVarighet(fraIso: string) {
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(fraIso)) / 60_000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} t ${min % 60} min`;
+}
+
 function visTid(fraIso: string, na: number) {
   const s = Math.max(0, Math.floor((na - Date.parse(fraIso)) / 1000));
   const t = Math.floor(s / 3600);
@@ -67,7 +76,9 @@ const STATUSTEKST: Record<Stopp["status"], string> = {
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet } = useTur();
+  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet } = useTur();
+  // Sted sjåføren har trykket på i listen, når rekkefølgen i natt er en annen enn i ruta.
+  const [valgtSted, setValgtSted] = useState<string | null>(null);
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -139,17 +150,29 @@ export default function TurPagar() {
 
   const stops = tur?.stops ?? [];
   const ferdige = stops.filter((s) => s.status === "ferdig" || s.status === "hoppet_over").length;
-  const neste = stops.find((s) => s.status === "venter" || s.status === "besokt") ?? null;
+  // Stedet knappen gjelder: det sjåføren har valgt, ellers det bilen står på, ellers neste i ruta.
+  const gjenstar = stops.filter((s) => s.status === "venter" || s.status === "besokt");
+  const her = posisjon
+    ? gjenstar
+        .map((s) => ({ s, m: avstandM(posisjon, s) }))
+        .filter((x) => x.m <= FRAMME_M)
+        .sort((a, b) => a.m - b.m)[0]?.s
+    : undefined;
+  const neste = gjenstar.find((s) => s.site_id === valgtSted) ?? her ?? gjenstar[0] ?? null;
   const avstandNeste = useMemo(
     () => (neste && posisjon ? avstandM(posisjon, neste) : null),
     [neste, posisjon],
   );
+  const framme = avstandNeste != null && avstandNeste <= FRAMME_M;
+  // Portkode og «pass opp for …» står på stedet, og skal vises der jobben gjøres.
+  const merknad = neste ? steder.find((s) => s.id === neste.site_id)?.note : null;
 
   if (!tur) return <Redirect href="/" />;
 
   /** «Ferdig med stedet» med Angre i beskjeden, så et feiltrykk med hansker lett rettes. */
   function ferdigMedSted(s: Stopp) {
     void settStatus(s.site_id, "ferdig");
+    setValgtSted(null);
     meld({
       tekst: `Ferdig: ${s.name}`,
       undertekst: tilkoblet ? undefined : "Lagret på telefonen, sendes når du har dekning",
@@ -159,6 +182,19 @@ export default function TurPagar() {
     });
   }
   const igjen = stops.length - ferdige;
+
+  /** Kort oppsummering etter turen, så sjåføren ser at den er lagret. */
+  async function avsluttTuren() {
+    if (!tur) return;
+    const oppsummering = [visVarighet(tur.started_at), stops.length > 0 ? `${ferdige} av ${stops.length} steder` : ""].filter(Boolean).join(" · ");
+    await avslutt();
+    meld({
+      tekst: "Turen er avsluttet",
+      undertekst: tilkoblet ? oppsummering : `${oppsummering} · sendes når du har dekning`,
+      tone: tilkoblet ? "ok" : "venter",
+      plass: "topp",
+    });
+  }
 
   const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: 1 };
   const ikonknapp = (navn: IkonNavn, etikett: string, onPress: () => void, aktiv = false) => (
@@ -310,9 +346,12 @@ export default function TurPagar() {
             {neste ? (
               <>
                 <Text style={[styles.overskrift, { color: c.link }]}>
-                  Neste{avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}
+                  {framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
                 </Text>
                 <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={1}>{neste.name}</Text>
+                {!!merknad && (
+                  <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
+                )}
               </>
             ) : (
               <>
@@ -321,6 +360,17 @@ export default function TurPagar() {
               </>
             )}
           </Pressable>
+          {neste && !framme && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Kjør til ${neste.name}`}
+              onPress={() => kjorHit(neste)}
+              style={[styles.kjor, flate, { borderRadius: radius.control, minHeight: size.glove }]}
+            >
+              <Ikon navn="kjor" farge={c.text} str={20} />
+              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Kjør hit</Text>
+            </Pressable>
+          )}
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aktiviteter}>
@@ -354,10 +404,19 @@ export default function TurPagar() {
               return (
                 <View key={s.site_id} style={[styles.listeRad, flate, { borderRadius: radius.control, minHeight: size.glove }]}>
                   <View style={[styles.prikk, { backgroundColor: markorFarge(s), borderWidth: 1, borderColor: c.line }]} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={gjort ? s.name : `Ta ${s.name} nå`}
+                    disabled={gjort}
+                    onPress={() => {
+                      setValgtSted(s.site_id);
+                      setVisListe(false);
+                    }}
+                    style={{ flex: 1, minWidth: 0, minHeight: size.glove, justifyContent: "center" }}
+                  >
                     <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{s.name}</Text>
-                    <Text style={{ color: c.muted, fontSize: 13 }}>{STATUSTEKST[s.status]}</Text>
-                  </View>
+                    <Text style={{ color: c.muted, fontSize: 13 }}>{s === neste ? "Nå" : STATUSTEKST[s.status]}</Text>
+                  </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => void settStatus(s.site_id, gjort ? null : "hoppet_over")}
@@ -384,11 +443,11 @@ export default function TurPagar() {
             <HoldKnapp
               tekst="Avslutt turen"
               holdTekst={igjen > 0 ? `Hold inne · ${igjen} ${igjen === 1 ? "sted" : "steder"} er ikke ferdig` : "Hold inne"}
-              onFerdig={() => void avslutt()}
+              onFerdig={() => void avsluttTuren()}
             />
           </>
         ) : (
-          <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avslutt()} />
+          <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avsluttTuren()} />
         )}
       </View>
     </View>
@@ -414,6 +473,7 @@ const styles = StyleSheet.create({
   listeRad: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12 },
   aktiviteter: { gap: 8 },
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
+  kjor: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
   liteKnapp: { justifyContent: "center", paddingHorizontal: 14 },
   hovedknapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   hovedTekst: { fontSize: 21, fontWeight: "600" },
