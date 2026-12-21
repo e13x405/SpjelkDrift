@@ -2261,6 +2261,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/hjelp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hvem som er ute nå, og hvem som vil hjelpe deg. */
+        get: operations["hjelp_oversikt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/hjelp/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Svar ja eller nei til en kollega som vil hjelpe. */
+        put: operations["hjelp_svar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/live": {
         parameters: {
             query?: never;
@@ -2459,6 +2493,23 @@ export interface paths {
         put?: never;
         /** Avslutt turen. Idempotent: en avsluttet tur forblir som den er. */
         post: operations["tur_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/hjelp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spør om å få hjelpe på turen til en kollega. */
+        post: operations["hjelp_spor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3497,6 +3548,23 @@ export interface components {
             /** @description Hva som ble gjort. */
             note?: string | null;
         };
+        Colleague: {
+            /**
+             * Format: int64
+             * @description Steder på ruten ingen har gjort eller vært innom.
+             */
+            remaining: number;
+            /** @description Din forespørsel til denne turen: venter, godtatt eller avslatt. */
+            request?: string | null;
+            /** Format: uuid */
+            route_id: string;
+            route_name: string;
+            /** Format: int64 */
+            total: number;
+            /** Format: uuid */
+            trip_id: string;
+            user_name: string;
+        };
         CommentInput: {
             body: string;
         };
@@ -4239,6 +4307,20 @@ export interface components {
         Health: {
             status: string;
             version: string;
+        };
+        Help: {
+            /** @description Andre som kjører en rute nå. */
+            colleagues: components["schemas"]["Colleague"][];
+            /** @description Kolleger som venter på svar om å få hjelpe deg. */
+            requests: components["schemas"]["HelpRequest"][];
+        };
+        HelpAnswer: {
+            accept: boolean;
+        };
+        HelpRequest: {
+            /** Format: uuid */
+            id: string;
+            user_name: string;
         };
         HourRate: {
             /**
@@ -5742,6 +5824,11 @@ export interface components {
             activity?: null | components["schemas"]["TripActivity"];
             /**
              * Format: uuid
+             * @description Turen til kollegaen du hjelper. Krever at kollegaen har sagt ja.
+             */
+            helps?: string | null;
+            /**
+             * Format: uuid
              * @description Laget av appen (UUID v4), så turen kan startes uten dekning.
              */
             id: string;
@@ -5761,6 +5848,8 @@ export interface components {
              * @description Første gang GPS så bilen på stedet.
              */
             arrived_at?: string | null;
+            /** @description Kollegaen på samme rute som har markert stedet, når du ikke har gjort det selv. */
+            colleague?: string | null;
             kind: components["schemas"]["SiteKind"];
             /** Format: double */
             lat: number;
@@ -12792,6 +12881,78 @@ export interface operations {
             };
         };
     };
+    hjelp_oversikt: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Help"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hjelp_svar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpAnswer"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     sesongdrift_live: {
         parameters: {
             query?: never;
@@ -13433,6 +13594,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Trip"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    hjelp_spor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             404: {

@@ -10683,6 +10683,120 @@
         }
       }
     },
+    "/api/sesongdrift/hjelp": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Hvem som er ute nå, og hvem som vil hjelpe deg.",
+        "operationId": "hjelp_oversikt",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Help"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/hjelp/{id}": {
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Svar ja eller nei til en kollega som vil hjelpe.",
+        "operationId": "hjelp_svar",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/live": {
       "get": {
         "tags": [
@@ -11791,6 +11905,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Trip"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/turer/{id}/hjelp": {
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Spør om å få hjelpe på turen til en kollega.",
+        "operationId": "hjelp_spor",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -16547,6 +16719,49 @@
           }
         }
       },
+      "Colleague": {
+        "type": "object",
+        "required": [
+          "trip_id",
+          "user_name",
+          "route_id",
+          "route_name",
+          "remaining",
+          "total"
+        ],
+        "properties": {
+          "remaining": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Steder på ruten ingen har gjort eller vært innom."
+          },
+          "request": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Din forespørsel til denne turen: venter, godtatt eller avslatt."
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_name": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_name": {
+            "type": "string"
+          }
+        }
+      },
       "CommentInput": {
         "type": "object",
         "required": [
@@ -18791,6 +19006,56 @@
             "type": "string"
           },
           "version": {
+            "type": "string"
+          }
+        }
+      },
+      "Help": {
+        "type": "object",
+        "required": [
+          "colleagues",
+          "requests"
+        ],
+        "properties": {
+          "colleagues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Colleague"
+            },
+            "description": "Andre som kjører en rute nå."
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HelpRequest"
+            },
+            "description": "Kolleger som venter på svar om å få hjelpe deg."
+          }
+        }
+      },
+      "HelpAnswer": {
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HelpRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "user_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_name": {
             "type": "string"
           }
         }
@@ -23300,6 +23565,14 @@
               }
             ]
           },
+          "helps": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Turen til kollegaen du hjelper. Krever at kollegaen har sagt ja."
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -23357,6 +23630,13 @@
             ],
             "format": "date-time",
             "description": "Første gang GPS så bilen på stedet."
+          },
+          "colleague": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kollegaen på samme rute som har markert stedet, når du ikke har gjort det selv."
           },
           "kind": {
             "$ref": "#/components/schemas/SiteKind"
