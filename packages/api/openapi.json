@@ -19740,7 +19740,10 @@
           "feilmelding",
           "innkjop",
           "rapport",
-          "integrasjoner"
+          "integrasjoner",
+          "bygg",
+          "penger",
+          "mannskap"
         ]
       },
       "ModuleReady": {

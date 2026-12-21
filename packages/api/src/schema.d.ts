@@ -4598,7 +4598,7 @@ export interface components {
          */
         MeterUnit: "timer" | "km";
         /** @enum {string} */
-        Module: "timer" | "vedlikehold" | "sesongdrift" | "brannvern" | "hms" | "feilmelding" | "innkjop" | "rapport" | "integrasjoner";
+        Module: "timer" | "vedlikehold" | "sesongdrift" | "brannvern" | "hms" | "feilmelding" | "innkjop" | "rapport" | "integrasjoner" | "bygg" | "penger" | "mannskap";
         ModuleReady: {
             module: components["schemas"]["Module"];
             ready: boolean;
