@@ -332,13 +332,13 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
             .unwrap();
     assert_eq!(status_at, base + Duration::minutes(12));
 
-    // Avslutt (to ganger), og punkter fra bufferet som kommer etterpå.
+    // Driftsleder kan avslutte en glemt tur. Sjåføren sender avslutningen på nytt etterpå (samme tur).
     let avslutt = json!({ "ended_at": ts(base, 30) });
     let (s, slutt) = call(
         &app,
         "POST",
         &format!("/api/sesongdrift/turer/{tur_id}/avslutt"),
-        Some(&sjafor),
+        Some(&leder),
         o,
         Some(avslutt.clone()),
     )
