@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruteeditoren: kjøreveien kommer av seg selv
+
+- Mellom stedene i ruta vises raskeste kjørevei automatisk (stiplet blå strek, hentet fra veinettet), med lengde og en av/på-bryter som huskes. «Tegn transport» er fjernet fra «+ Legg til», siden man ikke lenger skal tegne den. Transport som allerede er tegnet for hånd vises som før, og da vises ikke den automatiske strekningen mellom de to stedene.
+
+### Web: ruteeditoren scroller ikke lenger
+
+- Ruteeditoren fyller visningsflaten nøyaktig, så siden ikke kan rulles. Bare rutekortet ruller inni seg.
+
 ### Web: Hjem tilpasser seg appene
 
 - Hjem viser kort for appene bedriften har. Med Sesong: Live, siste natt, «Må ryddes» (glemte turer og steder uten kunde) og nattens ruter med hvem som kjører og fremdrift.

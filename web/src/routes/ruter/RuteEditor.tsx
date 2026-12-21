@@ -1,14 +1,14 @@
 // Rute: navn og steder i kjørerekkefølge. Klikk på et sted i kartet for å legge det til eller ta det ut.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { useUlagret } from "../../lib/ulagret";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
-import { klikkbareStedLag, stedLag, tegneLag, veirodeLag } from "../../kart/lag";
+import { autoTransportLag, klikkbareStedLag, stedLag, tegneLag, veirodeLag } from "../../kart/lag";
 import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
-import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
+import { kunderQuery, lagreRute, snapp, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { arealM2, avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
 import { stedTypeNavn, visMinutter } from "../../lib/tekst";
@@ -184,6 +184,45 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       ) - lengdeIRekkefolge(stedPunkter)
     : 0;
 
+  // Raskeste kjørevei mellom stedene, hentet fra veinettet. Av/på huskes. Der en transport er tegnet for hånd, brukes den i stedet.
+  const [visKjorevei, setVisKjorevei] = useState(() => localStorage.getItem("sd.kjorevei") !== "av");
+  const kjoreparr = useMemo(() => {
+    const ut: { fra: Sted; til: Sted }[] = [];
+    for (let k = 0; k + 1 < rekkefolge.length; k++) {
+      const a = rekkefolge[k];
+      const b = rekkefolge[k + 1];
+      if (a[0] !== "s" || b[0] !== "s") continue;
+      const fra = steder.find((x) => x.id === a.slice(2));
+      const til = steder.find((x) => x.id === b.slice(2));
+      if (fra && til) ut.push({ fra, til });
+    }
+    return ut;
+  }, [rekkefolge, steder]);
+  const kjorevei = useQueries({
+    queries: kjoreparr.map(({ fra, til }) => {
+      const a = midtpunkt(stedGeometri(fra));
+      const b = midtpunkt(stedGeometri(til));
+      return {
+        queryKey: ["kjorevei", a, b],
+        queryFn: () => (a && b ? snapp(a, b) : Promise.resolve(null)),
+        enabled: visKjorevei && !!a && !!b,
+        staleTime: Infinity,
+        retry: false,
+      };
+    }),
+  });
+  const kjoreGeo = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: kjorevei.flatMap((q) =>
+        visKjorevei && q.data ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: q.data } }] : [],
+      ),
+    }),
+    [kjorevei, visKjorevei],
+  );
+  const kjoreMeter = kjoreGeo.features.reduce((sum, f) => sum + lengdeM(f.geometry.coordinates), 0);
+  const kjoreVenter = visKjorevei && kjorevei.some((q) => q.isFetching);
+  const kjoreFeilet = visKjorevei && kjoreparr.length > 0 && !kjoreVenter && kjorevei.every((q) => !q.data);
   const veiGeo = useMemo(
     () => ({
       type: "FeatureCollection" as const,
@@ -368,7 +407,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     setMeny(false);
   };
   return (
-    <form onSubmit={onSubmit} className="relative h-[calc(100vh-7rem)] min-h-[560px]">
+    <form onSubmit={onSubmit} className="relative h-full min-h-[480px]">
       {ulagret.dialog}
       <div className="absolute inset-0">
         <Kart
@@ -377,6 +416,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
           markor={tegnerKind || feltModus === "tegner" || delModus || nyttSted?.trim() ? "crosshair" : undefined}
         >
           <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
+          <GeoJsonLag id="kjorevei" data={kjoreGeo} lag={autoTransportLag("kjorevei")} />
           <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
           {(tegnerKind || feltModus === "tegner" || delModus) && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
           {(tegnerKind || feltModus === "tegner" || delModus) && <KartKlikk onKlikk={tegn.klikk} />}
@@ -756,7 +796,6 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                 />
                 <MenyValg tittel="Nytt sted i kartet" tekst="Skriv navn, trykk i kartet" onClick={velgMeny(() => (avbrytVei(), setNyttSted("")))} />
                 <MenyValg tittel="Tegn vei" tekst="Veien det skal gjøres jobb på" onClick={velgMeny(() => startVei("jobb"))} />
-                <MenyValg tittel="Tegn transport" tekst="Veien du kjører mellom jobbene" onClick={velgMeny(() => startVei("transport"))} />
                 <MenyValg tittel="Tegn område" tekst="Rundt et bygg eller en parkeringsplass" onClick={velgMeny(() => startVei("omrade"))} />
                 <MenyValg tittel="Hent veier fra et felt" tekst="Velg mange veier på én gang" onClick={velgMeny(startFelt)} />
               </div>
@@ -834,6 +873,26 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   );
                 })}
               </ol>
+            )}
+            {kjoreparr.length > 0 && (
+              <div className="mt-2">
+                <label className="flex min-h-12 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={visKjorevei}
+                    onChange={(e) => {
+                      setVisKjorevei(e.target.checked);
+                      localStorage.setItem("sd.kjorevei", e.target.checked ? "pa" : "av");
+                    }}
+                  />
+                  <span>
+                    Vis raskeste kjørevei mellom stedene
+                    {visKjorevei && kjoreMeter > 0 && <span className="text-muted"> · ca. {visMeter(Math.round(kjoreMeter))}</span>}
+                    {kjoreVenter && <span className="text-muted"> · henter …</span>}
+                  </span>
+                </label>
+                {kjoreFeilet && <p className="text-sm text-muted">Veinettet svarer ikke, så kjøreveien vises ikke.</p>}
+              </div>
             )}
             {iRuta.length > 0 && (
               <p className="mt-2 text-sm text-muted">

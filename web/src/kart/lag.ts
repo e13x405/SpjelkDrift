@@ -150,3 +150,16 @@ export function veirodeLag(prefix: string): Lag[] {
     },
   ];
 }
+
+/** Raskeste kjørevei mellom stedene, beregnet automatisk: stiplet blå strek under veiene i ruta. */
+export function autoTransportLag(prefix: string): Lag[] {
+  const f = kartfarger();
+  return [
+    {
+      id: `${prefix}-linje`,
+      type: "line",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": f.link, "line-width": 3, "line-dasharray": [1.5, 2] },
+    },
+  ];
+}
