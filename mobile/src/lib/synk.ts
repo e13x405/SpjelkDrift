@@ -117,6 +117,7 @@ async function oppdaterStopp(tripId: string, fraServer: Stopp[]) {
   }
   const stops = fraServer.map((s) => (ventende.has(s.site_id) ? { ...s, status: ventende.get(s.site_id)! } : s));
   const kjent = new Set(stops.map((s) => s.site_id));
-  stops.push(...tur.stops.filter((s) => usendte.has(s.site_id) && !kjent.has(s.site_id)));
+  // Det samme gjelder steder sjåføren har hentet inn selv og ikke har gjort noe med ennå.
+  stops.push(...tur.stops.filter((s) => (s.valgt || usendte.has(s.site_id)) && !kjent.has(s.site_id)));
   await lager.settStopp(tripId, stops);
 }

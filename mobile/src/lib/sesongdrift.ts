@@ -5,7 +5,8 @@ import { api, hentLegitimasjon } from "./session";
 
 export type Sted = Schemas["Site"];
 export type Rute = Schemas["Route"];
-export type Stopp = Schemas["Stop"];
+/** `valgt` er satt av telefonen på steder sjåføren selv har hentet inn på turen. */
+export type Stopp = Schemas["Stop"] & { valgt?: boolean };
 export type StoppStatus = Schemas["StopStatus"];
 export type Tur = Schemas["Trip"];
 export type NyttSted = Schemas["NewStopInput"];

@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { DraDit } from "../../components/DraDit";
 import { Ikon } from "../../components/Ikon";
 import * as lager from "../../lib/lager";
 import { hent } from "../../lib/sesongdrift";
@@ -74,6 +75,7 @@ export default function Sted() {
             {!!sted.note && <Text style={{ color: c.text, fontSize: 16, marginTop: 6 }}>{sted.note}</Text>}
           </View>
         )}
+        {sted && <DraDit sted={sted} />}
 
         {harBygg && <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Åpne oppgaver</Text>}
         {harBygg && apne.length === 0 && <Text style={{ color: c.muted, fontSize: 16 }}>Ingen åpne oppgaver her.</Text>}

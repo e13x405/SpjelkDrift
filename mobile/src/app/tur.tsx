@@ -1,7 +1,7 @@
 // «Tur pågår»: kart i fullskjerm med ruten, stedene og bilen. Én hovedhandling: «Ferdig med stedet».
 // Over hovedknappen velger sjåføren hva hen gjør (brøyting, strøing …) med ett trykk.
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
@@ -77,9 +77,7 @@ const STATUSTEKST: Record<Stopp["status"], string> = {
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, nyttSted } = useTur();
-  // Sted sjåføren har trykket på i listen, når rekkefølgen i natt er en annen enn i ruta.
-  const [valgtSted, setValgtSted] = useState<string | null>(null);
+  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, nyttSted, valgtSted, velgSted: setValgtSted } = useTur();
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -307,6 +305,7 @@ export default function TurPagar() {
         <View style={{ gap: 8 }}>
           {ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
           {ikonknapp("folg", "Følg bilen", () => setFolg(true), folg)}
+          {ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
           {ikonknapp("pluss", "Nytt sted her", () => {
             if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
             setVisLag(false);

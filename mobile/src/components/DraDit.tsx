@@ -1,0 +1,34 @@
+// Hovedhandlingen for et sted utenfor ruta: under tur blir det neste stopp, ellers starter en tur dit.
+import { router } from "expo-router";
+import { useState } from "react";
+import { Text, View } from "react-native";
+import type { Sted } from "../lib/sesongdrift";
+import { useTheme } from "../lib/theme";
+import { useTur } from "../lib/tur";
+import { useMeg } from "../lib/useMeg";
+import { Knapp } from "./Knapp";
+
+export function DraDit({ sted }: { sted: Sted }) {
+  const { c } = useTheme();
+  const { klar, tur, start, taSted } = useTur();
+  const { kanKjore } = useMeg();
+  const [opptatt, setOpptatt] = useState(false);
+  const [feil, setFeil] = useState<string | null>(null);
+  if (!kanKjore) return null;
+
+  async function dra() {
+    setOpptatt(true);
+    setFeil(null);
+    const melding = tur ? await taSted(sted).then(() => null) : await start(null, sted);
+    setOpptatt(false);
+    if (melding) setFeil(melding);
+    else router.dismissTo("/tur");
+  }
+
+  return (
+    <View style={{ gap: 8 }}>
+      {feil && <Text style={{ color: c.crit, fontSize: 15 }}>{feil}</Text>}
+      <Knapp tekst={tur ? "Ta dette nå" : "Start tur hit"} ikon="spill" onPress={() => void dra()} opptatt={opptatt} disabled={!klar} />
+    </View>
+  );
+}
