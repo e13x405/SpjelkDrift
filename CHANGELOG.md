@@ -244,6 +244,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
 - Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
+### Web: ruteeditor, dra og foreslå rekkefølge
+
+- Stedene og veirodene i en rute flyttes ved å dra i håndtaket (pilene finnes fortsatt for berøring og tastatur).
+- «Foreslå rekkefølge»: starter på det første stedet og tar nærmeste sted hele veien, retter så ut kryssende strekk. Regnes i nettleseren (luftlinje), uten tjeneste og uten kostnad, og kan angres. Viser hvor mye kortere ruta ble.
+- Rutelisten viser samlet lengde på de tegnede veiene.
+
 ### Web: ruteeditor med veiroder
 
 - Ruter kan ha **veiroder** i tillegg til steder: `roads` i `GET/POST/PUT /api/sesongdrift/ruter`. En veirode er en tegnet linje med type `jobb` (veien det skal gjøres jobb på) eller `transport` (veien du kjører for å komme til neste jobb) og et valgfritt navn. Utelates `roads` ved oppdatering, beholdes de som finnes. Tabellen route_roads med RLS og test. Veirodene gir ikke fakturagrunnlag og har ingen kundeavtale.

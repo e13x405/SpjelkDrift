@@ -44,6 +44,7 @@ const stier = {
   forrige: <path d="M15 6l-6 6 6 6" />,
   neste: <path d="M9 6l6 6-6 6" />,
   fjern: <path d="M6 6l12 12M18 6L6 18" />,
+  dra: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" strokeWidth="3" />,
   sok: (
     <>
       <circle cx="11" cy="11" r="7" />
