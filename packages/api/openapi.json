@@ -21879,11 +21879,16 @@
           "name",
           "site_ids",
           "roads",
+          "assignment",
           "archived"
         ],
         "properties": {
           "archived": {
             "type": "boolean"
+          },
+          "assignment": {
+            "$ref": "#/components/schemas/RouteAssignment",
+            "description": "Hvem som vanligvis kjører ruten, og med hvilken maskin."
           },
           "id": {
             "type": "string",
@@ -21909,6 +21914,58 @@
           }
         }
       },
+      "RouteAssignment": {
+        "type": "object",
+        "properties": {
+          "equipment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "equipment_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "user_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RouteAssignmentInput": {
+        "type": "object",
+        "properties": {
+          "equipment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Fast maskin. Tom: ingen."
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Fast sjåfør. Tom: ingen."
+          }
+        }
+      },
       "RouteInput": {
         "type": "object",
         "required": [
@@ -21918,6 +21975,17 @@
         "properties": {
           "archived": {
             "type": "boolean"
+          },
+          "assignment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RouteAssignmentInput",
+                "description": "Utelates det, beholdes tildelingen ruten har fra før. En tom verdi fjerner sjåføren eller maskinen."
+              }
+            ]
           },
           "name": {
             "type": "string"

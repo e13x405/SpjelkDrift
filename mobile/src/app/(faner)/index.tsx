@@ -5,7 +5,7 @@
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";
 import { Redirect, router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -36,6 +36,8 @@ export default function Na() {
   const [feil, setFeil] = useState<string | null>(null);
   const [sok, setSok] = useState("");
   const [sistRute, setSistRute] = useState<string | null>(null);
+  const [sistLastet, setSistLastet] = useState(false);
+  const forvalgt = useRef(false);
   const [uleste, setUleste] = useState(0);
   const [avviste, setAvviste] = useState<Avvist[]>([]);
   const [utkall, setUtkall] = useState<Schemas["Callout"][]>([]);
@@ -55,15 +57,23 @@ export default function Na() {
   const { avvik } = useAvvik();
   const avvikARette = avvik.filter((a) => a.can_close).length;
 
-  // Ruten man kjørte sist er valgt på forhånd, så det vanlige er ett trykk på «Start tur».
+  // Rutene som er tildelt meg (fast sjåfør) kommer først.
+  const dineRuter = ruter.filter((r) => r.assignment?.user_id && r.assignment.user_id === me?.user.id);
+
+  // Ruten er valgt på forhånd, så det vanlige er ett trykk på «Start tur»: en rute som er tildelt meg
+  // (den jeg kjørte sist av dem), ellers ruten jeg kjørte sist.
   useEffect(() => {
     SecureStore.getItemAsync(SIST_RUTE)
-      .then((id) => {
-        setSistRute(id);
-        if (id) setValgtRute((v) => v ?? id);
-      })
-      .catch(() => {});
+      .then((id) => setSistRute(id || null))
+      .catch(() => {})
+      .finally(() => setSistLastet(true));
   }, []);
+  useEffect(() => {
+    if (forvalgt.current || !sistLastet || ruter.length === 0 || !me) return;
+    forvalgt.current = true;
+    const id = (dineRuter.find((r) => r.id === sistRute) ?? dineRuter[0])?.id ?? (ruter.some((r) => r.id === sistRute) ? sistRute : null);
+    if (id) setValgtRute((v) => v ?? id);
+  }, [sistLastet, ruter, me, sistRute]);
 
   useEffect(() => {
     if (orgId) void oppfrisk();
@@ -170,7 +180,7 @@ export default function Na() {
   const ord = sok.toLocaleLowerCase("nb").split(/\s+/).filter(Boolean);
   const sorterteRuter = ruter
     .filter((r) => ord.every((o) => r.name.toLocaleLowerCase("nb").includes(o)))
-    .sort((a, b) => Number(b.id === sistRute) - Number(a.id === sistRute));
+    .sort((a, b) => Number(dineRuter.includes(b)) - Number(dineRuter.includes(a)) || Number(b.id === sistRute) - Number(a.id === sistRute));
 
   const kort = { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card };
   const sekundar = [styles.sekundar, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget + 4 }];
@@ -265,7 +275,7 @@ export default function Na() {
               <Rad
                 ikon={<IkonFlis navn="sted" />}
                 tittel={rute?.name ?? "Uten rute"}
-                under={rute ? `${rute.site_ids.length} steder${rute.id === sistRute ? " · sist kjørt" : ""}` : "Velg rute, eller kjør uten"}
+                under={rute ? `${rute.site_ids.length} steder${ruteMerke(rute, dineRuter.includes(rute), sistRute)}` : "Velg rute, eller kjør uten"}
                 onPress={() => setVisRuter((v) => !v)}
                 tillegg={<Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{visRuter ? "Lukk" : "Bytt"}</Text>}
               />
@@ -300,7 +310,7 @@ export default function Na() {
                         <Text style={{ color: c.text, fontSize: 17 }}>{r?.name ?? "Uten rute"}</Text>
                         {r && (
                           <Text style={{ color: c.muted, fontSize: 14 }}>
-                            {r.site_ids.length} steder{r.id === sistRute ? " · sist kjørt" : ""}
+                            {r.site_ids.length} steder{ruteMerke(r, dineRuter.includes(r), sistRute)}
                           </Text>
                         )}
                       </View>
@@ -402,3 +412,11 @@ const styles = StyleSheet.create({
   knappTekst: { fontSize: 19, fontWeight: "600" },
   sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });
+
+/** «· din rute · Volvo L60» eller «· sist kjørt», til linjen under rutenavnet. */
+function ruteMerke(r: Schemas["Route"], din: boolean, sistRute: string | null): string {
+  const maskin = r.assignment?.equipment_name;
+  if (din) return ` · din rute${maskin ? ` · ${maskin}` : ""}`;
+  if (r.id === sistRute) return " · sist kjørt";
+  return r.assignment?.user_name ? ` · ${r.assignment.user_name}` : "";
+}
