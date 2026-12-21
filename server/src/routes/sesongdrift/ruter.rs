@@ -27,7 +27,25 @@ pub struct Route {
     pub site_ids: Vec<Uuid>,
     /// Veiroder i rekkefølge: veistykker det skal jobbes på («jobb») eller kjøres for å komme videre («transport»).
     pub roads: Vec<RouteRoad>,
+    /// Hvem som vanligvis kjører ruten, og med hvilken maskin.
+    pub assignment: RouteAssignment,
     pub archived: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RouteAssignment {
+    pub user_id: Option<Uuid>,
+    pub user_name: Option<String>,
+    pub equipment_id: Option<Uuid>,
+    pub equipment_name: Option<String>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct RouteAssignmentInput {
+    /// Fast sjåfør. Tom: ingen.
+    pub user_id: Option<Uuid>,
+    /// Fast maskin. Tom: ingen.
+    pub equipment_id: Option<Uuid>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -55,6 +73,8 @@ pub struct RouteInput {
     pub site_ids: Vec<Uuid>,
     /// Utelates det, beholdes veirodene ruten har fra før.
     pub roads: Option<Vec<RouteRoadInput>>,
+    /// Utelates det, beholdes tildelingen ruten har fra før. En tom verdi fjerner sjåføren eller maskinen.
+    pub assignment: Option<RouteAssignmentInput>,
     #[serde(default)]
     pub archived: bool,
 }
@@ -72,8 +92,12 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
         r#"SELECT r.id, r.name,
                   COALESCE((SELECT array_agg(rs.site_id ORDER BY rs.position)
                               FROM route_sites rs WHERE rs.route_id = r.id), '{}') AS "site_ids!",
-                  r.archived_at IS NOT NULL AS "archived!"
+                  r.archived_at IS NOT NULL AS "archived!",
+                  r.default_user_id, u.name AS "user_name?",
+                  r.default_equipment_id, e.name AS "equipment_name?"
              FROM routes r
+             LEFT JOIN users u ON u.id = r.default_user_id
+             LEFT JOIN equipment e ON e.id = r.default_equipment_id
             WHERE ($1::uuid IS NULL OR r.id = $1)
               AND ($2 OR r.archived_at IS NULL)
             ORDER BY r.name"#,
@@ -106,6 +130,12 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
             id: r.id,
             name: r.name,
             site_ids: r.site_ids,
+            assignment: RouteAssignment {
+                user_id: r.default_user_id,
+                user_name: r.user_name,
+                equipment_id: r.default_equipment_id,
+                equipment_name: r.equipment_name,
+            },
             archived: r.archived,
         })
         .collect())
@@ -172,6 +202,42 @@ async fn set_roads(tx: &mut Tx, org_id: Uuid, route_id: Uuid, roads: &[RouteRoad
     Ok(())
 }
 
+/// Sjåføren må være ansatt i bedriften (ikke kunde), og maskinen må høre til den (RLS skjuler andres).
+async fn set_assignment(tx: &mut Tx, org_id: Uuid, route_id: Uuid, a: &RouteAssignmentInput) -> AppResult<()> {
+    if let Some(user_id) = a.user_id {
+        let ok = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM memberships WHERE organization_id = $1 AND user_id = $2 AND role <> 'kunde') AS "ok!""#,
+            org_id,
+            user_id,
+        )
+        .fetch_one(&mut **tx)
+        .await?;
+        if !ok {
+            return Err(AppError::BadRequest("Sjåføren må være ansatt i bedriften".into()));
+        }
+    }
+    if let Some(equipment_id) = a.equipment_id {
+        let ok = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM equipment WHERE id = $1) AS "ok!""#,
+            equipment_id,
+        )
+        .fetch_one(&mut **tx)
+        .await?;
+        if !ok {
+            return Err(AppError::BadRequest("Fant ikke maskinen".into()));
+        }
+    }
+    sqlx::query!(
+        "UPDATE routes SET default_user_id = $2, default_equipment_id = $3 WHERE id = $1",
+        route_id,
+        a.user_id,
+        a.equipment_id,
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
 async fn set_sites(tx: &mut Tx, org_id: Uuid, route_id: Uuid, site_ids: &[Uuid]) -> AppResult<()> {
     sqlx::query!("DELETE FROM route_sites WHERE route_id = $1", route_id)
         .execute(&mut **tx)
@@ -227,6 +293,9 @@ pub async fn create(
     .await?;
     set_sites(&mut tx, ctx.org_id, id, &input.site_ids).await?;
     set_roads(&mut tx, ctx.org_id, id, input.roads.as_deref().unwrap_or_default()).await?;
+    if let Some(a) = &input.assignment {
+        set_assignment(&mut tx, ctx.org_id, id, a).await?;
+    }
     let created = fetch_one(&mut tx, id).await?;
     audit::record(
         &mut tx,
@@ -263,6 +332,9 @@ pub async fn update(
     set_sites(&mut tx, ctx.org_id, id, &input.site_ids).await?;
     if let Some(roads) = &input.roads {
         set_roads(&mut tx, ctx.org_id, id, roads).await?;
+    }
+    if let Some(a) = &input.assignment {
+        set_assignment(&mut tx, ctx.org_id, id, a).await?;
     }
     let after = fetch_one(&mut tx, id).await?;
     audit::record(

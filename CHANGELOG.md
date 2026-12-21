@@ -254,6 +254,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
 - Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
+### Fast sjåfør og maskin på en rute
+
+- En rute kan ha en fast sjåfør og en fast maskin (`assignment` i `GET/POST/PUT /api/sesongdrift/ruter`; utelates det i `PUT`, beholdes tildelingen, en tom verdi fjerner den). Sjåføren må være ansatt, ikke kunde, og maskinen må høre til bedriften. Tabellen `routes` får `default_user_id` og `default_equipment_id`.
+- Web: «Fast sjåfør» og «Fast maskin» øverst i ruteeditoren, og navnene står i rutelisten.
+- Mobil: ruten som er tildelt deg er forhåndsvalgt på «Nå» (den du kjørte sist av dem, hvis flere), står øverst i listen og er merket «din rute» med maskinen. Du kan fortsatt velge en annen rute eller kjøre uten.
+
 ### Web: kopier, del opp og slå sammen ruter
 
 - «Kopier ruten» lager «Navn (kopi)» med alle steder og veier slik de står i editoren, og åpner kopien.

@@ -5303,6 +5303,8 @@ export interface components {
         };
         Route: {
             archived: boolean;
+            /** @description Hvem som vanligvis kjører ruten, og med hvilken maskin. */
+            assignment: components["schemas"]["RouteAssignment"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -5311,8 +5313,29 @@ export interface components {
             /** @description Stedene i kjørerekkefølge. */
             site_ids: string[];
         };
+        RouteAssignment: {
+            /** Format: uuid */
+            equipment_id?: string | null;
+            equipment_name?: string | null;
+            /** Format: uuid */
+            user_id?: string | null;
+            user_name?: string | null;
+        };
+        RouteAssignmentInput: {
+            /**
+             * Format: uuid
+             * @description Fast maskin. Tom: ingen.
+             */
+            equipment_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Fast sjåfør. Tom: ingen.
+             */
+            user_id?: string | null;
+        };
         RouteInput: {
             archived?: boolean;
+            assignment?: null | components["schemas"]["RouteAssignmentInput"];
             name: string;
             /** @description Utelates det, beholdes veirodene ruten har fra før. */
             roads?: components["schemas"]["RouteRoadInput"][] | null;

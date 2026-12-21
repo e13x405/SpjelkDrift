@@ -58,6 +58,11 @@ export function Ruter() {
                   <Ikon navn="rute" className="text-muted" />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">{r.name}</div>
+                    {(r.assignment.user_name || r.assignment.equipment_name) && (
+                      <div className="truncate text-sm font-semibold text-muted">
+                        {[r.assignment.user_name, r.assignment.equipment_name].filter(Boolean).join(" · ")}
+                      </div>
+                    )}
                     <div className="truncate text-sm text-muted">
                       {r.site_ids.length} steder{lengdeVeier(r) > 0 && ` · ${visMeter(Math.round(lengdeVeier(r)))} vei`}{navn.length > 0 && ` · ${navn.join(", ")}${r.site_ids.length > 4 ? " …" : ""}`}
                     </div>

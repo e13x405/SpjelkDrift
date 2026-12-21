@@ -20,6 +20,8 @@ import { RodeRapport } from "./RodeRapport";
 import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton } from "../../ui";
 import type { Position } from "geojson";
 import { Velger } from "../../Velger";
+import { medlemmerQuery } from "../../lib/brukere";
+import { maskinerQuery } from "../../lib/maskiner";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 type VeiKind = "jobb" | "transport";
@@ -68,7 +70,20 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const [sammenslatt, setSammenslatt] = useState<{ id: string; navn: string; steder: number; veier: number } | null>(null);
   const [arkiverSammenslatt, setArkiverSammenslatt] = useState(false);
   const alleRuter = useQuery(ruterQuery);
-  const bilde = JSON.stringify([navn, valgte, veier]);
+  // Fast sjåfør og maskin. Bare et utgangspunkt: sjåføren kan velge en annen rute, og dette kan byttes når som helst.
+  const [sjafor, setSjafor] = useState(rute?.assignment.user_id ?? "");
+  const [maskin, setMaskin] = useState(rute?.assignment.equipment_id ?? "");
+  const medlemmer = useQuery(medlemmerQuery);
+  const maskiner = useQuery(maskinerQuery);
+  const sjaforer = useMemo(
+    () => (medlemmer.data ?? []).filter((m) => m.role !== "kunde").map((m) => ({ id: m.id, navn: m.name, detalj: m.email })),
+    [medlemmer.data],
+  );
+  const maskinValg = useMemo(
+    () => (maskiner.data ?? []).map((m) => ({ id: m.id, navn: m.name, detalj: m.reg_number ?? m.category ?? undefined })),
+    [maskiner.data],
+  );
+  const bilde = JSON.stringify([navn, valgte, veier, sjafor, maskin]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
 
@@ -267,6 +282,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         name: navn.trim(),
         site_ids: valgte,
         roads: veier.map((v) => ({ kind: v.kind, name: v.name.trim() || null, geometry: v.geometry })),
+        assignment: { user_id: sjafor || null, equipment_id: maskin || null },
         archived,
       }),
     onSuccess: async (lagret) => {
@@ -300,6 +316,10 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       <div className="flex min-h-0 flex-1 flex-wrap gap-5">
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4 self-start rounded-card bg-surface p-4 lg:max-w-md">
           <Field label="Navn på ruten" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!rute} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Velger etikett="Fast sjåfør" plassholder="Ingen fast" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} tomValg="Ingen fast sjåfør" />
+            <Velger etikett="Fast maskin" plassholder="Ingen fast" valg={maskinValg} verdi={maskin} onVelg={setMaskin} tomValg="Ingen fast maskin" />
+          </div>
           <div>
             <div className="mb-1 text-sm text-muted">Steder i kjørerekkefølge</div>
             {iRuta.length === 0 ? (
