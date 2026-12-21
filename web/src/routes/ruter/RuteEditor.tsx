@@ -8,6 +8,7 @@ import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { autoTransportLag, klikkbareStedLag, stedLag, tegneLag, veirodeLag } from "../../kart/lag";
 import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
+import { Punktredigering } from "../../kart/Punktredigering";
 import { kunderQuery, lagreRute, snapp, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { arealM2, avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
@@ -51,6 +52,25 @@ export function RuteEditor() {
 
 const nyNokkel = nyId;
 
+/** Åpne ringer (uten gjentatt sluttpunkt) for et område, eller linjene for en vei, så punktene kan flyttes. */
+function ringerAv(g: Geometry): Position[][] {
+  if (g.type === "Polygon") return g.coordinates.map((r) => r.slice(0, -1));
+  if (g.type === "LineString") return [g.coordinates];
+  if (g.type === "MultiLineString") return g.coordinates;
+  return [];
+}
+function geometriAv(g: Geometry, ringer: Position[][]): Geometry {
+  if (g.type === "Polygon") return { type: "Polygon", coordinates: ringer.map((r) => [...r, r[0]]) };
+  if (g.type === "LineString") return { type: "LineString", coordinates: ringer[0] };
+  if (g.type === "MultiLineString") return { type: "MultiLineString", coordinates: ringer };
+  return g;
+}
+function arealUtenOyer(g: Geometry): number {
+  if (g.type !== "Polygon") return 0;
+  const [ytre, ...oyer] = g.coordinates.map((r) => arealM2(r.slice(0, -1)));
+  return Math.max(0, ytre - oyer.reduce((a, b) => a + b, 0));
+}
+
 function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -70,6 +90,9 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const [tegnerKind, setTegnerKind] = useState<VeiKind | null>(null);
   const [nyttSted, setNyttSted] = useState<string | null>(null);
   const [meny, setMeny] = useState(false);
+  // Veien eller området som formen endres på, og om en øy (hull) tegnes i det.
+  const [rediger, setRediger] = useState<string | null>(null);
+  const [tegnerOy, setTegnerOy] = useState(false);
   const [detaljer, setDetaljer] = useState(false);
   const tegn = useTegning(null);
   // Veifelt: tegn et område, hent veiene i det som forslag, fjern de du ikke vil ha, og legg resten til som én veirode.
@@ -401,7 +424,27 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     if (navn.trim()) lagre.mutate(false);
   }
 
-  const aktivModus = tegnerKind !== null || feltModus !== null || delModus || nyttSted !== null;
+  const redigerVei = rediger ? veier.find((v) => v.key === rediger) ?? null : null;
+  const aktivModus = tegnerKind !== null || feltModus !== null || delModus || nyttSted !== null || redigerVei !== null;
+  const endreVei = (r: Position[][]) =>
+    setVeier((l) => l.map((x) => (x.key === rediger ? { ...x, geometry: geometriAv(x.geometry, r) } : x)));
+  function startOy() {
+    tegn.nullstill();
+    tegn.setVerktoy("omrade");
+    setTegnerOy(true);
+  }
+  function avbrytOy() {
+    tegn.nullstill();
+    setTegnerOy(false);
+  }
+  function ferdigOy() {
+    const g = tegn.geometri;
+    if (g?.type === "Polygon" && redigerVei?.geometry.type === "Polygon") {
+      const ytre = redigerVei.geometry;
+      setVeier((l) => l.map((x) => (x.key === rediger ? { ...x, geometry: { ...ytre, coordinates: [...ytre.coordinates, g.coordinates[0]] } } : x)));
+    }
+    avbrytOy();
+  }
   const velgMeny = (start: () => void) => () => {
     start();
     setMeny(false);
@@ -413,13 +456,17 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         <Kart
           className="h-full"
           avgrens={omfang}
-          markor={tegnerKind || feltModus === "tegner" || delModus || nyttSted?.trim() ? "crosshair" : undefined}
+          markor={tegnerKind || feltModus === "tegner" || delModus || tegnerOy || nyttSted?.trim() ? "crosshair" : undefined}
         >
           <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
           <GeoJsonLag id="kjorevei" data={kjoreGeo} lag={autoTransportLag("kjorevei")} />
           <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
-          {(tegnerKind || feltModus === "tegner" || delModus) && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
-          {(tegnerKind || feltModus === "tegner" || delModus) && <KartKlikk onKlikk={tegn.klikk} />}
+          {(tegnerKind || feltModus === "tegner" || delModus || tegnerOy) && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
+          {(tegnerKind || feltModus === "tegner" || delModus || tegnerOy) && <KartKlikk onKlikk={tegn.klikk} />}
+          {redigerVei && !tegnerOy && <Punktredigering ringer={ringerAv(redigerVei.geometry)} lukket={redigerVei.geometry.type === "Polygon"} onEndre={endreVei} />}
+          {tegn.verktoy === "omrade" && tegn.antall > 0 && (tegnerKind === "omrade" || tegnerOy || feltModus === "tegner" || delModus) && (
+            <Punktredigering ringer={[tegn.omradePunkter]} lukket={tegn.antall >= 3} onEndre={(r) => tegn.settOmrade(r[0])} />
+          )}
           {feltModus === "valg" && <GeoJsonLag id="forslag" data={forslagGeo} lag={veirodeLag("forslag")} />}
           {feltModus === "valg" && (
             <VelgForslag
@@ -433,7 +480,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             />
           )}
           {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
-          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && <VelgFraKart onVelg={veksle} />}
+          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && !redigerVei && <VelgFraKart onVelg={veksle} />}
           {iRuta.map((s, i) =>
             s.lat != null && s.lon != null ? (
               <Markor key={s.id} lon={s.lon} lat={s.lat}>
@@ -617,6 +664,44 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       <div className="absolute bottom-[72px] left-3 z-10 max-h-[60%] w-[min(440px,calc(100%-24px))] space-y-3 overflow-y-auto rounded-card border border-line bg-surface p-4">
         {aktivModus ? (
           <>
+            {redigerVei && !tegnerOy && (
+              <div className="space-y-2">
+                <div className="font-semibold">Endre formen</div>
+                <p className="text-sm text-muted">
+                  Dra i punktene for å flytte dem. Trykk på de små prikkene mellom punktene for å sette inn et nytt punkt. Dobbeltklikk et punkt for å fjerne det.
+                </p>
+                {redigerVei.kind === "omrade" && (
+                  <SecondaryButton onClick={startOy}>Tegn øy som ikke skal brøytes</SecondaryButton>
+                )}
+                {redigerVei.geometry.type === "Polygon" && redigerVei.geometry.coordinates.length > 1 && (
+                  <SecondaryButton onClick={() => endreVei(ringerAv(redigerVei.geometry).slice(0, 1))}>
+                    Fjern alle øyer ({redigerVei.geometry.coordinates.length - 1})
+                  </SecondaryButton>
+                )}
+                <PrimaryButton type="button" onClick={() => setRediger(null)}>
+                  Ferdig
+                </PrimaryButton>
+              </div>
+            )}
+            {tegnerOy && (
+              <div className="space-y-2 rounded-control border border-line p-3">
+                <div className="font-semibold">Tegner øy</div>
+                <p className="text-sm text-muted">
+                  {tegn.antall < 3
+                    ? "Trykk i kartet rundt kanten av øya inne i området (minst tre hjørner). Det blir ikke brøyteområde der."
+                    : "Dra i hjørnene om noe ikke passer, og trykk Ferdig når øya er med."}
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
+                    Angre
+                  </SecondaryButton>
+                  <SecondaryButton onClick={avbrytOy}>Avbryt</SecondaryButton>
+                  <PrimaryButton type="button" onClick={ferdigOy} disabled={!tegn.geometri}>
+                    Ferdig
+                  </PrimaryButton>
+                </div>
+              </div>
+            )}
             {nyttSted !== null && (
               <div className="space-y-2">
                 <div className="font-semibold">Nytt sted</div>
@@ -862,12 +947,19 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                         />
                         <div className="tall text-xs text-muted">
                           {veiKindNavn[v.kind]}
-                          {v.geometry.type === "Polygon" && ` · ${Math.round(arealM2(v.geometry.coordinates[0].slice(0, -1))).toLocaleString("nb-NO")} m²`}
+                          {v.geometry.type === "Polygon" && ` · ${Math.round(arealUtenOyer(v.geometry)).toLocaleString("nb-NO")} m²${v.geometry.coordinates.length > 1 ? ` · ${v.geometry.coordinates.length - 1} ${v.geometry.coordinates.length === 2 ? "øy" : "øyer"}` : ""}`}
                           {v.geometry.type === "LineString" && ` · ${visMeter(Math.round(lengdeM(v.geometry.coordinates)))}`}
                           {v.geometry.type === "MultiLineString" &&
                             ` · ${v.geometry.coordinates.length} veier, ${visMeter(Math.round(v.geometry.coordinates.reduce((sum, l) => sum + lengdeM(l), 0)))}`}
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => (setMeny(false), setRediger(v.key))}
+                        className="min-h-12 shrink-0 rounded-control px-2 text-sm font-semibold text-link hover:bg-raised"
+                      >
+                        Form
+                      </button>
                       {knapper(v.name || veiKindNavn[v.kind].toLowerCase() + "veien", () => setVeier((l) => l.filter((x) => x.key !== v.key)))}
                     </li>
                   );

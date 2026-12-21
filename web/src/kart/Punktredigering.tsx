@@ -1,0 +1,135 @@
+// Dra i punktene på en tegnet vei eller et område, og sett inn nye punkter mellom de som finnes.
+import * as maplibre from "maplibre-gl";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import type { Position } from "geojson";
+import { useKart } from "./Kart";
+
+/** Et hjørnepunkt du drar rundt. Dobbeltklikk fjerner det. */
+function Hjorne({ pos, onFlytt, onSlett }: { pos: Position; onFlytt: (p: Position) => void; onSlett?: () => void }) {
+  const kart = useKart();
+  const el = useRef<HTMLDivElement>(document.createElement("div"));
+  const markor = useRef<maplibre.Marker | null>(null);
+  const cb = useRef({ onFlytt, onSlett });
+  cb.current = { onFlytt, onSlett };
+
+  useEffect(() => {
+    if (!kart) return;
+    const e = el.current;
+    const m = new maplibre.Marker({ element: e, draggable: true, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
+    m.on("drag", () => {
+      const p = m.getLngLat();
+      cb.current.onFlytt([p.lng, p.lat]);
+    });
+    const stopp = (ev: Event) => ev.stopPropagation();
+    const slett = (ev: Event) => {
+      ev.stopPropagation();
+      cb.current.onSlett?.();
+    };
+    e.addEventListener("click", stopp);
+    e.addEventListener("dblclick", slett);
+    markor.current = m;
+    return () => {
+      e.removeEventListener("click", stopp);
+      e.removeEventListener("dblclick", slett);
+      m.remove();
+    };
+    // Posisjonen oppdateres i effekten under.
+  }, [kart]);
+
+  useEffect(() => {
+    const m = markor.current;
+    const n = m?.getLngLat();
+    if (m && (!n || n.lng !== pos[0] || n.lat !== pos[1])) m.setLngLat([pos[0], pos[1]]);
+  }, [pos[0], pos[1]]);
+
+  return createPortal(
+    <span className="grid size-12 cursor-grab place-items-center active:cursor-grabbing">
+      <span className="size-5 rounded-full border-[3px] border-action bg-surface" />
+    </span>,
+    el.current,
+  );
+}
+
+/** Lite punkt midt på en strekning. Trykk for å sette inn et nytt punkt der. */
+function Midtpunkt({ pos, onKlikk }: { pos: Position; onKlikk: () => void }) {
+  const kart = useKart();
+  const el = useRef<HTMLDivElement>(document.createElement("div"));
+  const markor = useRef<maplibre.Marker | null>(null);
+  const cb = useRef(onKlikk);
+  cb.current = onKlikk;
+
+  useEffect(() => {
+    if (!kart) return;
+    const e = el.current;
+    const m = new maplibre.Marker({ element: e, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
+    const klikk = (ev: Event) => {
+      ev.stopPropagation();
+      cb.current();
+    };
+    e.addEventListener("click", klikk);
+    markor.current = m;
+    return () => {
+      e.removeEventListener("click", klikk);
+      m.remove();
+    };
+  }, [kart]);
+
+  useEffect(() => {
+    markor.current?.setLngLat([pos[0], pos[1]]);
+  }, [pos[0], pos[1]]);
+
+  return createPortal(
+    <span title="Sett inn punkt her" className="grid size-12 cursor-copy place-items-center">
+      <span className="size-3 rounded-full border-2 border-action bg-surface opacity-80" />
+    </span>,
+    el.current,
+  );
+}
+
+/**
+ * Håndtak for én eller flere ringer/linjer. `lukket` betyr at siste punkt henger sammen med første (område).
+ * Ringene er åpne: uten gjentatt sluttpunkt.
+ */
+export function Punktredigering({
+  ringer,
+  lukket,
+  onEndre,
+}: {
+  ringer: Position[][];
+  lukket: boolean;
+  onEndre: (ringer: Position[][]) => void;
+}) {
+  const minst = lukket ? 3 : 2;
+  const bytt = (ri: number, ny: Position[]) => onEndre(ringer.map((r, j) => (j === ri ? ny : r)));
+  return (
+    <>
+      {ringer.map((ring, ri) => {
+        const antallStrekninger = lukket ? (ring.length >= 3 ? ring.length : 0) : ring.length - 1;
+        return (
+          <span key={ri}>
+            {ring.map((p, i) => (
+              <Hjorne
+                key={`h${ri}-${i}`}
+                pos={p}
+                onFlytt={(n) => bytt(ri, ring.map((x, j) => (j === i ? n : x)))}
+                onSlett={ring.length > minst ? () => bytt(ri, ring.filter((_, j) => j !== i)) : undefined}
+              />
+            ))}
+            {Array.from({ length: antallStrekninger }, (_, i) => {
+              const a = ring[i];
+              const b = ring[(i + 1) % ring.length];
+              return (
+                <Midtpunkt
+                  key={`m${ri}-${i}`}
+                  pos={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]}
+                  onKlikk={() => bytt(ri, [...ring.slice(0, i + 1), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ...ring.slice(i + 1)])}
+                />
+              );
+            })}
+          </span>
+        );
+      })}
+    </>
+  );
+}

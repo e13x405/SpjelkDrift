@@ -206,6 +206,7 @@ export default function TurPagar() {
               <Polygon
                 key={i}
                 coordinates={(g.coordinates as number[][][])[0].map(punkt)}
+                holes={(g.coordinates as number[][][]).slice(1).map((r) => r.map(punkt))}
                 fillColor={c.ok + "40"}
                 strokeColor={c.ok}
                 strokeWidth={3}

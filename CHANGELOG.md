@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruteeditoren: endre formen på veier og områder
+
+- Områder kan ha øyer: tegn rundt for eksempel en øy inne på en parkeringsplass, så blir det ikke brøyteområde der. Vises som hull i kartet og i sjåførappen.
+- «Form» på en vei eller et område: dra i hvilket som helst punkt, trykk på den lille prikken midt på en strekning for å sette inn et nytt punkt, dobbeltklikk et punkt for å fjerne det. Det samme gjelder mens du tegner et område, så du kan rette opp underveis.
+- Server: `Polygon` med flere ringer godtas for `kind = 'omrade'`; hver ring må være lukket.
+
 ### Web: Hjem bryter om etter bredden
 
 - Kortene på Hjem fyller bredden og bryter om på smale og brede skjermer, i stedet for faste kolonner.

@@ -312,10 +312,16 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Route> {
 /// LineString med minst to punkter, eller MultiLineString av slike.
 fn valid_road_geometry(g: &Value, kind: &str) -> bool {
     if kind == "omrade" {
-        // Et område er én lukket ring med minst tre ulike hjørner.
-        let ring = g.get("coordinates").and_then(|c| c.get(0)).and_then(Value::as_array);
+        // Et område er en ytre ring og eventuelle øyer (hull som ikke skal brøytes). Hver ring er lukket
+        // med minst tre ulike hjørner.
+        let ringer = g.get("coordinates").and_then(Value::as_array);
         return g.get("type").and_then(Value::as_str) == Some("Polygon")
-            && ring.is_some_and(|r| r.len() >= 4 && r.first() == r.last());
+            && ringer.is_some_and(|rs| {
+                !rs.is_empty()
+                    && rs
+                        .iter()
+                        .all(|r| r.as_array().is_some_and(|r| r.len() >= 4 && r.first() == r.last()))
+            });
     }
     let line = |l: &Value| l.as_array().is_some_and(|c| c.len() >= 2);
     let coords = g.get("coordinates").and_then(Value::as_array);
