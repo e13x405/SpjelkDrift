@@ -33,7 +33,7 @@ export function Bedrift() {
   const deler: Del[] = [
     { id: "opplysninger", navn: "Opplysninger", hjelp: "Navn, logo og kontaktinfo på avtalene" },
     ...(admin ? [{ id: "funksjoner", navn: "Funksjoner", hjelp: "Slå moduler av og på" }] : []),
-    { id: "timer", navn: "Timer og lønn", hjelp: "Timepris, lønnsarter og arbeidsdag" },
+    ...(org.data?.modules.some((m) => m.module === "timer" && m.enabled) ? [{ id: "timer", navn: "Timer og lønn", hjelp: "Timepris, lønnsarter og arbeidsdag" }] : []),
     ...(admin ? [{ id: "data", navn: "Data", hjelp: "Last ned alt dere har lagt inn" }] : []),
     { id: "endringslogg", navn: "Endringslogg", hjelp: "Hvem gjorde hva og når" },
     ...(admin ? [{ id: "support", navn: "Support", hjelp: "La SpjelkDrift hjelpe til" }] : []),

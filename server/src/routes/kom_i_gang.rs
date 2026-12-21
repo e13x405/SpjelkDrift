@@ -129,22 +129,25 @@ pub async fn status(State(state): State<AppState>, ctx: OrgContext) -> AppResult
             "/turlogg",
         ));
     }
-    if ctx.has_module(Module::Vedlikehold) || ctx.has_module(Module::Brannvern) {
-        steps.push(step(
-            "arshjul",
-            "Sett opp årshjulet",
-            "Faste kontroller og vedlikehold som blir oppgaver av seg selv.",
-            c.plans,
-            "/arshjul",
-        ));
-    } else {
-        steps.push(step(
-            "oppgave",
-            "Lag første oppgave",
-            "En jobb med sjekkliste som en ansatt gjør i appen.",
-            c.tasks,
-            "/oppgaver",
-        ));
+    // Årshjul og oppgaver hører til appen Bygg. Uten den (bare Sesong) står de ikke på lista.
+    if ctx.has_module(Module::Bygg) {
+        if ctx.has_module(Module::Vedlikehold) || ctx.has_module(Module::Brannvern) {
+            steps.push(step(
+                "arshjul",
+                "Sett opp årshjulet",
+                "Faste kontroller og vedlikehold som blir oppgaver av seg selv.",
+                c.plans,
+                "/arshjul",
+            ));
+        } else {
+            steps.push(step(
+                "oppgave",
+                "Lag første oppgave",
+                "En jobb med sjekkliste som en ansatt gjør i appen.",
+                c.tasks,
+                "/oppgaver",
+            ));
+        }
     }
     let done = steps.iter().filter(|s| s.done).count();
     Ok(Json(SetupStatus {

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Ikon, type IkonNavn } from "./ikoner";
+import { useApper } from "./lib/apper";
 import { kunderQuery, ruterQuery, stederQuery } from "./lib/drift";
 import { avvikQuery, oppgaverQuery } from "./lib/kjerne";
 import { passer } from "./Velger";
@@ -42,19 +43,24 @@ export function Hurtigsok({ sider, sesongdrift, apen, setApen }: { sider: Side[]
 
 function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: boolean; lukk: () => void }) {
   const navigate = useNavigate();
+  const { bygg } = useApper();
   const [sok, setSok] = useState("");
   const [aktiv, setAktiv] = useState(0);
   const listeRef = useRef<HTMLUListElement>(null);
   const steder = useQuery({ ...stederQuery, enabled: sesongdrift });
   const kunder = useQuery({ ...kunderQuery, enabled: sesongdrift });
   const ruter = useQuery({ ...ruterQuery, enabled: sesongdrift });
-  const oppgaver = useQuery(oppgaverQuery());
-  const avvik = useQuery(avvikQuery());
+  const oppgaver = useQuery({ ...oppgaverQuery(), enabled: bygg });
+  const avvik = useQuery({ ...avvikQuery(), enabled: bygg });
 
   const handlinger = useMemo<Treff[]>(
     () => [
-      { id: "ny-oppgave", navn: "Ny oppgave", detalj: "Handling", ikon: "pluss", til: "/oppgaver", search: { id: "ny" } },
-      { id: "nytt-avvik", navn: "Meld avvik", detalj: "Handling", ikon: "pluss", til: "/avvik", search: { id: "nytt" } },
+      ...(bygg
+        ? [
+            { id: "ny-oppgave", navn: "Ny oppgave", detalj: "Handling", ikon: "pluss" as const, til: "/oppgaver", search: { id: "ny" } },
+            { id: "nytt-avvik", navn: "Meld avvik", detalj: "Handling", ikon: "pluss" as const, til: "/avvik", search: { id: "nytt" } },
+          ]
+        : []),
       ...(sider.some((s) => s.til === "/hms")
         ? [{ id: "ny-hendelse", navn: "Meld HMS-hendelse", detalj: "Handling", ikon: "pluss" as const, til: "/hms", search: { id: "ny" } }]
         : []),
@@ -66,7 +72,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
           ]
         : []),
     ],
-    [sesongdrift, sider],
+    [sesongdrift, sider, bygg],
   );
   const alle = useMemo<Treff[]>(
     () => [
@@ -123,7 +129,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
               setAktiv(0);
             }}
             onKeyDown={tast}
-            placeholder="Søk etter oppgave, avvik, sted, kunde eller side"
+            placeholder={bygg ? "Søk etter oppgave, avvik, sted, kunde eller side" : "Søk etter sted, kunde, rute eller side"}
             aria-label="Søk"
             className="h-14 min-w-0 flex-1 bg-transparent text-lg outline-none"
           />
