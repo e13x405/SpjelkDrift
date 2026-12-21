@@ -2,6 +2,7 @@
 // Alt annet åpnes over fanene fra disse tre.
 import { Tabs } from "expo-router";
 import { Ikon, type IkonNavn } from "../../components/Ikon";
+import { useMeg } from "../../lib/useMeg";
 import { useTheme } from "../../lib/theme";
 
 const ikon =
@@ -15,6 +16,9 @@ function IkonFarget({ navn, aktiv }: { navn: IkonNavn; aktiv: boolean }) {
 
 export default function Faner() {
   const { c } = useTheme();
+  const { org, modul } = useMeg();
+  // Oppgaver hører til appen Bygg. Uten den (bare Brøyting) skjules fanen, men ikke før bedriften er lest.
+  const skjulOppgaver = !!org && !modul("bygg");
   return (
     <Tabs
       screenOptions={{
@@ -27,7 +31,7 @@ export default function Faner() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Nå", tabBarIcon: ikon("hjem") }} />
-      <Tabs.Screen name="oppgaver" options={{ title: "Oppgaver", tabBarIcon: ikon("liste") }} />
+      <Tabs.Screen name="oppgaver" options={{ title: "Oppgaver", tabBarIcon: ikon("liste"), href: skjulOppgaver ? null : undefined }} />
       <Tabs.Screen name="meg" options={{ title: "Meg", tabBarIcon: ikon("person") }} />
     </Tabs>
   );
