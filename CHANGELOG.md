@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Web: Hjem bryter om etter bredden
+
+- Kortene på Hjem fyller bredden og bryter om på smale og brede skjermer, i stedet for faste kolonner.
+
 ### Ruteeditoren: kjøreveien kommer av seg selv
 
 - Mellom stedene i ruta vises raskeste kjørevei automatisk (stiplet blå strek, hentet fra veinettet), med lengde og en av/på-bryter som huskes. «Tegn transport» er fjernet fra «+ Legg til», siden man ikke lenger skal tegne den. Transport som allerede er tegnet for hånd vises som før, og da vises ikke den automatiske strekningen mellom de to stedene.

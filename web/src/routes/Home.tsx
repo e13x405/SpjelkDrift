@@ -52,9 +52,9 @@ export function Home() {
       {orgId && <Hurtiglenker />}
       {orgId && tilpass && <TilpassHjem {...kort} lukk={() => setTilpass(false)} />}
       {orgId && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
+        <div className="flex flex-wrap items-stretch gap-4">
           {kort.synlige.map((k) => (
-            <div key={k.id} className={k.storrelse === "liten" ? "lg:col-span-2" : "min-w-0 lg:col-span-3"}>
+            <div key={k.id} className={k.storrelse === "liten" ? "min-w-0 flex-[1_1_16rem]" : "min-w-0 flex-[2_1_26rem]"}>
               {kortInnhold(k.id, { timer, sesongdrift, apper })}
             </div>
           ))}
