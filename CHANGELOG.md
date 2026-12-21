@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Mobil: GPS-status på turen
+
+- Statuskortet på turen viser «Venter på GPS-signal», «Svakt GPS-signal» (nøyaktighet over 50 m) og «Mistet GPS-signal» (bilen var i fart og det har gått over et minutt uten punkt). Står bilen stille gir det ingen advarsel.
+
 ### Server og drift
 
 - Driftsleder kan avslutte en glemt tur: `POST /api/sesongdrift/turer/{id}/avslutt` godtar nå også ledere (før bare sjåføren). Turloggen på web har «Avslutt turen» på turer som pågår, og viser aktivitet (brøyting, strøing …) per sted.

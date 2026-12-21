@@ -78,6 +78,16 @@ export default function TurPagar() {
   const [visListe, setVisListe] = useState(false);
   const [na, setNa] = useState(Date.now());
 
+  // GPS-status. Står bilen stille kommer det ingen nye punkter (minst 10 m mellom dem), så «mistet» gjelder
+  // bare når bilen var i fart sist og det har gått over et minutt.
+  const gpsAdvarsel = !posisjon
+    ? "Venter på GPS-signal …"
+    : (posisjon.fart ?? 0) >= 2 && na - posisjon.t > 60_000
+      ? "Mistet GPS-signal. Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
+      : posisjon.noyaktighet > 50
+        ? "Svakt GPS-signal, posisjonen kan være unøyaktig"
+        : null;
+
   // Klokka på kortet.
   useEffect(() => {
     const id = setInterval(() => setNa(Date.now()), 15_000);
@@ -217,6 +227,7 @@ export default function TurPagar() {
               {tilkoblet ? `Sender … ${ventende} igjen` : `Ingen dekning · lagres og sendes når du har dekning${ventende > 0 ? ` (${ventende})` : ""}`}
             </Text>
           )}
+          {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
           {modus === "forgrunn" && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
         </View>
         <View style={{ gap: 8 }}>
