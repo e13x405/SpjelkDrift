@@ -4,6 +4,17 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Web: Live og Turlogg
+
+- Når ingen kjører, viser Live turene siden i går med ett klikk til detaljene.
+- Turloggen kan filtreres på rute.
+
+### Sjåførappen: et ryddigere sted
+
+- Med bare appen Sesong viser et sted bare kunde, adresse, merknad og «Kjør hit». Oppgaver, objekter og «Meld avvik» hører til Bygg.
+- Dra ned i stedslisten for å hente stedene på nytt.
+- «Rode» heter «Rute» overalt i utkall.
+
 ### Sjåførappen: turen viser riktig sted, og veien dit
 
 - «Ferdig med stedet» gjelder stedet bilen står på (innen 80 m, «Du er framme»), ikke bare neste i ruta. Trykk på et sted i listen for å ta det nå.

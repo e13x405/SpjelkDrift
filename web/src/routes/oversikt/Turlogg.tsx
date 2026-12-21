@@ -9,7 +9,7 @@ import { sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { api } from "../../lib/api";
-import { heltSporQuery, krev, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
+import { heltSporQuery, krev, ruterQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
 import { visMeter } from "../../lib/geo";
 import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
@@ -83,6 +83,7 @@ export function Turlogg() {
   const [periode, setPeriode] = useState<Periode>("uke");
   const [sjafor, setSjafor] = useState("");
   const [sted, settSted] = useState(stedFraAdresse ?? "");
+  const [rute, setRute] = useState("");
   const setValgt = (id: string | null) => navigate({ to: ".", search: { ...(id ? { id } : {}), ...(sted ? { sted } : {}) }, replace: true });
   const setSted = (v: string) => {
     settSted(v);
@@ -94,6 +95,9 @@ export function Turlogg() {
   const turer = useQuery(turloggQuery(fraDato(periode), iso(new Date()), sjafor, sted));
   const brukere = useQuery(brukereQuery);
   const steder = useQuery(stederQuery);
+  const ruter = useQuery(ruterQuery);
+  const liste = useMemo(() => (turer.data ?? []).filter((t) => !rute || t.route_id === rute), [turer.data, rute]);
+  const ruteValg = useMemo(() => (ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name })), [ruter.data]);
   const sjaforValg = useMemo(() => brukerValg(brukere.data), [brukere.data]);
   const stedValg = useMemo(
     () => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: [s.customer_name, s.address].filter(Boolean).join(" · ") })),
@@ -103,20 +107,19 @@ export function Turlogg() {
   // Grupper på dag (lokal tid).
   const dager = useMemo(() => {
     const m = new Map<string, TurOppsummering[]>();
-    for (const t of turer.data ?? []) {
+    for (const t of liste) {
       const d = iso(new Date(t.started_at));
       m.set(d, [...(m.get(d) ?? []), t]);
     }
     return [...m.entries()];
-  }, [turer.data]);
+  }, [liste]);
   const sum = useMemo(() => {
-    const liste = turer.data ?? [];
     return {
       antall: liste.length,
       km: liste.reduce((s, t) => s + (t.distance_m ?? 0), 0),
       min: liste.reduce((s, t) => s + (t.ended_at ? (new Date(t.ended_at).getTime() - new Date(t.started_at).getTime()) / 60_000 : 0), 0),
     };
-  }, [turer.data]);
+  }, [liste]);
 
   return (
     <div className="space-y-5">
@@ -125,6 +128,9 @@ export function Turlogg() {
       </PageHeader>
       <div className="flex flex-wrap items-end gap-3">
         <Segmenter etikett="Periode" valg={perioder} verdi={periode} onVelg={setPeriode} />
+        <div className="w-full sm:w-60">
+          <Velger etikett="Rute" tomValg="Alle ruter" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={setRute} />
+        </div>
         <div className="w-full sm:w-60">
           <Velger etikett="Sjåfør" tomValg="Alle" plassholder="Søk person" valg={sjaforValg} verdi={sjafor} onVelg={setSjafor} />
         </div>
@@ -144,7 +150,7 @@ export function Turlogg() {
           {turer.isPending ? (
             <Laster />
           ) : dager.length === 0 ? (
-            <Empty>{sted ? "Ingen turer innom dette stedet i perioden." : "Ingen turer i perioden."}</Empty>
+            <Empty>{sted ? "Ingen turer innom dette stedet i perioden." : rute ? "Ingen turer på denne ruta i perioden." : "Ingen turer i perioden."}</Empty>
           ) : (
             dager.map(([dag, liste]) => (
               <section key={dag} className="space-y-2">
