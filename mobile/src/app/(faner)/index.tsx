@@ -321,6 +321,7 @@ export default function Na() {
                     </Pressable>
                   );
                 })}
+              <Rad ikon={<IkonFlis navn="sok" />} tittel="Finn et sted" under="Søk eller se alle på kartet" onPress={() => router.push("/steder")} />
             </Gruppe>
           </>
         )}

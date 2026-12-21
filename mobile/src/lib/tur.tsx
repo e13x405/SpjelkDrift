@@ -21,7 +21,13 @@ type TurTilstand = {
   /** Det sjåføren gjør nå. Huskes til neste tur. */
   aktivitet: Aktivitet;
   velgAktivitet: (a: Aktivitet) => Promise<void>;
-  start: (rute: Rute | null) => Promise<string | null>;
+  /** Starter turen. `maal` er et sted sjåføren vil kjøre til utenom ruta. */
+  start: (rute: Rute | null, maal?: Sted) => Promise<string | null>;
+  /** Stedet sjåføren har valgt som neste, når hen ikke følger rekkefølgen. */
+  valgtSted: string | null;
+  velgSted: (siteId: string | null) => void;
+  /** Gjør et hvilket som helst sted til neste på turen som pågår. */
+  taSted: (sted: Sted) => Promise<void>;
   avslutt: () => Promise<void>;
   settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null) => Promise<void>;
   oppfrisk: () => Promise<void>;
@@ -31,19 +37,22 @@ type TurTilstand = {
 
 const TurContext = createContext<TurTilstand | null>(null);
 
+const tilStopp = (s: Sted): Stopp => ({ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat,
+  lon: s.lon, status: "venter", arrived_at: null, left_at: null, activities: [] });
+
 function stoppFraRute(rute: Rute | null, steder: Sted[]): Stopp[] {
   if (!rute) return [];
   const etterId = new Map(steder.map((s) => [s.id, s]));
   return rute.site_ids.flatMap((id) => {
     const s = etterId.get(id);
     if (!s) return [];
-    return [{ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat, lon: s.lon,
-      status: "venter" as const, arrived_at: null, left_at: null, activities: [] }];
+    return [tilStopp(s)];
   });
 }
 
 export function TurProvider({ children }: { children: ReactNode }) {
   const [klar, setKlar] = useState(false);
+  const [valgtSted, velgSted] = useState<string | null>(null);
   const [tur, setTur] = useState<lager.LokalTur | null>(null);
   const [ruter, setRuter] = useState<Rute[]>([]);
   const [steder, setSteder] = useState<Sted[]>([]);
@@ -121,7 +130,14 @@ export function TurProvider({ children }: { children: ReactNode }) {
         await lager.leggIKo(tur.id, "aktivitet", { activity: a, at: new Date().toISOString() });
         void synkNa();
       },
-      async start(rute) {
+      valgtSted, velgSted,
+      async taSted(sted) {
+        if (!tur) return;
+        if (!tur.stops.some((s) => s.site_id === sted.id))
+          await lager.settStopp(tur.id, [...tur.stops, { ...tilStopp(sted), valgt: true }]);
+        velgSted(sted.id);
+      },
+      async start(rute, maal) {
         const ny: lager.LokalTur = {
           id: Crypto.randomUUID(),
           started_at: new Date().toISOString(),
@@ -130,6 +146,8 @@ export function TurProvider({ children }: { children: ReactNode }) {
           route_name: rute?.name ?? null,
           stops: stoppFraRute(rute, steder),
         };
+        if (maal && !ny.stops.some((s) => s.site_id === maal.id)) ny.stops.push({ ...tilStopp(maal), valgt: true });
+        velgSted(maal?.id ?? null);
         const gps = await startGps(ny.id);
         if (!gps.ok) return gps.melding;
         setModus(gps.modus);
@@ -168,7 +186,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         void synkNa();
       },
     }),
-    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, oppfrisk],
+    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, valgtSted, oppfrisk],
   );
 
   return <TurContext.Provider value={value}>{children}</TurContext.Provider>;

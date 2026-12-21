@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Sjåførappen: fri kjøring og søk
+- «Finn et sted» viser alle steder som liste eller kart, med søk. Trykk «Start tur hit», eller «Ta dette nå»
+  under en tur for å kjøre til et sted utenom rekkefølgen eller utenfor ruta.
+
 ### Sjåførappen: nytt sted underveis
 - «+» på turskjermen lagrer stedet du står på. Nærmeste adresse foreslås som navn, og stedet kan legges
   sist i ruta du kjører. Virker uten dekning.
