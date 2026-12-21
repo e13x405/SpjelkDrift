@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruteeditoren: angre, roligere liste og lista viser vei i kartet
+
+- «Angre» (og Ctrl/⌘+Z) tar tilbake fjerning, flytting og endring av stedene og veiene i ruta.
+- Trykk på et sted eller en vei i lista for å se den i kartet.
+- Esc går ett steg tilbake (tegning, meny, detaljer), Enter gjør ferdig tegningen.
+- Med mus er pilene i lista borte, så navnene får plass. Dra i håndtaket, eller bruk piltastene. Uten mus er pilene der som før.
+- En ny rute får navnet «Rute N» med en gang, så den kan lagres uten å stoppe opp.
+
 ### Ruter: sjåføren får stedene i den rekkefølgen du har satt
 
 - Etter at steder og veier kom i én liste, ble rekkefølgen ikke brukt i sjåførappen, eksporten og numrene i kartet når du dro stedene om. Nå følger alle kjørerekkefølgen, og ruter som allerede er lagret rettes automatisk.
