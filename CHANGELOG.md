@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Web: tur som regneark
+
+- Turloggen: «Last ned som regneark (CSV)» på en tur gir ett steg per sted med status, aktivitet og tidene bilen kom og dro. Semikolon og BOM, så Excel åpner den riktig.
+
 ### Server og drift
 
 - Driftsleder kan avslutte en glemt tur: `POST /api/sesongdrift/turer/{id}/avslutt` godtar nå også ledere (før bare sjåføren). Turloggen på web har «Avslutt turen» på turer som pågår, og viser aktivitet (brøyting, strøing …) per sted.
