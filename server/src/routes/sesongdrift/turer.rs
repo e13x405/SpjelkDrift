@@ -641,9 +641,11 @@ pub struct TrackQuery {
 
 #[derive(Serialize, ToSchema)]
 pub struct Track {
-    /// GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet).
+    /// GeoJSON LineString (WGS84), forenklet, eller MultiLineString når `snapped`. Null når det ikke finnes punkter (eller de er slettet).
     #[schema(value_type = Option<std::collections::HashMap<String, serde_json::Value>>)]
     pub geometry: Option<Value>,
+    /// Sant når sporet er lagt langs veien (MultiLineString). Ellers er det rå GPS.
+    pub snapped: bool,
 }
 
 /// Sporet for turen. For driftsleder og turens egen sjåfør.
@@ -673,6 +675,35 @@ pub async fn track(
     .fetch_optional(&mut *tx)
     .await?
     .flatten();
+    // Hele sporet legges langs veien (OSRM). Den levende visningen (siste minutter) beholder rå posisjon.
+    let mut snapped = false;
+    let mut geometry = geometry;
+    if since.is_none()
+        && geometry.is_some()
+        && let Some(base) = state.cfg.osrm_url.as_deref()
+    {
+        let punkter = sqlx::query!(
+            r#"SELECT ST_X(position) AS "lon!", ST_Y(position) AS "lat!", recorded_at
+                 FROM trip_points
+                WHERE trip_id = $1 AND (accuracy_m IS NULL OR accuracy_m <= $2)
+                ORDER BY recorded_at
+                LIMIT 5000"#,
+            trip.id,
+            VISIT_MAX_ACCURACY_M,
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        let punkter: Vec<_> = punkter
+            .iter()
+            .map(|p| (p.lon, p.lat, p.recorded_at.timestamp()))
+            .collect();
+        if let Some(g) = super::super::kart::snapp_spor(base, &punkter).await {
+            geometry = Some(g);
+            snapped = true;
+        }
+        return Ok(Json(Track { geometry, snapped }));
+    }
     tx.commit().await?;
-    Ok(Json(Track { geometry }))
+    Ok(Json(Track { geometry, snapped }))
 }

@@ -5905,10 +5905,12 @@ export interface components {
             active: boolean;
         };
         Track: {
-            /** @description GeoJSON LineString (WGS84), forenklet. Null når det ikke finnes punkter (eller de er slettet). */
+            /** @description GeoJSON LineString (WGS84), forenklet, eller MultiLineString når `snapped`. Null når det ikke finnes punkter (eller de er slettet). */
             geometry?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Sant når sporet er lagt langs veien (MultiLineString). Ellers er det rå GPS. */
+            snapped: boolean;
         };
         Trip: {
             activity?: null | components["schemas"]["TripActivity"];
