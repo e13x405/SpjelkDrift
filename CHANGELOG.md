@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruteeditoren: velg steder i kartet
+
+- Trykk på et sted i kartet (eller et nummer) for å se navn, adresse og tid, og velg «Legg til i ruta» eller «Ta ut av ruta». Før ble stedet lagt til eller fjernet med en gang, uten beskjed.
+- En ny rute starter med «+ Legg til» åpen.
+
 ### Ruteeditoren: angre, roligere liste og lista viser vei i kartet
 
 - «Angre» (og Ctrl/⌘+Z) tar tilbake fjerning, flytting og endring av stedene og veiene i ruta.
