@@ -64,7 +64,7 @@ export function Varsler({ variant }: { variant: "topp" | "meny" }) {
     mutationFn: () => krev(api.POST("/api/varsler/lest", { body: {} })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["varsler"] }),
   });
-  useSnarvei("escape", () => setApen(false));
+  useSnarvei("escape", () => setApen(false), apen);
   useEffect(() => {
     if (!apen) return;
     const lukk = (e: MouseEvent) => boks.current && !boks.current.contains(e.target as Node) && setApen(false);

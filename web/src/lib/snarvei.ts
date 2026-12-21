@@ -1,12 +1,14 @@
 // Hurtigtaster på listesidene: N lager nytt, Esc lukker ruta til høyre. Virker ikke mens man skriver i et felt eller har en dialog åpen.
 import { useEffect, useRef } from "react";
 
-export function useSnarvei(tast: string, handling: () => void) {
+/** Med `aktiv` = false tas tasten ikke, så andre kan bruke den (f.eks. Esc i ruteeditoren). */
+export function useSnarvei(tast: string, handling: () => void, aktiv = true) {
   const ref = useRef(handling);
   useEffect(() => {
     ref.current = handling;
   });
   useEffect(() => {
+    if (!aktiv) return;
     const ved = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== tast || e.metaKey || e.ctrlKey || e.altKey) return;
       const mal = e.target as HTMLElement;
@@ -17,5 +19,5 @@ export function useSnarvei(tast: string, handling: () => void) {
     };
     window.addEventListener("keydown", ved);
     return () => window.removeEventListener("keydown", ved);
-  }, [tast]);
+  }, [tast, aktiv]);
 }

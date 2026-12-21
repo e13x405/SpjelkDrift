@@ -1,8 +1,9 @@
 // Rute: navn og steder i kjørerekkefølge. Klikk på et sted i kartet for å legge det til eller ta det ut.
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useUlagret } from "../../lib/ulagret";
+import { useAngre } from "../../lib/angre";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { autoTransportLag, klikkbareStedLag, stedLag, tegneLag, veirodeLag } from "../../kart/lag";
@@ -20,6 +21,7 @@ import { ruteRoute } from "../../router";
 import { RodeRapport } from "./RodeRapport";
 import { Empty, ErrorText, Field, PrimaryButton, SecondaryButton } from "../../ui";
 import type { Position } from "geojson";
+import type { LngLatBoundsLike } from "maplibre-gl";
 import { Velger } from "../../Velger";
 import { nyId } from "../../lib/uuid";
 import { medlemmerQuery } from "../../lib/brukere";
@@ -74,7 +76,12 @@ function arealUtenOyer(g: Geometry): number {
 function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [navn, setNavn] = useState(rute?.name ?? "");
+  // En ny rute får et navn med en gang, så den kan lagres uten å stoppe opp. Navnet markeres ved fokus.
+  const [navn, setNavn] = useState(() => {
+    if (rute) return rute.name;
+    const andre = queryClient.getQueryData<Rute[]>(ruterQuery.queryKey);
+    return andre ? `Rute ${andre.length + 1}` : "";
+  });
   const [valgte, setValgte] = useState<string[]>(rute?.site_ids ?? []);
   const [veier, setVeier] = useState<Vei[]>(
     () => (rute?.roads ?? []).map((r) => ({ key: nyNokkel(), kind: r.kind as VeiKind, name: r.name ?? "", geometry: r.geometry as Geometry })),
@@ -182,12 +189,26 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       .sort((a, b) => (a.m ?? 0) - (b.m ?? 0));
   }, [steder, valgte, iRuta, kunder.data]);
 
-  const geojson = useMemo(() => stederSomGeoJson(steder), [steder]);
   const omfang = useMemo(
     () => avgrensning((iRuta.length ? iRuta : steder).map(stedGeometri)),
     [iRuta, steder],
   );
 
+  // Angre gjelder stedene, veiene og rekkefølgen.
+  const innhold = useMemo(() => ({ valgte, veier, orden }), [valgte, veier, orden]);
+  const historie = useAngre(innhold, (v) => {
+    setValgte(v.valgte);
+    setVeier(v.veier);
+    setOrden(v.orden);
+    setForrigeRekkefolge(null);
+  });
+  // Trykk på en rad i lista viser stedet eller veien i kartet.
+  const [fokus, setFokus] = useState<{ nokkel: string; id: string; avgrens: LngLatBoundsLike } | null>(null);
+  function visIKartet(id: string, g: Geometry | null) {
+    const avgrens = avgrensning([g]);
+    if (avgrens) setFokus({ nokkel: `${id}-${Date.now()}`, id, avgrens });
+  }
+  const geojson = useMemo(() => stederSomGeoJson(steder, fokus?.id), [steder, fokus?.id]);
   const veksle = (id: string) => setValgte((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const flytt = (i: number, d: -1 | 1) => setOrden(flyttElement(rekkefolge, i, i + d));
   const dra = useDraOmsortering((fra, til) => setOrden(flyttElement(rekkefolge, fra, til)));
@@ -326,6 +347,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       leggIListe(queryClient, "ruter", igjen);
       setValgte((v) => v.filter((id) => !flyttSteder.has(id)));
       setVeier((v) => v.filter((x) => !flyttVeier.has(x)));
+      historie.glem();
       ulagret.slipp();
       avbrytVei();
     },
@@ -423,6 +445,37 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     },
   });
 
+  // Esc går ett steg tilbake, Enter gjør ferdig tegningen, Ctrl/⌘+Z angrer.
+  const tast = useRef<(e: KeyboardEvent) => void>(() => {});
+  tast.current = (e) => {
+    if (e.defaultPrevented) return;
+    const mal = e.target as HTMLElement | null;
+    const iFelt = !!mal?.closest("input, textarea, select, [role=listbox], dialog");
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+      if (iFelt || tegnerKind || feltModus || delModus || tegnerOy) return;
+      e.preventDefault();
+      historie.angre();
+    } else if (e.key === "Escape" && !iFelt) {
+      if (tegnerOy) avbrytOy();
+      else if (tegnerKind || feltModus || delModus) avbrytVei();
+      else if (nyttSted !== null) setNyttSted(null);
+      else if (rediger) setRediger(null);
+      else if (meny) setMeny(false);
+      else setDetaljer(false);
+    } else if (e.key === "Enter" && !iFelt && !mal?.closest("button, a")) {
+      if (tegnerOy) ferdigOy();
+      else if (tegnerKind) ferdigVei();
+      else if (rediger) setRediger(null);
+      else return;
+      e.preventDefault();
+    }
+  };
+  useEffect(() => {
+    const ved = (e: KeyboardEvent) => tast.current(e);
+    window.addEventListener("keydown", ved);
+    return () => window.removeEventListener("keydown", ved);
+  }, []);
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (navn.trim()) lagre.mutate(false);
@@ -460,6 +513,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         <Kart
           className="h-full"
           avgrens={omfang}
+          zoomTil={fokus}
           markor={tegnerKind || feltModus === "tegner" || delModus || tegnerOy || nyttSted?.trim() ? "crosshair" : undefined}
         >
           <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
@@ -517,6 +571,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
           placeholder="Navn på ruten"
           required
           autoFocus={!rute}
+          onFocus={(e) => !rute && e.target.select()}
           className="min-h-12 w-48 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-muted"
         />
         <span className="hidden text-sm text-muted xl:inline">
@@ -869,6 +924,11 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
           <>
             <div className="flex items-center justify-between gap-3">
               <div className="text-lg font-semibold">Ruta</div>
+              {historie.kanAngre && (
+                <button type="button" onClick={historie.angre} title="Ctrl+Z" className="ml-auto min-h-12 rounded-control px-3 text-sm font-semibold text-link hover:bg-raised">
+                  Angre
+                </button>
+              )}
               <PrimaryButton type="button" onClick={() => setMeny((m) => !m)}>
                 {meny ? "Lukk" : "+ Legg til"}
               </PrimaryButton>
@@ -899,7 +959,16 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                     <>
                       <span
                         {...dra.handtak(i)}
-                        title="Dra for å flytte"
+                        title="Dra for å flytte, eller bruk piltastene"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Flytt nummer ${i + 1} i ruten`}
+                        onKeyDown={(e) => {
+                          const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+                          if (!d) return;
+                          e.preventDefault();
+                          if (i + d >= 0 && i + d < rekkefolge.length) flytt(i, d as -1 | 1);
+                        }}
                         className="grid size-12 shrink-0 cursor-grab place-items-center rounded-control text-muted hover:bg-raised active:cursor-grabbing"
                       >
                         <Ikon navn="dra" />
@@ -911,8 +980,11 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   );
                   const knapper = (navn: string, fjern: () => void) => (
                     <>
-                      <IkonKnapp navn="opp" etikett={`Flytt ${navn} opp`} onClick={() => flytt(i, -1)} disabled={i === 0} />
-                      <IkonKnapp navn="ned" etikett={`Flytt ${navn} ned`} onClick={() => flytt(i, 1)} disabled={i === rekkefolge.length - 1} />
+                      {/* Pilene trengs bare uten mus: berøringsskjerm kan ikke dra. */}
+                      <span className="contents pointer-fine:hidden">
+                        <IkonKnapp navn="opp" etikett={`Flytt ${navn} opp`} onClick={() => flytt(i, -1)} disabled={i === 0} />
+                        <IkonKnapp navn="ned" etikett={`Flytt ${navn} ned`} onClick={() => flytt(i, 1)} disabled={i === rekkefolge.length - 1} />
+                      </span>
                       <IkonKnapp navn="fjern" etikett={`Ta ${navn} ut av ruten`} onClick={fjern} />
                     </>
                   );
@@ -926,13 +998,13 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                     return (
                       <li key={t} {...dra.rad(i)} className={klasse}>
                         {rad}
-                        <div className="min-w-0 flex-1">
+                        <button type="button" title="Vis i kartet" onClick={() => visIKartet(s.id, stedGeometri(s))} className="min-h-12 min-w-0 flex-1 text-left">
                           <div className="truncate font-semibold">{s.name}</div>
                           <div className="truncate text-xs text-muted">
                             {stedTypeNavn(s.kind)}
                             {(s.plan_minutes ?? s.typical_minutes) ? ` · ${visMinutter((s.plan_minutes ?? s.typical_minutes) as number)}` : ""}
                           </div>
-                        </div>
+                        </button>
                         {knapper(s.name, () => veksle(s.id))}
                       </li>
                     );
@@ -942,7 +1014,15 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   return (
                     <li key={t} {...dra.rad(i)} className={klasse}>
                       {rad}
+                      <button
+                        type="button"
+                        title="Vis i kartet"
+                        aria-label={`Vis ${v.name || veiKindNavn[v.kind].toLowerCase()} i kartet`}
+                        onClick={() => visIKartet(v.key, v.geometry)}
+                        className="grid h-12 w-8 shrink-0 place-items-center"
+                      >
                       <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : v.kind === "omrade" ? "bg-ok/40 border border-ok" : "border-t-2 border-dashed border-muted")} />
+                      </button>
                       <div className="min-w-0 flex-1">
                         <input
                           aria-label={`Navn på veiroden (${veiKindNavn[v.kind].toLowerCase()})`}
