@@ -96,7 +96,10 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   // Hva neste klikk i kartet gjør: tegner en vei (jobb eller transport), plasserer et nytt sted, eller velger sted.
   const [tegnerKind, setTegnerKind] = useState<VeiKind | null>(null);
   const [nyttSted, setNyttSted] = useState<string | null>(null);
-  const [meny, setMeny] = useState(false);
+  // En ny rute starter med «+ Legg til» åpen, så det er tydelig hva man gjør først.
+  const [meny, setMeny] = useState(!rute);
+  // Stedet man har trykket på i kartet: et lite kort spør hva man vil, i stedet for at det legges til eller fjernes med en gang.
+  const [kartSted, setKartSted] = useState<string | null>(null);
   // Veien eller området som formen endres på, og om en øy (hull) tegnes i det.
   const [rediger, setRediger] = useState<string | null>(null);
   const [tegnerOy, setTegnerOy] = useState(false);
@@ -208,7 +211,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     const avgrens = avgrensning([g]);
     if (avgrens) setFokus({ nokkel: `${id}-${Date.now()}`, id, avgrens });
   }
-  const geojson = useMemo(() => stederSomGeoJson(steder, fokus?.id), [steder, fokus?.id]);
+  const geojson = useMemo(() => stederSomGeoJson(steder, kartSted ?? fokus?.id), [steder, kartSted, fokus?.id]);
   const veksle = (id: string) => setValgte((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const flytt = (i: number, d: -1 | 1) => setOrden(flyttElement(rekkefolge, i, i + d));
   const dra = useDraOmsortering((fra, til) => setOrden(flyttElement(rekkefolge, fra, til)));
@@ -456,7 +459,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       e.preventDefault();
       historie.angre();
     } else if (e.key === "Escape" && !iFelt) {
-      if (tegnerOy) avbrytOy();
+      if (kartSted) setKartSted(null);
+      else if (tegnerOy) avbrytOy();
       else if (tegnerKind || feltModus || delModus) avbrytVei();
       else if (nyttSted !== null) setNyttSted(null);
       else if (rediger) setRediger(null);
@@ -502,6 +506,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     }
     avbrytOy();
   }
+  const kortSted = kartSted ? steder.find((x) => x.id === kartSted) ?? null : null;
+  const kortNummer = kortSted ? iRuta.findIndex((x) => x.id === kortSted.id) + 1 : 0;
   const velgMeny = (start: () => void) => () => {
     start();
     setMeny(false);
@@ -538,10 +544,10 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             />
           )}
           {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
-          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && !redigerVei && <VelgFraKart onVelg={veksle} />}
+          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && !redigerVei && <VelgFraKart onVelg={setKartSted} />}
           {iRuta.map((s, i) =>
             s.lat != null && s.lon != null ? (
-              <Markor key={s.id} lon={s.lon} lat={s.lat}>
+              <Markor key={s.id} lon={s.lon} lat={s.lat} onKlikk={aktivModus ? undefined : () => setKartSted(s.id)}>
                 <span
                   className={
                     "tall grid size-7 -translate-y-5 place-items-center rounded-full border-2 text-sm font-semibold " +
@@ -718,6 +724,31 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       {!detaljer && lagre.error && (
         <div className="absolute top-[84px] right-3 z-10 rounded-card border border-line bg-surface p-3">
           <ErrorText>{lagre.error.message}</ErrorText>
+        </div>
+      )}
+      {kortSted && !aktivModus && (
+        <div role="group" aria-label={kortSted.name} className="absolute bottom-[72px] left-3 z-20 w-[min(320px,calc(100%-24px))] space-y-3 rounded-card border border-line bg-surface p-4 lg:left-[464px]">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-lg font-semibold">{kortSted.name}</div>
+              <div className="text-sm text-muted">
+                {[kortSted.address, stedTypeNavn(kortSted.kind), (kortSted.plan_minutes ?? kortSted.typical_minutes) ? visMinutter((kortSted.plan_minutes ?? kortSted.typical_minutes) as number) : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+              {kortNummer > 0 && <div className="text-sm text-muted">Nummer {kortNummer} i ruta</div>}
+            </div>
+            <button type="button" aria-label="Lukk" onClick={() => setKartSted(null)} className="grid size-12 shrink-0 place-items-center rounded-control hover:bg-raised">
+              <Ikon navn="fjern" />
+            </button>
+          </div>
+          {kortNummer > 0 ? (
+            <SecondaryButton onClick={() => (veksle(kortSted.id), setKartSted(null))}>Ta ut av ruta</SecondaryButton>
+          ) : (
+            <PrimaryButton type="button" onClick={() => (veksle(kortSted.id), setKartSted(null))}>
+              Legg til i ruta
+            </PrimaryButton>
+          )}
         </div>
       )}
       <div className="absolute bottom-[72px] left-3 z-10 max-h-[60%] w-[min(440px,calc(100%-24px))] space-y-3 overflow-y-auto rounded-card border border-line bg-surface p-4">
