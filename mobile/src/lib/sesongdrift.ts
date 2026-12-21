@@ -8,6 +8,7 @@ export type Rute = Schemas["Route"];
 export type Stopp = Schemas["Stop"];
 export type StoppStatus = Schemas["StopStatus"];
 export type Tur = Schemas["Trip"];
+export type NyttSted = Schemas["NewStopInput"];
 export type Punkt = Schemas["GpsPoint"];
 export type Markering = Schemas["VisitMark"];
 export type Aktivitet = Schemas["TripActivity"];
@@ -84,6 +85,10 @@ export const sesongdrift = {
   settAktivitet: (id: string, activity: Aktivitet, at: string) =>
     hent(({ signal, header }) =>
       api.POST("/api/sesongdrift/turer/{id}/aktivitet", { params: { header, path: { id } }, body: { activity, at }, signal }),
+    ),
+  nyttSted: (id: string, sted: NyttSted) =>
+    hent(({ signal, header }) =>
+      api.POST("/api/sesongdrift/turer/{id}/steder", { params: { header, path: { id } }, body: sted, signal }),
     ),
   settStatus: (id: string, site_id: string, status: Markering | null, at?: string) =>
     hent(({ signal, header }) =>

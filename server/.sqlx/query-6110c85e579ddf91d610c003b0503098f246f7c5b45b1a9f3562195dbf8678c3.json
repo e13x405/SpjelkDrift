@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO site_visits (organization_id, trip_id, site_id, arrived_at, left_at)\n               VALUES ($1, $2, $3, $4, $4)\n               ON CONFLICT (trip_id, site_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6110c85e579ddf91d610c003b0503098f246f7c5b45b1a9f3562195dbf8678c3"
+}

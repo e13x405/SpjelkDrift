@@ -73,6 +73,8 @@ async function sendOp(op: lager.KoRad) {
       await oppdaterStopp(op.trip_id, tur.stops);
     } else if (op.kind === "avslutt") {
       await sesongdrift.avsluttTur(op.trip_id, body.ended_at);
+    } else if (op.kind === "nytt_sted") {
+      await sesongdrift.nyttSted(op.trip_id, body);
     } else if (op.kind === "status") {
       await sesongdrift.settStatus(op.trip_id, body.site_id, body.status, body.at);
     } else if (op.kind === "aktivitet") {
@@ -89,6 +91,8 @@ async function sendOp(op: lager.KoRad) {
             ? "Avslutning av tur"
             : op.kind === "aktivitet"
               ? "Bytte av aktivitet"
+              : op.kind === "nytt_sted"
+                ? `Det nye stedet «${body.name}»`
               : "Status på et stopp";
       await lager.leggTilAvvist(hva, e.message);
       return;
@@ -103,11 +107,16 @@ async function oppdaterStopp(tripId: string, fraServer: Stopp[]) {
   const tur = await lager.hentTur(tripId);
   if (!tur) return;
   const ventende = new Map<string, Stopp["status"]>();
+  // Nye steder som ikke er sendt ennå, kjenner serveren ikke; de skal bli stående på turen.
+  const usendte = new Set<string>();
   for (const op of await lager.koFor(tripId)) {
+    if (op.kind === "nytt_sted") usendte.add((JSON.parse(op.body) as { id: string }).id);
     if (op.kind !== "status") continue;
     const b = JSON.parse(op.body) as { site_id: string; status: Markering | null };
     ventende.set(b.site_id, b.status ?? "venter");
   }
   const stops = fraServer.map((s) => (ventende.has(s.site_id) ? { ...s, status: ventende.get(s.site_id)! } : s));
+  const kjent = new Set(stops.map((s) => s.site_id));
+  stops.push(...tur.stops.filter((s) => usendte.has(s.site_id) && !kjent.has(s.site_id)));
   await lager.settStopp(tripId, stops);
 }

@@ -633,6 +633,130 @@ pub async fn set_stop(
     Ok(Json(stop))
 }
 
+#[derive(Deserialize, ToSchema)]
+pub struct NewStopInput {
+    /// Lages av appen, så den kan sendes på nytt uten at stedet blir lagret to ganger.
+    pub id: Uuid,
+    pub name: String,
+    pub address: Option<String>,
+    pub lat: f64,
+    pub lon: f64,
+    /// Legg stedet til sist i ruta turen kjører.
+    #[serde(default)]
+    pub add_to_route: bool,
+    /// Når sjåføren trykket, fra telefonen.
+    pub at: Option<DateTime<Utc>>,
+}
+
+/// Sjåføren lagrer et nytt sted der hen står, mens hen er ute og kjører.
+#[utoipa::path(post, operation_id = "tur_new_stop", path = "/api/sesongdrift/turer/{id}/steder", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    request_body = NewStopInput,
+    responses((status = 200, body = Stop), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn new_stop(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<NewStopInput>,
+) -> AppResult<Json<Stop>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    let name = input.name.trim();
+    if name.is_empty() || name.chars().count() > 200 {
+        return Err(AppError::BadRequest("Gi stedet et navn.".into()));
+    }
+    if !(-90.0..=90.0).contains(&input.lat) || !(-180.0..=180.0).contains(&input.lon) {
+        return Err(AppError::BadRequest("Ugyldig posisjon.".into()));
+    }
+    let address = input.address.as_deref().map(str::trim).filter(|a| !a.is_empty());
+    let now = Utc::now();
+    let at = input.at.unwrap_or(now).min(now);
+
+    let mut tx = ctx.begin(&state.pool).await?;
+    let trip = load_own(&mut tx, &ctx, id).await?;
+    let at = at.max(trip.started_at);
+    let created = sqlx::query!(
+        r#"INSERT INTO sites (id, organization_id, name, address, position, note)
+           VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($6::float8, $5::float8), 4326),
+                   'Lagt til av sjåføren under tur. Sjekk navn og kunde.')
+           ON CONFLICT (id) DO NOTHING"#,
+        input.id,
+        ctx.org_id,
+        name,
+        address,
+        input.lat,
+        input.lon,
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected()
+        == 1;
+
+    if created {
+        let after = json!({ "name": name, "address": address, "lat": input.lat, "lon": input.lon, "trip_id": trip.id });
+        audit::record(
+            &mut tx,
+            ctx.audit("site.create", "site", input.id, None::<&()>, Some(&after)),
+        )
+        .await?;
+        if let (true, Some(route_id)) = (input.add_to_route, trip.route_id) {
+            add_to_route(&mut tx, &ctx, route_id, input.id).await?;
+        }
+        // Stedet skal telle som besøkt selv om turen ikke har rute-oppføringen.
+        sqlx::query!(
+            r#"INSERT INTO site_visits (organization_id, trip_id, site_id, arrived_at, left_at)
+               VALUES ($1, $2, $3, $4, $4)
+               ON CONFLICT (trip_id, site_id) DO NOTHING"#,
+            ctx.org_id,
+            trip.id,
+            input.id,
+            at,
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    // Er det sendt på nytt, finnes besøket fra før. Et annet sted med samme id gir «finnes ikke».
+    let stop = stops(&mut tx, trip.id, trip.route_id)
+        .await?
+        .into_iter()
+        .find(|s| s.site_id == input.id)
+        .ok_or(AppError::NotFound)?;
+    tx.commit().await?;
+    Ok(Json(stop))
+}
+
+/// Legger stedet sist i ruta, etter både steder og veier.
+async fn add_to_route(tx: &mut Tx, ctx: &OrgContext, route_id: Uuid, site_id: Uuid) -> AppResult<()> {
+    // Låsen gjør at to sjåfører ikke får samme plass.
+    let found = sqlx::query_scalar!(
+        "SELECT id FROM routes WHERE id = $1 AND archived_at IS NULL FOR UPDATE",
+        route_id
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    if found.is_none() {
+        return Ok(());
+    }
+    sqlx::query!(
+        r#"INSERT INTO route_sites (organization_id, route_id, site_id, position, step)
+           SELECT $1, $2, $3,
+                  COALESCE((SELECT max(position) FROM route_sites WHERE route_id = $2), 0) + 1,
+                  COALESCE(GREATEST((SELECT max(step) FROM route_sites WHERE route_id = $2),
+                                    (SELECT max(step) FROM route_roads WHERE route_id = $2)), 0) + 1"#,
+        ctx.org_id,
+        route_id,
+        site_id,
+    )
+    .execute(&mut **tx)
+    .await?;
+    let after = json!({ "added_site_id": site_id });
+    audit::record(
+        tx,
+        ctx.audit("route.update", "route", route_id, None::<&()>, Some(&after)),
+    )
+    .await?;
+    Ok(())
+}
+
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct TrackQuery {

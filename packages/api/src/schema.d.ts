@@ -2499,6 +2499,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/turer/{id}/steder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sjåføren lagrer et nytt sted der hen står, mens hen er ute og kjører. */
+        post: operations["tur_new_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/turer/{id}/steder/{site_id}": {
         parameters: {
             query?: never;
@@ -4795,6 +4812,26 @@ export interface components {
             shared?: boolean;
             /** @description Må begynne med http:// eller https://. */
             url: string;
+        };
+        NewStopInput: {
+            /** @description Legg stedet til sist i ruta turen kjører. */
+            add_to_route?: boolean;
+            address?: string | null;
+            /**
+             * Format: date-time
+             * @description Når sjåføren trykket, fra telefonen.
+             */
+            at?: string | null;
+            /**
+             * Format: uuid
+             * @description Lages av appen, så den kan sendes på nytt uten at stedet blir lagret to ganger.
+             */
+            id: string;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            name: string;
         };
         NewTimeEntry: {
             /** Format: date-time */
@@ -13475,6 +13512,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Track"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_new_stop: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStopInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stop"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             404: {

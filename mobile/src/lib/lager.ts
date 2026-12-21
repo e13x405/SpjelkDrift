@@ -16,7 +16,7 @@ export type LokalTur = {
   stops: Stopp[];
 };
 
-export type KoRad = { seq: number; trip_id: string; kind: "start" | "avslutt" | "status" | "aktivitet"; body: string };
+export type KoRad = { seq: number; trip_id: string; kind: "start" | "avslutt" | "status" | "aktivitet" | "nytt_sted"; body: string };
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
