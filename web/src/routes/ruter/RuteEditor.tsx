@@ -10,7 +10,7 @@ import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
 import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
-import { avstandM, lengdeM, midtpunkt, visMeter } from "../../lib/geo";
+import { avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
 import { stedTypeNavn } from "../../lib/tekst";
 import { useDraOmsortering } from "../../lib/dra";
 import { flyttElement, foreslaRekkefolge, lengdeIRekkefolge } from "../../lib/rekkefolge";
@@ -61,6 +61,13 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const [forslag, setForslag] = useState<{ geometry: Geometry; length_m: number; kind?: string | null }[]>([]);
   const [uten, setUten] = useState<Set<number>>(new Set());
   const [avkortet, setAvkortet] = useState(false);
+  // Del opp: tegn en ramme rundt stedene som skal over i en ny rute.
+  const [delModus, setDelModus] = useState(false);
+  const [nyRuteNavn, setNyRuteNavn] = useState("");
+  // Slå sammen: den andre ruta som ble lagt inn, og om den skal arkiveres når denne lagres.
+  const [sammenslatt, setSammenslatt] = useState<{ id: string; navn: string; steder: number; veier: number } | null>(null);
+  const [arkiverSammenslatt, setArkiverSammenslatt] = useState(false);
+  const alleRuter = useQuery(ruterQuery);
   const bilde = JSON.stringify([navn, valgte, veier]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
@@ -133,7 +140,70 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   function avbrytVei() {
     tegn.nullstill();
     setTegnerKind(null);
+    setDelModus(false);
     avbrytFelt();
+  }
+  function startDel() {
+    avbrytVei();
+    setNyttSted(null);
+    tegn.setVerktoy("omrade");
+    setNyRuteNavn(`${navn.trim() || "Rute"} 2`);
+    setDelModus(true);
+  }
+  const ramme = delModus && tegn.geometri?.type === "Polygon" ? tegn.geometri.coordinates[0] : null;
+  const innenfor = useMemo(
+    () => (ramme ? iRuta.filter((s) => { const p = midtpunkt(stedGeometri(s)); return p && punktIRing(ramme, p); }) : []),
+    [ramme, iRuta],
+  );
+  const veierInnenfor = useMemo(
+    () => (ramme ? veier.filter((v) => { const p = midtpunkt(v.geometry); return p && punktIRing(ramme, p); }) : []),
+    [ramme, veier],
+  );
+  const tilBody = (n: string, steder: string[], roads: Vei[], archived = false) => ({
+    name: n,
+    site_ids: steder,
+    roads: roads.map((v) => ({ kind: v.kind, name: v.name.trim() || null, geometry: v.geometry })),
+    archived,
+  });
+  const kopier = useMutation({
+    meta: { melding: () => "Ruten er kopiert" },
+    mutationFn: () => lagreRute(null, tilBody(`${navn.trim()} (kopi)`, valgte, veier)),
+    onSuccess: (ny) => {
+      leggIListe(queryClient, "ruter", ny);
+      ulagret.slipp();
+      navigate({ to: "/ruter/$id", params: { id: ny.id } });
+    },
+  });
+  const delOpp = useMutation({
+    meta: { melding: () => "Ruten er delt i to" },
+    mutationFn: async () => {
+      if (!rute) throw new Error("Lagre ruten først");
+      const flyttSteder = new Set(innenfor.map((s) => s.id));
+      const flyttVeier = new Set(veierInnenfor);
+      const ny = await lagreRute(null, tilBody(nyRuteNavn.trim(), valgte.filter((id) => flyttSteder.has(id)), veierInnenfor));
+      const igjen = await lagreRute(
+        rute.id,
+        tilBody(navn.trim(), valgte.filter((id) => !flyttSteder.has(id)), veier.filter((v) => !flyttVeier.has(v))),
+      );
+      return { ny, igjen, flyttSteder, flyttVeier };
+    },
+    onSuccess: ({ ny, igjen, flyttSteder, flyttVeier }) => {
+      leggIListe(queryClient, "ruter", ny);
+      leggIListe(queryClient, "ruter", igjen);
+      setValgte((v) => v.filter((id) => !flyttSteder.has(id)));
+      setVeier((v) => v.filter((x) => !flyttVeier.has(x)));
+      ulagret.slipp();
+      avbrytVei();
+    },
+  });
+  function slaaSammen(annenId: string) {
+    const annen = alleRuter.data?.find((r) => r.id === annenId);
+    if (!annen) return;
+    const nyeSteder = annen.site_ids.filter((id) => !valgte.includes(id));
+    const nyeVeier = annen.roads.map((r) => ({ kind: r.kind as VeiKind, name: r.name ?? "", geometry: r.geometry as Geometry }));
+    setValgte((v) => [...v, ...nyeSteder]);
+    setVeier((v) => [...v, ...nyeVeier]);
+    setSammenslatt({ id: annen.id, navn: annen.name, steder: nyeSteder.length, veier: nyeVeier.length });
   }
   function startFelt() {
     setNyttSted(null);
@@ -199,8 +269,18 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         roads: veier.map((v) => ({ kind: v.kind, name: v.name.trim() || null, geometry: v.geometry })),
         archived,
       }),
-    onSuccess: (lagret) => {
+    onSuccess: async (lagret) => {
       leggIListe(queryClient, "ruter", lagret);
+      const annen = sammenslatt && arkiverSammenslatt ? alleRuter.data?.find((r) => r.id === sammenslatt.id) : null;
+      if (annen) {
+        const arkivert = await lagreRute(annen.id, {
+          name: annen.name,
+          site_ids: annen.site_ids,
+          roads: annen.roads.map((r) => ({ kind: r.kind as VeiKind, name: r.name, geometry: r.geometry as Geometry })),
+          archived: true,
+        });
+        leggIListe(queryClient, "ruter", arkivert);
+      }
       ulagret.slipp();
       navigate({ to: "/ruter" });
     },
@@ -429,6 +509,74 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             onVelg={(id) => id && veksle(id)}
             tomEtterValg
           />
+          {rute && (
+            <div className="space-y-2">
+              <div className="text-sm text-muted">Ruteverktøy</div>
+              {delModus ? (
+                <div className="space-y-2 rounded-control border border-line p-3">
+                  <div className="font-semibold">Del opp ruten</div>
+                  <p className="text-sm text-muted">
+                    {tegn.antall < 3
+                      ? "Klikk i kartet for å tegne en ramme rundt stedene som skal over i en ny rute (minst tre hjørner)."
+                      : innenfor.length + veierInnenfor.length === 0
+                        ? "Ingen steder eller veier i rammen. Tegn rammen på nytt."
+                        : `${innenfor.length} ${innenfor.length === 1 ? "sted" : "steder"}${veierInnenfor.length ? ` og ${veierInnenfor.length} ${veierInnenfor.length === 1 ? "vei" : "veier"}` : ""} flyttes: ${innenfor.map((s) => s.name).slice(0, 4).join(", ")}${innenfor.length > 4 ? " …" : ""}.`}
+                  </p>
+                  {tegn.antall >= 3 && innenfor.length < iRuta.length && <p className="text-sm text-muted">Resten blir igjen i «{navn.trim()}». Begge lagres med en gang.</p>}
+                  {tegn.antall >= 3 && innenfor.length === iRuta.length && <p className="text-sm text-muted">Rammen tar med alle stedene, så ingen blir igjen. Gjør den mindre.</p>}
+                  <Field label="Navn på den nye ruten" value={nyRuteNavn} onChange={(e) => setNyRuteNavn(e.target.value)} />
+                  <ErrorText>{delOpp.error?.message}</ErrorText>
+                  <div className="grid grid-cols-3 gap-2">
+                    <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
+                      Angre
+                    </SecondaryButton>
+                    <SecondaryButton onClick={avbrytVei}>Avbryt</SecondaryButton>
+                    <PrimaryButton
+                      type="button"
+                      onClick={() => delOpp.mutate()}
+                      disabled={!nyRuteNavn.trim() || innenfor.length === 0 || innenfor.length === iRuta.length || delOpp.isPending}
+                    >
+                      Flytt
+                    </PrimaryButton>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <SecondaryButton onClick={() => kopier.mutate()} disabled={!navn.trim() || kopier.isPending}>
+                      Kopier ruten
+                    </SecondaryButton>
+                    <SecondaryButton onClick={startDel} disabled={iRuta.length < 2}>
+                      Del opp
+                    </SecondaryButton>
+                  </div>
+                  <ErrorText>{kopier.error?.message}</ErrorText>
+                  <Velger
+                    etikett="Slå sammen med en annen rute"
+                    plassholder="Velg rute"
+                    valg={(alleRuter.data ?? [])
+                      .filter((r) => !r.archived && r.id !== rute.id)
+                      .map((r) => ({ id: r.id, navn: r.name, detalj: `${r.site_ids.length} steder` }))}
+                    verdi=""
+                    onVelg={(id) => id && slaaSammen(id)}
+                    tomEtterValg
+                  />
+                  {sammenslatt && (
+                    <div className="space-y-1 text-sm text-muted">
+                      <p>
+                        La til {sammenslatt.steder} {sammenslatt.steder === 1 ? "sted" : "steder"} og {sammenslatt.veier}{" "}
+                        {sammenslatt.veier === 1 ? "vei" : "veier"} fra «{sammenslatt.navn}». Trykk «Lagre rute» for å ta vare på det.
+                      </p>
+                      <label className="flex min-h-12 items-center gap-2">
+                        <input type="checkbox" checked={arkiverSammenslatt} onChange={(e) => setArkiverSammenslatt(e.target.checked)} />
+                        Arkiver «{sammenslatt.navn}» når jeg lagrer
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <ErrorText>{lagre.error?.message}</ErrorText>
           <PrimaryButton type="submit" disabled={!navn.trim() || lagre.isPending}>
             <span className="inline-flex items-center gap-2">
@@ -446,12 +594,12 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         <Kart
           className="min-h-[520px] flex-[999_1_520px] self-start lg:sticky lg:top-4 lg:h-[calc(100vh-9rem)]"
           avgrens={omfang}
-          markor={tegnerKind || feltModus === "tegner" || nyttSted?.trim() ? "crosshair" : undefined}
+          markor={tegnerKind || feltModus === "tegner" || delModus || nyttSted?.trim() ? "crosshair" : undefined}
         >
           <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
           <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
-          {(tegnerKind || feltModus === "tegner") && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
-          {(tegnerKind || feltModus === "tegner") && <KartKlikk onKlikk={tegn.klikk} />}
+          {(tegnerKind || feltModus === "tegner" || delModus) && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
+          {(tegnerKind || feltModus === "tegner" || delModus) && <KartKlikk onKlikk={tegn.klikk} />}
           {feltModus === "valg" && <GeoJsonLag id="forslag" data={forslagGeo} lag={veirodeLag("forslag")} />}
           {feltModus === "valg" && (
             <VelgForslag
@@ -465,11 +613,16 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             />
           )}
           {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
-          {!tegnerKind && feltModus === null && nyttSted === null && <VelgFraKart onVelg={veksle} />}
+          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && <VelgFraKart onVelg={veksle} />}
           {iRuta.map((s, i) =>
             s.lat != null && s.lon != null ? (
               <Markor key={s.id} lon={s.lon} lat={s.lat}>
-                <span className="tall grid size-7 -translate-y-5 place-items-center rounded-full border-2 border-on-action bg-surface text-sm font-semibold text-text">
+                <span
+                  className={
+                    "tall grid size-7 -translate-y-5 place-items-center rounded-full border-2 text-sm font-semibold " +
+                    (innenfor.includes(s) ? "border-on-action bg-action text-on-action" : "border-on-action bg-surface text-text")
+                  }
+                >
                   {i + 1}
                 </span>
               </Markor>

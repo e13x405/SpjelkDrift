@@ -249,6 +249,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
 - Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
+### Web: kopier, del opp og slå sammen ruter
+
+- «Kopier ruten» lager «Navn (kopi)» med alle steder og veier slik de står i editoren, og åpner kopien.
+- «Del opp»: tegn en ramme rundt stedene i kartet. Stedene i rammen (og veirodene som har midten i rammen) flyttes til en ny rute, og begge rutene lagres med en gang. Stedene i rammen er uthevet mens du tegner.
+- «Slå sammen med en annen rute» legger stedene og veirodene fra den andre ruta til på slutten av denne (steder som allerede er med hoppes over). Det lagres først når du trykker «Lagre rute», og du kan velge at den andre ruta arkiveres da.
+- Ingen endring på serveren.
+
 ### Web: ruteeditor, dra og foreslå rekkefølge
 
 - Stedene og veirodene i en rute flyttes ved å dra i håndtaket (pilene finnes fortsatt for berøring og tastatur).
