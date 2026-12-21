@@ -65,9 +65,12 @@ export const sesongdrift = {
   steder: async () =>
     (await hent(({ signal, header }) => api.GET("/api/steder", { params: { header }, signal }))).filter((s) => !s.archived),
   ruter: async () =>
-    (await hent(({ signal, header }) => api.GET("/api/sesongdrift/ruter", { params: { header }, signal }))).filter(
-      (r) => !r.archived,
-    ),
+    // Med dagens dato, så `assignment_for_date` tar med bytte for i natt.
+    (
+      await hent(({ signal, header }) =>
+        api.GET("/api/sesongdrift/ruter", { params: { header, query: { dato: new Date().toLocaleDateString("sv-SE") } }, signal }),
+      )
+    ).filter((r) => !r.archived),
   startTur: (body: Schemas["StartTrip"]) =>
     hent(({ signal, header }) => api.POST("/api/sesongdrift/turer", { params: { header }, body, signal })),
   sendPunkter: (id: string, points: Punkt[]) =>

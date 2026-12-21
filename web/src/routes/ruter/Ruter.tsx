@@ -61,6 +61,7 @@ export function Ruter() {
                     {(r.assignment.user_name || r.assignment.equipment_name) && (
                       <div className="truncate text-sm font-semibold text-muted">
                         {[r.assignment.user_name, r.assignment.equipment_name].filter(Boolean).join(" · ")}
+                        {r.nights.some((n) => n.date === iDag()) && " · byttet i dag"}
                       </div>
                     )}
                     <div className="truncate text-sm text-muted">

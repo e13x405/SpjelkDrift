@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.route_id, n.night, n.user_id, u.name AS \"user_name?\", n.equipment_id, e.name AS \"equipment_name?\"\n             FROM route_nights n\n             LEFT JOIN users u ON u.id = n.user_id\n             LEFT JOIN equipment e ON e.id = n.equipment_id\n            WHERE n.route_id = ANY($1) AND n.night >= (now() AT TIME ZONE 'Europe/Oslo')::date\n            ORDER BY n.night",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "route_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "night",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 2,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "user_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "equipment_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "equipment_name?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "aa45a1c10a4cd552a93d775a815eeeae12df111d7baf5aee438b17dfb14c9a4c"
+}

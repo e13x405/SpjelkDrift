@@ -4,6 +4,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
@@ -29,7 +30,18 @@ pub struct Route {
     pub roads: Vec<RouteRoad>,
     /// Hvem som vanligvis kjører ruten, og med hvilken maskin.
     pub assignment: RouteAssignment,
+    /// Hvem som kjører på datoen det spørres om (`dato`): byttet for den natten hvis det finnes, ellers den faste.
+    /// Tom når listen hentes uten dato.
+    pub assignment_for_date: Option<RouteAssignment>,
+    /// Bytter som står igjen fra og med i dag, tidligste først.
+    pub nights: Vec<RouteNight>,
     pub archived: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RouteNight {
+    pub date: NaiveDate,
+    pub assignment: RouteAssignment,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -85,24 +97,38 @@ pub struct ListQuery {
     /// Ta med arkiverte.
     #[serde(default)]
     pub arkiverte: bool,
+    /// Gi også hvem som kjører på denne datoen (`assignment_for_date`).
+    pub dato: Option<NaiveDate>,
 }
 
-async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResult<Vec<Route>> {
+async fn fetch(
+    tx: &mut Tx,
+    id: Option<Uuid>,
+    include_archived: bool,
+    dato: Option<NaiveDate>,
+) -> AppResult<Vec<Route>> {
     let rows = sqlx::query!(
         r#"SELECT r.id, r.name,
                   COALESCE((SELECT array_agg(rs.site_id ORDER BY rs.position)
                               FROM route_sites rs WHERE rs.route_id = r.id), '{}') AS "site_ids!",
                   r.archived_at IS NOT NULL AS "archived!",
                   r.default_user_id, u.name AS "user_name?",
-                  r.default_equipment_id, e.name AS "equipment_name?"
+                  r.default_equipment_id, e.name AS "equipment_name?",
+                  (rn.route_id IS NOT NULL) AS "natt_finnes!",
+                  rn.user_id AS "natt_user_id?", nu.name AS "natt_user_name?",
+                  rn.equipment_id AS "natt_equipment_id?", ne.name AS "natt_equipment_name?"
              FROM routes r
              LEFT JOIN users u ON u.id = r.default_user_id
              LEFT JOIN equipment e ON e.id = r.default_equipment_id
+             LEFT JOIN route_nights rn ON rn.route_id = r.id AND rn.night = $3
+             LEFT JOIN users nu ON nu.id = rn.user_id
+             LEFT JOIN equipment ne ON ne.id = rn.equipment_id
             WHERE ($1::uuid IS NULL OR r.id = $1)
               AND ($2 OR r.archived_at IS NULL)
             ORDER BY r.name"#,
         id,
         include_archived,
+        dato,
     )
     .fetch_all(&mut **tx)
     .await?;
@@ -114,9 +140,50 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
     )
     .fetch_all(&mut **tx)
     .await?;
+    let night_rows = sqlx::query!(
+        r#"SELECT n.route_id, n.night, n.user_id, u.name AS "user_name?", n.equipment_id, e.name AS "equipment_name?"
+             FROM route_nights n
+             LEFT JOIN users u ON u.id = n.user_id
+             LEFT JOIN equipment e ON e.id = n.equipment_id
+            WHERE n.route_id = ANY($1) AND n.night >= (now() AT TIME ZONE 'Europe/Oslo')::date
+            ORDER BY n.night"#,
+        &ids,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
     Ok(rows
         .into_iter()
         .map(|r| Route {
+            nights: night_rows
+                .iter()
+                .filter(|n| n.route_id == r.id)
+                .map(|n| RouteNight {
+                    date: n.night,
+                    assignment: RouteAssignment {
+                        user_id: n.user_id,
+                        user_name: n.user_name.clone(),
+                        equipment_id: n.equipment_id,
+                        equipment_name: n.equipment_name.clone(),
+                    },
+                })
+                .collect(),
+            assignment_for_date: dato.map(|_| {
+                if r.natt_finnes {
+                    RouteAssignment {
+                        user_id: r.natt_user_id,
+                        user_name: r.natt_user_name.clone(),
+                        equipment_id: r.natt_equipment_id,
+                        equipment_name: r.natt_equipment_name.clone(),
+                    }
+                } else {
+                    RouteAssignment {
+                        user_id: r.default_user_id,
+                        user_name: r.user_name.clone(),
+                        equipment_id: r.default_equipment_id,
+                        equipment_name: r.equipment_name.clone(),
+                    }
+                }
+            }),
             roads: road_rows
                 .iter()
                 .filter(|w| w.route_id == r.id)
@@ -142,7 +209,7 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
 }
 
 async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Route> {
-    fetch(tx, Some(id), true).await?.pop().ok_or(AppError::NotFound)
+    fetch(tx, Some(id), true, None).await?.pop().ok_or(AppError::NotFound)
 }
 
 /// LineString med minst to punkter, eller MultiLineString av slike.
@@ -203,7 +270,7 @@ async fn set_roads(tx: &mut Tx, org_id: Uuid, route_id: Uuid, roads: &[RouteRoad
 }
 
 /// Sjåføren må være ansatt i bedriften (ikke kunde), og maskinen må høre til den (RLS skjuler andres).
-async fn set_assignment(tx: &mut Tx, org_id: Uuid, route_id: Uuid, a: &RouteAssignmentInput) -> AppResult<()> {
+async fn check_assignment(tx: &mut Tx, org_id: Uuid, a: &RouteAssignmentInput) -> AppResult<()> {
     if let Some(user_id) = a.user_id {
         let ok = sqlx::query_scalar!(
             r#"SELECT EXISTS (SELECT 1 FROM memberships WHERE organization_id = $1 AND user_id = $2 AND role <> 'kunde') AS "ok!""#,
@@ -227,6 +294,11 @@ async fn set_assignment(tx: &mut Tx, org_id: Uuid, route_id: Uuid, a: &RouteAssi
             return Err(AppError::BadRequest("Fant ikke maskinen".into()));
         }
     }
+    Ok(())
+}
+
+async fn set_assignment(tx: &mut Tx, org_id: Uuid, route_id: Uuid, a: &RouteAssignmentInput) -> AppResult<()> {
+    check_assignment(tx, org_id, a).await?;
     sqlx::query!(
         "UPDATE routes SET default_user_id = $2, default_equipment_id = $3 WHERE id = $1",
         route_id,
@@ -265,7 +337,7 @@ pub async fn list(
     ctx.require_module(Module::Sesongdrift)?;
     ctx.require_staff()?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let list = fetch(&mut tx, None, q.arkiverte).await?;
+    let list = fetch(&mut tx, None, q.arkiverte, q.dato).await?;
     tx.commit().await?;
     Ok(Json(list))
 }
@@ -340,6 +412,88 @@ pub async fn update(
     audit::record(
         &mut tx,
         ctx.audit("route.update", "route", id, Some(&before), Some(&after)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(after))
+}
+
+#[utoipa::path(put, operation_id = "ruter_natt_sett", path = "/api/sesongdrift/ruter/{id}/natt/{dato}", tag = "sesongdrift",
+    params(
+        ("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+        ("id" = Uuid, Path),
+        ("dato" = NaiveDate, Path, description = "Natten bytte gjelder, som åååå-mm-dd."),
+    ),
+    request_body = RouteAssignmentInput,
+    responses((status = 200, body = Route), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn night_set(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path((id, dato)): Path<(Uuid, NaiveDate)>,
+    Json(input): Json<RouteAssignmentInput>,
+) -> AppResult<Json<Route>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = fetch_one(&mut tx, id).await?;
+    check_assignment(&mut tx, ctx.org_id, &input).await?;
+    sqlx::query!(
+        r#"INSERT INTO route_nights (organization_id, route_id, night, user_id, equipment_id)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (route_id, night) DO UPDATE SET user_id = excluded.user_id, equipment_id = excluded.equipment_id"#,
+        ctx.org_id,
+        id,
+        dato,
+        input.user_id,
+        input.equipment_id,
+    )
+    .execute(&mut *tx)
+    .await?;
+    let after = fetch_one(&mut tx, id).await?;
+    audit::record(
+        &mut tx,
+        ctx.audit(
+            "route.night_set",
+            "route",
+            id,
+            Some(&before.nights),
+            Some(&after.nights),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(after))
+}
+
+#[utoipa::path(delete, operation_id = "ruter_natt_slett", path = "/api/sesongdrift/ruter/{id}/natt/{dato}", tag = "sesongdrift",
+    params(
+        ("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+        ("id" = Uuid, Path),
+        ("dato" = NaiveDate, Path, description = "Natten bytte gjelder, som åååå-mm-dd."),
+    ),
+    responses((status = 200, body = Route), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
+pub async fn night_delete(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path((id, dato)): Path<(Uuid, NaiveDate)>,
+) -> AppResult<Json<Route>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = fetch_one(&mut tx, id).await?;
+    sqlx::query!("DELETE FROM route_nights WHERE route_id = $1 AND night = $2", id, dato)
+        .execute(&mut *tx)
+        .await?;
+    let after = fetch_one(&mut tx, id).await?;
+    audit::record(
+        &mut tx,
+        ctx.audit(
+            "route.night_delete",
+            "route",
+            id,
+            Some(&before.nights),
+            Some(&after.nights),
+        ),
     )
     .await?;
     tx.commit().await?;

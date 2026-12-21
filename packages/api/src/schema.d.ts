@@ -2328,6 +2328,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/ruter/{id}/natt/{dato}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ruter_natt_sett"];
+        post?: never;
+        delete: operations["ruter_natt_slett"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/ruter/{id}/rapport": {
         parameters: {
             query?: never;
@@ -5305,9 +5321,12 @@ export interface components {
             archived: boolean;
             /** @description Hvem som vanligvis kjører ruten, og med hvilken maskin. */
             assignment: components["schemas"]["RouteAssignment"];
+            assignment_for_date?: null | components["schemas"]["RouteAssignment"];
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Bytter som står igjen fra og med i dag, tidligste først. */
+            nights: components["schemas"]["RouteNight"][];
             /** @description Veiroder i rekkefølge: veistykker det skal jobbes på («jobb») eller kjøres for å komme videre («transport»). */
             roads: components["schemas"]["RouteRoad"][];
             /** @description Stedene i kjørerekkefølge. */
@@ -5340,6 +5359,11 @@ export interface components {
             /** @description Utelates det, beholdes veirodene ruten har fra før. */
             roads?: components["schemas"]["RouteRoadInput"][] | null;
             site_ids: string[];
+        };
+        RouteNight: {
+            assignment: components["schemas"]["RouteAssignment"];
+            /** Format: date */
+            date: string;
         };
         RouteRoad: {
             /** @description GeoJSON LineString, eller MultiLineString for et veifelt. */
@@ -12714,6 +12738,8 @@ export interface operations {
             query?: {
                 /** @description Ta med arkiverte. */
                 arkiverte?: boolean;
+                /** @description Gi også hvem som kjører på denne datoen (`assignment_for_date`). */
+                dato?: string;
             };
             header?: {
                 /** @description Organisasjonen. Settes av API-klienten. */
@@ -12900,6 +12926,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ruter_natt_sett: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+                /** @description Natten bytte gjelder, som åååå-mm-dd. */
+                dato: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteAssignmentInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ruter_natt_slett: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+                /** @description Natten bytte gjelder, som åååå-mm-dd. */
+                dato: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
                 };
             };
             403: {
