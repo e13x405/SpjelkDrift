@@ -258,6 +258,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
 - Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
+### Tid per sted og tid på ruta
+
+- Et sted kan ha en tid (`plan_minutes`, 1–1440 minutter, satt for hånd). Uten den brukes typisk tid: medianen av de siste ti ferdige besøkene (mellom 1 minutt og 6 timer, minst to besøk), som regnes ut når stedene hentes (`typical_minutes`, `visits_counted`) og ikke lagres. En stor parkeringsplass får dermed lengre tid enn en liten gårdsplass. Kolonnen `sites.plan_minutes`.
+- Ruter har `estimate`: summen av tiden på stedene (egen tid, ellers typisk), og hvor mange av stedene som har tid. Kjøring mellom stedene er ikke med.
+- Web: «Tid på stedet» i stedsskjemaet (med typisk tid som forslag), tid per sted og sum i ruteeditoren, og «ca. 2 t 10 min» i rutelisten. Mobil: «ca. 2 t» på rutevalget.
+
 ### Bytte sjåfør og maskin for én natt
 
 - `PUT/DELETE /api/sesongdrift/ruter/{id}/natt/{dato}` (bare ledelsen) setter eller fjerner et bytte for én dato. Et bytte erstatter hele tildelingen den natten (tom sjåfør eller maskin betyr «ingen»), og den faste tildelingen er urørt. Alt skrives til endringsloggen. Tabellen `route_nights` med RLS.

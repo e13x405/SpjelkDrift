@@ -19,6 +19,9 @@ export function stedMal(s: Sted): string | null {
 }
 
 const kr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 2 });
+/** «45 min» eller «2 t 10 min». */
+export const visMinutter = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ""}`);
+
 export const visKroner = (ore: number) => kr.format(ore / 100);
 
 export const linjeTyper: { verdi: Avtalelinje["kind"]; navn: string }[] = [

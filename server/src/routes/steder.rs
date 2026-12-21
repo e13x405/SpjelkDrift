@@ -41,6 +41,12 @@ pub struct Site {
     pub customer_id: Option<Uuid>,
     pub customer_name: Option<String>,
     pub note: Option<String>,
+    /// Tiden stedet tar, satt for hånd (minutter).
+    pub plan_minutes: Option<i32>,
+    /// Typisk tid fra de siste ferdige besøkene (median, minutter). Tom når det er færre enn to besøk.
+    pub typical_minutes: Option<i32>,
+    /// Antall besøk typisk tid bygger på (høyst 10).
+    pub visits_counted: i64,
     pub archived: bool,
 }
 
@@ -59,6 +65,8 @@ pub struct SiteInput {
     pub radius_m: Option<i32>,
     pub customer_id: Option<Uuid>,
     pub note: Option<String>,
+    /// Tiden stedet vanligvis tar, i minutter (1–1440). Tom: bruk typisk tid fra turene.
+    pub plan_minutes: Option<i32>,
     #[serde(default)]
     pub archived: bool,
 }
@@ -111,6 +119,9 @@ fn check(input: &SiteInput) -> AppResult<Checked> {
     if point.is_none() && geometry.is_none() {
         return Err(AppError::BadRequest("Stedet må ha en posisjon på kartet".into()));
     }
+    if input.plan_minutes.is_some_and(|m| !(1..=1440).contains(&m)) {
+        return Err(AppError::BadRequest("Tiden må være mellom 1 og 1440 minutter".into()));
+    }
     let radius_m = input.radius_m.unwrap_or(30);
     if !(5..=500).contains(&radius_m) {
         return Err(AppError::BadRequest("Radius må være mellom 5 og 500 meter".into()));
@@ -142,10 +153,22 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                        THEN ST_Length(s.shape::geography) END AS length_m,
                   CASE WHEN GeometryType(s.shape) IN ('POLYGON', 'MULTIPOLYGON')
                        THEN ST_Area(s.shape::geography) END AS area_m2,
-                  s.radius_m, s.customer_id, c.name AS "customer_name?", s.note,
+                  s.radius_m, s.customer_id, c.name AS "customer_name?", s.note, s.plan_minutes,
+                  CASE WHEN t.n >= 2 THEN GREATEST(1, round(t.median / 60.0))::int END AS typical_minutes,
+                  t.n AS "visits_counted!",
                   s.archived_at IS NOT NULL AS "archived!"
              FROM sites s
              LEFT JOIN customers c ON c.id = s.customer_id
+             LEFT JOIN LATERAL (
+                 SELECT count(*) AS n,
+                        percentile_cont(0.5) WITHIN GROUP (ORDER BY x.sek) AS median
+                   FROM (SELECT EXTRACT(EPOCH FROM (COALESCE(v.left_at, v.status_at) - v.arrived_at))::float8 AS sek
+                           FROM site_visits v
+                          WHERE v.site_id = s.id AND v.status = 'ferdig' AND v.arrived_at IS NOT NULL
+                            AND COALESCE(v.left_at, v.status_at) - v.arrived_at BETWEEN interval '1 minute' AND interval '6 hours'
+                          ORDER BY v.arrived_at DESC
+                          LIMIT 10) x
+             ) t ON true
             WHERE ($1::uuid IS NULL OR s.id = $1)
               AND ($2 OR s.archived_at IS NULL)
             ORDER BY s.name"#,
@@ -170,6 +193,9 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                 customer_id: r.customer_id,
                 customer_name: r.customer_name,
                 note: r.note,
+                plan_minutes: r.plan_minutes,
+                typical_minutes: r.typical_minutes,
+                visits_counted: r.visits_counted,
                 archived: r.archived,
             })
         })
@@ -211,10 +237,10 @@ pub async fn create(
     let id = sqlx::query_scalar!(
         r#"WITH g AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON($8::text), 4326) AS shape)
            INSERT INTO sites (organization_id, customer_id, name, kind, address, position, shape, radius_m, note,
-                              archived_at)
+                              archived_at, plan_minutes)
            SELECT $1, $2, $3, $4, $5,
                   COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326), ST_PointOnSurface(g.shape)),
-                  g.shape, $9, $10, CASE WHEN $11 THEN now() END
+                  g.shape, $9, $10, CASE WHEN $11 THEN now() END, $12
              FROM g
            RETURNING id"#,
         ctx.org_id,
@@ -228,6 +254,7 @@ pub async fn create(
         c.radius_m,
         clean(input.note),
         input.archived,
+        input.plan_minutes,
     )
     .fetch_one(&mut *tx)
     .await
@@ -262,7 +289,7 @@ pub async fn update(
               SET customer_id = $2, name = $3, kind = $4, address = $5,
                   position = COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326),
                                       ST_PointOnSurface(g.shape)),
-                  shape = g.shape, radius_m = $9, note = $10,
+                  shape = g.shape, radius_m = $9, note = $10, plan_minutes = $12,
                   archived_at = CASE WHEN $11 THEN COALESCE(s.archived_at, now()) END
              FROM g
             WHERE s.id = $1"#,
@@ -277,6 +304,7 @@ pub async fn update(
         c.radius_m,
         clean(input.note),
         input.archived,
+        input.plan_minutes,
     )
     .execute(&mut *tx)
     .await

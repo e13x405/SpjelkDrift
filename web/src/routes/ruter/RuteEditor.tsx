@@ -11,7 +11,7 @@ import { Markor } from "../../kart/Markor";
 import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
-import { stedTypeNavn } from "../../lib/tekst";
+import { stedTypeNavn, visMinutter } from "../../lib/tekst";
 import { useDraOmsortering } from "../../lib/dra";
 import { flyttElement, foreslaRekkefolge, lengdeIRekkefolge } from "../../lib/rekkefolge";
 import type { Rute, Sted } from "../../lib/typer";
@@ -135,6 +135,10 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const flytt = (i: number, d: -1 | 1) => setValgte((v) => flyttElement(v, i, i + d));
   const draSteder = useDraOmsortering((fra, til) => setValgte((v) => flyttElement(v, fra, til)));
   const draVeier = useDraOmsortering((fra, til) => setVeier((v) => flyttElement(v, fra, til)));
+  const tidPaStedene = useMemo(() => {
+    const tider = iRuta.map((s) => s.plan_minutes ?? s.typical_minutes ?? null).filter((m): m is number => m !== null);
+    return { minutter: tider.reduce((a, b) => a + b, 0), med: tider.length };
+  }, [iRuta]);
   const stedPunkter = useMemo(() => iRuta.map((s) => midtpunkt(stedGeometri(s))), [iRuta]);
   // Forslaget starter på det første stedet du har satt, så du bestemmer hvor ruta begynner.
   const [forrigeRekkefolge, setForrigeRekkefolge] = useState<string[] | null>(null);
@@ -397,7 +401,10 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                     <span className="tall w-6 text-sm font-semibold text-muted">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold">{s.name}</div>
-                      <div className="truncate text-xs text-muted">{stedTypeNavn(s.kind)}</div>
+                      <div className="truncate text-xs text-muted">
+                        {stedTypeNavn(s.kind)}
+                        {(s.plan_minutes ?? s.typical_minutes) ? ` · ${visMinutter((s.plan_minutes ?? s.typical_minutes) as number)}` : ""}
+                      </div>
                     </div>
                     <IkonKnapp navn="opp" etikett={`Flytt ${s.name} opp`} onClick={() => flytt(i, -1)} disabled={i === 0} />
                     <IkonKnapp navn="ned" etikett={`Flytt ${s.name} ned`} onClick={() => flytt(i, 1)} disabled={i === iRuta.length - 1} />
@@ -405,6 +412,13 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   </li>
                 ))}
               </ol>
+            )}
+            {iRuta.length > 0 && (
+              <p className="mt-2 text-sm text-muted">
+                {tidPaStedene.med === 0
+                  ? "Ingen av stedene har tid ennå. Sett tid på stedet, så regner ruta ut hvor lenge den tar."
+                  : `Ca. ${visMinutter(tidPaStedene.minutter)} på stedene${tidPaStedene.med < iRuta.length ? ` (${tidPaStedene.med} av ${iRuta.length} har tid)` : ""}. Kjøring kommer i tillegg.`}
+              </p>
             )}
             {iRuta.length >= 3 && (
               <div className="mt-2 space-y-1">

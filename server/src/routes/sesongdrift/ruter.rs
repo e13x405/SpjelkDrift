@@ -35,7 +35,18 @@ pub struct Route {
     pub assignment_for_date: Option<RouteAssignment>,
     /// Bytter som står igjen fra og med i dag, tidligste først.
     pub nights: Vec<RouteNight>,
+    /// Tid på stedene i ruten: stedets egen tid, ellers typisk tid fra turene. Kjøring mellom stedene er ikke med.
+    pub estimate: RouteEstimate,
     pub archived: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RouteEstimate {
+    /// Summen av tiden på stedene som har en tid, i minutter.
+    pub minutes: i32,
+    /// Hvor mange av stedene som har en tid å regne med.
+    pub sites_with_time: i32,
+    pub sites_total: i32,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -151,9 +162,44 @@ async fn fetch(
     )
     .fetch_all(&mut **tx)
     .await?;
+    let estimates = sqlx::query!(
+        r#"SELECT rs.route_id,
+                  COALESCE(sum(COALESCE(s.plan_minutes, tt.typical)), 0)::int AS "minutes!",
+                  count(COALESCE(s.plan_minutes, tt.typical))::int AS "sites_with_time!",
+                  count(*)::int AS "sites_total!"
+             FROM route_sites rs
+             JOIN sites s ON s.id = rs.site_id
+             LEFT JOIN LATERAL (
+                 SELECT CASE WHEN count(*) >= 2 THEN GREATEST(1, round(percentile_cont(0.5) WITHIN GROUP (ORDER BY x.sek) / 60.0))::int END AS typical
+                   FROM (SELECT EXTRACT(EPOCH FROM (COALESCE(v.left_at, v.status_at) - v.arrived_at))::float8 AS sek
+                           FROM site_visits v
+                          WHERE v.site_id = s.id AND v.status = 'ferdig' AND v.arrived_at IS NOT NULL
+                            AND COALESCE(v.left_at, v.status_at) - v.arrived_at BETWEEN interval '1 minute' AND interval '6 hours'
+                          ORDER BY v.arrived_at DESC
+                          LIMIT 10) x
+             ) tt ON true
+            WHERE rs.route_id = ANY($1)
+            GROUP BY rs.route_id"#,
+        &ids,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
     Ok(rows
         .into_iter()
         .map(|r| Route {
+            estimate: estimates
+                .iter()
+                .find(|e| e.route_id == r.id)
+                .map(|e| RouteEstimate {
+                    minutes: e.minutes,
+                    sites_with_time: e.sites_with_time,
+                    sites_total: e.sites_total,
+                })
+                .unwrap_or(RouteEstimate {
+                    minutes: 0,
+                    sites_with_time: 0,
+                    sites_total: 0,
+                }),
             nights: night_rows
                 .iter()
                 .filter(|n| n.route_id == r.id)
