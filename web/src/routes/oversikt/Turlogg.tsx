@@ -1,5 +1,5 @@
 // Turlogg: tidligere brøyteturer med spor, steder og tider. Svarer på «når ble det brøytet hos …?».
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { Geometry } from "geojson";
 import { useMemo, useState } from "react";
@@ -8,13 +8,14 @@ import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
-import { heltSporQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
+import { api } from "../../lib/api";
+import { heltSporQuery, krev, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
 import { visMeter } from "../../lib/geo";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
-import { klokke, stedTypeNavn } from "../../lib/tekst";
+import { aktivitetNavn, klokke, stedTypeNavn } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
-import { Badge, Empty, ErrorText, Laster, PageHeader, Progress } from "../../ui";
+import { Badge, Empty, ErrorText, Laster, PageHeader, Progress, SecondaryButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 
 type Periode = "idag" | "uke" | "maned" | "sesong";
@@ -188,6 +189,13 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
     () => ({ type: "FeatureCollection" as const, features: geometri ? [{ type: "Feature" as const, properties: {}, geometry: geometri }] : [] }),
     [geometri],
   );
+  const qc = useQueryClient();
+  const avslutt = useMutation({
+    meta: { melding: "Turen er avsluttet" },
+    mutationFn: () =>
+      krev(api.POST("/api/sesongdrift/turer/{id}/avslutt", { params: { path: { id } }, body: { ended_at: new Date().toISOString() } })),
+    onSuccess: () => void qc.invalidateQueries(),
+  });
   const t = tur.data;
   const omfang = useMemo(
     () =>
@@ -230,6 +238,14 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
           </Markor>
         ))}
       </Kart>
+      {!t.ended_at && (
+        <div className="flex items-center justify-between gap-3 rounded-card bg-warn-bg p-4">
+          <p className="text-sm">Turen er ikke avsluttet. Er den glemt, kan du avslutte den her.</p>
+          <SecondaryButton type="button" disabled={avslutt.isPending} onClick={() => avslutt.mutate()}>
+            Avslutt turen
+          </SecondaryButton>
+        </div>
+      )}
       {spor.isFetched && !geometri && <p className="text-sm text-muted">Sporet finnes ikke lenger (GPS slettes etter 90 dager) eller ble aldri sendt inn.</p>}
       <Stopp tur={t} />
     </div>
@@ -245,7 +261,9 @@ function Stopp({ tur }: { tur: Tur }) {
           <span className="tall w-6 shrink-0 text-right text-sm text-muted">{i + 1}</span>
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{s.name}</div>
-            <div className="truncate text-sm text-muted">{[stedTypeNavn(s.kind), s.address].filter(Boolean).join(" · ")}</div>
+            <div className="truncate text-sm text-muted">
+              {[stedTypeNavn(s.kind), s.address, ...s.activities.map((a) => aktivitetNavn[a])].filter(Boolean).join(" · ")}
+            </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             <Badge tone={stoppTone[s.status]}>{stoppTekst[s.status]}</Badge>

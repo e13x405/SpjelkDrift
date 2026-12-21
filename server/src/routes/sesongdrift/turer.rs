@@ -517,7 +517,8 @@ pub async fn end(
 ) -> AppResult<Json<Trip>> {
     ctx.require_module(Module::Sesongdrift)?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let mut trip = load_own(&mut tx, &ctx, id).await?;
+    // Sjåføren avslutter sin egen tur. Driftsleder kan avslutte en glemt tur (sees i audit-loggen).
+    let mut trip = load_visible(&mut tx, &ctx, id).await?;
     if trip.ended_at.is_none() {
         let ended_at = input.ended_at.max(trip.started_at);
         sqlx::query!("UPDATE trips SET ended_at = $2 WHERE id = $1", id, ended_at)
