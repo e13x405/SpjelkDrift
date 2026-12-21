@@ -4,15 +4,15 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
+import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { meld } from "../lib/melding";
 import { useKartPosisjon } from "../lib/kartposisjon";
-import { spor, vedEndring } from "../lib/lager";
-import { AKTIVITETER, type Stopp } from "../lib/sesongdrift";
+import { lesMellomlager, spor, vedEndring } from "../lib/lager";
+import { AKTIVITETER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
@@ -77,6 +77,15 @@ export default function TurPagar() {
   const [folg, setFolg] = useState(true);
   const [visListe, setVisListe] = useState(false);
   const [na, setNa] = useState(Date.now());
+  // Veier og områder som er tegnet i ruten, fra mellomlageret så de vises uten dekning også.
+  const [ruteTegning, setRuteTegning] = useState<Rute["roads"]>([]);
+  const ruteId = tur?.route_id ?? null;
+  useEffect(() => {
+    if (!ruteId) return setRuteTegning([]);
+    lesMellomlager()
+      .then((m) => setRuteTegning(m.ruter.find((r) => r.id === ruteId)?.roads ?? []))
+      .catch(() => setRuteTegning([]));
+  }, [ruteId]);
 
   // GPS-status. Står bilen stille kommer det ingen nye punkter (minst 10 m mellom dem), så «mistet» gjelder
   // bare når bilen var i fart sist og det har gått over et minutt.
@@ -189,6 +198,31 @@ export default function TurPagar() {
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
         <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
+        {ruteTegning.map((v, i) => {
+          const g = v.geometry as { type?: string; coordinates?: unknown };
+          const punkt = (p: number[]) => ({ latitude: p[1], longitude: p[0] });
+          if (g.type === "Polygon")
+            return (
+              <Polygon
+                key={i}
+                coordinates={(g.coordinates as number[][][])[0].map(punkt)}
+                fillColor={c.ok + "40"}
+                strokeColor={c.ok}
+                strokeWidth={3}
+              />
+            );
+          const linjer = g.type === "LineString" ? [g.coordinates as number[][]] : g.type === "MultiLineString" ? (g.coordinates as number[][][]) : [];
+          return linjer.map((l, j) => (
+            <Polyline
+              key={`${i}-${j}`}
+              coordinates={l.map(punkt)}
+              strokeColor={v.kind === "jobb" ? c.ok : c.muted}
+              strokeWidth={v.kind === "jobb" ? 5 : 3}
+              lineDashPattern={v.kind === "jobb" ? undefined : [6, 6]}
+              lineCap="round"
+            />
+          ));
+        })}
         {sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
         {stops.map((s) => (
           <Marker

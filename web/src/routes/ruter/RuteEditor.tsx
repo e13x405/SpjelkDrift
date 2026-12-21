@@ -10,21 +10,21 @@ import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
 import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
-import { avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
+import { arealM2, avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
 import { stedTypeNavn, visMinutter } from "../../lib/tekst";
 import { useDraOmsortering } from "../../lib/dra";
 import { flyttElement, foreslaRekkefolge, lengdeIRekkefolge } from "../../lib/rekkefolge";
 import type { Rute, Sted } from "../../lib/typer";
 import { ruteRoute } from "../../router";
 import { RodeRapport } from "./RodeRapport";
-import { Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton } from "../../ui";
+import { Empty, ErrorText, Field, PrimaryButton, SecondaryButton } from "../../ui";
 import type { Position } from "geojson";
 import { Velger } from "../../Velger";
 import { medlemmerQuery } from "../../lib/brukere";
 import { maskinerQuery } from "../../lib/maskiner";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
-type VeiKind = "jobb" | "transport";
+type VeiKind = "jobb" | "transport" | "omrade";
 interface Vei {
   /** Fast nøkkel i skjemaet, siden veirodene får ny id ved hver lagring. */
   key: string;
@@ -32,7 +32,7 @@ interface Vei {
   name: string;
   geometry: Geometry;
 }
-const veiKindNavn: Record<VeiKind, string> = { jobb: "Jobb", transport: "Transport" };
+const veiKindNavn: Record<VeiKind, string> = { jobb: "Jobb", transport: "Transport", omrade: "Område" };
 
 export function RuteEditor() {
   const { id } = ruteRoute.useParams();
@@ -68,6 +68,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   // Hva neste klikk i kartet gjør: tegner en vei (jobb eller transport), plasserer et nytt sted, eller velger sted.
   const [tegnerKind, setTegnerKind] = useState<VeiKind | null>(null);
   const [nyttSted, setNyttSted] = useState<string | null>(null);
+  const [meny, setMeny] = useState(false);
+  const [detaljer, setDetaljer] = useState(false);
   const tegn = useTegning(null);
   // Veifelt: tegn et område, hent veiene i det som forslag, fjern de du ikke vil ha, og legg resten til som én veirode.
   const [feltModus, setFeltModus] = useState<"tegner" | "valg" | null>(null);
@@ -192,7 +194,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   function startVei(kind: VeiKind) {
     setNyttSted(null);
     tegn.nullstill();
-    tegn.setVerktoy("vei");
+    tegn.setVerktoy(kind === "omrade" ? "omrade" : "vei");
     setTegnerKind(kind);
   }
   function ferdigVei() {
@@ -359,15 +361,91 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     if (navn.trim()) lagre.mutate(false);
   }
 
+  const aktivModus = tegnerKind !== null || feltModus !== null || delModus || nyttSted !== null;
+  const velgMeny = (start: () => void) => () => {
+    start();
+    setMeny(false);
+  };
   return (
-    <form onSubmit={onSubmit} className="flex h-full flex-col gap-5">
+    <form onSubmit={onSubmit} className="relative h-[calc(100vh-7rem)] min-h-[560px]">
       {ulagret.dialog}
-      <PageHeader over="Ruter" title={rute?.name ?? "Ny rute"}>
-        <SecondaryButton onClick={() => navigate({ to: "/ruter" })}>Avbryt</SecondaryButton>
-      </PageHeader>
-      <div className="flex min-h-0 flex-1 flex-wrap gap-5">
-        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4 self-start rounded-card bg-surface p-4 lg:max-w-md">
-          <Field label="Navn på ruten" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!rute} />
+      <div className="absolute inset-0">
+        <Kart
+          className="h-full"
+          avgrens={omfang}
+          markor={tegnerKind || feltModus === "tegner" || delModus || nyttSted?.trim() ? "crosshair" : undefined}
+        >
+          <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
+          <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
+          {(tegnerKind || feltModus === "tegner" || delModus) && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
+          {(tegnerKind || feltModus === "tegner" || delModus) && <KartKlikk onKlikk={tegn.klikk} />}
+          {feltModus === "valg" && <GeoJsonLag id="forslag" data={forslagGeo} lag={veirodeLag("forslag")} />}
+          {feltModus === "valg" && (
+            <VelgForslag
+              onVelg={(i) =>
+                setUten((u) => {
+                  const n = new Set(u);
+                  if (!n.delete(i)) n.add(i);
+                  return n;
+                })
+              }
+            />
+          )}
+          {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
+          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && <VelgFraKart onVelg={veksle} />}
+          {iRuta.map((s, i) =>
+            s.lat != null && s.lon != null ? (
+              <Markor key={s.id} lon={s.lon} lat={s.lat}>
+                <span
+                  className={
+                    "tall grid size-7 -translate-y-5 place-items-center rounded-full border-2 text-sm font-semibold " +
+                    (innenfor.includes(s) ? "border-on-action bg-action text-on-action" : "border-on-action bg-surface text-text")
+                  }
+                >
+                  {i + 1}
+                </span>
+              </Markor>
+            ) : null,
+          )}
+        </Kart>
+      </div>
+      <div className="absolute top-[68px] left-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-card border border-line bg-surface p-1.5 pr-4 lg:top-3 lg:left-[384px]">
+        <button
+          type="button"
+          aria-label="Tilbake til ruter"
+          onClick={() => navigate({ to: "/ruter" })}
+          className="grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised"
+        >
+          ‹
+        </button>
+        <input
+          aria-label="Navn på ruten"
+          value={navn}
+          onChange={(e) => setNavn(e.target.value)}
+          placeholder="Navn på ruten"
+          required
+          autoFocus={!rute}
+          className="min-h-12 w-48 bg-transparent text-lg font-semibold outline-none placeholder:font-normal placeholder:text-muted"
+        />
+        <span className="hidden text-sm text-muted xl:inline">
+          {rekkefolge.length === 0 ? "Tom" : `${rekkefolge.length} i ruta`}
+          {tidPaStedene.med > 0 ? ` · ca. ${visMinutter(tidPaStedene.minutter)}` : ""}
+        </span>
+      </div>
+      <div className="absolute top-3 right-3 z-10 flex gap-2 rounded-card border border-line bg-surface p-1.5">
+        <SecondaryButton onClick={() => setDetaljer((d) => !d)}>Detaljer</SecondaryButton>
+        <PrimaryButton type="submit" disabled={!navn.trim() || lagre.isPending}>
+          {lagre.isPending ? "Lagrer …" : "Lagre"}
+        </PrimaryButton>
+      </div>
+      {detaljer && (
+        <div className="absolute top-[84px] right-3 z-20 max-h-[calc(100%-100px)] w-[min(400px,calc(100%-24px))] space-y-4 overflow-y-auto rounded-card border border-line bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <div className="text-lg font-semibold">Detaljer</div>
+            <button type="button" aria-label="Lukk" onClick={() => setDetaljer(false)} className="grid size-12 place-items-center rounded-control hover:bg-raised">
+              <Ikon navn="fjern" />
+            </button>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Velger etikett="Fast sjåfør" plassholder="Ingen fast" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} tomValg="Ingen fast sjåfør" />
             <Velger etikett="Fast maskin" plassholder="Ingen fast" valg={maskinValg} verdi={maskin} onVelg={setMaskin} tomValg="Ingen fast maskin" />
@@ -407,10 +485,284 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               </div>
             </details>
           )}
+
+          {!delModus && (
+            <>
+          {rute && (
+            <div className="space-y-2">
+              <div className="text-sm text-muted">Ruteverktøy</div>
+              {delModus ? (
+                <div className="space-y-2 rounded-control border border-line p-3">
+                  <div className="font-semibold">Del opp ruten</div>
+                  <p className="text-sm text-muted">
+                    {tegn.antall < 3
+                      ? "Klikk i kartet for å tegne en ramme rundt stedene som skal over i en ny rute (minst tre hjørner)."
+                      : innenfor.length + veierInnenfor.length === 0
+                        ? "Ingen steder eller veier i rammen. Tegn rammen på nytt."
+                        : `${innenfor.length} ${innenfor.length === 1 ? "sted" : "steder"}${veierInnenfor.length ? ` og ${veierInnenfor.length} ${veierInnenfor.length === 1 ? "vei" : "veier"}` : ""} flyttes: ${innenfor.map((s) => s.name).slice(0, 4).join(", ")}${innenfor.length > 4 ? " …" : ""}.`}
+                  </p>
+                  {tegn.antall >= 3 && innenfor.length < iRuta.length && <p className="text-sm text-muted">Resten blir igjen i «{navn.trim()}». Begge lagres med en gang.</p>}
+                  {tegn.antall >= 3 && innenfor.length === iRuta.length && <p className="text-sm text-muted">Rammen tar med alle stedene, så ingen blir igjen. Gjør den mindre.</p>}
+                  <Field label="Navn på den nye ruten" value={nyRuteNavn} onChange={(e) => setNyRuteNavn(e.target.value)} />
+                  <ErrorText>{delOpp.error?.message}</ErrorText>
+                  <div className="grid grid-cols-3 gap-2">
+                    <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
+                      Angre
+                    </SecondaryButton>
+                    <SecondaryButton onClick={avbrytVei}>Avbryt</SecondaryButton>
+                    <PrimaryButton
+                      type="button"
+                      onClick={() => delOpp.mutate()}
+                      disabled={!nyRuteNavn.trim() || innenfor.length === 0 || innenfor.length === iRuta.length || delOpp.isPending}
+                    >
+                      Flytt
+                    </PrimaryButton>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <SecondaryButton onClick={() => kopier.mutate()} disabled={!navn.trim() || kopier.isPending}>
+                      Kopier ruten
+                    </SecondaryButton>
+                    <SecondaryButton onClick={() => { startDel(); setDetaljer(false); }} disabled={iRuta.length < 2}>
+                      Del opp
+                    </SecondaryButton>
+                  </div>
+                  <ErrorText>{kopier.error?.message}</ErrorText>
+                  <Velger
+                    etikett="Slå sammen med en annen rute"
+                    plassholder="Velg rute"
+                    valg={(alleRuter.data ?? [])
+                      .filter((r) => !r.archived && r.id !== rute.id)
+                      .map((r) => ({ id: r.id, navn: r.name, detalj: `${r.site_ids.length} steder` }))}
+                    verdi=""
+                    onVelg={(id) => id && slaaSammen(id)}
+                    tomEtterValg
+                  />
+                  {sammenslatt && (
+                    <div className="space-y-1 text-sm text-muted">
+                      <p>
+                        La til {sammenslatt.steder} {sammenslatt.steder === 1 ? "sted" : "steder"} og {sammenslatt.veier}{" "}
+                        {sammenslatt.veier === 1 ? "vei" : "veier"} fra «{sammenslatt.navn}». Trykk «Lagre rute» for å ta vare på det.
+                      </p>
+                      <label className="flex min-h-12 items-center gap-2">
+                        <input type="checkbox" checked={arkiverSammenslatt} onChange={(e) => setArkiverSammenslatt(e.target.checked)} />
+                        Arkiver «{sammenslatt.navn}» når jeg lagrer
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+            </>
+          )}
+          <ErrorText>{lagre.error?.message}</ErrorText>
+          {rute && (
+            <SecondaryButton onClick={() => lagre.mutate(true)} disabled={lagre.isPending}>
+              Arkiver ruten
+            </SecondaryButton>
+          )}
+          {rute && <RodeRapport ruteId={rute.id} ruteNavn={rute.name} />}
+        </div>
+      )}
+      {!detaljer && lagre.error && (
+        <div className="absolute top-[84px] right-3 z-10 rounded-card border border-line bg-surface p-3">
+          <ErrorText>{lagre.error.message}</ErrorText>
+        </div>
+      )}
+      <div className="absolute bottom-[72px] left-3 z-10 max-h-[60%] w-[min(440px,calc(100%-24px))] space-y-3 overflow-y-auto rounded-card border border-line bg-surface p-4">
+        {aktivModus ? (
+          <>
+            {nyttSted !== null && (
+              <div className="space-y-2">
+                <div className="font-semibold">Nytt sted</div>
+                <Field label="Navn på stedet" value={nyttSted ?? ""} onChange={(e) => setNyttSted(e.target.value)} autoFocus />
+                <p className="text-sm text-muted">
+                  {nyttSted?.trim() ? "Trykk i kartet der stedet ligger." : "Skriv navnet først, så trykker du i kartet."}
+                </p>
+                <ErrorText>{nyttStedMut.error?.message}</ErrorText>
+                <SecondaryButton onClick={() => setNyttSted(null)}>Avbryt</SecondaryButton>
+              </div>
+            )}
+            {feltModus !== null ? (
+
+              <div className="space-y-2 rounded-control border border-line p-3">
+                <div className="font-semibold">Veifelt</div>
+                {feltModus === "tegner" ? (
+                  <>
+                    <p className="text-sm text-muted">
+                      {tegn.antall < 3
+                        ? "Klikk i kartet for å tegne hjørnene rundt veifeltet (minst tre). Området kan være omtrent 3 × 3 km."
+                        : "Trykk «Finn veier» når området dekker veiene du vil ha."}
+                    </p>
+                    <ErrorText>{finnVeier.error?.message}</ErrorText>
+                    <div className="grid grid-cols-3 gap-2">
+                      <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
+                        Angre
+                      </SecondaryButton>
+                      <SecondaryButton onClick={avbrytFelt}>Avbryt</SecondaryButton>
+                      <PrimaryButton type="button" onClick={() => finnVeier.mutate()} disabled={!tegn.geometri || finnVeier.isPending}>
+                        {finnVeier.isPending ? "Henter …" : "Finn veier"}
+                      </PrimaryButton>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted">
+                      {forslag.length === 0
+                        ? "Fant ingen veier i området. Prøv et annet område."
+                        : `Fant ${forslag.length} veistykker, ${visMeter(Math.round(forslag.reduce((s, f) => s + f.length_m, 0)))}. Trykk på en vei i kartet for å ta den ut (grå, stiplet) eller sette den inn igjen.`}
+                    </p>
+                    {avkortet && <p className="text-sm text-muted">Området var stort, så det kan mangle veier. Tegn et mindre område for å få med alt.</p>}
+                    <div className="grid grid-cols-2 gap-2">
+                      <SecondaryButton onClick={avbrytFelt}>Avbryt</SecondaryButton>
+                      <PrimaryButton type="button" onClick={leggTilFelt} disabled={valgteForslag.length === 0}>
+                        Legg til {valgteForslag.length}
+                      </PrimaryButton>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : tegnerKind !== null ? (
+              <div className="space-y-2 rounded-control border border-line p-3">
+                <div className="font-semibold">{tegnerKind === "omrade" ? "Tegner område" : `Tegner ${veiKindNavn[tegnerKind].toLowerCase()}vei`}</div>
+                <p className="text-sm text-muted">
+                  {tegnerKind === "omrade"
+                    ? tegn.antall < 3
+                      ? "Trykk i kartet rundt kantene, for eksempel rundt en parkeringsplass eller et bygg (minst tre hjørner)."
+                      : "Fortsett langs kanten, og trykk Ferdig når flaten dekker stedet."
+                    : tegn.venter
+                    ? "Følger veien …"
+                    : tegn.antall === 0
+                      ? "Klikk i kartet der veien starter."
+                      : tegn.antall === 1
+                        ? "Klikk der veien slutter, eller et stykke videre."
+                        : "Fortsett å klikke, og trykk Ferdig når veien er tegnet."}
+                </p>
+                {tegnerKind !== "omrade" && (
+                  <label className="flex min-h-12 items-center gap-2 text-sm">
+                    <input type="checkbox" checked={tegn.folgVeien} onChange={(e) => tegn.setFolgVeien(e.target.checked)} />
+                    Følg veien
+                  </label>
+                )}
+                {tegnerKind !== "omrade" && tegn.folgVeien && tegn.snapperIkke && (
+                  <p className="text-sm text-muted">Veinettet svarer ikke, så streken følger klikkene dine.</p>
+                )}
+                <div className="grid grid-cols-3 gap-2">
+                  <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
+                    Angre
+                  </SecondaryButton>
+                  <SecondaryButton onClick={avbrytVei}>Avbryt</SecondaryButton>
+                  <PrimaryButton type="button" onClick={ferdigVei} disabled={!tegn.geometri || tegn.venter}>
+                    Ferdig
+                  </PrimaryButton>
+                </div>
+              </div>
+            ) : null}
+            {delModus && (
+              <>
+          {rute && (
+            <div className="space-y-2">
+              <div className="text-sm text-muted">Ruteverktøy</div>
+              {delModus ? (
+                <div className="space-y-2 rounded-control border border-line p-3">
+                  <div className="font-semibold">Del opp ruten</div>
+                  <p className="text-sm text-muted">
+                    {tegn.antall < 3
+                      ? "Klikk i kartet for å tegne en ramme rundt stedene som skal over i en ny rute (minst tre hjørner)."
+                      : innenfor.length + veierInnenfor.length === 0
+                        ? "Ingen steder eller veier i rammen. Tegn rammen på nytt."
+                        : `${innenfor.length} ${innenfor.length === 1 ? "sted" : "steder"}${veierInnenfor.length ? ` og ${veierInnenfor.length} ${veierInnenfor.length === 1 ? "vei" : "veier"}` : ""} flyttes: ${innenfor.map((s) => s.name).slice(0, 4).join(", ")}${innenfor.length > 4 ? " …" : ""}.`}
+                  </p>
+                  {tegn.antall >= 3 && innenfor.length < iRuta.length && <p className="text-sm text-muted">Resten blir igjen i «{navn.trim()}». Begge lagres med en gang.</p>}
+                  {tegn.antall >= 3 && innenfor.length === iRuta.length && <p className="text-sm text-muted">Rammen tar med alle stedene, så ingen blir igjen. Gjør den mindre.</p>}
+                  <Field label="Navn på den nye ruten" value={nyRuteNavn} onChange={(e) => setNyRuteNavn(e.target.value)} />
+                  <ErrorText>{delOpp.error?.message}</ErrorText>
+                  <div className="grid grid-cols-3 gap-2">
+                    <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
+                      Angre
+                    </SecondaryButton>
+                    <SecondaryButton onClick={avbrytVei}>Avbryt</SecondaryButton>
+                    <PrimaryButton
+                      type="button"
+                      onClick={() => delOpp.mutate()}
+                      disabled={!nyRuteNavn.trim() || innenfor.length === 0 || innenfor.length === iRuta.length || delOpp.isPending}
+                    >
+                      Flytt
+                    </PrimaryButton>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <SecondaryButton onClick={() => kopier.mutate()} disabled={!navn.trim() || kopier.isPending}>
+                      Kopier ruten
+                    </SecondaryButton>
+                    <SecondaryButton onClick={() => { startDel(); setDetaljer(false); }} disabled={iRuta.length < 2}>
+                      Del opp
+                    </SecondaryButton>
+                  </div>
+                  <ErrorText>{kopier.error?.message}</ErrorText>
+                  <Velger
+                    etikett="Slå sammen med en annen rute"
+                    plassholder="Velg rute"
+                    valg={(alleRuter.data ?? [])
+                      .filter((r) => !r.archived && r.id !== rute.id)
+                      .map((r) => ({ id: r.id, navn: r.name, detalj: `${r.site_ids.length} steder` }))}
+                    verdi=""
+                    onVelg={(id) => id && slaaSammen(id)}
+                    tomEtterValg
+                  />
+                  {sammenslatt && (
+                    <div className="space-y-1 text-sm text-muted">
+                      <p>
+                        La til {sammenslatt.steder} {sammenslatt.steder === 1 ? "sted" : "steder"} og {sammenslatt.veier}{" "}
+                        {sammenslatt.veier === 1 ? "vei" : "veier"} fra «{sammenslatt.navn}». Trykk «Lagre rute» for å ta vare på det.
+                      </p>
+                      <label className="flex min-h-12 items-center gap-2">
+                        <input type="checkbox" checked={arkiverSammenslatt} onChange={(e) => setArkiverSammenslatt(e.target.checked)} />
+                        Arkiver «{sammenslatt.navn}» når jeg lagrer
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-lg font-semibold">Ruta</div>
+              <PrimaryButton type="button" onClick={() => setMeny((m) => !m)}>
+                {meny ? "Lukk" : "+ Legg til"}
+              </PrimaryButton>
+            </div>
+            {meny && (
+              <div className="space-y-1 rounded-control border border-line p-2">
+                <Velger
+                  etikett="Sted som finnes"
+                  plassholder={iRuta.length ? "Søk sted, nærmeste først" : "Søk sted eller kunde"}
+                  valg={kandidater}
+                  verdi=""
+                  onVelg={(id) => id && veksle(id)}
+                  tomEtterValg
+                />
+                <MenyValg tittel="Nytt sted i kartet" tekst="Skriv navn, trykk i kartet" onClick={velgMeny(() => (avbrytVei(), setNyttSted("")))} />
+                <MenyValg tittel="Tegn vei" tekst="Veien det skal gjøres jobb på" onClick={velgMeny(() => startVei("jobb"))} />
+                <MenyValg tittel="Tegn transport" tekst="Veien du kjører mellom jobbene" onClick={velgMeny(() => startVei("transport"))} />
+                <MenyValg tittel="Tegn område" tekst="Rundt et bygg eller en parkeringsplass" onClick={velgMeny(() => startVei("omrade"))} />
+                <MenyValg tittel="Hent veier fra et felt" tekst="Velg mange veier på én gang" onClick={velgMeny(startFelt)} />
+              </div>
+            )}
           <div>
-            <div className="mb-1 text-sm text-muted">Kjørerekkefølge (steder og veier)</div>
             {rekkefolge.length === 0 ? (
-              <Empty>Klikk på steder i kartet, eller velg under.</Empty>
+              <Empty>Trykk «+ Legg til», eller på et sted i kartet.</Empty>
             ) : (
               <ol className="divide-y divide-line rounded-control border border-line">
                 {rekkefolge.map((t, i) => {
@@ -459,17 +811,18 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   return (
                     <li key={t} {...dra.rad(i)} className={klasse}>
                       {rad}
-                      <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : "border-t-2 border-dashed border-muted")} />
+                      <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : v.kind === "omrade" ? "bg-ok/40 border border-ok" : "border-t-2 border-dashed border-muted")} />
                       <div className="min-w-0 flex-1">
                         <input
                           aria-label={`Navn på veiroden (${veiKindNavn[v.kind].toLowerCase()})`}
                           value={v.name}
-                          placeholder={v.kind === "jobb" ? "Navn, f.eks. Furuveien" : "Transport (valgfritt navn)"}
+                          placeholder={v.kind === "jobb" ? "Navn, f.eks. Furuveien" : v.kind === "omrade" ? "Navn, f.eks. Parkeringen" : "Transport (valgfritt navn)"}
                           onChange={(e) => setVeier((l) => l.map((x) => (x.key === v.key ? { ...x, name: e.target.value } : x)))}
                           className="min-h-12 w-full bg-transparent font-semibold outline-none placeholder:font-normal placeholder:text-muted"
                         />
                         <div className="tall text-xs text-muted">
                           {veiKindNavn[v.kind]}
+                          {v.geometry.type === "Polygon" && ` · ${Math.round(arealM2(v.geometry.coordinates[0].slice(0, -1))).toLocaleString("nb-NO")} m²`}
                           {v.geometry.type === "LineString" && ` · ${visMeter(Math.round(lengdeM(v.geometry.coordinates)))}`}
                           {v.geometry.type === "MultiLineString" &&
                             ` · ${v.geometry.coordinates.length} veier, ${visMeter(Math.round(v.geometry.coordinates.reduce((sum, l) => sum + lengdeM(l), 0)))}`}
@@ -513,231 +866,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               </div>
             )}
           </div>
-          <div className="space-y-2">
-            <div className="text-sm text-muted">Nytt sted som ikke finnes ennå</div>
-            {nyttSted === null ? (
-              <SecondaryButton onClick={() => (avbrytVei(), setNyttSted(""))}>Opprett nytt sted</SecondaryButton>
-            ) : (
-              <div className="space-y-2 rounded-control border border-line p-3">
-                <Field label="Navn på stedet" value={nyttSted} onChange={(e) => setNyttSted(e.target.value)} autoFocus />
-                <p className="text-sm text-muted">
-                  {nyttSted.trim() ? "Klikk i kartet der stedet ligger." : "Skriv navnet først, så klikker du i kartet."}
-                </p>
-                <ErrorText>{nyttStedMut.error?.message}</ErrorText>
-                <SecondaryButton onClick={() => setNyttSted(null)}>Avbryt</SecondaryButton>
-              </div>
-            )}
-          </div>
-          <div className="space-y-2">
-            <div className="text-sm text-muted">Veiroder</div>
-            <p className="text-sm text-muted">
-              Jobb er veien det skal gjøres jobb på. Transport er veien du kjører for å komme til neste jobb.
-            </p>
-            {feltModus !== null ? (
-              <div className="space-y-2 rounded-control border border-line p-3">
-                <div className="font-semibold">Veifelt</div>
-                {feltModus === "tegner" ? (
-                  <>
-                    <p className="text-sm text-muted">
-                      {tegn.antall < 3
-                        ? "Klikk i kartet for å tegne hjørnene rundt veifeltet (minst tre). Området kan være omtrent 3 × 3 km."
-                        : "Trykk «Finn veier» når området dekker veiene du vil ha."}
-                    </p>
-                    <ErrorText>{finnVeier.error?.message}</ErrorText>
-                    <div className="grid grid-cols-3 gap-2">
-                      <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
-                        Angre
-                      </SecondaryButton>
-                      <SecondaryButton onClick={avbrytFelt}>Avbryt</SecondaryButton>
-                      <PrimaryButton type="button" onClick={() => finnVeier.mutate()} disabled={!tegn.geometri || finnVeier.isPending}>
-                        {finnVeier.isPending ? "Henter …" : "Finn veier"}
-                      </PrimaryButton>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm text-muted">
-                      {forslag.length === 0
-                        ? "Fant ingen veier i området. Prøv et annet område."
-                        : `Fant ${forslag.length} veistykker, ${visMeter(Math.round(forslag.reduce((s, f) => s + f.length_m, 0)))}. Trykk på en vei i kartet for å ta den ut (grå, stiplet) eller sette den inn igjen.`}
-                    </p>
-                    {avkortet && <p className="text-sm text-muted">Området var stort, så det kan mangle veier. Tegn et mindre område for å få med alt.</p>}
-                    <div className="grid grid-cols-2 gap-2">
-                      <SecondaryButton onClick={avbrytFelt}>Avbryt</SecondaryButton>
-                      <PrimaryButton type="button" onClick={leggTilFelt} disabled={valgteForslag.length === 0}>
-                        Legg til {valgteForslag.length}
-                      </PrimaryButton>
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : tegnerKind === null ? (
-              <div className="space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <SecondaryButton onClick={() => startVei("jobb")}>Tegn jobbvei</SecondaryButton>
-                  <SecondaryButton onClick={() => startVei("transport")}>Tegn transport</SecondaryButton>
-                </div>
-                <SecondaryButton onClick={startFelt}>Velg veifelt som område</SecondaryButton>
-              </div>
-            ) : (
-              <div className="space-y-2 rounded-control border border-line p-3">
-                <div className="font-semibold">Tegner {veiKindNavn[tegnerKind].toLowerCase()}vei</div>
-                <p className="text-sm text-muted">
-                  {tegn.venter
-                    ? "Følger veien …"
-                    : tegn.antall === 0
-                      ? "Klikk i kartet der veien starter."
-                      : tegn.antall === 1
-                        ? "Klikk der veien slutter, eller et stykke videre."
-                        : "Fortsett å klikke, og trykk Ferdig når veien er tegnet."}
-                </p>
-                <label className="flex min-h-12 items-center gap-2 text-sm">
-                  <input type="checkbox" checked={tegn.folgVeien} onChange={(e) => tegn.setFolgVeien(e.target.checked)} />
-                  Følg veien
-                </label>
-                {tegn.folgVeien && tegn.snapperIkke && (
-                  <p className="text-sm text-muted">Veinettet svarer ikke, så streken følger klikkene dine.</p>
-                )}
-                <div className="grid grid-cols-3 gap-2">
-                  <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
-                    Angre
-                  </SecondaryButton>
-                  <SecondaryButton onClick={avbrytVei}>Avbryt</SecondaryButton>
-                  <PrimaryButton type="button" onClick={ferdigVei} disabled={!tegn.geometri || tegn.venter}>
-                    Ferdig
-                  </PrimaryButton>
-                </div>
-              </div>
-            )}
-          </div>
-          <Velger
-            etikett="Legg til sted"
-            plassholder={iRuta.length ? "Søk sted, nærmeste først" : "Søk sted eller kunde"}
-            valg={kandidater}
-            verdi=""
-            onVelg={(id) => id && veksle(id)}
-            tomEtterValg
-          />
-          {rute && (
-            <div className="space-y-2">
-              <div className="text-sm text-muted">Ruteverktøy</div>
-              {delModus ? (
-                <div className="space-y-2 rounded-control border border-line p-3">
-                  <div className="font-semibold">Del opp ruten</div>
-                  <p className="text-sm text-muted">
-                    {tegn.antall < 3
-                      ? "Klikk i kartet for å tegne en ramme rundt stedene som skal over i en ny rute (minst tre hjørner)."
-                      : innenfor.length + veierInnenfor.length === 0
-                        ? "Ingen steder eller veier i rammen. Tegn rammen på nytt."
-                        : `${innenfor.length} ${innenfor.length === 1 ? "sted" : "steder"}${veierInnenfor.length ? ` og ${veierInnenfor.length} ${veierInnenfor.length === 1 ? "vei" : "veier"}` : ""} flyttes: ${innenfor.map((s) => s.name).slice(0, 4).join(", ")}${innenfor.length > 4 ? " …" : ""}.`}
-                  </p>
-                  {tegn.antall >= 3 && innenfor.length < iRuta.length && <p className="text-sm text-muted">Resten blir igjen i «{navn.trim()}». Begge lagres med en gang.</p>}
-                  {tegn.antall >= 3 && innenfor.length === iRuta.length && <p className="text-sm text-muted">Rammen tar med alle stedene, så ingen blir igjen. Gjør den mindre.</p>}
-                  <Field label="Navn på den nye ruten" value={nyRuteNavn} onChange={(e) => setNyRuteNavn(e.target.value)} />
-                  <ErrorText>{delOpp.error?.message}</ErrorText>
-                  <div className="grid grid-cols-3 gap-2">
-                    <SecondaryButton onClick={tegn.angre} disabled={tegn.tom}>
-                      Angre
-                    </SecondaryButton>
-                    <SecondaryButton onClick={avbrytVei}>Avbryt</SecondaryButton>
-                    <PrimaryButton
-                      type="button"
-                      onClick={() => delOpp.mutate()}
-                      disabled={!nyRuteNavn.trim() || innenfor.length === 0 || innenfor.length === iRuta.length || delOpp.isPending}
-                    >
-                      Flytt
-                    </PrimaryButton>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <SecondaryButton onClick={() => kopier.mutate()} disabled={!navn.trim() || kopier.isPending}>
-                      Kopier ruten
-                    </SecondaryButton>
-                    <SecondaryButton onClick={startDel} disabled={iRuta.length < 2}>
-                      Del opp
-                    </SecondaryButton>
-                  </div>
-                  <ErrorText>{kopier.error?.message}</ErrorText>
-                  <Velger
-                    etikett="Slå sammen med en annen rute"
-                    plassholder="Velg rute"
-                    valg={(alleRuter.data ?? [])
-                      .filter((r) => !r.archived && r.id !== rute.id)
-                      .map((r) => ({ id: r.id, navn: r.name, detalj: `${r.site_ids.length} steder` }))}
-                    verdi=""
-                    onVelg={(id) => id && slaaSammen(id)}
-                    tomEtterValg
-                  />
-                  {sammenslatt && (
-                    <div className="space-y-1 text-sm text-muted">
-                      <p>
-                        La til {sammenslatt.steder} {sammenslatt.steder === 1 ? "sted" : "steder"} og {sammenslatt.veier}{" "}
-                        {sammenslatt.veier === 1 ? "vei" : "veier"} fra «{sammenslatt.navn}». Trykk «Lagre rute» for å ta vare på det.
-                      </p>
-                      <label className="flex min-h-12 items-center gap-2">
-                        <input type="checkbox" checked={arkiverSammenslatt} onChange={(e) => setArkiverSammenslatt(e.target.checked)} />
-                        Arkiver «{sammenslatt.navn}» når jeg lagrer
-                      </label>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          <ErrorText>{lagre.error?.message}</ErrorText>
-          <PrimaryButton type="submit" disabled={!navn.trim() || lagre.isPending}>
-            <span className="inline-flex items-center gap-2">
-              <Ikon navn="lagre" />
-              Lagre rute
-            </span>
-          </PrimaryButton>
-          {rute && (
-            <SecondaryButton onClick={() => lagre.mutate(true)} disabled={lagre.isPending}>
-              Arkiver ruten
-            </SecondaryButton>
-          )}
-          {rute && <RodeRapport ruteId={rute.id} ruteNavn={rute.name} />}
-        </div>
-        <Kart
-          className="min-h-[520px] flex-[999_1_520px] self-start lg:sticky lg:top-4 lg:h-[calc(100vh-9rem)]"
-          avgrens={omfang}
-          markor={tegnerKind || feltModus === "tegner" || delModus || nyttSted?.trim() ? "crosshair" : undefined}
-        >
-          <GeoJsonLag id="steder" data={geojson} lag={stedLag("steder")} />
-          <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
-          {(tegnerKind || feltModus === "tegner" || delModus) && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
-          {(tegnerKind || feltModus === "tegner" || delModus) && <KartKlikk onKlikk={tegn.klikk} />}
-          {feltModus === "valg" && <GeoJsonLag id="forslag" data={forslagGeo} lag={veirodeLag("forslag")} />}
-          {feltModus === "valg" && (
-            <VelgForslag
-              onVelg={(i) =>
-                setUten((u) => {
-                  const n = new Set(u);
-                  if (!n.delete(i)) n.add(i);
-                  return n;
-                })
-              }
-            />
-          )}
-          {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
-          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && <VelgFraKart onVelg={veksle} />}
-          {iRuta.map((s, i) =>
-            s.lat != null && s.lon != null ? (
-              <Markor key={s.id} lon={s.lon} lat={s.lat}>
-                <span
-                  className={
-                    "tall grid size-7 -translate-y-5 place-items-center rounded-full border-2 text-sm font-semibold " +
-                    (innenfor.includes(s) ? "border-on-action bg-action text-on-action" : "border-on-action bg-surface text-text")
-                  }
-                >
-                  {i + 1}
-                </span>
-              </Markor>
-            ) : null,
-          )}
-        </Kart>
+          </>
+        )}
       </div>
     </form>
   );
@@ -765,6 +895,15 @@ function VelgFraKart({ onVelg }: { onVelg: (id: string) => void }) {
     if (typeof id === "string") onVelg(id);
   }, klikkbareStedLag("steder"));
   return null;
+}
+
+function MenyValg({ tittel, tekst, onClick }: { tittel: string; tekst: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="block min-h-12 w-full rounded-control px-3 py-2 text-left hover:bg-raised">
+      <div className="font-semibold">{tittel}</div>
+      <div className="text-sm text-muted">{tekst}</div>
+    </button>
+  );
 }
 
 function IkonKnapp({
