@@ -368,7 +368,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     setMeny(false);
   };
   return (
-    <form onSubmit={onSubmit} className="relative h-[calc(100vh-7rem)] min-h-[560px]">
+    <form onSubmit={onSubmit} className="relative h-full min-h-[480px]">
       {ulagret.dialog}
       <div className="absolute inset-0">
         <Kart

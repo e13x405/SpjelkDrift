@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Web: ruteeditoren scroller ikke lenger
+
+- Ruteeditoren fyller visningsflaten nøyaktig, så siden ikke kan rulles. Bare rutekortet ruller inni seg.
+
 ### Web: ruteeditoren krasjet over http
 
 - Ruteeditoren brukte `crypto.randomUUID`, som ikke finnes på sider over vanlig http (som demoen). Bruker nå den felles `nyId` med reserve.
