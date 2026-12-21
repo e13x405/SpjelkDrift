@@ -1,9 +1,12 @@
 // Fanene på et sted: Oversikt, Utstyr (bygget med tegninger og kontroller), Aktivitet og Dokumenter.
 import { Link } from "@tanstack/react-router";
+import { useApper } from "../../lib/apper";
 
 export type StedFane = "oversikt" | "bygget" | "aktivitet" | "dokumenter";
 
 export function StedFaner({ stedId, aktiv }: { stedId: string; aktiv: StedFane }) {
+  // Utstyr og Dokumenter (FDV) hører til appen Bygg.
+  const { bygg } = useApper();
   const fane = (pa: boolean) =>
     "inline-flex min-h-12 items-center rounded-control px-3.5 text-[15px] " + (pa ? "bg-raised font-semibold" : "text-muted hover:bg-surface");
   return (
@@ -11,15 +14,19 @@ export function StedFaner({ stedId, aktiv }: { stedId: string; aktiv: StedFane }
       <Link to="/steder/$id" params={{ id: stedId }} search={{ fane: "oversikt" }} className={fane(aktiv === "oversikt")}>
         Oversikt
       </Link>
-      <Link to="/steder/$id/bygget" params={{ id: stedId }} className={fane(aktiv === "bygget")}>
-        Utstyr
-      </Link>
+      {bygg && (
+        <Link to="/steder/$id/bygget" params={{ id: stedId }} className={fane(aktiv === "bygget")}>
+          Utstyr
+        </Link>
+      )}
       <Link to="/steder/$id" params={{ id: stedId }} search={{ fane: "aktivitet" }} className={fane(aktiv === "aktivitet")}>
         Aktivitet
       </Link>
-      <Link to="/steder/$id" params={{ id: stedId }} search={{ fane: "dokumenter" }} className={fane(aktiv === "dokumenter")}>
-        Dokumenter
-      </Link>
+      {bygg && (
+        <Link to="/steder/$id" params={{ id: stedId }} search={{ fane: "dokumenter" }} className={fane(aktiv === "dokumenter")}>
+          Dokumenter
+        </Link>
+      )}
     </nav>
   );
 }

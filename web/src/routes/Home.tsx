@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { tilgjengeligeKort, useHjemKort } from "../lib/hjem";
+import { useApper, type Apper } from "../lib/apper";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
 import { Card, PageHeader } from "../ui";
@@ -23,8 +24,9 @@ export function Home() {
   const sesongdrift = !!org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled);
   const timer = !!org.data?.modules.some((m) => m.module === "timer" && m.enabled);
   const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
+  const apper = useApper();
   const moduler = org.data?.modules.filter((m) => m.enabled).map((m) => m.module) ?? [];
-  const kort = useHjemKort(me.user.id, orgId ?? "", tilgjengeligeKort(moduler, leder));
+  const kort = useHjemKort(me.user.id, orgId ?? "", tilgjengeligeKort(apper, leder));
   const [tilpass, setTilpass] = useState(false);
 
   return (
@@ -40,7 +42,7 @@ export function Home() {
             Kall ut sjåfører
           </Link>
         )}
-        {orgId && leder && !sesongdrift && (
+        {orgId && leder && !sesongdrift && apper.bygg && (
           <Link to="/oppgaver" search={{ id: "ny" }} className="flex h-14 items-center rounded-control bg-action px-6 font-semibold text-on-action">
             Ny oppgave
           </Link>
@@ -53,12 +55,12 @@ export function Home() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
           {kort.synlige.map((k) => (
             <div key={k.id} className={k.storrelse === "liten" ? "lg:col-span-2" : "min-w-0 lg:col-span-3"}>
-              {kortInnhold(k.id, { timer, sesongdrift })}
+              {kortInnhold(k.id, { timer, sesongdrift, apper })}
             </div>
           ))}
         </div>
       )}
-      {orgId && !leder && (
+      {orgId && !leder && apper.bygg && (
         <Card>
           <p>
             Oppgavene dine finner du under{" "}
@@ -78,7 +80,7 @@ export function Home() {
   );
 }
 
-function kortInnhold(id: string, { timer, sesongdrift }: { timer: boolean; sesongdrift: boolean }) {
+function kortInnhold(id: string, { timer, sesongdrift, apper }: { timer: boolean; sesongdrift: boolean; apper: Apper }) {
   switch (id) {
     case "live":
       return <LiveKort />;
@@ -89,9 +91,9 @@ function kortInnhold(id: string, { timer, sesongdrift }: { timer: boolean; seson
     case "natt":
       return <NattKort />;
     case "trenger":
-      return <TrengerDeg timer={timer} sesongdrift={sesongdrift} />;
+      return <TrengerDeg timer={timer} sesongdrift={sesongdrift} apper={apper} />;
     case "verdi":
-      return <Verdi sesongdrift={sesongdrift} />;
+      return <Verdi sesongdrift={sesongdrift} apper={apper} />;
     default:
       return null;
   }

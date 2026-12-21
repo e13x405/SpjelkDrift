@@ -243,7 +243,7 @@ export default function Na() {
           </View>
         ))}
 
-        {kontroller.length > 0 && (
+        {harBygg && kontroller.length > 0 && (
           <>
             <GruppeTittel>Kontroll av utstyret</GruppeTittel>
             <Gruppe>
@@ -378,7 +378,7 @@ export default function Na() {
             onPress={() => router.push("/oppgaver")}
           />
         )}
-        {rolle !== "leser" && (
+        {rolle !== "leser" && harBygg && (
           <Knapp
             variant="sekundar"
             tekst="Meld"

@@ -48,7 +48,7 @@ export default function Meg() {
   const grupper: { tittel: string; valg: Valg[] }[] = [
     {
       tittel: "Timer",
-      valg: modul("timer")
+      valg: modul("timer") && modul("penger")
         ? [
             { til: "/timer", navn: "Mine timer", ikon: "klokke" as const, under: "Uka, før timer og meld fravær" },
             ...(leder ? [{ til: "/godkjenn-timer" as Href, navn: "Godkjenn timer", ikon: "hake" as const }] : []),
@@ -58,12 +58,12 @@ export default function Meg() {
     {
       tittel: "Verktøy",
       valg: [
-        ...(rolle !== "leser" ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: "Adresse, objekter og avvik uten tur" }] : []),
-        ...(maskiner.length > 0
+        ...(rolle !== "leser" ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: modul("bygg") ? "Adresse, objekter og avvik uten tur" : "Adresse og kart" }] : []),
+        ...(maskiner.length > 0 && modul("mannskap")
           ? [{ til: "/maskiner" as Href, navn: "Maskiner", ikon: "maskin" as const, under: maskinerMedVarsel ? `${maskinerMedVarsel} trenger oppfølging` : undefined }]
           : []),
-        { til: "/skann", navn: "Skann etikett", ikon: "qr" as const, under: "QR-kode på brannslukker, sluk og lignende" },
-        ...(modul("brannvern") && (leder || rolle === "brannvernleder") ? [{ til: "/ovelse" as Href, navn: "Før brannøvelse", ikon: "flamme" as const }] : []),
+        ...(modul("bygg") ? [{ til: "/skann" as Href, navn: "Skann etikett", ikon: "qr" as const, under: "QR-kode på brannslukker, sluk og lignende" }] : []),
+        ...(modul("bygg") && modul("brannvern") && (leder || rolle === "brannvernleder") ? [{ til: "/ovelse" as Href, navn: "Før brannøvelse", ikon: "flamme" as const }] : []),
         ...(kanKalleUt ? [{ til: "/ny-utkall" as Href, navn: "Kall ut sjåfører", ikon: "megafon" as const }] : []),
       ],
     },

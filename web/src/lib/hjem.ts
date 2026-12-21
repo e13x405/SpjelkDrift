@@ -1,6 +1,7 @@
 // Hvilke kort som vises på Hjem, og i hvilken rekkefølge. Valget lagres per bruker og bedrift på enheten.
 // Kort som hører til en app bedriften ikke har, finnes ikke i listen.
 import { useCallback, useState } from "react";
+import type { Apper } from "./apper";
 
 export interface HjemKort {
   id: string;
@@ -10,6 +11,8 @@ export interface HjemKort {
   storrelse: "liten" | "stor";
   /** Bare for ledere. */
   leder?: boolean;
+  /** Vises bare når bedriften har en av disse appene. */
+  krever?: (keyof Apper)[];
 }
 
 // Rekkefølgen her er standard.
@@ -19,12 +22,12 @@ export const ALLE_KORT: HjemKort[] = [
   { id: "oppfolging", navn: "Må ryddes", app: "sesong", storrelse: "liten", leder: true },
   { id: "natt", navn: "Nattens ruter", app: "sesong", storrelse: "stor" },
   { id: "trenger", navn: "Trenger deg", app: "felles", storrelse: "stor", leder: true },
-  { id: "verdi", navn: "Klart til å sende", app: "felles", storrelse: "stor", leder: true },
+  { id: "verdi", navn: "Klart til å sende", app: "felles", storrelse: "stor", leder: true, krever: ["bygg", "penger"] },
 ];
 
 /** Kortene bedriften og rollen har tilgang til, i standard rekkefølge. */
-export function tilgjengeligeKort(moduler: string[], leder: boolean): HjemKort[] {
-  return ALLE_KORT.filter((k) => (k.app !== "sesong" || moduler.includes("sesongdrift")) && (!k.leder || leder));
+export function tilgjengeligeKort(apper: Apper, leder: boolean): HjemKort[] {
+  return ALLE_KORT.filter((k) => (k.app !== "sesong" || apper.sesong) && (!k.krever || k.krever.some((a) => apper[a])) && (!k.leder || leder));
 }
 
 interface Lagret {
