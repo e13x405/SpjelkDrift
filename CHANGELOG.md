@@ -4,6 +4,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Sjåførappen: bedre GPS-sporing
+- Turen får et punkt i minuttet også når bilen står, så «står stille» ikke ser ut som «frakoblet».
+- Kommer du tilbake til appen etter et opphold, startes GPS-en igjen, og du får vite hvor lenge den var av.
+- Har bilen stått i 45 minutter med turen i gang, spør telefonen om du er ferdig.
+- Sier fra hvis posisjon er slått av, «Nøyaktig posisjon» mangler eller «Alltid» ikke er gitt.
+- GPS-en stoppes ved utlogging.
+
 ### Sjåførappen: fri kjøring og søk
 - «Finn et sted» viser alle steder som liste eller kart, med søk. Trykk «Start tur hit», eller «Ta dette nå»
   under en tur for å kjøre til et sted utenom rekkefølgen eller utenfor ruta.

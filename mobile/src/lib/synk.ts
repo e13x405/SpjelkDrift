@@ -17,8 +17,8 @@ export function synkNa(): Promise<boolean> {
 }
 
 /** Brukes fra GPS-oppgaven: synk høyst hvert 30. sekund, så radioen ikke holdes våken. */
-export function synkInnimellom() {
-  if (Date.now() - sisteForsok > 30_000) void synkNa();
+export async function synkInnimellom(): Promise<void> {
+  if (Date.now() - sisteForsok > 30_000) await synkNa();
 }
 
 async function tom(): Promise<boolean> {

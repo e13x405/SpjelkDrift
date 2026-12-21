@@ -3,13 +3,14 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
+import { erExpoGo } from "../lib/gps";
 import { meld } from "../lib/melding";
 import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
@@ -99,12 +100,14 @@ export default function TurPagar() {
       .catch(() => setRuteTegning([]));
   }, [ruteId]);
 
-  // GPS-status. Står bilen stille kommer det ingen nye punkter (minst 10 m mellom dem), så «mistet» gjelder
+  // GPS-status. Kartet flytter ikke prikken av små utslag når bilen står, så «mistet» gjelder
   // bare når bilen var i fart sist og det har gått over et minutt.
   const gpsAdvarsel = !posisjon
     ? "Venter på GPS-signal …"
     : (posisjon.fart ?? 0) >= 2 && na - posisjon.t > 60_000
       ? "Mistet GPS-signal. Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
+      : posisjon.noyaktighet > 500
+        ? "Posisjonen er grov. Slå på «Nøyaktig posisjon» for SpjelkDrift i Innstillinger."
       : posisjon.noyaktighet > 50
         ? "Svakt GPS-signal, posisjonen kan være unøyaktig"
         : null;
@@ -300,7 +303,14 @@ export default function TurPagar() {
             </Text>
           )}
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
-          {modus === "forgrunn" && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
+          {modus === "forgrunn" &&
+            (erExpoGo ? (
+              <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
+                <Text style={{ color: c.link, fontSize: 14, fontWeight: "600" }}>Sett posisjon til «Alltid», så turen registreres med skjermen av</Text>
+              </Pressable>
+            ))}
         </View>
         <View style={{ gap: 8 }}>
           {ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
