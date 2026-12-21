@@ -8,6 +8,7 @@ import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
+import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { meld } from "../lib/melding";
 import { kjorHit } from "../lib/veibeskrivelse";
@@ -76,7 +77,7 @@ const STATUSTEKST: Record<Stopp["status"], string> = {
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet } = useTur();
+  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, nyttSted } = useTur();
   // Sted sjåføren har trykket på i listen, når rekkefølgen i natt er en annen enn i ruta.
   const [valgtSted, setValgtSted] = useState<string | null>(null);
   const kart = useRef<MapView>(null);
@@ -87,6 +88,8 @@ export default function TurPagar() {
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
   const [visListe, setVisListe] = useState(false);
+  // Hvor bilen sto da sjåføren trykket «Nytt sted», så punktet ikke flytter seg mens navnet skrives.
+  const [nyttHer, setNyttHer] = useState<{ lat: number; lon: number } | null>(null);
   const [na, setNa] = useState(Date.now());
   // Veier og områder som er tegnet i ruten, fra mellomlageret så de vises uten dekning også.
   const [ruteTegning, setRuteTegning] = useState<Rute["roads"]>([]);
@@ -304,6 +307,11 @@ export default function TurPagar() {
         <View style={{ gap: 8 }}>
           {ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
           {ikonknapp("folg", "Følg bilen", () => setFolg(true), folg)}
+          {ikonknapp("pluss", "Nytt sted her", () => {
+            if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
+            setVisLag(false);
+            setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
+          }, !!nyttHer)}
         </View>
       </View>
 
@@ -328,8 +336,27 @@ export default function TurPagar() {
         </View>
       )}
 
-      {/* Bunnark: neste sted og hovedhandlingen. */}
-      <View style={[styles.ark, { backgroundColor: c.bg, borderColor: c.line, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
+      {nyttHer && (
+        <NyttSted
+          her={nyttHer}
+          ruteNavn={tur.route_id ? tur.route_name : null}
+          steder={steder}
+          onAvbryt={() => setNyttHer(null)}
+          onLagre={async (s) => {
+            await nyttSted(s);
+            setNyttHer(null);
+            meld({
+              tekst: `Lagret: ${s.name}`,
+              undertekst: tilkoblet ? undefined : "Lagret på telefonen, sendes når du har dekning",
+              tone: tilkoblet ? "ok" : "venter",
+              plass: "topp",
+            });
+          }}
+        />
+      )}
+
+      {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres. */}
+      {!nyttHer && <View style={[styles.ark, { backgroundColor: c.bg, borderColor: c.line, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>
         <Pressable
           accessibilityRole="button"
@@ -449,7 +476,7 @@ export default function TurPagar() {
         ) : (
           <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avsluttTuren()} />
         )}
-      </View>
+      </View>}
     </View>
   );
 }

@@ -11948,6 +11948,81 @@
         }
       }
     },
+    "/api/sesongdrift/turer/{id}/steder": {
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Sjåføren lagrer et nytt sted der hen står, mens hen er ute og kjører.",
+        "operationId": "tur_new_stop",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStopInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stop"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/turer/{id}/steder/{site_id}": {
       "put": {
         "tags": [
@@ -20468,6 +20543,51 @@
           "url": {
             "type": "string",
             "description": "Må begynne med http:// eller https://."
+          }
+        }
+      },
+      "NewStopInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lon"
+        ],
+        "properties": {
+          "add_to_route": {
+            "type": "boolean",
+            "description": "Legg stedet til sist i ruta turen kjører."
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når sjåføren trykket, fra telefonen."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Lages av appen, så den kan sendes på nytt uten at stedet blir lagret to ganger."
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

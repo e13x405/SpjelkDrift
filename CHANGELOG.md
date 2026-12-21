@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Sjåførappen: nytt sted underveis
+- «+» på turskjermen lagrer stedet du står på. Nærmeste adresse foreslås som navn, og stedet kan legges
+  sist i ruta du kjører. Virker uten dekning.
+
 ### Ruteeditoren: velg steder i kartet
 
 - Trykk på et sted i kartet (eller et nummer) for å se navn, adresse og tid, og velg «Legg til i ruta» eller «Ta ut av ruta». Før ble stedet lagt til eller fjernet med en gang, uten beskjed.

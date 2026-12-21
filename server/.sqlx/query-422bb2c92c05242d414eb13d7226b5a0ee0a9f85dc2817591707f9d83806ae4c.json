@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO route_sites (organization_id, route_id, site_id, position, step)\n           SELECT $1, $2, $3,\n                  COALESCE((SELECT max(position) FROM route_sites WHERE route_id = $2), 0) + 1,\n                  COALESCE(GREATEST((SELECT max(step) FROM route_sites WHERE route_id = $2),\n                                    (SELECT max(step) FROM route_roads WHERE route_id = $2)), 0) + 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "422bb2c92c05242d414eb13d7226b5a0ee0a9f85dc2817591707f9d83806ae4c"
+}

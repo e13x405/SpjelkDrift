@@ -25,6 +25,8 @@ type TurTilstand = {
   avslutt: () => Promise<void>;
   settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null) => Promise<void>;
   oppfrisk: () => Promise<void>;
+  /** Lagrer et sted der sjåføren står, også uten dekning. */
+  nyttSted: (sted: { name: string; address: string | null; lat: number; lon: number; add_to_route: boolean }) => Promise<void>;
 };
 
 const TurContext = createContext<TurTilstand | null>(null);
@@ -143,6 +145,16 @@ export function TurProvider({ children }: { children: ReactNode }) {
         const ended_at = new Date().toISOString();
         await lager.lagreTur({ ...tur, ended_at });
         await lager.leggIKo(tur.id, "avslutt", { ended_at });
+        void synkNa();
+      },
+      async nyttSted(sted) {
+        if (!tur) return;
+        const id = Crypto.randomUUID();
+        const at = new Date().toISOString();
+        const stopp: Stopp = { site_id: id, name: sted.name, kind: "annet", address: sted.address, lat: sted.lat,
+          lon: sted.lon, status: "besokt", arrived_at: at, left_at: at, activities: [] };
+        await lager.leggIKo(tur.id, "nytt_sted", { ...sted, id, at });
+        await lager.settStopp(tur.id, [...tur.stops, stopp]);
         void synkNa();
       },
       async settStatus(siteId, status) {
