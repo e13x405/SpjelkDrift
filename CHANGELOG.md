@@ -4,6 +4,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Sjåførappen: turen viser riktig sted, og veien dit
+
+- «Ferdig med stedet» gjelder stedet bilen står på (innen 80 m, «Du er framme»), ikke bare neste i ruta. Trykk på et sted i listen for å ta det nå.
+- «Kjør hit» åpner veibeskrivelsen til neste sted i kartappen.
+- Merknaden på stedet (portkode, hindringer) vises under navnet.
+- Når turen avsluttes, vises tid og antall steder.
+
 ### Ruteeditoren: endre formen på veier og områder
 
 - Områder kan ha øyer: tegn rundt for eksempel en øy inne på en parkeringsplass, så blir det ikke brøyteområde der. Vises som hull i kartet og i sjåførappen.
