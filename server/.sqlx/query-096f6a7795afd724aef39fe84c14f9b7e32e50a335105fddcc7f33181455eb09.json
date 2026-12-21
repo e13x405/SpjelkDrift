@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO route_sites (organization_id, route_id, site_id, position, step)\n           SELECT $1, $2, s.id, (row_number() OVER (ORDER BY s.step))::int, s.step\n             FROM unnest($3::uuid[], $4::int[]) AS s(id, step)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "096f6a7795afd724aef39fe84c14f9b7e32e50a335105fddcc7f33181455eb09"
+}

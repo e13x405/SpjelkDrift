@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruter: sjåføren får stedene i den rekkefølgen du har satt
+
+- Etter at steder og veier kom i én liste, ble rekkefølgen ikke brukt i sjåførappen, eksporten og numrene i kartet når du dro stedene om. Nå følger alle kjørerekkefølgen, og ruter som allerede er lagret rettes automatisk.
+
 ### Ruteeditoren: endre formen på veier og områder
 
 - Områder kan ha øyer: tegn rundt for eksempel en øy inne på en parkeringsplass, så blir det ikke brøyteområde der. Vises som hull i kartet og i sjåførappen.

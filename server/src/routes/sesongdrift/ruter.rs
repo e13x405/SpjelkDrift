@@ -464,9 +464,12 @@ async fn set_sites(tx: &mut Tx, org_id: Uuid, route_id: Uuid, site_ids: &[Uuid],
     sqlx::query!("DELETE FROM route_sites WHERE route_id = $1", route_id)
         .execute(&mut **tx)
         .await?;
+    // Plassen blant stedene følger kjørerekkefølgen, ikke rekkefølgen i `site_ids`: sjåførappen,
+    // eksporten og rapportene sorterer på `position`.
     sqlx::query!(
         r#"INSERT INTO route_sites (organization_id, route_id, site_id, position, step)
-           SELECT $1, $2, s.id, s.n::int, s.step FROM unnest($3::uuid[], $4::int[]) WITH ORDINALITY AS s(id, step, n)"#,
+           SELECT $1, $2, s.id, (row_number() OVER (ORDER BY s.step))::int, s.step
+             FROM unnest($3::uuid[], $4::int[]) AS s(id, step)"#,
         org_id,
         route_id,
         site_ids,
