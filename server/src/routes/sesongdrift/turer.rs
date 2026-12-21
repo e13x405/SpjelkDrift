@@ -573,6 +573,9 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
 pub struct StopInput {
     /// Null fjerner sjåførens markering.
     pub status: Option<VisitMark>,
+    /// Når sjåføren trykket, fra telefonen. Settes når markeringen sendes etter at dekningen er tilbake.
+    /// Uten tidspunkt brukes tiden serveren mottok kallet.
+    pub at: Option<DateTime<Utc>>,
 }
 
 /// Marker et sted som ferdig eller hoppet over.
@@ -587,17 +590,27 @@ pub async fn set_stop(
     Json(input): Json<StopInput>,
 ) -> AppResult<Json<Stop>> {
     ctx.require_module(Module::Sesongdrift)?;
+    let now = Utc::now();
+    let at = input.at.unwrap_or(now);
+    if at > now + Duration::minutes(10) {
+        return Err(AppError::BadRequest(
+            "Tidspunktet er i fremtiden. Sjekk klokka på telefonen.".into(),
+        ));
+    }
     let mut tx = ctx.begin(&state.pool).await?;
     let trip = load_own(&mut tx, &ctx, id).await?;
+    // Ikke før turen startet.
+    let at = at.max(trip.started_at);
     let status = input.status.map(|s| s.as_str());
     sqlx::query!(
         r#"INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at)
-           VALUES ($1, $2, $3, $4, now())
+           VALUES ($1, $2, $3, $4, $5)
            ON CONFLICT (trip_id, site_id) DO UPDATE SET status = EXCLUDED.status, status_at = EXCLUDED.status_at"#,
         ctx.org_id,
         trip.id,
         site_id,
         status,
+        at,
     )
     .execute(&mut *tx)
     .await?;
