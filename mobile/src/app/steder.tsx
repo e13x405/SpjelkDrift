@@ -26,7 +26,13 @@ const visAvstand = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `
 
 export default function Steder() {
   const { c, radius, size } = useTheme();
-  const { steder } = useTur();
+  const { steder, oppfrisk } = useTur();
+  const [henter, setHenter] = useState(false);
+  async function hentPaNytt() {
+    setHenter(true);
+    await oppfrisk();
+    setHenter(false);
+  }
   const [sok, setSok] = useState("");
   const [pos, setPos] = useState<Pos | null>(null);
 
@@ -66,6 +72,8 @@ export default function Steder() {
       </View>
       <FlatList
         data={liste}
+        refreshing={henter}
+        onRefresh={() => void hentPaNytt()}
         keyExtractor={(x) => x.s.id}
         contentContainerStyle={styles.innhold}
         ListEmptyComponent={

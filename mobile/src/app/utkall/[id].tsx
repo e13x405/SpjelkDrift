@@ -1,4 +1,4 @@
-// Et utkall: meldingen fra driftsleder, hvilken rode eller hvilke steder, og «Ja, jeg drar» / «Kan ikke».
+// Et utkall: meldingen fra driftsleder, hvilken rute eller hvilke steder, og «Ja, jeg drar» / «Kan ikke».
 // Lederen ser svarene her. Svaret går i køen, så det kommer fram selv med dårlig dekning.
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";

@@ -82,7 +82,7 @@ export default function NyttUtkall() {
 
         {ruter.length > 0 && (
           <>
-            <Text style={[styles.overskrift, { color: c.muted }]}>Rode (valgfritt)</Text>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Rute (valgfritt)</Text>
             <View style={styles.rutenett}>
               {ruter.map((r) => (
                 <Pressable key={r.id} accessibilityRole="radio" accessibilityState={{ selected: rute === r.id }} onPress={() => setRute(rute === r.id ? null : r.id)} style={[knapp(rute === r.id), { flexBasis: "47%" }]}>
