@@ -141,3 +141,42 @@ async fn omrade_lagres_som_flate_og_apen_ring_avvises(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
 }
+
+#[sqlx::test]
+async fn omrade_kan_ha_oyer(pool: PgPool) {
+    let (o, _) = org(&pool, "A", "admin@test.no").await;
+    enable(&pool, o, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let t = login(&app, "admin@test.no").await;
+
+    let ytre = json!([[10.0, 59.9], [10.01, 59.9], [10.01, 59.91], [10.0, 59.91], [10.0, 59.9]]);
+    let oy = json!([[10.002, 59.902], [10.004, 59.902], [10.004, 59.904], [10.002, 59.902]]);
+    let med_oy = json!({ "type": "Polygon", "coordinates": [ytre, oy] });
+    let (s, r) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "A", "site_ids": [], "roads": [{ "kind": "omrade", "geometry": med_oy }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(
+        r["roads"][0]["geometry"]["coordinates"].as_array().map(Vec::len),
+        Some(2)
+    );
+
+    // En øy som ikke er lukket avvises.
+    let aapen_oy = json!([[10.002, 59.902], [10.004, 59.902], [10.004, 59.904], [10.003, 59.903]]);
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "B", "site_ids": [], "roads": [{ "kind": "omrade", "geometry": { "type": "Polygon", "coordinates": [ytre, aapen_oy] } }] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+}

@@ -127,5 +127,7 @@ export function useTegning(start: Geometry | null | undefined) {
   return {
     verktoy, setVerktoy, klikk, angre, nullstill, geometri, visning, mal, tom, snapperIkke,
     venter: venter > 0, folgVeien, setFolgVeien, antall,
+    /** Hjørnene i området som tegnes (uten gjentatt sluttpunkt), og en setter, så de kan dras og få nye punkter imellom. */
+    omradePunkter: omrade, settOmrade: setOmrade,
   };
 }
