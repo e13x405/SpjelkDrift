@@ -259,3 +259,107 @@ mod tests {
         assert!(!inside(&kvadrat, [0.5, -0.1]));
     }
 }
+
+/// Et GPS-punkt til veisnapping: lengdegrad, breddegrad, tidspunkt (unix-sekunder).
+pub type SporPunkt = (f64, f64, i64);
+
+const MATCH_BUNT: usize = 90;
+const MATCH_RADIUS_M: u32 = 25;
+const MIN_AVSTAND_M: f64 = 8.0;
+
+fn avstand_m(a: &SporPunkt, b: &SporPunkt) -> f64 {
+    let dlat = (b.1 - a.1).to_radians();
+    let dlon = (b.0 - a.0).to_radians() * a.1.to_radians().cos();
+    (dlat * dlat + dlon * dlon).sqrt() * 6_371_000.0
+}
+
+/// Fjerner punkter som ligger tettere enn 8 m (bilen sto stille), så OSRM får færre og bedre punkter.
+fn tynn(punkter: &[SporPunkt]) -> Vec<SporPunkt> {
+    let mut ut: Vec<SporPunkt> = Vec::with_capacity(punkter.len());
+    for p in punkter {
+        if ut.last().is_none_or(|s| avstand_m(s, p) >= MIN_AVSTAND_M) {
+            ut.push(*p);
+        }
+    }
+    ut
+}
+
+/// Legger GPS-sporet langs veien (OSRM match). Gir en MultiLineString, med ett ledd per sammenhengende strekning,
+/// så hull (der GPS ikke traff en vei, f.eks. på en parkeringsplass) ikke blir rette streker.
+/// None når OSRM ikke er satt opp eller ikke finner noe: da vises det rå sporet.
+pub async fn snapp_spor(base: &str, punkter: &[SporPunkt]) -> Option<Value> {
+    let punkter = tynn(punkter);
+    if punkter.len() < 2 {
+        return None;
+    }
+    let klient = reqwest::Client::new();
+    let mut linjer: Vec<Value> = Vec::new();
+    let mut start = 0;
+    while start + 1 < punkter.len() {
+        let slutt = (start + MATCH_BUNT).min(punkter.len());
+        let bit = &punkter[start..slutt];
+        // Neste bunt starter på siste punkt i denne, så strekningene henger sammen.
+        start = if slutt == punkter.len() { slutt } else { slutt - 1 };
+        if bit.len() < 2 {
+            continue;
+        }
+        let coords: Vec<String> = bit.iter().map(|(lon, lat, _)| format!("{lon:.6},{lat:.6}")).collect();
+        let tider: Vec<String> = bit.iter().map(|p| p.2.to_string()).collect();
+        let radiuser: Vec<String> = bit.iter().map(|_| MATCH_RADIUS_M.to_string()).collect();
+        let url = format!(
+            "{}/match/v1/driving/{}?overview=full&geometries=geojson&gaps=split&tidy=true&timestamps={}&radiuses={}",
+            base.trim_end_matches('/'),
+            coords.join(";"),
+            tider.join(";"),
+            radiuser.join(";"),
+        );
+        let svar: Result<Value, reqwest::Error> = async {
+            klient
+                .get(&url)
+                .timeout(Duration::from_secs(5))
+                .send()
+                .await?
+                .error_for_status()?
+                .json()
+                .await
+        }
+        .await;
+        match svar {
+            Ok(v) => {
+                for m in v["matchings"].as_array().into_iter().flatten() {
+                    if let Some(c) = m["geometry"]["coordinates"].as_array().filter(|c| c.len() >= 2) {
+                        linjer.push(Value::Array(c.clone()));
+                    }
+                }
+            }
+            // «NoMatch» er 400. Den biten blir bare stående uten snapping, og vi går videre.
+            Err(e) if e.status().is_some_and(|s| s.is_client_error()) => {}
+            Err(e) => {
+                tracing::warn!(error = %e, "OSRM match svarte ikke");
+                return None;
+            }
+        }
+    }
+    if linjer.is_empty() {
+        return None;
+    }
+    Some(serde_json::json!({ "type": "MultiLineString", "coordinates": linjer }))
+}
+
+#[cfg(test)]
+mod tester {
+    use super::*;
+
+    #[test]
+    fn tynner_ut_punkter_som_star_stille() {
+        let p = vec![
+            (10.0, 60.0, 0),
+            (10.00001, 60.00001, 5),
+            (10.0, 60.001, 10),
+            (10.0, 60.00101, 15),
+        ];
+        let t = tynn(&p);
+        assert_eq!(t.len(), 2);
+        assert_eq!(t[1].2, 10);
+    }
+}
