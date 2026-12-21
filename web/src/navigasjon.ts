@@ -37,11 +37,6 @@ export interface Tilgang {
 /** «Appene» bedriften kan kjøpe, og modulen som slår hver av dem på. Hjem, Steder og kunder og Innstillinger er felles. */
 export const KJOPTE_APPER: Record<string, string> = { broyting: "sesongdrift", bygg: "bygg", penger: "penger", mannskap: "mannskap" };
 
-/** Bare én kjøpt app (eller ingen): da vises ikke app-raden, bare appens egen meny. */
-export function erEnkeltApp(liste: App[]): boolean {
-  return liste.filter((a) => a.id in KJOPTE_APPER).length <= 1;
-}
-
 export function apper({ moduler, rolle, admin }: Tilgang): App[] {
   const har = (m: string) => moduler.includes(m);
   const leder = admin || rolle === "driftsleder";
@@ -57,7 +52,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
     },
     {
       id: "broyting",
-      navn: "Brøyting",
+      navn: "Sesong",
       ikon: "sno",
       valg: har("sesongdrift")
         ? [
@@ -131,16 +126,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       ],
     },
   ];
-  const liste = alle.filter((a) => a.valg.length > 0);
-  if (!erEnkeltApp(liste)) return liste;
-  // Én app: ingen app-rad. Kunder og steder (felles for Brøyting) flyttes inn i appens egen meny, og Hjem
-  // utgår, siden appen er hjemmet. Innstillinger nås fra tannhjulet i toppen.
-  const enkelt = liste.find((a) => a.id in KJOPTE_APPER);
-  if (!enkelt) return liste;
-  const steder = liste.find((a) => a.id === "steder");
-  const innst = liste.find((a) => a.id === "innstillinger");
-  const stedValg: Valg[] = steder ? [{ navn: "Steder og kunder", sider: steder.valg.flatMap((v) => v.sider) }] : [];
-  return [{ ...enkelt, valg: [...enkelt.valg, ...stedValg] }, ...(innst ? [innst] : [])];
+  return alle.filter((a) => a.valg.length > 0);
 }
 
 function treffer(til: string, sti: string, exact?: boolean) {
