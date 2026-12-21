@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Mobil: veier og områder på turen
+
+- Turkartet viser veiene og områdene som er tegnet i ruta: jobbveier som hel grønn linje, transport stiplet og områder som grønn flate, så sjåføren ser nøyaktig hvor det skal kjøres. Hentes fra mellomlageret og virker uten dekning.
+
 ### Ruteeditoren: kart først, og områder
 
 - Ny ruteeditor: kartet fyller hele skjermen, navn og «Lagre» ligger i toppen, og ruta ligger i ett kort nede til venstre. Én «+ Legg til»-knapp gir valgene Sted, Nytt sted, Tegn vei, Tegn transport, Tegn område og Hent veier fra et felt. Sjåfør, maskin, bytte for én natt, kopier, del opp, slå sammen og arkiver ligger bak «Detaljer». Mens du tegner viser kortet bare det som hører til tegningen.
