@@ -34,7 +34,7 @@ export function Steder() {
     meta: { melding: "Stedet er lagt på ruta" },
     mutationFn: ({ ruteId, stedId }: { ruteId: string; stedId: string }) => {
       const r = aktiveRuter.find((x) => x.id === ruteId)!;
-      return lagreRute(r.id, { name: r.name, site_ids: [...r.site_ids, stedId] });
+      return lagreRute(r.id, { name: r.name, site_ids: [...r.site_ids, stedId], steps: [...r.steps, { kind: "sted", index: r.site_ids.length }] });
     },
     onSuccess: (r) => leggIListe(qc, "ruter", r),
   });

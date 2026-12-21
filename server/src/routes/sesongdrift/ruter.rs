@@ -28,6 +28,8 @@ pub struct Route {
     pub site_ids: Vec<Uuid>,
     /// Veiroder i rekkefølge: veistykker det skal jobbes på («jobb») eller kjøres for å komme videre («transport»).
     pub roads: Vec<RouteRoad>,
+    /// Stedene og veirodene i kjørerekkefølge, som plasser i `site_ids` og `roads`.
+    pub steps: Vec<RouteStep>,
     /// Hvem som vanligvis kjører ruten, og med hvilken maskin.
     pub assignment: RouteAssignment,
     /// Hvem som kjører på datoen det spørres om (`dato`): byttet for den natten hvis det finnes, ellers den faste.
@@ -71,6 +73,21 @@ pub struct RouteAssignmentInput {
     pub equipment_id: Option<Uuid>,
 }
 
+/// Ett steg i ruten: et sted eller en veirode, pekt ut med plassen i `site_ids` eller `roads` (fra 0).
+#[derive(Serialize, Deserialize, ToSchema, Clone, Copy, PartialEq, Eq, Debug)]
+pub struct RouteStep {
+    /// «sted» eller «vei».
+    pub kind: StepKind,
+    pub index: i32,
+}
+
+#[derive(Serialize, Deserialize, ToSchema, Clone, Copy, PartialEq, Eq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum StepKind {
+    Sted,
+    Vei,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct RouteRoad {
     pub id: Uuid,
@@ -96,6 +113,9 @@ pub struct RouteInput {
     pub site_ids: Vec<Uuid>,
     /// Utelates det, beholdes veirodene ruten har fra før.
     pub roads: Option<Vec<RouteRoadInput>>,
+    /// Rekkefølgen på stedene og veirodene, med plassene i `site_ids` og `roads`. Hvert sted og hver vei må
+    /// stå nøyaktig én gang. Utelates det, kommer stedene først og så veirodene.
+    pub steps: Option<Vec<RouteStep>>,
     /// Utelates det, beholdes tildelingen ruten har fra før. En tom verdi fjerner sjåføren eller maskinen.
     pub assignment: Option<RouteAssignmentInput>,
     #[serde(default)]
@@ -145,8 +165,14 @@ async fn fetch(
     .await?;
     let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
     let road_rows = sqlx::query!(
-        r#"SELECT route_id, id, kind, name, ST_AsGeoJSON(shape)::jsonb AS "geometry!"
+        r#"SELECT route_id, id, kind, name, step, ST_AsGeoJSON(shape)::jsonb AS "geometry!"
              FROM route_roads WHERE route_id = ANY($1) ORDER BY position"#,
+        &ids,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    let site_steps = sqlx::query!(
+        "SELECT route_id, step FROM route_sites WHERE route_id = ANY($1) ORDER BY position",
         &ids,
     )
     .fetch_all(&mut **tx)
@@ -187,6 +213,31 @@ async fn fetch(
     Ok(rows
         .into_iter()
         .map(|r| Route {
+            steps: {
+                let mut v: Vec<(i32, u8, RouteStep)> = Vec::new();
+                for (i, st) in site_steps.iter().filter(|x| x.route_id == r.id).enumerate() {
+                    v.push((
+                        st.step,
+                        0,
+                        RouteStep {
+                            kind: StepKind::Sted,
+                            index: i as i32,
+                        },
+                    ));
+                }
+                for (i, w) in road_rows.iter().filter(|x| x.route_id == r.id).enumerate() {
+                    v.push((
+                        w.step,
+                        1,
+                        RouteStep {
+                            kind: StepKind::Vei,
+                            index: i as i32,
+                        },
+                    ));
+                }
+                v.sort_by_key(|(step, slag, step_ref)| (*step, *slag, step_ref.index));
+                v.into_iter().map(|(_, _, s)| s).collect()
+            },
             estimate: estimates
                 .iter()
                 .find(|e| e.route_id == r.id)
@@ -287,21 +338,60 @@ fn check(input: &RouteInput) -> AppResult<String> {
     required_name(&input.name, "Ruten")
 }
 
-async fn set_roads(tx: &mut Tx, org_id: Uuid, route_id: Uuid, roads: &[RouteRoadInput]) -> AppResult<()> {
+/// Gjør rekkefølgen om til et stegnummer per sted og per vei. Uten `steps` kommer stedene først.
+fn plan_steps(steps: Option<&[RouteStep]>, n_sites: usize, n_roads: usize) -> AppResult<(Vec<i32>, Vec<i32>)> {
+    let mut sites = vec![-1; n_sites];
+    let mut roads = vec![-1; n_roads];
+    match steps {
+        None => {
+            sites.iter_mut().enumerate().for_each(|(i, s)| *s = i as i32);
+            roads
+                .iter_mut()
+                .enumerate()
+                .for_each(|(i, r)| *r = (n_sites + i) as i32);
+        }
+        Some(steps) => {
+            let feil = || AppError::BadRequest("Rekkefølgen må ta med hvert sted og hver vei nøyaktig én gang".into());
+            if steps.len() != n_sites + n_roads {
+                return Err(feil());
+            }
+            for (n, st) in steps.iter().enumerate() {
+                let slot = match st.kind {
+                    StepKind::Sted => sites.get_mut(usize::try_from(st.index).map_err(|_| feil())?),
+                    StepKind::Vei => roads.get_mut(usize::try_from(st.index).map_err(|_| feil())?),
+                };
+                match slot {
+                    Some(v) if *v < 0 => *v = n as i32,
+                    _ => return Err(feil()),
+                }
+            }
+        }
+    }
+    Ok((sites, roads))
+}
+
+async fn set_roads(
+    tx: &mut Tx,
+    org_id: Uuid,
+    route_id: Uuid,
+    roads: &[RouteRoadInput],
+    steps: &[i32],
+) -> AppResult<()> {
     sqlx::query!("DELETE FROM route_roads WHERE route_id = $1", route_id)
         .execute(&mut **tx)
         .await?;
     for (i, road) in roads.iter().enumerate() {
         let name = road.name.as_deref().map(str::trim).filter(|n| !n.is_empty());
         sqlx::query!(
-            r#"INSERT INTO route_roads (organization_id, route_id, position, kind, name, shape)
-               VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_GeomFromGeoJSON($6::text), 4326))"#,
+            r#"INSERT INTO route_roads (organization_id, route_id, position, kind, name, shape, step)
+               VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_GeomFromGeoJSON($6::text), 4326), $7)"#,
             org_id,
             route_id,
             i as i32,
             road.kind,
             name,
             road.geometry.to_string(),
+            steps[i],
         )
         .execute(&mut **tx)
         .await
@@ -356,16 +446,17 @@ async fn set_assignment(tx: &mut Tx, org_id: Uuid, route_id: Uuid, a: &RouteAssi
     Ok(())
 }
 
-async fn set_sites(tx: &mut Tx, org_id: Uuid, route_id: Uuid, site_ids: &[Uuid]) -> AppResult<()> {
+async fn set_sites(tx: &mut Tx, org_id: Uuid, route_id: Uuid, site_ids: &[Uuid], steps: &[i32]) -> AppResult<()> {
     sqlx::query!("DELETE FROM route_sites WHERE route_id = $1", route_id)
         .execute(&mut **tx)
         .await?;
     sqlx::query!(
-        r#"INSERT INTO route_sites (organization_id, route_id, site_id, position)
-           SELECT $1, $2, s.id, s.n::int FROM unnest($3::uuid[]) WITH ORDINALITY AS s(id, n)"#,
+        r#"INSERT INTO route_sites (organization_id, route_id, site_id, position, step)
+           SELECT $1, $2, s.id, s.n::int, s.step FROM unnest($3::uuid[], $4::int[]) WITH ORDINALITY AS s(id, step, n)"#,
         org_id,
         route_id,
         site_ids,
+        steps,
     )
     .execute(&mut **tx)
     .await?;
@@ -409,8 +500,10 @@ pub async fn create(
     )
     .fetch_one(&mut *tx)
     .await?;
-    set_sites(&mut tx, ctx.org_id, id, &input.site_ids).await?;
-    set_roads(&mut tx, ctx.org_id, id, input.roads.as_deref().unwrap_or_default()).await?;
+    let roads = input.roads.as_deref().unwrap_or_default();
+    let (site_steps, road_steps) = plan_steps(input.steps.as_deref(), input.site_ids.len(), roads.len())?;
+    set_sites(&mut tx, ctx.org_id, id, &input.site_ids, &site_steps).await?;
+    set_roads(&mut tx, ctx.org_id, id, roads, &road_steps).await?;
     if let Some(a) = &input.assignment {
         set_assignment(&mut tx, ctx.org_id, id, a).await?;
     }
@@ -447,9 +540,30 @@ pub async fn update(
     )
     .execute(&mut *tx)
     .await?;
-    set_sites(&mut tx, ctx.org_id, id, &input.site_ids).await?;
+    // Utelates veirodene, beholdes de som de er, og rekkefølgen gjelder de som finnes.
+    let n_roads = match &input.roads {
+        Some(r) => r.len(),
+        None => {
+            sqlx::query_scalar!(r#"SELECT count(*) AS "n!" FROM route_roads WHERE route_id = $1"#, id)
+                .fetch_one(&mut *tx)
+                .await? as usize
+        }
+    };
+    let (site_steps, road_steps) = plan_steps(input.steps.as_deref(), input.site_ids.len(), n_roads)?;
+    set_sites(&mut tx, ctx.org_id, id, &input.site_ids, &site_steps).await?;
     if let Some(roads) = &input.roads {
-        set_roads(&mut tx, ctx.org_id, id, roads).await?;
+        set_roads(&mut tx, ctx.org_id, id, roads, &road_steps).await?;
+    } else {
+        for (position, step) in road_steps.iter().enumerate() {
+            sqlx::query!(
+                "UPDATE route_roads SET step = $3 WHERE route_id = $1 AND position = $2",
+                id,
+                position as i32,
+                step,
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
     }
     if let Some(a) = &input.assignment {
         set_assignment(&mut tx, ctx.org_id, id, a).await?;

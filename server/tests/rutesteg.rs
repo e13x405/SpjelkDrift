@@ -1,0 +1,107 @@
+//! Én felles rekkefølge for steder og veiroder i en rute.
+
+mod common;
+
+use axum::http::StatusCode;
+use common::{app, call, enable, login, org};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+
+fn linje(lon: f64) -> Value {
+    json!({ "type": "LineString", "coordinates": [[lon, 59.9], [lon + 0.001, 59.901]] })
+}
+
+fn steg(liste: &[(&str, i32)]) -> Value {
+    Value::Array(liste.iter().map(|(k, i)| json!({ "kind": k, "index": i })).collect())
+}
+
+#[sqlx::test]
+async fn steder_og_veier_har_en_felles_rekkefolge(pool: PgPool) {
+    let (o, _) = org(&pool, "A", "admin@test.no").await;
+    enable(&pool, o, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let t = login(&app, "admin@test.no").await;
+
+    let mut ids = Vec::new();
+    for navn in ["Skolen", "Coop"] {
+        let (s, r) = call(
+            &app,
+            "POST",
+            "/api/steder",
+            Some(&t),
+            Some(o),
+            Some(json!({ "name": navn, "kind": "vei", "lat": 59.9, "lon": 10.7 })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{r}");
+        ids.push(r["id"].clone());
+    }
+    let veier = json!([
+        { "kind": "jobb", "name": "Furuveien", "geometry": linje(10.0) },
+        { "kind": "transport", "geometry": linje(10.1) },
+    ]);
+
+    // Uten rekkefølge kommer stedene først.
+    let (s, r) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "A", "site_ids": ids, "roads": veier })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["steps"], steg(&[("sted", 0), ("sted", 1), ("vei", 0), ("vei", 1)]));
+
+    // Med rekkefølge blandes de.
+    let blandet = steg(&[("sted", 0), ("vei", 0), ("sted", 1), ("vei", 1)]);
+    let (s, r) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "B", "site_ids": ids, "roads": veier, "steps": blandet })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["steps"], blandet);
+    assert_eq!(r["site_ids"], json!(ids));
+    let url = format!("/api/sesongdrift/ruter/{}", r["id"].as_str().unwrap());
+
+    // Uten veier i forespørselen beholdes de, og en ny rekkefølge gjelder dem.
+    let omvendt = steg(&[("vei", 1), ("vei", 0), ("sted", 1), ("sted", 0)]);
+    let (s, r) = call(
+        &app,
+        "PUT",
+        &url,
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "B", "site_ids": ids, "steps": omvendt })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["steps"], omvendt);
+    assert_eq!(r["roads"].as_array().unwrap().len(), 2);
+    assert_eq!(r["roads"][0]["name"], "Furuveien");
+
+    // Hvert sted og hver vei må med nøyaktig én gang.
+    for ugyldig in [
+        steg(&[("sted", 0), ("vei", 0), ("vei", 1)]),
+        steg(&[("sted", 0), ("sted", 0), ("vei", 0), ("vei", 1)]),
+        steg(&[("sted", 0), ("sted", 1), ("vei", 0), ("vei", 2)]),
+        steg(&[("sted", 0), ("sted", 1), ("vei", 0), ("vei", -1)]),
+    ] {
+        let (s, svar) = call(
+            &app,
+            "PUT",
+            &url,
+            Some(&t),
+            Some(o),
+            Some(json!({ "name": "B", "site_ids": ids, "steps": ugyldig })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::BAD_REQUEST, "{svar}");
+    }
+}

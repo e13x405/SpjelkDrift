@@ -26,6 +26,8 @@ import { stedGeometri, stederSomGeoJson } from "../steder/felles";
 
 type VeiKind = "jobb" | "transport";
 interface Vei {
+  /** Fast nøkkel i skjemaet, siden veirodene får ny id ved hver lagring. */
+  key: string;
   kind: VeiKind;
   name: string;
   geometry: Geometry;
@@ -46,13 +48,22 @@ export function RuteEditor() {
   return <Skjema key={id} rute={rute ?? null} steder={steder.data.filter((s) => !s.archived)} />;
 }
 
+const nyNokkel = () => crypto.randomUUID();
+
 function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [navn, setNavn] = useState(rute?.name ?? "");
   const [valgte, setValgte] = useState<string[]>(rute?.site_ids ?? []);
   const [veier, setVeier] = useState<Vei[]>(
-    () => (rute?.roads ?? []).map((r) => ({ kind: r.kind as VeiKind, name: r.name ?? "", geometry: r.geometry as Geometry })),
+    () => (rute?.roads ?? []).map((r) => ({ key: nyNokkel(), kind: r.kind as VeiKind, name: r.name ?? "", geometry: r.geometry as Geometry })),
+  );
+  // Kjørerekkefølgen er én liste over steder («s:<id>») og veiroder («v:<nøkkel>»).
+  const [orden, setOrden] = useState<string[]>(() =>
+    (rute?.steps ?? []).flatMap((st) => {
+      const t = st.kind === "sted" ? rute?.site_ids[st.index] : veier[st.index]?.key;
+      return t ? [(st.kind === "sted" ? "s:" : "v:") + t] : [];
+    }),
   );
   // Hva neste klikk i kartet gjør: tegner en vei (jobb eller transport), plasserer et nytt sted, eller velger sted.
   const [tegnerKind, setTegnerKind] = useState<VeiKind | null>(null);
@@ -99,12 +110,28 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   });
   // Etter at ruten er lagret får den nye listen med bytter fra serveren, så bruk den fra cachen.
   const bytter = alleRuter.data?.find((r) => r.id === rute?.id)?.nights ?? rute?.nights ?? [];
-  const bilde = JSON.stringify([navn, valgte, veier, sjafor, maskin]);
-  const [forste] = useState(bilde);
-  const ulagret = useUlagret(bilde !== forste);
 
   const iRuta = useMemo(() => valgte.map((id) => steder.find((s) => s.id === id)).filter((s): s is Sted => !!s), [valgte, steder]);
   const kunder = useQuery(kunderQuery);
+  // Rekkefølgen med det som faktisk er med: det som er tatt ut forsvinner, nytt legges bakerst (steder først).
+  const rekkefolge = useMemo(() => {
+    const finnes = new Set([...valgte.map((id) => "s:" + id), ...veier.map((v) => "v:" + v.key)]);
+    const med = orden.filter((t) => finnes.has(t));
+    const har = new Set(med);
+    return [...med, ...[...finnes].filter((t) => !har.has(t))];
+  }, [orden, valgte, veier]);
+  const bilde = JSON.stringify([navn, valgte, veier, rekkefolge, sjafor, maskin]);
+  const [forste] = useState(bilde);
+  const ulagret = useUlagret(bilde !== forste);
+  const stegFra = (tokens: string[], stedIder: string[], vNokler: Vei[]): { kind: "sted" | "vei"; index: number }[] => {
+    const iS = new Map(stedIder.map((id, i) => [id, i]));
+    const iV = new Map(vNokler.map((v, i) => [v.key, i]));
+    return tokens.flatMap((t): { kind: "sted" | "vei"; index: number }[] => {
+      const n = t.slice(2);
+      if (t[0] === "s") return iS.has(n) ? [{ kind: "sted" as const, index: iS.get(n) as number }] : [];
+      return iV.has(n) ? [{ kind: "vei" as const, index: iV.get(n) as number }] : [];
+    });
+  };
 
   // Stedene som ikke er med ennå. Når ruten har steder, står de nærmeste det siste først,
   // så man legger til i kjørerekkefølge uten å lete.
@@ -132,9 +159,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   );
 
   const veksle = (id: string) => setValgte((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
-  const flytt = (i: number, d: -1 | 1) => setValgte((v) => flyttElement(v, i, i + d));
-  const draSteder = useDraOmsortering((fra, til) => setValgte((v) => flyttElement(v, fra, til)));
-  const draVeier = useDraOmsortering((fra, til) => setVeier((v) => flyttElement(v, fra, til)));
+  const flytt = (i: number, d: -1 | 1) => setOrden(flyttElement(rekkefolge, i, i + d));
+  const dra = useDraOmsortering((fra, til) => setOrden(flyttElement(rekkefolge, fra, til)));
   const tidPaStedene = useMemo(() => {
     const tider = iRuta.map((s) => s.plan_minutes ?? s.typical_minutes ?? null).filter((m): m is number => m !== null);
     return { minutter: tider.reduce((a, b) => a + b, 0), med: tider.length };
@@ -143,13 +169,16 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   // Forslaget starter på det første stedet du har satt, så du bestemmer hvor ruta begynner.
   const [forrigeRekkefolge, setForrigeRekkefolge] = useState<string[] | null>(null);
   function foreslaRekkefolgen() {
-    const orden = foreslaRekkefolge(stedPunkter);
-    setForrigeRekkefolge(valgte);
-    setValgte(orden.map((i) => iRuta[i].id));
+    const nyOrden = foreslaRekkefolge(stedPunkter).map((i) => "s:" + iRuta[i].id);
+    // Stedene settes inn på de samme plassene, så veirodene mellom dem blir stående.
+    let k = 0;
+    setForrigeRekkefolge(rekkefolge);
+    setOrden(rekkefolge.map((t) => (t[0] === "s" ? nyOrden[k++] : t)));
   }
   const sparKm = forrigeRekkefolge
-    ? lengdeIRekkefolge(forrigeRekkefolge.map((id) => midtpunkt(stedGeometri(steder.find((s) => s.id === id) as Sted)))) -
-      lengdeIRekkefolge(stedPunkter)
+    ? lengdeIRekkefolge(
+        forrigeRekkefolge.filter((t) => t[0] === "s").map((t) => midtpunkt(stedGeometri(steder.find((s) => s.id === t.slice(2)) as Sted))),
+      ) - lengdeIRekkefolge(stedPunkter)
     : 0;
 
   const veiGeo = useMemo(
@@ -168,7 +197,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   }
   function ferdigVei() {
     if (!tegnerKind || !tegn.geometri || tegn.venter) return;
-    setVeier((v) => [...v, { kind: tegnerKind, name: "", geometry: tegn.geometri as Geometry }]);
+    setVeier((v) => [...v, { key: nyNokkel(), kind: tegnerKind, name: "", geometry: tegn.geometri as Geometry }]);
     tegn.nullstill();
     setTegnerKind(null);
   }
@@ -197,6 +226,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const tilBody = (n: string, steder: string[], roads: Vei[], archived = false) => ({
     name: n,
     site_ids: steder,
+    steps: stegFra(rekkefolge, steder, roads),
     roads: roads.map((v) => ({ kind: v.kind, name: v.name.trim() || null, geometry: v.geometry })),
     archived,
   });
@@ -235,7 +265,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     const annen = alleRuter.data?.find((r) => r.id === annenId);
     if (!annen) return;
     const nyeSteder = annen.site_ids.filter((id) => !valgte.includes(id));
-    const nyeVeier = annen.roads.map((r) => ({ kind: r.kind as VeiKind, name: r.name ?? "", geometry: r.geometry as Geometry }));
+    const nyeVeier = annen.roads.map((r) => ({ key: nyNokkel(), kind: r.kind as VeiKind, name: r.name ?? "", geometry: r.geometry as Geometry }));
     setValgte((v) => [...v, ...nyeSteder]);
     setVeier((v) => [...v, ...nyeVeier]);
     setSammenslatt({ id: annen.id, navn: annen.name, steder: nyeSteder.length, veier: nyeVeier.length });
@@ -272,7 +302,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   function leggTilFelt() {
     const linjer = valgteForslag.flatMap((f) => (f.geometry.type === "LineString" ? [f.geometry.coordinates] : []));
     if (linjer.length === 0) return;
-    setVeier((v) => [...v, { kind: "jobb", name: "Veifelt", geometry: { type: "MultiLineString", coordinates: linjer } }]);
+    setVeier((v) => [...v, { key: nyNokkel(), kind: "jobb", name: "Veifelt", geometry: { type: "MultiLineString", coordinates: linjer } }]);
     avbrytFelt();
   }
   const forslagGeo = useMemo(
@@ -301,6 +331,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     mutationFn: (archived: boolean) => lagreRute(rute?.id ?? null, {
         name: navn.trim(),
         site_ids: valgte,
+        steps: stegFra(rekkefolge, valgte, veier),
         roads: veier.map((v) => ({ kind: v.kind, name: v.name.trim() || null, geometry: v.geometry })),
         assignment: { user_id: sjafor || null, equipment_id: maskin || null },
         archived,
@@ -312,6 +343,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         const arkivert = await lagreRute(annen.id, {
           name: annen.name,
           site_ids: annen.site_ids,
+          steps: annen.steps,
           roads: annen.roads.map((r) => ({ kind: r.kind as VeiKind, name: r.name, geometry: r.geometry as Geometry })),
           archived: true,
         });
@@ -376,41 +408,77 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             </details>
           )}
           <div>
-            <div className="mb-1 text-sm text-muted">Steder i kjørerekkefølge</div>
-            {iRuta.length === 0 ? (
+            <div className="mb-1 text-sm text-muted">Kjørerekkefølge (steder og veier)</div>
+            {rekkefolge.length === 0 ? (
               <Empty>Klikk på steder i kartet, eller velg under.</Empty>
             ) : (
               <ol className="divide-y divide-line rounded-control border border-line">
-                {iRuta.map((s, i) => (
-                  <li
-                    key={s.id}
-                    {...draSteder.rad(i)}
-                    className={
-                      "flex items-center gap-1 py-1 pr-1 pl-1 " +
-                      (draSteder.fra === i ? "opacity-40 " : "") +
-                      (draSteder.over === i && draSteder.fra !== null && draSteder.fra !== i ? "bg-raised" : "")
-                    }
-                  >
-                    <span
-                      {...draSteder.handtak(i)}
-                      title="Dra for å flytte"
-                      className="grid size-12 shrink-0 cursor-grab place-items-center rounded-control text-muted hover:bg-raised active:cursor-grabbing"
-                    >
-                      <Ikon navn="dra" />
-                    </span>
-                    <span className="tall w-6 text-sm font-semibold text-muted">{i + 1}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold">{s.name}</div>
-                      <div className="truncate text-xs text-muted">
-                        {stedTypeNavn(s.kind)}
-                        {(s.plan_minutes ?? s.typical_minutes) ? ` · ${visMinutter((s.plan_minutes ?? s.typical_minutes) as number)}` : ""}
+                {rekkefolge.map((t, i) => {
+                  const rad = (
+                    <>
+                      <span
+                        {...dra.handtak(i)}
+                        title="Dra for å flytte"
+                        className="grid size-12 shrink-0 cursor-grab place-items-center rounded-control text-muted hover:bg-raised active:cursor-grabbing"
+                      >
+                        <Ikon navn="dra" />
+                      </span>
+                      <span className="tall w-6 text-sm font-semibold text-muted">{i + 1}</span>
+                    </>
+                  );
+                  const knapper = (navn: string, fjern: () => void) => (
+                    <>
+                      <IkonKnapp navn="opp" etikett={`Flytt ${navn} opp`} onClick={() => flytt(i, -1)} disabled={i === 0} />
+                      <IkonKnapp navn="ned" etikett={`Flytt ${navn} ned`} onClick={() => flytt(i, 1)} disabled={i === rekkefolge.length - 1} />
+                      <IkonKnapp navn="fjern" etikett={`Ta ${navn} ut av ruten`} onClick={fjern} />
+                    </>
+                  );
+                  const klasse =
+                    "flex items-center gap-1 py-1 pr-1 pl-1 " +
+                    (dra.fra === i ? "opacity-40 " : "") +
+                    (dra.over === i && dra.fra !== null && dra.fra !== i ? "bg-raised" : "");
+                  if (t[0] === "s") {
+                    const s = steder.find((x) => x.id === t.slice(2));
+                    if (!s) return null;
+                    return (
+                      <li key={t} {...dra.rad(i)} className={klasse}>
+                        {rad}
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-semibold">{s.name}</div>
+                          <div className="truncate text-xs text-muted">
+                            {stedTypeNavn(s.kind)}
+                            {(s.plan_minutes ?? s.typical_minutes) ? ` · ${visMinutter((s.plan_minutes ?? s.typical_minutes) as number)}` : ""}
+                          </div>
+                        </div>
+                        {knapper(s.name, () => veksle(s.id))}
+                      </li>
+                    );
+                  }
+                  const v = veier.find((x) => x.key === t.slice(2));
+                  if (!v) return null;
+                  return (
+                    <li key={t} {...dra.rad(i)} className={klasse}>
+                      {rad}
+                      <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : "border-t-2 border-dashed border-muted")} />
+                      <div className="min-w-0 flex-1">
+                        <input
+                          aria-label={`Navn på veiroden (${veiKindNavn[v.kind].toLowerCase()})`}
+                          value={v.name}
+                          placeholder={v.kind === "jobb" ? "Navn, f.eks. Furuveien" : "Transport (valgfritt navn)"}
+                          onChange={(e) => setVeier((l) => l.map((x) => (x.key === v.key ? { ...x, name: e.target.value } : x)))}
+                          className="min-h-12 w-full bg-transparent font-semibold outline-none placeholder:font-normal placeholder:text-muted"
+                        />
+                        <div className="tall text-xs text-muted">
+                          {veiKindNavn[v.kind]}
+                          {v.geometry.type === "LineString" && ` · ${visMeter(Math.round(lengdeM(v.geometry.coordinates)))}`}
+                          {v.geometry.type === "MultiLineString" &&
+                            ` · ${v.geometry.coordinates.length} veier, ${visMeter(Math.round(v.geometry.coordinates.reduce((sum, l) => sum + lengdeM(l), 0)))}`}
+                        </div>
                       </div>
-                    </div>
-                    <IkonKnapp navn="opp" etikett={`Flytt ${s.name} opp`} onClick={() => flytt(i, -1)} disabled={i === 0} />
-                    <IkonKnapp navn="ned" etikett={`Flytt ${s.name} ned`} onClick={() => flytt(i, 1)} disabled={i === iRuta.length - 1} />
-                    <IkonKnapp navn="fjern" etikett={`Ta ${s.name} ut av ruten`} onClick={() => veksle(s.id)} />
-                  </li>
-                ))}
+                      {knapper(v.name || veiKindNavn[v.kind].toLowerCase() + "veien", () => setVeier((l) => l.filter((x) => x.key !== v.key)))}
+                    </li>
+                  );
+                })}
               </ol>
             )}
             {iRuta.length > 0 && (
@@ -433,7 +501,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                         type="button"
                         className="font-semibold text-link"
                         onClick={() => {
-                          setValgte(forrigeRekkefolge);
+                          setOrden(forrigeRekkefolge);
                           setForrigeRekkefolge(null);
                         }}
                       >
@@ -465,50 +533,6 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             <p className="text-sm text-muted">
               Jobb er veien det skal gjøres jobb på. Transport er veien du kjører for å komme til neste jobb.
             </p>
-            {veier.length > 0 && (
-              <ol className="divide-y divide-line rounded-control border border-line">
-                {veier.map((v, i) => (
-                  <li
-                    key={i}
-                    {...draVeier.rad(i)}
-                    className={
-                      "flex items-center gap-2 py-1 pr-1 pl-1 " +
-                      (draVeier.fra === i ? "opacity-40 " : "") +
-                      (draVeier.over === i && draVeier.fra !== null && draVeier.fra !== i ? "bg-raised" : "")
-                    }
-                  >
-                    <span
-                      {...draVeier.handtak(i)}
-                      title="Dra for å flytte"
-                      className="grid size-12 shrink-0 cursor-grab place-items-center rounded-control text-muted hover:bg-raised active:cursor-grabbing"
-                    >
-                      <Ikon navn="dra" />
-                    </span>
-                    <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : "border-t-2 border-dashed border-muted")} />
-                    <div className="min-w-0 flex-1">
-                      <input
-                        aria-label={`Navn på veiroden (${veiKindNavn[v.kind].toLowerCase()})`}
-                        value={v.name}
-                        placeholder={v.kind === "jobb" ? "Navn, f.eks. Furuveien" : "Transport (valgfritt navn)"}
-                        onChange={(e) => setVeier((l) => l.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-                        className="min-h-12 w-full bg-transparent font-semibold outline-none placeholder:font-normal placeholder:text-muted"
-                      />
-                      <div className="tall text-xs text-muted">
-                        {veiKindNavn[v.kind]}
-                        {v.geometry.type === "LineString" && ` · ${visMeter(Math.round(lengdeM(v.geometry.coordinates)))}`}
-                        {v.geometry.type === "MultiLineString" &&
-                          ` · ${v.geometry.coordinates.length} veier, ${visMeter(Math.round(v.geometry.coordinates.reduce((sum, l) => sum + lengdeM(l), 0)))}`}
-                      </div>
-                    </div>
-                    <IkonKnapp
-                      navn="fjern"
-                      etikett={`Ta ${v.name || veiKindNavn[v.kind].toLowerCase() + "veien"} ut av ruten`}
-                      onClick={() => setVeier((l) => l.filter((_, j) => j !== i))}
-                    />
-                  </li>
-                ))}
-              </ol>
-            )}
             {feltModus !== null ? (
               <div className="space-y-2 rounded-control border border-line p-3">
                 <div className="font-semibold">Veifelt</div>

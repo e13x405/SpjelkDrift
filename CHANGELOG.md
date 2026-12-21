@@ -9,6 +9,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Hjem viser kort for appene bedriften har. Med Sesong: Live, siste natt, «Må ryddes» (glemte turer og steder uten kunde) og nattens ruter med hvem som kjører og fremdrift.
 - «Tilpass» på Hjem: slå kort av og på og flytt dem opp og ned. Valget gjelder bare den som er innlogget.
 
+### Ruter: steder og veier i én kjørerekkefølge
+
+- En rute kan nå gå sted, vei, sted, transport, sted. Steder og veiroder ligger i én liste i ruteeditoren som du drar eller flytter med pilene. Foreslå rekkefølge flytter bare stedene og lar veiene stå. Serveren lagrer rekkefølgen som `steg` (ny kolonne `step`); gamle ruter får stedene først og veiene etterpå.
+
 ### Web: tur som regneark
 
 - Turloggen: «Last ned som regneark (CSV)» på en tur gir ett steg per sted med status, aktivitet og tidene bilen kom og dro. Semikolon og BOM, så Excel åpner den riktig.
