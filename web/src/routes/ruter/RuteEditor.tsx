@@ -8,7 +8,7 @@ import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag, tegneLag, veirodeLag } from "../../kart/lag";
 import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
-import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, stederQuery, veierIOmrade } from "../../lib/drift";
+import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
 import { stedTypeNavn } from "../../lib/tekst";
@@ -83,6 +83,22 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     () => (maskiner.data ?? []).map((m) => ({ id: m.id, navn: m.name, detalj: m.reg_number ?? m.category ?? undefined })),
     [maskiner.data],
   );
+  // Bytte for én natt: lagres med en gang og endrer ikke den faste tildelingen.
+  const [nattDato, setNattDato] = useState(() => new Date().toLocaleDateString("sv-SE"));
+  const [nattSjafor, setNattSjafor] = useState("");
+  const [nattMaskin, setNattMaskin] = useState("");
+  const nyttBytte = useMutation({
+    meta: { melding: () => "Byttet er lagret" },
+    mutationFn: () => settNatt(rute?.id ?? "", nattDato, { user_id: nattSjafor || null, equipment_id: nattMaskin || null }),
+    onSuccess: (lagret) => leggIListe(queryClient, "ruter", lagret),
+  });
+  const fjernBytte = useMutation({
+    meta: { melding: () => "Byttet er fjernet" },
+    mutationFn: (dato: string) => slettNatt(rute?.id ?? "", dato),
+    onSuccess: (lagret) => leggIListe(queryClient, "ruter", lagret),
+  });
+  // Etter at ruten er lagret får den nye listen med bytter fra serveren, så bruk den fra cachen.
+  const bytter = alleRuter.data?.find((r) => r.id === rute?.id)?.nights ?? rute?.nights ?? [];
   const bilde = JSON.stringify([navn, valgte, veier, sjafor, maskin]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
@@ -320,6 +336,41 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             <Velger etikett="Fast sjåfør" plassholder="Ingen fast" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} tomValg="Ingen fast sjåfør" />
             <Velger etikett="Fast maskin" plassholder="Ingen fast" valg={maskinValg} verdi={maskin} onVelg={setMaskin} tomValg="Ingen fast maskin" />
           </div>
+          {rute && (
+            <details className="rounded-control border border-line px-3" open={bytter.length > 0}>
+              <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold">
+                Bytt for én natt{bytter.length > 0 ? ` (${bytter.length})` : ""}
+              </summary>
+              <div className="space-y-3 pb-3">
+                {bytter.length > 0 && (
+                  <ul className="divide-y divide-line">
+                    {bytter.map((b) => (
+                      <li key={b.date} className="flex items-center gap-2 py-1">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold">
+                            {new Date(b.date + "T12:00:00").toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" })}
+                          </div>
+                          <div className="truncate text-sm text-muted">
+                            {[b.assignment.user_name ?? "Ingen sjåfør", b.assignment.equipment_name ?? "ingen maskin"].join(" · ")}
+                          </div>
+                        </div>
+                        <IkonKnapp navn="fjern" etikett={`Fjern bytte ${b.date}`} onClick={() => fjernBytte.mutate(b.date)} disabled={fjernBytte.isPending} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Field label="Natt" type="date" value={nattDato} onChange={(e) => setNattDato(e.target.value)} />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Velger etikett="Sjåfør denne natten" plassholder="Ingen" valg={sjaforer} verdi={nattSjafor} onVelg={setNattSjafor} tomValg="Ingen sjåfør" />
+                  <Velger etikett="Maskin denne natten" plassholder="Ingen" valg={maskinValg} verdi={nattMaskin} onVelg={setNattMaskin} tomValg="Ingen maskin" />
+                </div>
+                <ErrorText>{nyttBytte.error?.message ?? fjernBytte.error?.message}</ErrorText>
+                <SecondaryButton onClick={() => nyttBytte.mutate()} disabled={!nattDato || nyttBytte.isPending}>
+                  Lagre bytte
+                </SecondaryButton>
+              </div>
+            </details>
+          )}
           <div>
             <div className="mb-1 text-sm text-muted">Steder i kjørerekkefølge</div>
             {iRuta.length === 0 ? (

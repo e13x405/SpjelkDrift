@@ -43,6 +43,14 @@ export const ruterQuery = queryOptions({
   queryFn: () => krev(api.GET("/api/sesongdrift/ruter")),
 });
 
+/** Bytt sjåfør og/eller maskin for én natt (tom verdi = ingen den natten). */
+export const settNatt = (id: string, dato: string, body: { user_id: string | null; equipment_id: string | null }) =>
+  krev(api.PUT("/api/sesongdrift/ruter/{id}/natt/{dato}", { params: { path: { id, dato } }, body }));
+
+/** Fjern bytte for en natt, så den faste tildelingen gjelder igjen. */
+export const slettNatt = (id: string, dato: string) =>
+  krev(api.DELETE("/api/sesongdrift/ruter/{id}/natt/{dato}", { params: { path: { id, dato } } }));
+
 export const avtalerQuery = queryOptions({
   queryKey: ["avtaler"],
   queryFn: () => krev(api.GET("/api/sesongdrift/avtaler")),

@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.name,\n                  COALESCE((SELECT array_agg(rs.site_id ORDER BY rs.position)\n                              FROM route_sites rs WHERE rs.route_id = r.id), '{}') AS \"site_ids!\",\n                  r.archived_at IS NOT NULL AS \"archived!\",\n                  r.default_user_id, u.name AS \"user_name?\",\n                  r.default_equipment_id, e.name AS \"equipment_name?\",\n                  (rn.route_id IS NOT NULL) AS \"natt_finnes!\",\n                  rn.user_id AS \"natt_user_id?\", nu.name AS \"natt_user_name?\",\n                  rn.equipment_id AS \"natt_equipment_id?\", ne.name AS \"natt_equipment_name?\"\n             FROM routes r\n             LEFT JOIN users u ON u.id = r.default_user_id\n             LEFT JOIN equipment e ON e.id = r.default_equipment_id\n             LEFT JOIN route_nights rn ON rn.route_id = r.id AND rn.night = $3\n             LEFT JOIN users nu ON nu.id = rn.user_id\n             LEFT JOIN equipment ne ON ne.id = rn.equipment_id\n            WHERE ($1::uuid IS NULL OR r.id = $1)\n              AND ($2 OR r.archived_at IS NULL)\n            ORDER BY r.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_ids!",
+        "type_info": "UuidArray"
+      },
+      {
+        "ordinal": 3,
+        "name": "archived!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 4,
+        "name": "default_user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "user_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "default_equipment_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 7,
+        "name": "equipment_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "natt_finnes!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "natt_user_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 10,
+        "name": "natt_user_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "natt_equipment_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 12,
+        "name": "natt_equipment_name?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      true,
+      false,
+      true,
+      false,
+      null,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "b082c919259f616839ea673b53359bba9f0df3edad5565a2de74a7abc225b31b"
+}

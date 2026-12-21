@@ -10760,6 +10760,16 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dato",
+            "in": "query",
+            "description": "Gi også hvem som kjører på denne datoen (`assignment_for_date`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
           }
         ],
         "responses": {
@@ -11050,6 +11060,172 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/ruter/{id}/natt/{dato}": {
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "operationId": "ruter_natt_sett",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dato",
+            "in": "path",
+            "description": "Natten bytte gjelder, som åååå-mm-dd.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteAssignmentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Route"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "operationId": "ruter_natt_slett",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dato",
+            "in": "path",
+            "description": "Natten bytte gjelder, som åååå-mm-dd.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Route"
                 }
               }
             }
@@ -21880,6 +22056,7 @@
           "site_ids",
           "roads",
           "assignment",
+          "nights",
           "archived"
         ],
         "properties": {
@@ -21890,12 +22067,30 @@
             "$ref": "#/components/schemas/RouteAssignment",
             "description": "Hvem som vanligvis kjører ruten, og med hvilken maskin."
           },
+          "assignment_for_date": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RouteAssignment",
+                "description": "Hvem som kjører på datoen det spørres om (`dato`): byttet for den natten hvis det finnes, ellers den faste.\nTom når listen hentes uten dato."
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
           "name": {
             "type": "string"
+          },
+          "nights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteNight"
+            },
+            "description": "Bytter som står igjen fra og med i dag, tidligste først."
           },
           "roads": {
             "type": "array",
@@ -22006,6 +22201,22 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "RouteNight": {
+        "type": "object",
+        "required": [
+          "date",
+          "assignment"
+        ],
+        "properties": {
+          "assignment": {
+            "$ref": "#/components/schemas/RouteAssignment"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
           }
         }
       },

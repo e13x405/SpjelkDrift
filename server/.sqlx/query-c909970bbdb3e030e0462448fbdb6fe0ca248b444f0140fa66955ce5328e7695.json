@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO route_nights (organization_id, route_id, night, user_id, equipment_id)\n           VALUES ($1, $2, $3, $4, $5)\n           ON CONFLICT (route_id, night) DO UPDATE SET user_id = excluded.user_id, equipment_id = excluded.equipment_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c909970bbdb3e030e0462448fbdb6fe0ca248b444f0140fa66955ce5328e7695"
+}

@@ -254,6 +254,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
 - Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
+### Bytte sjåfør og maskin for én natt
+
+- `PUT/DELETE /api/sesongdrift/ruter/{id}/natt/{dato}` (bare ledelsen) setter eller fjerner et bytte for én dato. Et bytte erstatter hele tildelingen den natten (tom sjåfør eller maskin betyr «ingen»), og den faste tildelingen er urørt. Alt skrives til endringsloggen. Tabellen `route_nights` med RLS.
+- `GET /api/sesongdrift/ruter?dato=åååå-mm-dd` gir `assignment_for_date` (byttet for den natten, ellers den faste), og hver rute har `nights` med bytter fra og med i dag.
+- Web: «Bytt for én natt» i ruteeditoren (dato, sjåfør, maskin, og liste over kommende bytter som kan fjernes), og «byttet i dag» i rutelisten.
+- Mobil: «din rute» og maskinen bruker byttet for i natt.
+
 ### Fast sjåfør og maskin på en rute
 
 - En rute kan ha en fast sjåfør og en fast maskin (`assignment` i `GET/POST/PUT /api/sesongdrift/ruter`; utelates det i `PUT`, beholdes tildelingen, en tom verdi fjerner den). Sjåføren må være ansatt, ikke kunde, og maskinen må høre til bedriften. Tabellen `routes` får `default_user_id` og `default_equipment_id`.

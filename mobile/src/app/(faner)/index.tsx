@@ -58,7 +58,10 @@ export default function Na() {
   const avvikARette = avvik.filter((a) => a.can_close).length;
 
   // Rutene som er tildelt meg (fast sjåfør) kommer først.
-  const dineRuter = ruter.filter((r) => r.assignment?.user_id && r.assignment.user_id === me?.user.id);
+  const dineRuter = ruter.filter((r) => {
+    const a = tildeling(r);
+    return a?.user_id && a.user_id === me?.user.id;
+  });
 
   // Ruten er valgt på forhånd, så det vanlige er ett trykk på «Start tur»: en rute som er tildelt meg
   // (den jeg kjørte sist av dem), ellers ruten jeg kjørte sist.
@@ -415,8 +418,14 @@ const styles = StyleSheet.create({
 
 /** «· din rute · Volvo L60» eller «· sist kjørt», til linjen under rutenavnet. */
 function ruteMerke(r: Schemas["Route"], din: boolean, sistRute: string | null): string {
-  const maskin = r.assignment?.equipment_name;
+  const maskin = tildeling(r)?.equipment_name;
   if (din) return ` · din rute${maskin ? ` · ${maskin}` : ""}`;
   if (r.id === sistRute) return " · sist kjørt";
-  return r.assignment?.user_name ? ` · ${r.assignment.user_name}` : "";
+  const navn = tildeling(r)?.user_name;
+  return navn ? ` · ${navn}` : "";
+}
+
+/** Hvem som kjører i natt: byttet for i dag hvis det finnes, ellers den faste (og for ruter i gammelt mellomlager). */
+function tildeling(r: Schemas["Route"]) {
+  return r.assignment_for_date ?? r.assignment;
 }

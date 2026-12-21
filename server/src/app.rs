@@ -184,6 +184,10 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(routes::sesongdrift::ruter::update))
         .routes(routes!(
+            routes::sesongdrift::ruter::night_set,
+            routes::sesongdrift::ruter::night_delete
+        ))
+        .routes(routes!(
             routes::sesongdrift::avtaler::list,
             routes::sesongdrift::avtaler::create
         ))
