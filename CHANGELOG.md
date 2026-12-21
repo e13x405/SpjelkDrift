@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruteeditoren: kart først, og områder
+
+- Ny ruteeditor: kartet fyller hele skjermen, navn og «Lagre» ligger i toppen, og ruta ligger i ett kort nede til venstre. Én «+ Legg til»-knapp gir valgene Sted, Nytt sted, Tegn vei, Tegn transport, Tegn område og Hent veier fra et felt. Sjåfør, maskin, bytte for én natt, kopier, del opp, slå sammen og arkiver ligger bak «Detaljer». Mens du tegner viser kortet bare det som hører til tegningen.
+- Tegn område: trekk en flate rundt for eksempel et næringsbygg eller en parkeringsplass. Den vises som grønn flate i kartet og står i ruta sammen med steder og veier. Server: `kind = 'omrade'` med Polygon (ny migrasjon `20261221190000_rute_omrade`). Sjåførappen viser ikke områdene ennå.
+
 ### Ruter: steder og veier i én kjørerekkefølge
 
 - En rute kan nå gå sted, vei, sted, transport, sted. Steder og veiroder ligger i én liste i ruteeditoren som du drar eller flytter med pilene. Foreslå rekkefølge flytter bare stedene og lar veiene stå. Serveren lagrer rekkefølgen som `steg` (ny kolonne `step`); gamle ruter får stedene først og veiene etterpå.
