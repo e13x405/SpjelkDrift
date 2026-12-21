@@ -247,10 +247,6 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Felles grunnlag for bredde: `Rutenett` (kort som fyller raden) og `MedSidekolonne` i `ui.tsx`. Min konto bruker rutenettet i stedet for en smal kolonne.
 - Felles PDF-mal: alle PDF-er har nå blå stripe, SpjelkDrift-logo og sidetall (`Pdf::plain()` for etiketter), og `Pdf::title_block` gir samme tittelblokk i arbeids- og avviksrapportene.
 
-### Server og drift: migrasjonsnummer
-
-- To migrasjoner hadde samme versjon (`20261219180000`, behov_bilder og veiroder_flere_linjer), så sqlx feilet med «duplicate key» og testene i CI ble røde på main. `veiroder_flere_linjer` heter nå `20261219190000`. På en database som allerede har kjørt begge (umulig med samme versjon) er ingenting å gjøre, og ellers kjører den ved neste oppstart.
-
 ### Web: ruteeditor, dra og foreslå rekkefølge
 
 - Stedene og veirodene i en rute flyttes ved å dra i håndtaket (pilene finnes fortsatt for berøring og tastatur).
