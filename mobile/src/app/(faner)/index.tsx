@@ -29,6 +29,7 @@ export default function Na() {
   const { c, radius, size } = useTheme();
   const { klar, tur, ruter, steder, ventende, tilkoblet, start, oppfrisk } = useTur();
   const { me, org, setOrgData, rolle, modul, kanKjore } = useMeg();
+  const harBygg = !org || modul("bygg");
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [visRuter, setVisRuter] = useState(false);
   const [starter, setStarter] = useState(false);
@@ -173,7 +174,7 @@ export default function Na() {
 
   const kort = { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card };
   const sekundar = [styles.sekundar, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget + 4 }];
-  const visOppgaver = aktiveOppgaver.slice(0, 3);
+  const visOppgaver = harBygg ? aktiveOppgaver.slice(0, 3) : [];
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
