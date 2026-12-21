@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Web: Hjem tilpasser seg appene
+
+- Hjem viser kort for appene bedriften har. Med Sesong: Live, siste natt, «Må ryddes» (glemte turer og steder uten kunde) og nattens ruter med hvem som kjører og fremdrift.
+- «Tilpass» på Hjem: slå kort av og på og flytt dem opp og ned. Valget gjelder bare den som er innlogget.
+
 ### Web: tur som regneark
 
 - Turloggen: «Last ned som regneark (CSV)» på en tur gir ett steg per sted med status, aktivitet og tidene bilen kom og dro. Semikolon og BOM, så Excel åpner den riktig.
