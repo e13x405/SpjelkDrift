@@ -22055,6 +22055,7 @@
           "name",
           "site_ids",
           "roads",
+          "steps",
           "assignment",
           "nights",
           "estimate",
@@ -22111,6 +22112,13 @@
               "format": "uuid"
             },
             "description": "Stedene i kjørerekkefølge."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteStep"
+            },
+            "description": "Stedene og veirodene i kjørerekkefølge, som plasser i `site_ids` og `roads`."
           }
         }
       },
@@ -22230,6 +22238,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "steps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RouteStep"
+            },
+            "description": "Rekkefølgen på stedene og veirodene, med plassene i `site_ids` og `roads`. Hvert sted og hver vei må\nstå nøyaktig én gang. Utelates det, kommer stedene først og så veirodene."
           }
         }
       },
@@ -22411,6 +22429,24 @@
               "null"
             ],
             "format": "date"
+          }
+        }
+      },
+      "RouteStep": {
+        "type": "object",
+        "description": "Ett steg i ruten: et sted eller en veirode, pekt ut med plassen i `site_ids` eller `roads` (fra 0).",
+        "required": [
+          "kind",
+          "index"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StepKind",
+            "description": "«sted» eller «vei»."
           }
         }
       },
@@ -23161,6 +23197,13 @@
             "format": "date-time"
           }
         }
+      },
+      "StepKind": {
+        "type": "string",
+        "enum": [
+          "sted",
+          "vei"
+        ]
       },
       "Stop": {
         "type": "object",

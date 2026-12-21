@@ -5333,6 +5333,8 @@ export interface components {
             roads: components["schemas"]["RouteRoad"][];
             /** @description Stedene i kjørerekkefølge. */
             site_ids: string[];
+            /** @description Stedene og veirodene i kjørerekkefølge, som plasser i `site_ids` og `roads`. */
+            steps: components["schemas"]["RouteStep"][];
         };
         RouteAssignment: {
             /** Format: uuid */
@@ -5375,6 +5377,11 @@ export interface components {
             /** @description Utelates det, beholdes veirodene ruten har fra før. */
             roads?: components["schemas"]["RouteRoadInput"][] | null;
             site_ids: string[];
+            /**
+             * @description Rekkefølgen på stedene og veirodene, med plassene i `site_ids` og `roads`. Hvert sted og hver vei må
+             *     stå nøyaktig én gang. Utelates det, kommer stedene først og så veirodene.
+             */
+            steps?: components["schemas"]["RouteStep"][] | null;
         };
         RouteNight: {
             assignment: components["schemas"]["RouteAssignment"];
@@ -5438,6 +5445,13 @@ export interface components {
             recipient: string;
             /** Format: date */
             to_date?: string | null;
+        };
+        /** @description Ett steg i ruten: et sted eller en veirode, pekt ut med plassen i `site_ids` eller `roads` (fra 0). */
+        RouteStep: {
+            /** Format: int32 */
+            index: number;
+            /** @description «sted» eller «vei». */
+            kind: components["schemas"]["StepKind"];
         };
         SaveLine: {
             activity?: null | components["schemas"]["TripActivity"];
@@ -5699,6 +5713,8 @@ export interface components {
             /** Format: date-time */
             started_at: string;
         };
+        /** @enum {string} */
+        StepKind: "sted" | "vei";
         Stop: {
             /** @description Det sjåføren gjorde på stedet (aktiviteten som gjaldt mens bilen var der). Tom før besøket. */
             activities: components["schemas"]["TripActivity"][];
