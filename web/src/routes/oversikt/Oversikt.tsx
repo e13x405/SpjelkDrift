@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { sporLag, stedLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
-import { heltSporQuery, liveQuery, sporQuery, stederQuery } from "../../lib/drift";
+import { heltSporQuery, liveQuery, sporQuery, stederQuery, turloggQuery } from "../../lib/drift";
 import { aktivitetNavn, klokke } from "../../lib/tekst";
 import type { LiveTur } from "../../lib/typer";
 import { Empty, ErrorText, PageHeader } from "../../ui";
@@ -106,13 +106,45 @@ export function Oversikt({ leder = false }: { leder?: boolean }) {
           {turer.map((t) => (
             <SjaforKort key={t.trip_id} tur={t} valgt={t.trip_id === valgt} onVelg={() => setValgt(t.trip_id === valgt ? null : t.trip_id)} />
           ))}
-          {live.isSuccess && turer.length === 0 && (
-            <div className="rounded-card bg-surface">
-              <Empty>Ingen turer i gang akkurat nå.</Empty>
-            </div>
-          )}
+          {live.isSuccess && turer.length === 0 && <SisteTurer />}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** Når ingen kjører er neste spørsmål «hva ble gjort i natt?». De siste turene siden i går, rett inn i turloggen. */
+function SisteTurer() {
+  const dato = (d: Date) => d.toLocaleDateString("sv-SE");
+  const siste = useQuery(turloggQuery(dato(new Date(Date.now() - 864e5)), dato(new Date()), "", ""));
+  const turer = [...(siste.data ?? [])].sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, 5);
+  return (
+    <div className="overflow-hidden rounded-card bg-surface">
+      <Empty>Ingen turer i gang akkurat nå.</Empty>
+      {turer.length > 0 && (
+        <>
+          <h2 className="px-4 pb-1 text-sm font-semibold text-muted">Siden i går</h2>
+          <ul className="divide-y divide-line">
+            {turer.map((t) => (
+              <li key={t.id}>
+                <Link to="/turlogg" search={{ id: t.id }} className="flex min-h-14 flex-col justify-center px-4 py-2 hover:bg-raised">
+                  <span className="truncate font-semibold">
+                    {t.user_name}
+                    <span className="font-normal text-muted"> · {t.route_name ?? "Uten rute"}</span>
+                  </span>
+                  <span className="tall text-sm text-muted">
+                    {klokke(t.started_at)}–{t.ended_at ? klokke(t.ended_at) : "pågår"}
+                    {t.total > 0 && ` · ${t.visited} av ${t.total} steder`}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Link to="/turlogg" className="flex min-h-12 items-center px-4 font-semibold text-link hover:bg-raised">
+        Åpne turloggen
+      </Link>
     </div>
   );
 }

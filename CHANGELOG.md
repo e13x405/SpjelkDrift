@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Web: Live og Turlogg
+
+- Når ingen kjører, viser Live turene siden i går med ett klikk til detaljene.
+- Turloggen kan filtreres på rute.
+
 ### Sjåførappen: et ryddigere sted
 
 - Med bare appen Sesong viser et sted bare kunde, adresse, merknad og «Kjør hit». Oppgaver, objekter og «Meld avvik» hører til Bygg.
