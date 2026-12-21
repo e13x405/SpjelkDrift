@@ -82,7 +82,9 @@ async fn steder_og_veier_har_en_felles_rekkefolge(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{r}");
-    assert_eq!(r["steps"], omvendt);
+    // Stedene kommer tilbake i kjørerekkefølge, så Coop er nå `sted 0`.
+    assert_eq!(r["site_ids"], json!([ids[1], ids[0]]));
+    assert_eq!(r["steps"], steg(&[("vei", 1), ("vei", 0), ("sted", 0), ("sted", 1)]));
     assert_eq!(r["roads"].as_array().unwrap().len(), 2);
     assert_eq!(r["roads"][0]["name"], "Furuveien");
 
@@ -179,4 +181,41 @@ async fn omrade_kan_ha_oyer(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
+}
+
+#[sqlx::test]
+async fn stedene_lagres_i_kjorerekkefolge(pool: PgPool) {
+    let (o, _) = org(&pool, "A", "admin@test.no").await;
+    enable(&pool, o, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let t = login(&app, "admin@test.no").await;
+
+    let mut ids = Vec::new();
+    for navn in ["Skolen", "Coop"] {
+        let (s, r) = call(
+            &app,
+            "POST",
+            "/api/steder",
+            Some(&t),
+            Some(o),
+            Some(json!({ "name": navn, "kind": "vei", "lat": 59.9, "lon": 10.7 })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{r}");
+        ids.push(r["id"].clone());
+    }
+
+    // Stedene er dratt om: steg sier Coop først, selv om `site_ids` har Skolen først.
+    let (s, r) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        Some(o),
+        Some(json!({ "name": "A", "site_ids": ids, "steps": steg(&[("sted", 1), ("sted", 0)]) })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["site_ids"], json!([ids[1], ids[0]]));
+    assert_eq!(r["steps"], steg(&[("sted", 0), ("sted", 1)]));
 }

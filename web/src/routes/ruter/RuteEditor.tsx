@@ -137,7 +137,6 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   // Etter at ruten er lagret får den nye listen med bytter fra serveren, så bruk den fra cachen.
   const bytter = alleRuter.data?.find((r) => r.id === rute?.id)?.nights ?? rute?.nights ?? [];
 
-  const iRuta = useMemo(() => valgte.map((id) => steder.find((s) => s.id === id)).filter((s): s is Sted => !!s), [valgte, steder]);
   const kunder = useQuery(kunderQuery);
   // Rekkefølgen med det som faktisk er med: det som er tatt ut forsvinner, nytt legges bakerst (steder først).
   const rekkefolge = useMemo(() => {
@@ -146,6 +145,11 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     const har = new Set(med);
     return [...med, ...[...finnes].filter((t) => !har.has(t))];
   }, [orden, valgte, veier]);
+  // Stedene i kjørerekkefølge. Numrene i kartet, forslaget og tiden regnes fra denne.
+  const iRuta = useMemo(
+    () => rekkefolge.flatMap((t) => (t[0] === "s" ? steder.find((s) => s.id === t.slice(2)) ?? [] : [])),
+    [rekkefolge, steder],
+  );
   const bilde = JSON.stringify([navn, valgte, veier, rekkefolge, sjafor, maskin]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
@@ -900,7 +904,9 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                       >
                         <Ikon navn="dra" />
                       </span>
-                      <span className="tall w-6 text-sm font-semibold text-muted">{i + 1}</span>
+                      <span className="tall w-6 text-sm font-semibold text-muted">
+                        {t[0] === "s" ? iRuta.findIndex((x) => x.id === t.slice(2)) + 1 : ""}
+                      </span>
                     </>
                   );
                   const knapper = (navn: string, fjern: () => void) => (
