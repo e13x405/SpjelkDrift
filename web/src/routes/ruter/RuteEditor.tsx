@@ -20,6 +20,7 @@ import { RodeRapport } from "./RodeRapport";
 import { Empty, ErrorText, Field, PrimaryButton, SecondaryButton } from "../../ui";
 import type { Position } from "geojson";
 import { Velger } from "../../Velger";
+import { nyId } from "../../lib/uuid";
 import { medlemmerQuery } from "../../lib/brukere";
 import { maskinerQuery } from "../../lib/maskiner";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
@@ -48,7 +49,7 @@ export function RuteEditor() {
   return <Skjema key={id} rute={rute ?? null} steder={steder.data.filter((s) => !s.archived)} />;
 }
 
-const nyNokkel = () => crypto.randomUUID();
+const nyNokkel = nyId;
 
 function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const navigate = useNavigate();
