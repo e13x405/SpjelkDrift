@@ -16,9 +16,9 @@ function IkonFarget({ navn, aktiv }: { navn: IkonNavn; aktiv: boolean }) {
 
 export default function Faner() {
   const { c } = useTheme();
-  const { org, modul } = useMeg();
-  // Oppgaver hører til appen Bygg. Uten den (bare Brøyting) skjules fanen, men ikke før bedriften er lest.
-  const skjulOppgaver = !!org && !modul("bygg");
+  const { modul } = useMeg();
+  // Oppgaver hører til appen Bygg. Uten den (bare Brøyting) finnes ikke fanen.
+  const skjulOppgaver = !modul("bygg");
   return (
     <Tabs
       screenOptions={{

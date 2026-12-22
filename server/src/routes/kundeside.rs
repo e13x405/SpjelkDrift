@@ -259,6 +259,8 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
     .fetch_all(&mut *tx)
     .await?;
     let reqs = requests(&mut tx, customer_id, None).await?;
+    // Utført arbeid, kontroller, vedlikehold og brannvern hører til appen Bygg.
+    let bygg = ctx.has_module(Module::Bygg);
     let work = sqlx::query!(
         r#"SELECT t.id, t.title, s.name AS "site_name?", t.completed_at AS "completed_at!"
              FROM tasks t JOIN sites s ON s.id = t.site_id
@@ -319,7 +321,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
         filename: r.filename,
     })
     .collect();
-    let maintenance = if ctx.has_module(Module::Vedlikehold) {
+    let maintenance = if bygg && ctx.has_module(Module::Vedlikehold) {
         sqlx::query!(
             r#"SELECT m.id, m.title, s.name AS site_name, m.planned_year, m.priority, m.status, m.estimated_cost_ore
                  FROM maintenance_items m JOIN sites s ON s.id = m.site_id
@@ -346,7 +348,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
     } else {
         Vec::new()
     };
-    let fire = if ctx.has_module(Module::Brannvern) {
+    let fire = if bygg && ctx.has_module(Module::Brannvern) {
         sqlx::query!(
             r#"SELECT s.id, s.name, COALESCE(u.name, p.responsible_name) AS responsible_name,
                       (SELECT max(d.held_on) FROM fire_drills d WHERE d.site_id = s.id) AS last_drill,
@@ -403,8 +405,8 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
             })
             .collect(),
         requests: reqs,
-        work,
-        rounds,
+        work: if bygg { work } else { Vec::new() },
+        rounds: if bygg { rounds } else { Vec::new() },
         documents,
         maintenance,
         fire,

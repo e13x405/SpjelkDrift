@@ -35,7 +35,7 @@ export async function registrerPush(): Promise<void> {
     if (!Device.isDevice || !projectId) return;
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
-        name: "Oppgaver og meldinger",
+        name: "Meldinger",
         importance: Notifications.AndroidImportance.HIGH,
       });
     }

@@ -20,7 +20,7 @@ type Valg = { til: Href; navn: string; under?: string; ikon: IkonNavn };
 export default function Meg() {
   const { signOut } = useSession();
   const { c, size } = useTheme();
-  const { me, org, rolle, leder, modul, kanKalleUt } = useMeg();
+  const { me, org, rolle, leder, modul, kanKjore } = useMeg();
   const { maskiner } = useMaskiner();
   const maskinerMedVarsel = maskiner.filter((m) => m.service_status !== "ok" || m.eu_status !== "ok").length;
   // Punkter fra forrige tur som ikke er sendt, går tapt ved utlogging.
@@ -60,16 +60,23 @@ export default function Meg() {
     {
       tittel: "Verktøy",
       valg: [
-        ...(rolle !== "leser" ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: modul("bygg") ? "Adresse, objekter og avvik uten tur" : "Adresse og kart" }] : []),
+        // Sjåfører har «Finn et sted» på Nå, så her trengs stedene bare for dem som ikke kjører.
+        ...(rolle !== "leser" && !kanKjore ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: modul("bygg") ? "Adresse, objekter og avvik uten tur" : "Adresse og kart" }] : []),
         ...(maskiner.length > 0 && modul("mannskap")
           ? [{ til: "/maskiner" as Href, navn: "Maskiner", ikon: "maskin" as const, under: maskinerMedVarsel ? `${maskinerMedVarsel} trenger oppfølging` : undefined }]
           : []),
         ...(modul("bygg") ? [{ til: "/skann" as Href, navn: "Skann etikett", ikon: "qr" as const, under: "QR-kode på brannslukker, sluk og lignende" }] : []),
         ...(modul("bygg") && modul("brannvern") && (leder || rolle === "brannvernleder") ? [{ til: "/ovelse" as Href, navn: "Før brannøvelse", ikon: "flamme" as const }] : []),
-        ...(kanKalleUt ? [{ til: "/ny-utkall" as Href, navn: "Kall ut sjåfører", ikon: "megafon" as const }] : []),
       ],
     },
-    { tittel: "Konto", valg: [{ til: "/konto", navn: "Konto og kalender", ikon: "person" as const, under: "Passord, kalenderabonnement og slett konto" }] },
+    {
+      tittel: "Konto",
+      valg: [
+        modul("bygg")
+          ? { til: "/konto", navn: "Konto og kalender", ikon: "person" as const, under: "Passord, kalenderabonnement og slett konto" }
+          : { til: "/konto", navn: "Konto", ikon: "person" as const, under: "Passord og slett konto" },
+      ],
+    },
   ];
 
   return (

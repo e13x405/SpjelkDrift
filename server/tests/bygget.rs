@@ -280,7 +280,7 @@ async fn bygget_er_skjult_for_andre_bedrifter(pool: PgPool) {
 async fn runden_med_ok_avvik_fikset_og_ny_enhet(pool: PgPool) {
     let (o, _) = org(&pool, "Troas", "admin@test.no").await;
     member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
-    enable(&pool, o, &["brannvern"]).await;
+    enable(&pool, o, &["brannvern", "bygg"]).await;
     let app = app(pool.clone());
     let admin = login(&app, "admin@test.no").await;
     let kari = login(&app, "kari@test.no").await;
@@ -500,6 +500,19 @@ async fn runden_med_ok_avvik_fikset_og_ny_enhet(pool: PgPool) {
         .unwrap();
     let (_, side) = call(&app, "GET", "/api/kundeside", Some(&eier), Some(o), None).await;
     assert_eq!(side["rounds"][0]["id"], runde_s.as_str(), "{side}");
+    // Uten appen Bygg (bare Brøyting) har kundesiden verken kontroller eller brannvern.
+    let bygg = |pa: bool| {
+        sqlx::query("UPDATE organization_modules SET enabled = $2 WHERE organization_id = $1 AND module = 'bygg'")
+            .bind(o)
+            .bind(pa)
+            .execute(&pool)
+    };
+    bygg(false).await.unwrap();
+    let (_, uten) = call(&app, "GET", "/api/kundeside", Some(&eier), Some(o), None).await;
+    for felt in ["rounds", "work", "maintenance", "fire"] {
+        assert_eq!(uten[felt], json!([]), "{felt}: {uten}");
+    }
+    bygg(true).await.unwrap();
     let (s, ct, _, _) = get_bytes(&app, &kunderapport, &eier, o).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(ct, "application/pdf");

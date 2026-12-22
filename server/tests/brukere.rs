@@ -483,7 +483,7 @@ async fn kundesiden(pool: PgPool) {
 #[sqlx::test]
 async fn kundesiden_viser_fdv(pool: PgPool) {
     let (o, _) = org(&pool, "Troas", "admin@test.no").await;
-    common::enable(&pool, o, &["vedlikehold", "brannvern"]).await;
+    common::enable(&pool, o, &["vedlikehold", "brannvern", "bygg"]).await;
     let app = app(pool.clone());
     let admin = login(&app, "admin@test.no").await;
     let (kunde, sted) = kunde_med_sted(&app, &admin, o).await;

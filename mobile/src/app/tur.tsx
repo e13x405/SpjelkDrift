@@ -318,7 +318,8 @@ export default function TurPagar() {
         </View>
         <View style={{ gap: 8 }}>
           {ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
-          {ikonknapp("folg", "Følg bilen", () => setFolg(true), folg)}
+          {/* Bare når kartet er flyttet, som i Apple Kart. */}
+          {!folg && ikonknapp("folg", "Følg bilen", () => setFolg(true))}
           {ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
           {ikonknapp("pluss", "Nytt sted her", () => {
             if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });

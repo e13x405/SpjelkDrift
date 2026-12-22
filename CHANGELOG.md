@@ -4,6 +4,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Sjåførappen: bare brøyting, og roligere
+- Med bare appen Brøyting vises ikke lenger «Avvik å rette», oppgavekalenderen eller annet fra Bygg.
+- Slår du en app av eller på på web, følger telefonen etter neste gang den hentes fram.
+- «Nå» viser ruten din stort, og «Kall ut sjåfører» ligger der i stedet for under «Meg».
+- «Slett kontoen» er lagt bak et eget trykk, og «Følg bilen» vises bare når kartet er flyttet.
+- Kundesiden viser utført arbeid, kontroller, vedlikehold og brannvern bare med appen Bygg.
+
 ### Live og Turlogg: ærlig GPS-status
 - Live viser «Står stille siden …» når bilen står, og «Ingen kontakt siden …» når vi ikke har hørt fra telefonen.
   Rødt først etter et kvarter.
