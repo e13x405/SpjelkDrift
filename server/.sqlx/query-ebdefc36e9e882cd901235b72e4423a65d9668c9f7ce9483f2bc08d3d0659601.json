@@ -1,0 +1,94 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS \"route_name?\",\n                  t.started_at, t.ended_at,\n                  (SELECT count(*) FROM site_visits v\n                    WHERE v.trip_id = t.id AND (v.arrived_at IS NOT NULL OR v.status = 'ferdig')) AS \"visited!\",\n                  (SELECT count(*) FROM (\n                      SELECT rs.site_id FROM route_sites rs WHERE rs.route_id = t.route_id\n                      UNION SELECT v.site_id FROM site_visits v WHERE v.trip_id = t.id) x) AS \"total!\",\n                  (SELECT ST_Length(ST_MakeLine(p.position ORDER BY p.recorded_at)::geography)\n                     FROM trip_points p WHERE p.trip_id = t.id HAVING count(*) >= 2) AS distance_m,\n                  0::bigint AS \"to_check!\",\n                  COALESCE((SELECT sum(q.d) FROM (\n                      SELECT p.recorded_at - lag(p.recorded_at) OVER w AS dt,\n                             ST_Distance(p.position::geography, lag(p.position::geography) OVER w) AS d\n                        FROM trip_points p WHERE p.trip_id = t.id\n                      WINDOW w AS (ORDER BY p.recorded_at)) q\n                    WHERE q.dt > make_interval(secs => $6) AND q.d > $7), 0)::float8 AS \"missing_m!\"\n             FROM trips t\n             JOIN users u ON u.id = t.user_id\n             LEFT JOIN routes r ON r.id = t.route_id\n            WHERE t.started_at >= ($1::date::timestamp AT TIME ZONE 'Europe/Oslo')\n              AND t.started_at < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Oslo')\n              AND ($3::uuid IS NULL OR t.user_id = $3)\n              AND ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM site_visits v WHERE v.trip_id = t.id AND v.site_id = $4))\n              AND ($5::uuid IS NULL OR t.route_id = $5)\n            ORDER BY t.started_at DESC\n            LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "user_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "route_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "route_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "ended_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "visited!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "total!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 9,
+        "name": "distance_m",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 10,
+        "name": "to_check!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 11,
+        "name": "missing_m!",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "ebdefc36e9e882cd901235b72e4423a65d9668c9f7ce9483f2bc08d3d0659601"
+}

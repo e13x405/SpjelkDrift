@@ -63,7 +63,7 @@ export default function Posisjon() {
             <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>La telefonen registrere turen</Text>
             <Text style={[styles.ingress, { color: c.muted }]}>For at hele turen skal komme med, må posisjon stå på «{ALLTID}».</Text>
             <Gruppe>
-              <Rad ikon={<IkonFlis navn="lås" />} tittel="Virker med skjermen låst" under="Ellers stopper sporet når skjermen slukker." />
+              <Rad ikon={<IkonFlis navn="lås" />} tittel="Virker med skjermen låst" under="Ellers kan sporet stoppe når skjermen slukker." />
               <Rad ikon={<IkonFlis navn="spill" />} tittel="Bare når du er på tur" under="Fra du starter turen til du avslutter den." />
               <Rad ikon={<IkonFlis navn="person" />} tittel="Ikke resten av dagen" under="Lederen ser turene dine, og følger deg ikke ellers." />
             </Gruppe>
@@ -77,7 +77,7 @@ export default function Posisjon() {
           <>
             <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>{feil?.tittel}</Text>
             <Text style={[styles.ingress, { color: c.muted }]}>
-              {tilgang.svar === "iBruk" && tilgang.noyaktig ? "Da mangler resten av turen i turloggen." : feil?.tekst} Slik retter du det:
+              {tilgang.svar === "iBruk" && tilgang.noyaktig ? "Da kan deler av turen mangle i turloggen." : feil?.tekst} Slik retter du det:
             </Text>
             <Gruppe>
               {steg.map((s, i) => (

@@ -181,6 +181,7 @@ export function Turlogg() {
                         <div className="flex shrink-0 flex-col items-end gap-x-2 sm:flex-row sm:items-center">
                           {!t.ended_at && <Badge tone="info">Pågår</Badge>}
                           {t.to_check > 0 && <Badge tone="warn">Bør sjekkes</Badge>}
+                          {t.missing_m > 0 && <Badge tone="warn">GPS mangler {visMeter(t.missing_m)}</Badge>}
                           {t.total > 0 && (
                             <span className="tall text-right text-sm text-muted">
                               {t.visited < t.total ? `${t.visited} av ${t.total} steder` : `${t.total} ${t.total === 1 ? "sted" : "steder"}`}

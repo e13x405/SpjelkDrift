@@ -785,6 +785,32 @@ async fn steder_der_gps_og_sjafor_ikke_er_enige(pool: PgPool) {
     );
     assert_eq!(antall, 1, "manglende GPS er ikke noe å sjekke");
 
+    // Hull på 90 sekunder mens bilen kjørte, som når telefonen stopper appen. Turlogg sier hvor mye som mangler.
+    let p = |s: i64, lon: f64| json!({ "t": (base + Duration::seconds(48 * 60 + s)).to_rfc3339(), "lat": 59.9, "lon": lon });
+    let tur = kjor(
+        &t,
+        48,
+        vec![p(0, 10.70), p(5, 10.7005), p(95, 10.71), p(100, 10.7105)],
+        &[],
+        50,
+        None,
+    )
+    .await;
+    let (_, spor) = call(
+        &app,
+        "GET",
+        &format!("/api/sesongdrift/turer/{tur}/spor"),
+        Some(&t),
+        o,
+        None,
+    )
+    .await;
+    assert_eq!(spor["gaps"].as_array().unwrap().len(), 1, "{spor}");
+    let (_, logg) = call(&app, "GET", "/api/sesongdrift/turer", Some(&t), o, None).await;
+    let rad = logg.as_array().unwrap().iter().find(|r| r["id"] == json!(tur)).unwrap();
+    let mangler = rad["missing_m"].as_f64().unwrap();
+    assert!((500.0..560.0).contains(&mangler), "{mangler}");
+
     // Uten et eneste punkt kan vi ikke si noe.
     let tur = kjor(&t, 50, vec![], &["besøkt"], 60, None).await;
     assert_eq!(sjekk(tur).await, (par(&[("besøkt", "gps_mangler")]), json!(0)));

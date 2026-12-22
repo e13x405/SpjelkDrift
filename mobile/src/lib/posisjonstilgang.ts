@@ -3,7 +3,8 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
-import { AppState, Platform } from "react-native";
+import { router } from "expo-router";
+import { Alert, AppState, Platform } from "react-native";
 import * as lager from "./lager";
 
 export const erExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
@@ -37,7 +38,7 @@ export function hvaErFeil(t: Tilgang): { tittel: string; tekst: string } | null 
   if (t.svar === "ikkeSpurt") return { tittel: "Posisjon er ikke satt opp", tekst: "Appen trenger den for å registrere turen." };
   if (t.svar === "avslatt") return { tittel: "Appen får ikke bruke posisjon", tekst: "Turen blir ikke registrert." };
   if (!t.noyaktig) return { tittel: "Nøyaktig posisjon er av", tekst: "Turen får ikke noe spor." };
-  if (t.svar === "iBruk") return { tittel: "Sporet stopper når skjermen låses", tekst: `Sett posisjon til «${ALLTID}».` };
+  if (t.svar === "iBruk") return { tittel: "Sporet kan stoppe når skjermen låses", tekst: `Sett posisjon til «${ALLTID}».` };
   return null;
 }
 
@@ -53,6 +54,30 @@ export async function beOmTilgang(): Promise<Tilgang> {
     await Location.requestBackgroundPermissionsAsync().catch((e) => console.warn("Fikk ikke spurt om «Alltid»", e));
   }
   return lesTilgang();
+}
+
+/**
+ * Spør før turen starter når sporet kan bli borte underveis. Gir false når sjåføren heller vil rette det.
+ * Mangler tilgangen helt, sier startGps() fra selv.
+ */
+export async function klarTilStart(): Promise<boolean> {
+  const t = await lesTilgang().catch(() => null);
+  if (!t || !t.telefonPa || t.svar === "ikkeSpurt" || t.svar === "avslatt") return true;
+  const feil = hvaErFeil(t);
+  if (!feil) return true;
+  return new Promise((svar) =>
+    Alert.alert(feil.tittel, feil.tekst, [
+      {
+        text: "Rett opp",
+        isPreferred: true,
+        onPress: () => {
+          router.push("/posisjon");
+          svar(false);
+        },
+      },
+      { text: "Start likevel", onPress: () => svar(true) },
+    ]),
+  );
 }
 
 /** Tilgangen nå. Leses på nytt når appen hentes fram, f.eks. fra Innstillinger. Null til den er lest. */

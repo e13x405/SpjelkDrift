@@ -17,8 +17,10 @@ use crate::{db::Tx, error::AppResult, jobs::GPS_RETENTION_DAYS, kinds::StopCheck
 
 /// Så langt utenfor stedets radius (m) kan bilen være uten at vi reagerer. Punktet i kartet er ofte satt litt feil.
 const NEAR_MARGIN_M: f64 = 50.0;
-/// Appen lagrer minst ett punkt i minuttet, så lengre opphold enn dette er et hull.
-const GAP_S: f64 = 180.0;
+/// Appen lagrer minst ett punkt i minuttet, så lengre opphold enn dette er et hull. Gjelder også Turlogg og turrapporten.
+pub(super) const GAP_S: f64 = 75.0;
+/// Hull der bilen har flyttet seg mer enn dette (m): vi vet ikke hvor den kjørte.
+pub(super) const GAP_MOVED_M: f64 = 100.0;
 /// Raskere enn dette (m/s, 90 km/t) regner vi ikke med at bilen kjørte mens GPS-en var borte.
 const MAX_SPEED_MPS: f64 = 25.0;
 /// Kortere opphold enn dette er forbikjøring. Samme grense som i sjåførappen.

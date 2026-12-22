@@ -24,6 +24,7 @@ use uuid::Uuid;
 use super::{
     aktivitet::{self, Span},
     signering::{oslo, oslo_offset, oslo_today},
+    sjekk::{GAP_MOVED_M, GAP_S},
     turbilder,
     turer::{self, Stop, TripRow, VISIT_MAX_ACCURACY_M},
 };
@@ -39,10 +40,8 @@ use crate::{
     routes::{brannvern::pdf_response, profil},
 };
 
-/// Så lenge uten posisjon regnes som et hull. Appen sender ett punkt i minuttet også når bilen står.
+/// Så lenge uten posisjon regnes som et hull også når bilen ikke har flyttet seg. Er den flyttet, se `is_gap`.
 const GAP: Duration = Duration::minutes(3);
-/// Hull der bilen har flyttet seg mer enn dette: vi vet ikke hvor den kjørte (samme regel som Turlogg).
-const GAP_MOVED_M: f64 = 100.0;
 /// Høyst så mange stedskart i én rapport.
 const MAX_MAPS: usize = 12;
 /// Høyst så mange tidsrom per sted i tabellen.
@@ -125,9 +124,9 @@ fn distance_m(a: &Point, b: &Point) -> f64 {
     dlat.hypot(dlon) * 6_371_000.0
 }
 
-/// Vet vi ikke hvor bilen kjørte mellom de to punktene?
+/// Vet vi ikke hvor bilen kjørte mellom de to punktene? Samme regel som Turlogg.
 fn is_gap(a: &Point, b: &Point) -> bool {
-    b.t - a.t > GAP && distance_m(a, b) > GAP_MOVED_M
+    (b.t - a.t).as_seconds_f64() > GAP_S && distance_m(a, b) > GAP_MOVED_M
 }
 
 /// Oppholdene på et sted. Er bilen borte (eller GPS-en taus mens den flyttet seg) i over tre minutter, er det
@@ -185,10 +184,15 @@ fn trip_gaps(trip: &TripRow, points: &[Point]) -> Vec<Pass> {
             to: first.t,
         });
     }
-    out.extend(points.windows(2).filter(|w| w[1].t - w[0].t > GAP).map(|w| Pass {
-        from: w[0].t,
-        to: w[1].t,
-    }));
+    out.extend(
+        points
+            .windows(2)
+            .filter(|w| w[1].t - w[0].t > GAP || is_gap(&w[0], &w[1]))
+            .map(|w| Pass {
+                from: w[0].t,
+                to: w[1].t,
+            }),
+    );
     if let Some(end) = trip.ended_at
         && end - last.t > GAP
     {

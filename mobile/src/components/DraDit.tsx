@@ -2,6 +2,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { klarTilStart } from "../lib/posisjonstilgang";
 import type { Sted } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -18,6 +19,7 @@ export function DraDit({ sted }: { sted: Sted }) {
   if (!kanKjore) return null;
 
   async function dra() {
+    if (!tur && !(await klarTilStart())) return;
     setOpptatt(true);
     setFeil(null);
     const melding = tur ? await taSted(sted).then(() => null) : await start(null, sted);

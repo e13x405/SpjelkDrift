@@ -7,6 +7,7 @@ import { AktivitetValg } from "../components/AktivitetValg";
 import { Knapp } from "../components/Knapp";
 import { Tom } from "../components/Liste";
 import { Tilbake } from "../components/Tilbake";
+import { klarTilStart } from "../lib/posisjonstilgang";
 import { sesongdrift, type Kollega } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -44,6 +45,7 @@ export default function Kolleger() {
   async function hjelp(k: Kollega) {
     const rute = ruter.find((r) => r.id === k.route_id);
     if (!rute) return setFeil("Ruta er ikke hentet ennå. Vent litt og prøv igjen.");
+    if (!(await klarTilStart())) return;
     setOpptatt(true);
     const melding = await start(rute, undefined, { tripId: k.trip_id, navn: k.user_name.split(" ")[0] });
     setOpptatt(false);
