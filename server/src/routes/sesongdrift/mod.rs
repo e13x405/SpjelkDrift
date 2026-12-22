@@ -27,6 +27,7 @@ pub async fn status(ctx: OrgContext) -> AppResult<Json<ModuleReady>> {
     }))
 }
 
+pub mod a_fakturere;
 pub mod aktivitet;
 pub mod avtaler;
 pub mod dokumenter;

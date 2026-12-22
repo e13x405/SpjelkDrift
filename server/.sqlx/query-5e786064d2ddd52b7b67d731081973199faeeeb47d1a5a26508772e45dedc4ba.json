@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.trip_id, e.site_id, e.started_at, e.status, e.activity, u.name AS driver,\n                  (e.started_at AT TIME ZONE 'Europe/Oslo')::date AS \"date!\",\n                  round(extract(epoch FROM e.ended_at - e.started_at) / 60)::bigint AS \"minutes!\"\n             FROM time_entries e JOIN users u ON u.id = e.user_id\n            WHERE (e.started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2\n            ORDER BY e.started_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "trip_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "activity",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "driver",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "date!",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 7,
+        "name": "minutes!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "5e786064d2ddd52b7b67d731081973199faeeeb47d1a5a26508772e45dedc4ba"
+}

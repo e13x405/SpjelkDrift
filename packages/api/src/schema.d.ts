@@ -2127,6 +2127,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/a-fakturere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hva hver kunde skal betale i perioden, og det som mangler. Bare driftsleder og administrator. */
+        get: operations["a_fakturere_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/a-fakturere/pris": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Legg inn prisen som mangler for et sted. Har kunden en avtale den dagen, får den en linje til. Ellers lages
+         *     en ny avtale som gjelder fra dagen, og til neste avtale begynner.
+         */
+        post: operations["a_fakturere_set_price"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/a-fakturere/snofall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Snøfallene det siste året, nyeste først: sammenhengende dager der noen har vært ute og kjørt. */
+        get: operations["a_fakturere_snofall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/a-fakturere/tid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Godkjenn eller rett tiden kunden skal betale for. Timene til sjåføren endres ikke. */
+        put: operations["a_fakturere_set_time"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/avtaler": {
         parameters: {
             query?: never;
@@ -3801,6 +3872,31 @@ export interface components {
             notify_visits: boolean;
             phone?: string | null;
         };
+        /** @description Det én kunde skal betale for perioden. */
+        CustomerBill: {
+            /**
+             * Format: int64
+             * @description Øre eks. mva. Bare det som er klart.
+             */
+            amount_ore: number;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            customer_number?: string | null;
+            included: components["schemas"]["IncludedVisits"][];
+            issues: components["schemas"]["InvoiceIssue"][];
+            lines: components["schemas"]["InvoiceLine"][];
+            /**
+             * Format: int64
+             * @description Så mye mer blir det hvis alt som venter på svar er kjørt, med tiden vi foreslår. Øre eks. mva.
+             */
+            pending_ore: number;
+            /**
+             * Format: int64
+             * @description Besøk som teller, enten de gir en egen sum eller er inkludert.
+             */
+            visits: number;
+        };
         CustomerCompany: {
             email?: string | null;
             name: string;
@@ -4578,6 +4674,39 @@ export interface components {
             title: string;
         };
         /**
+         * @description Hvorfor et besøk ikke gir en egen sum.
+         * @enum {string}
+         */
+        IncludedReason: "fastpris" | "under_terskel";
+        /** @description Besøk som ikke gir en egen sum, fordi avtalen alt dekker dem. */
+        IncludedVisits: {
+            /**
+             * Format: int64
+             * @description Turer som er inkludert, for «etter N turer».
+             */
+            after_visits?: number | null;
+            /** Format: uuid */
+            agreement_id: string;
+            agreement_name: string;
+            /**
+             * Format: date
+             * @description Datoen fastprisen faktureres.
+             */
+            fixed_price_from?: string | null;
+            /**
+             * Format: int64
+             * @description Fastprisen i øre eks. mva. Tom når besøkene er under terskelen.
+             */
+            fixed_price_ore?: number | null;
+            reason: components["schemas"]["IncludedReason"];
+            visits: components["schemas"]["InvoiceVisit"][];
+            /**
+             * Format: int64
+             * @description Turer siden avtalen startet, til og med perioden.
+             */
+            visits_so_far?: number | null;
+        };
+        /**
          * @description Enhet for hvor ofte en plan gjentas.
          * @enum {string}
          */
@@ -4621,6 +4750,53 @@ export interface components {
             /** @description Ting regnskapsføreren eller driftslederen bør se på, f.eks. turer på steder uten avtale. */
             warnings: string[];
         };
+        /** @description Noe som må avklares før summen er riktig. */
+        InvoiceIssue: {
+            activity?: null | components["schemas"]["TripActivity"];
+            /** Format: uuid */
+            agreement_id?: string | null;
+            agreement_name?: string | null;
+            /** Format: date-time */
+            at?: string | null;
+            check?: null | components["schemas"]["StopCheck"];
+            /** Format: uuid */
+            customer_id?: string | null;
+            customer_name?: string | null;
+            driver?: string | null;
+            /**
+             * Format: date
+             * @description Første dag denne sesongen uten pris.
+             */
+            from?: string | null;
+            kind: components["schemas"]["InvoiceIssueKind"];
+            /**
+             * Format: int64
+             * @description Foreslått tid i minutter. Tom når vi ikke vet den.
+             */
+            minutes?: number | null;
+            /** @description Tiden er ført av sjåføren, men ikke godkjent. Ellers er den tiden bilen var på stedet. */
+            minutes_from_driver: boolean;
+            /** Format: uuid */
+            site_id?: string | null;
+            site_name?: string | null;
+            /** @description Hele setningen, til CSV-varsler og PDF. */
+            text: string;
+            /**
+             * Format: uuid
+             * @description Turen, når det gjelder ett besøk.
+             */
+            trip_id?: string | null;
+            /**
+             * Format: int64
+             * @description Antall turer det gjelder.
+             */
+            visits: number;
+        };
+        /**
+         * @description Hva som må avklares før summen til kunden er riktig.
+         * @enum {string}
+         */
+        InvoiceIssueKind: "mangler_pris" | "uten_kunde" | "bor_sjekkes" | "mangler_tid" | "mangler_startdato" | "to_priser" | "jobb_uten_pris";
         InvoiceLine: {
             /** Format: uuid */
             agreement_id: string;
@@ -4650,6 +4826,50 @@ export interface components {
              * @description Øre eks. mva.
              */
             unit_price_ore: number;
+            /** @description Turene bak summen, eldste først. Tom for fastpris og per jobb. */
+            visits: components["schemas"]["InvoiceVisit"][];
+        };
+        InvoiceOverview: {
+            /** @description Kundene som ble kjørt til eller skal betale noe i perioden. */
+            customers: components["schemas"]["CustomerBill"][];
+            /** Format: date */
+            from: string;
+            /**
+             * Format: int64
+             * @description Turer som ikke er avsluttet. Da kan tallene endre seg.
+             */
+            ongoing_trips: number;
+            /** Format: int64 */
+            pending_ore: number;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: int64
+             * @description Øre eks. mva.
+             */
+            total_ore: number;
+            /** @description Kjørte steder uten kunde, så ingen får regningen. */
+            without_customer: components["schemas"]["InvoiceIssue"][];
+        };
+        /** @description Et besøk eller en timeføring bak en fakturalinje. */
+        InvoiceVisit: {
+            activities: components["schemas"]["TripActivity"][];
+            /** Format: date-time */
+            at: string;
+            driver: string;
+            /**
+             * Format: int64
+             * @description Tiden som faktureres, for linjer per time.
+             */
+            minutes?: number | null;
+            /** Format: uuid */
+            site_id: string;
+            site_name: string;
+            /**
+             * Format: uuid
+             * @description Tom for timer som er ført uten tur.
+             */
+            trip_id?: string | null;
         };
         JobKindCount: {
             /** Format: int64 */
@@ -4920,6 +5140,23 @@ export interface components {
          * @enum {string}
          */
         MeterUnit: "timer" | "km";
+        MissingPrice: {
+            activity?: null | components["schemas"]["TripActivity"];
+            /**
+             * Format: int64
+             * @description Øre eks. mva.
+             */
+            amount_ore: number;
+            /**
+             * Format: date
+             * @description Prisen gjelder fra denne dagen.
+             */
+            from: string;
+            /** @description Fastpris, per tur eller per time. */
+            kind: components["schemas"]["PriceKind"];
+            /** Format: uuid */
+            site_id: string;
+        };
         /** @enum {string} */
         Module: "timer" | "vedlikehold" | "sesongdrift" | "brannvern" | "hms" | "feilmelding" | "innkjop" | "rapport" | "integrasjoner" | "bygg" | "penger" | "mannskap";
         ModuleReady: {
@@ -6090,6 +6327,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description Sammenhengende dager med kjøring. */
+        Snowfall: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
         StartInput: {
             /**
              * Format: date-time
@@ -6587,6 +6831,20 @@ export interface components {
          */
         VisitNoticeInput: {
             notify_visits: boolean;
+        };
+        VisitTime: {
+            /**
+             * Format: int32
+             * @description Minutter kunden skal betale for. Tom fjerner lederens svar.
+             */
+            minutes?: number | null;
+            /** Format: uuid */
+            site_id: string;
+            /** Format: uuid */
+            trip_id: string;
+        };
+        VisitTimes: {
+            visits: components["schemas"]["VisitTime"][];
         };
         /** @enum {string} */
         WageKind: "normal" | "overtid50" | "overtid100" | "tillegg";
@@ -12757,6 +13015,177 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    a_fakturere_get: {
+        parameters: {
+            query: {
+                /** @description Fra og med dato (norsk tid). */
+                fra: string;
+                /** @description Til og med dato (norsk tid). */
+                til: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOverview"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    a_fakturere_set_price: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissingPrice"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agreement"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    a_fakturere_snofall: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Snowfall"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    a_fakturere_set_time: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitTimes"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             403: {

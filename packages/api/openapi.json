@@ -9959,6 +9959,276 @@
         }
       }
     },
+    "/api/sesongdrift/a-fakturere": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Hva hver kunde skal betale i perioden, og det som mangler. Bare driftsleder og administrator.",
+        "operationId": "a_fakturere_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fra",
+            "in": "query",
+            "description": "Fra og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Til og med dato (norsk tid).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/a-fakturere/pris": {
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Legg inn prisen som mangler for et sted. Har kunden en avtale den dagen, får den en linje til. Ellers lages\nen ny avtale som gjelder fra dagen, og til neste avtale begynner.",
+        "operationId": "a_fakturere_set_price",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissingPrice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agreement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/a-fakturere/snofall": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Snøfallene det siste året, nyeste først: sammenhengende dager der noen har vært ute og kjørt.",
+        "operationId": "a_fakturere_snofall",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Snowfall"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/a-fakturere/tid": {
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Godkjenn eller rett tiden kunden skal betale for. Timene til sjåføren endres ikke.",
+        "operationId": "a_fakturere_set_time",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitTimes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/avtaler": {
       "get": {
         "tags": [
@@ -17813,6 +18083,68 @@
           }
         }
       },
+      "CustomerBill": {
+        "type": "object",
+        "description": "Det én kunde skal betale for perioden.",
+        "required": [
+          "customer_id",
+          "customer_name",
+          "amount_ore",
+          "pending_ore",
+          "visits",
+          "lines",
+          "included",
+          "issues"
+        ],
+        "properties": {
+          "amount_ore": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Øre eks. mva. Bare det som er klart."
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "customer_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "included": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncludedVisits"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceIssue"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            }
+          },
+          "pending_ore": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Så mye mer blir det hvis alt som venter på svar er kjørt, med tiden vi foreslår. Øre eks. mva."
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Besøk som teller, enten de gir en egen sum eller er inkludert."
+          }
+        }
+      },
       "CustomerCompany": {
         "type": "object",
         "required": [
@@ -20206,6 +20538,74 @@
           }
         }
       },
+      "IncludedReason": {
+        "type": "string",
+        "description": "Hvorfor et besøk ikke gir en egen sum.",
+        "enum": [
+          "fastpris",
+          "under_terskel"
+        ]
+      },
+      "IncludedVisits": {
+        "type": "object",
+        "description": "Besøk som ikke gir en egen sum, fordi avtalen alt dekker dem.",
+        "required": [
+          "agreement_id",
+          "agreement_name",
+          "reason",
+          "visits"
+        ],
+        "properties": {
+          "after_visits": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Turer som er inkludert, for «etter N turer»."
+          },
+          "agreement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agreement_name": {
+            "type": "string"
+          },
+          "fixed_price_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Datoen fastprisen faktureres."
+          },
+          "fixed_price_ore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Fastprisen i øre eks. mva. Tom når besøkene er under terskelen."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IncludedReason"
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceVisit"
+            }
+          },
+          "visits_so_far": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Turer siden avtalen startet, til og med perioden."
+          }
+        }
+      },
       "IntervalUnit": {
         "type": "string",
         "description": "Enhet for hvor ofte en plan gjentas.",
@@ -20342,6 +20742,144 @@
           }
         }
       },
+      "InvoiceIssue": {
+        "type": "object",
+        "description": "Noe som må avklares før summen er riktig.",
+        "required": [
+          "kind",
+          "text",
+          "visits",
+          "minutes_from_driver"
+        ],
+        "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Aktiviteten som mangler pris."
+              }
+            ]
+          },
+          "agreement_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "agreement_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "check": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StopCheck"
+              }
+            ]
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "driver": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Første dag denne sesongen uten pris."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InvoiceIssueKind"
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Foreslått tid i minutter. Tom når vi ikke vet den."
+          },
+          "minutes_from_driver": {
+            "type": "boolean",
+            "description": "Tiden er ført av sjåføren, men ikke godkjent. Ellers er den tiden bilen var på stedet."
+          },
+          "site_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "Hele setningen, til CSV-varsler og PDF."
+          },
+          "trip_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Turen, når det gjelder ett besøk."
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Antall turer det gjelder."
+          }
+        }
+      },
+      "InvoiceIssueKind": {
+        "type": "string",
+        "description": "Hva som må avklares før summen til kunden er riktig.",
+        "enum": [
+          "mangler_pris",
+          "uten_kunde",
+          "bor_sjekkes",
+          "mangler_tid",
+          "mangler_startdato",
+          "to_priser",
+          "jobb_uten_pris"
+        ]
+      },
       "InvoiceLine": {
         "type": "object",
         "required": [
@@ -20354,7 +20892,8 @@
           "quantity",
           "unit",
           "unit_price_ore",
-          "amount_ore"
+          "amount_ore",
+          "visits"
         ],
         "properties": {
           "agreement_id": {
@@ -20408,6 +20947,112 @@
             "type": "integer",
             "format": "int64",
             "description": "Øre eks. mva."
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceVisit"
+            },
+            "description": "Turene bak summen, eldste først. Tom for fastpris og per jobb."
+          }
+        }
+      },
+      "InvoiceOverview": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "total_ore",
+          "pending_ore",
+          "customers",
+          "without_customer",
+          "ongoing_trips"
+        ],
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerBill"
+            },
+            "description": "Kundene som ble kjørt til eller skal betale noe i perioden."
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "ongoing_trips": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Turer som ikke er avsluttet. Da kan tallene endre seg."
+          },
+          "pending_ore": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total_ore": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Øre eks. mva."
+          },
+          "without_customer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceIssue"
+            },
+            "description": "Kjørte steder uten kunde, så ingen får regningen."
+          }
+        }
+      },
+      "InvoiceVisit": {
+        "type": "object",
+        "description": "Et besøk eller en timeføring bak en fakturalinje.",
+        "required": [
+          "site_id",
+          "site_name",
+          "at",
+          "driver",
+          "activities"
+        ],
+        "properties": {
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripActivity"
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "driver": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tiden som faktureres, for linjer per time."
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "trip_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Tom for timer som er ført uten tur."
           }
         }
       },
@@ -21166,6 +21811,46 @@
           "timer",
           "km"
         ]
+      },
+      "MissingPrice": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "kind",
+          "amount_ore",
+          "from"
+        ],
+        "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Aktiviteten prisen gjelder. Fastpris gjelder alltid alt."
+              }
+            ]
+          },
+          "amount_ore": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Øre eks. mva."
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Prisen gjelder fra denne dagen."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PriceKind",
+            "description": "Fastpris, per tur eller per time."
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "Module": {
         "type": "string",
@@ -24633,6 +25318,24 @@
           }
         }
       },
+      "Snowfall": {
+        "type": "object",
+        "description": "Sammenhengende dager med kjøring.",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "StartInput": {
         "type": "object",
         "properties": {
@@ -26129,6 +26832,45 @@
         "properties": {
           "notify_visits": {
             "type": "boolean"
+          }
+        }
+      },
+      "VisitTime": {
+        "type": "object",
+        "required": [
+          "trip_id",
+          "site_id"
+        ],
+        "properties": {
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Minutter kunden skal betale for. Tom fjerner lederens svar."
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "VisitTimes": {
+        "type": "object",
+        "required": [
+          "visits"
+        ],
+        "properties": {
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitTime"
+            }
           }
         }
       },
