@@ -163,6 +163,14 @@ export async function spor(tripId: string, maks = 1500): Promise<{ latitude: num
   );
 }
 
+/** Alle gode punkter etter `fra` (ms), til å regne ut hva som er kjørt på et område. */
+export async function sporSiden(tripId: string, fra: number, maksUnoyaktighet: number): Promise<{ lat: number; lon: number }[]> {
+  return (await db()).getAllAsync<{ lat: number; lon: number }>(
+    "SELECT lat, lon FROM punkt WHERE trip_id = ? AND t >= ? AND coalesce(accuracy_m, 0) <= ? ORDER BY t",
+    tripId, new Date(fra).toISOString(), maksUnoyaktighet,
+  );
+}
+
 export async function antallVentende(): Promise<number> {
   const d = await db();
   const p = (await d.getFirstAsync<{ n: number }>("SELECT count(*) AS n FROM punkt WHERE sendt = 0"))?.n ?? 0;

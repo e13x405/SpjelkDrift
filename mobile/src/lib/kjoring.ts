@@ -1,14 +1,16 @@
 // Det turskjermen trenger å vite om kjøringen: hvor lenge bilen har vært på hvert sted, når den har kjørt
 // videre uten at stedet er markert, og hvor kartet skal stå. Rene funksjoner uten native moduler.
+import { tilOmrade, type Ringer } from "./omrade";
 import { meter } from "./sporfilter";
 
 type Punkt = { lat: number; lon: number };
-type Sted = Punkt & { site_id: string };
+/** `flater` er området som er tegnet for stedet, hvis det finnes. */
+type Sted = Punkt & { site_id: string; flater?: Ringer[] };
 
-/** Så nært regnes bilen for å være framme på stedet. */
-export const FRAMME_M = 80;
+/** Så nært regnes bilen for å være framme på stedet: fra punktet, eller fra kanten når området er tegnet. */
+const FRAMME_M = { punkt: 80, omrade: 25 };
 /** Så langt unna har bilen kjørt videre. Litt mer enn FRAMME_M, så GPS-støy ikke teller. */
-const VIDERE_M = 130;
+const VIDERE_M = { punkt: 130, omrade: 75 };
 /** Kortere opphold enn dette er forbikjøring. */
 const MIN_OPPHOLD_MS = 60_000;
 /** Lengste tid mellom to målinger som teller. Målinger når bilen står, forkastes, så det kan gå litt tid. */
@@ -16,11 +18,17 @@ const MAKS_STEG_MS = 5 * 60_000;
 
 export type Opphold = Map<string, { ms: number; sist: number }>;
 
-/** Stedet bilen står på: det nærmeste innen 80 m. */
+const slag = (s: Sted) => (s.flater ? "omrade" : "punkt");
+
+/** Meter til stedet. 0 når bilen er inne på området. */
+export const tilSted = (pos: Punkt, s: Sted) => (s.flater ? tilOmrade(pos, s.flater) : meter(pos, s));
+export const erFramme = (pos: Punkt, s: Sted) => tilSted(pos, s) <= FRAMME_M[slag(s)];
+
+/** Stedet bilen står på: det nærmeste den er framme ved. */
 export function stedetHer<T extends Sted>(pos: Punkt, steder: T[]): T | undefined {
   return steder
-    .map((s) => ({ s, m: meter(pos, s) }))
-    .filter((x) => x.m <= FRAMME_M)
+    .filter((s) => erFramme(pos, s))
+    .map((s) => ({ s, m: tilSted(pos, s) }))
     .sort((a, b) => a.m - b.m)[0]?.s;
 }
 
@@ -36,7 +44,7 @@ export function forlatt<T extends Sted>(opphold: Opphold, pos: Punkt & { t: numb
     if (sted === her) {
       const steg = o ? Math.min(Math.max(pos.t - o.sist, 0), MAKS_STEG_MS) : 0;
       opphold.set(sted.site_id, { ms: (o?.ms ?? 0) + steg, sist: pos.t });
-    } else if (o && meter(pos, sted) > VIDERE_M) {
+    } else if (o && tilSted(pos, sted) > VIDERE_M[slag(sted)]) {
       opphold.delete(sted.site_id);
       if (o.ms >= MIN_OPPHOLD_MS) ut.push({ sted, at: o.sist });
     }
@@ -74,6 +82,7 @@ export function kamera(pos: Punkt, retning: number, fart: number, skjerm: { hoyd
   return {
     center: { latitude: midt.lat, longitude: midt.lon },
     heading: retning,
+    mPerPunkt: synligM / skjerm.hoyde,
     // Apples kart bruker høyde (synsfelt 30 grader) og ser bort fra zoom. Android bruker zoom.
     altitude: synligM / (2 * Math.tan(Math.PI / 12)),
     zoom: Math.log2((156_543 * Math.cos((pos.lat * Math.PI) / 180) * skjerm.hoyde) / synligM),

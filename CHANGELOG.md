@@ -4,6 +4,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turskjermen: hjelp inne på parkeringsplasser
+- Kjører du inn på et område som er tegnet på stedet eller i ruta, viser kartet hele plassen og står i ro. Det blir
+  grønt der du har kjørt, så du ser hva som gjenstår. Øverst i arket står omtrent hvor mye som er kjørt.
+- Trykk på «3 m bred» for å velge bredden på skjæret. Telefonen husker den for hver aktivitet. Bytter du fra brøyting
+  til strøing, begynner tellingen på nytt.
+- Appen regner fra kanten av området, så den ikke tror du har kjørt videre når du er i enden av en stor plass.
+
 ### Turskjermen: laget for å brukes i fart
 - Når bilen kjører, vises bare avstand, retning og navnet på neste sted, i stor skrift. Alt annet kommer tilbake når
   bilen stopper eller er framme. Trykk på arket for å åpne det underveis.

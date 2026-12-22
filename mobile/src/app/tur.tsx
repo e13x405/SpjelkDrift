@@ -1,5 +1,6 @@
 // «Tur pågår»: kart i fullskjerm med ruten, stedene og bilen. Én hovedhandling: «Ferdig med stedet».
 // Over hovedknappen velger sjåføren hva hen gjør (brøyting, strøing …) med ett trykk.
+// Inne på et tegnet område (parkeringsplass) står kartet i ro og viser hva som er kjørt og hva som gjenstår.
 // I fart vises bare det som kan leses på et øyekast: hvor langt det er, hvilken vei, og navnet på stedet.
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
@@ -11,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
 import { HjelpSporsmal } from "../components/HjelpSporsmal";
+import { OmradeTegning } from "../components/OmradeTegning";
 import { RuteTegning } from "../components/RuteTegning";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
@@ -18,9 +20,11 @@ import { erExpoGo } from "../lib/gps";
 import { meld } from "../lib/melding";
 import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
-import { forlatt, FRAMME_M, kamera, peiling, stedetHer, type Opphold } from "../lib/kjoring";
+import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
+import { lagOmrader, omradeKamera, visAndel } from "../lib/omrade";
 import { useKjorer } from "../lib/useKjorer";
-import { lesMellomlager, spor, vedEndring } from "../lib/lager";
+import { useOmrade } from "../lib/useOmrade";
+import { lesMellomlager, lesNokkel, skrivMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -49,18 +53,17 @@ const kartlagListe = Object.keys(KARTLAG) as Kartlag[];
 
 const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDelta: 8 };
 
-function avstandM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
-  const r = 6_371_000;
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLon = (b.lon - a.lon) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * r * Math.asin(Math.sqrt(h));
-}
+/** Hvor bredt det blir gjort rent, og hva sjåføren kan velge. Huskes på telefonen for hver aktivitet. */
+const BREDDER = [2, 2.5, 3, 3.5, 4, 5, 6];
+const STANDARDBREDDE = 3;
+/** Aktivitetene som skal dekke hele området. */
+const DEKKER = ["broyting", "stroing", "hovling"];
 
 function visAvstand(m: number) {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
+
+const visTall = (n: number) => String(n).replace(".", ",");
 
 function visVarighet(fraIso: string) {
   const min = Math.max(0, Math.round((Date.now() - Date.parse(fraIso)) / 60_000));
@@ -84,7 +87,7 @@ const STATUSTEKST: Record<Stopp["status"], string> = {
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, nyttSted, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, aktivitetFra, nyttSted, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -98,7 +101,7 @@ export default function TurPagar() {
   // Hvor bilen sto da sjåføren trykket «Nytt sted», så punktet ikke flytter seg mens navnet skrives.
   const [nyttHer, setNyttHer] = useState<{ lat: number; lon: number } | null>(null);
   const [na, setNa] = useState(Date.now());
-  const { height: skjermHoyde } = useWindowDimensions();
+  const { height: skjermHoyde, width: skjermBredde } = useWindowDimensions();
   const [arkHoyde, setArkHoyde] = useState(0);
   const kjorer = useKjorer(posisjon);
   // Sjåføren (eller passasjeren) kan åpne hele arket i fart. Det gjelder til bilen stopper.
@@ -115,6 +118,20 @@ export default function TurPagar() {
       .then((m) => setRuteTegning(m.ruter.find((r) => r.id === ruteId)?.roads ?? []))
       .catch(() => setRuteTegning([]));
   }, [ruteId]);
+
+  const [bredder, setBredder] = useState<Record<string, number>>({});
+  useEffect(() => {
+    lesNokkel<Record<string, number>>("skjaerbredde").then((b) => b && setBredder(b)).catch(() => {});
+  }, []);
+  const bredde = bredder[aktivitet] ?? STANDARDBREDDE;
+  const omrader = useMemo(() => lagOmrader(tur?.stops ?? [], steder, ruteTegning), [tur?.stops, steder, ruteTegning]);
+  const { omrade, andel, kjort } = useOmrade(tur?.id, omrader, posisjon, bredde, aktivitetFra);
+  const dekker = DEKKER.includes(aktivitet);
+  // Meter per punkt på skjermen, så streken på kartet blir like bred som skjæret.
+  const [mPerPunkt, setMPerPunkt] = useState(0.5);
+  // Hvor mye som var kjørt da bilen forlot stedet, til spørsmålet «Ferdig med …?».
+  const andeler = useRef(new Map<string, number>());
+  if (omrade?.siteId && dekker) andeler.current.set(omrade.siteId, andel);
 
   // GPS-status. Kartet flytter ikke prikken av små utslag når bilen står, så «mistet» gjelder
   // bare når bilen var i fart sist og det har gått over et minutt.
@@ -163,18 +180,21 @@ export default function TurPagar() {
     // som pilen, så de holder følge.
     if (retning != null) sisteRetning.current = retning;
     if (!folg || !posisjon) return;
-    kart.current?.animateCamera(
-      kamera(posisjon, sisteRetning.current, kjorer ? (posisjon.fart ?? 0) : 0, { hoyde: skjermHoyde, topp: inn.top + 110, ark: arkHoyde }),
-      { duration: GLI_MS },
-    );
-  }, [folg, posisjon, retning, kjorer, arkHoyde, skjermHoyde]);
+    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 110, ark: arkHoyde };
+    const k = omrade
+      ? omradeKamera(omrade.flater, posisjon, skjerm)
+      : kamera(posisjon, sisteRetning.current, kjorer ? (posisjon.fart ?? 0) : 0, skjerm);
+    setMPerPunkt(k.mPerPunkt);
+    const { mPerPunkt: _, ...mot } = k;
+    kart.current?.animateCamera(mot, { duration: GLI_MS });
+  }, [folg, posisjon, retning, kjorer, omrade, arkHoyde, skjermHoyde, skjermBredde]);
 
   // Er kartet flyttet, går det tilbake til bilen av seg selv under kjøring.
   useEffect(() => {
-    if (folg || !kjorer) return;
+    if (folg || !(kjorer || omrade)) return;
     const id = setTimeout(() => setFolg(true), 12_000);
     return () => clearTimeout(id);
-  }, [folg, kjorer]);
+  }, [folg, kjorer, omrade?.id]);
 
   useEffect(() => {
     if (!kjorer) return setApnet(false);
@@ -186,15 +206,19 @@ export default function TurPagar() {
   const ferdige = stops.filter((s) => s.status === "ferdig" || s.status === "hoppet_over").length;
   // Stedet knappen gjelder: det sjåføren har valgt, ellers det bilen står på, ellers neste i ruta.
   // Hjelperen tar ruta bakfra, så de to møtes på midten og ikke kjører til samme sted.
-  const gjenstar = stops.filter((s) => s.status === "venter" || s.status === "besokt");
+  const gjenstar = stops
+    .filter((s) => s.status === "venter" || s.status === "besokt")
+    .map((s) => ({ ...s, flater: omrader.find((o) => o.siteId === s.site_id)?.flater }));
   if (hjelper) gjenstar.reverse();
   const her = posisjon ? stedetHer(posisjon, gjenstar) : undefined;
   const neste = gjenstar.find((s) => s.site_id === valgtSted) ?? her ?? gjenstar[0] ?? null;
   const avstandNeste = useMemo(
-    () => (neste && posisjon ? avstandM(posisjon, neste) : null),
+    () => (neste && posisjon ? tilSted(posisjon, neste) : null),
     [neste, posisjon],
   );
-  const framme = avstandNeste != null && avstandNeste <= FRAMME_M;
+  const framme = !!neste && !!posisjon && erFramme(posisjon, neste);
+  /** Bilen er inne på området til stedet arket viser. */
+  const paaOmradet = !!omrade && !!neste && omrade.siteId === neste.site_id;
 
   // Et lite dunk når bilen er framme, så sjåføren slipper å følge med på skjermen.
   useEffect(() => {
@@ -215,11 +239,17 @@ export default function TurPagar() {
   const glemSporsmal = (id: string) => setForlatte((f) => f.filter((x) => x.sted.site_id !== id));
 
   /** I fart, på vei til neste sted: bare det viktigste. */
-  const enkel = kjorer && !framme && !apnet && !!neste;
+  const enkel = kjorer && !framme && !omrade && !apnet && !!neste;
   // Portkode og «pass opp for …» står på stedet, og skal vises der jobben gjøres.
   const merknad = neste ? steder.find((s) => s.id === neste.site_id)?.note : null;
 
   if (!tur) return <Redirect href="/" />;
+
+  function byttBredde() {
+    const ny = { ...bredder, [aktivitet]: BREDDER[(BREDDER.indexOf(bredde) + 1) % BREDDER.length] };
+    setBredder(ny);
+    void skrivMellomlager("skjaerbredde", ny);
+  }
 
   /** «Ferdig med stedet» med Angre i beskjeden, så et feiltrykk med hansker lett rettes. */
   function ferdigMedSted(s: Stopp, at?: number) {
@@ -263,6 +293,7 @@ export default function TurPagar() {
 
   const markorFarge = (s: Stopp) =>
     s.status === "ferdig" ? c.ok : s.status === "hoppet_over" ? c.muted : s.status === "besokt" ? c.action : c.surface;
+  const sporOmAndel = sporOm ? andeler.current.get(sporOm.sted.site_id) : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -278,19 +309,21 @@ export default function TurPagar() {
         }
         mapType={Platform.OS === "android" ? "none" : "standard"}
         userInterfaceStyle={scheme}
-        rotateEnabled
+        rotateEnabled={!omrade}
         pitchEnabled={false}
         showsCompass={false}
         showsPointsOfInterests={false}
         toolbarEnabled={false}
         onPanDrag={() => setFolg(false)}
+        onRegionChangeComplete={(r) => omrade && setMPerPunkt((r.latitudeDelta * 111_320) / skjermHoyde)}
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
         {kilde.url && (
           <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         )}
-        <RuteTegning veier={ruteTegning} />
-        {sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
+        <RuteTegning veier={omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning} />
+        {omrade && <OmradeTegning omrade={omrade} kjort={dekker ? kjort : []} bredde={bredde / mPerPunkt} />}
+        {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
         {stops.map((s) => (
           <Marker
             key={`${s.site_id}-${s.status}-${s === neste}`}
@@ -349,8 +382,8 @@ export default function TurPagar() {
           {!enkel && ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
           {!folg && ikonknapp("folg", "Følg bilen", () => setFolg(true))}
-          {!enkel && ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
-          {!enkel && ikonknapp("pluss", "Nytt sted her", () => {
+          {!enkel && !paaOmradet && ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
+          {!enkel && !paaOmradet && ikonknapp("pluss", "Nytt sted her", () => {
             if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
             setVisLag(false);
             setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
@@ -407,6 +440,9 @@ export default function TurPagar() {
           <View style={styles.sporsmal}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Du har kjørt videre</Text>
             <Text style={[styles.stedNavn, { color: c.text, marginBottom: 6 }]} numberOfLines={2}>Ferdig med {sporOm.sted.name}?</Text>
+            {sporOmAndel != null && (
+              <Text style={{ color: c.text, fontSize: 17, paddingHorizontal: 2, marginBottom: 6 }}>Omtrent {visAndel(sporOmAndel)} % av området er kjørt</Text>
+            )}
             <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -456,9 +492,12 @@ export default function TurPagar() {
             {neste ? (
               <>
                 <Text style={[styles.overskrift, { color: c.link }]}>
-                  {framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
+                  {paaOmradet && dekker ? `Omtrent ${visAndel(andel)} % kjørt` : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
                 </Text>
                 <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={1}>{neste.name}</Text>
+                {omrade && !omrade.siteId && dekker && (
+                  <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{omrade.navn ?? "Området her"}: omtrent {visAndel(andel)} % kjørt</Text>
+                )}
                 {!!merknad && (
                   <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
                 )}
@@ -470,7 +509,17 @@ export default function TurPagar() {
               </>
             )}
           </Pressable>
-          {neste && !framme && (
+          {omrade && dekker && (paaOmradet || !omrade.siteId) && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Bredden du dekker er ${visTall(bredde)} meter. Trykk for å bytte`}
+              onPress={byttBredde}
+              style={[styles.kjor, graa]}
+            >
+              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{visTall(bredde)} m bred</Text>
+            </Pressable>
+          )}
+          {neste && !framme && !(omrade && !omrade.siteId) && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Kjør til ${neste.name}`}

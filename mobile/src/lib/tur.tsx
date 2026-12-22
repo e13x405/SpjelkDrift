@@ -25,6 +25,8 @@ type TurTilstand = {
   /** Det sjåføren gjør nå. Huskes til neste tur. */
   aktivitet: Aktivitet;
   velgAktivitet: (a: Aktivitet) => Promise<void>;
+  /** Når sjåføren byttet aktivitet på denne turen (ms), eller 0. */
+  aktivitetFra: number;
   /** Starter turen. `maal` er et sted sjåføren vil kjøre til utenom ruta. */
   start: (rute: Rute | null, maal?: Sted, hjelper?: Hjelper) => Promise<string | null>;
   /** Kollegaen turen hjelper, eller null. */
@@ -83,6 +85,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const [tilkoblet, setTilkoblet] = useState(true);
   const [modus, setModus] = useState<GpsModus | null>(null);
   const [aktivitet, setAktivitet] = useState<Aktivitet>("broyting");
+  const [byttet, setByttet] = useState<{ turId: string; t: number } | null>(null);
 
   const lesLokalt = useCallback(async () => {
     setTur(await lager.aktivTur());
@@ -107,6 +110,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
     (async () => {
       const sist = await lager.lesNokkel<Aktivitet>("aktivitet");
       if (sist) setAktivitet(sist);
+      setByttet(await lager.lesNokkel<{ turId: string; t: number }>("aktivitet_byttet"));
       setHjelping((await lager.lesNokkel<Hjelper & { egen: string }>("hjelper")) ?? null);
       const m = await lager.lesMellomlager();
       setSteder(m.steder);
@@ -160,9 +164,13 @@ export function TurProvider({ children }: { children: ReactNode }) {
         setAktivitet(a);
         await lager.skrivMellomlager("aktivitet", a);
         if (!tur) return;
-        await lager.leggIKo(tur.id, "aktivitet", { activity: a, at: new Date().toISOString() });
+        const t = Date.now();
+        setByttet({ turId: tur.id, t });
+        await lager.skrivMellomlager("aktivitet_byttet", { turId: tur.id, t });
+        await lager.leggIKo(tur.id, "aktivitet", { activity: a, at: new Date(t).toISOString() });
         void synkNa();
       },
+      aktivitetFra: byttet && byttet.turId === tur?.id ? byttet.t : 0,
       valgtSted, velgSted,
       async taSted(sted) {
         if (!tur) return;
@@ -223,7 +231,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         void synkNa();
       },
     }),
-    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, valgtSted, hjelping, oppfrisk],
+    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, byttet, valgtSted, hjelping, oppfrisk],
   );
 
   return <TurContext.Provider value={value}>{children}</TurContext.Provider>;
