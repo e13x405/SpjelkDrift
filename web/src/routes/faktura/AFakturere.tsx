@@ -35,7 +35,9 @@ export function AFakturere() {
   const periode: Periode | null =
     visning === "maned" ? manedPeriode(tilbake) : visning === "sesong" ? sesongPeriode(tilbake) : fall[tilbake] ? snofallPeriode(fall[tilbake]) : null;
   const eldste = fall.at(-1)?.from;
-  const harEldre = visning === "snofall" ? tilbake < fall.length - 1 : !!eldste && !!periode && periode.fra > eldste;
+  // Fastprisen faktureres når avtalen starter, ofte før noen har kjørt. Derfor kan man alltid bla et år tilbake.
+  const harEldre =
+    visning === "snofall" ? tilbake < fall.length - 1 : visning === "maned" ? tilbake < 12 : !!eldste && !!periode && periode.fra > eldste;
   const sum = useQuery({ ...aFakturereQuery(periode?.fra ?? "", periode?.til ?? ""), enabled: !!periode, placeholderData: keepPreviousData });
 
   return (
@@ -257,7 +259,7 @@ function Detaljer({ k, notater }: { k: KundeSum; notater: string[] }) {
           </div>
           <div className="tall text-sm text-muted">
             {i.agreement_name}
-            {i.reason === "under_terskel" && ` · ${i.visits_so_far} av ${i.after_visits} brukt`}
+            {i.reason === "under_terskel" && ` · ${Math.min(i.visits_so_far ?? 0, i.after_visits ?? 0)} av ${i.after_visits} brukt`}
             {i.fixed_price_ore != null && i.fixed_price_ore > 0 && i.fixed_price_from && ` · ${visBelop(i.fixed_price_ore)} faktureres ${visDager(i.fixed_price_from, i.fixed_price_from)}`}
           </div>
           <Besok visits={i.visits} />

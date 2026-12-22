@@ -1480,7 +1480,10 @@ mod tests {
         c.tur(c.sted, d(12, 5), &[Broyting]);
         c.tur(to, d(12, 9), &[Broyting]);
         let o = c.regn(d(12, 1), d(12, 31));
-        assert_eq!(o.issues.iter().map(|i| i.from).collect::<Vec<_>>(), vec![Some(d(12, 5)); 2]);
+        assert_eq!(
+            o.issues.iter().map(|i| i.from).collect::<Vec<_>>(),
+            vec![Some(d(12, 5)); 2]
+        );
     }
 
     #[test]
