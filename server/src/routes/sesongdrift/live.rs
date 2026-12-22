@@ -27,6 +27,9 @@ pub struct LiveTrip {
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     pub position_at: Option<DateTime<Utc>>,
+    /// Så lenge har bilen vært innenfor 30 m av siste posisjon. Appen sender et punkt i minuttet også når
+    /// den står, så en gammel `position_at` betyr at vi ikke har hørt fra telefonen, ikke at bilen står.
+    pub still_since: Option<DateTime<Utc>>,
     /// Steder som er ferdige eller besøkt.
     pub done: i64,
     /// Steder på ruten.
@@ -46,6 +49,13 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
     let rows = sqlx::query!(
         r#"SELECT t.id AS trip_id, t.user_id, u.name AS user_name, t.route_id, r.name AS "route_name?", t.started_at,
                   ST_Y(t.last_position) AS lat, ST_X(t.last_position) AS lon, t.last_position_at AS position_at,
+                  (SELECT min(p.recorded_at) FROM trip_points p
+                    WHERE p.trip_id = t.id
+                      AND p.recorded_at > COALESCE(
+                          (SELECT max(q.recorded_at) FROM trip_points q
+                            WHERE q.trip_id = t.id
+                              AND NOT ST_DWithin(q.position::geography, t.last_position::geography, 30)),
+                          '-infinity')) AS still_since,
                   (SELECT count(*) FROM site_visits v
                     WHERE v.trip_id = t.id
                       AND (v.status = 'ferdig' OR (v.status IS NULL AND v.arrived_at IS NOT NULL))) AS "done!",
@@ -74,6 +84,7 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
                 lat: r.lat,
                 lon: r.lon,
                 position_at: r.position_at,
+                still_since: r.still_since,
                 done: r.done,
                 total: r.total,
                 activity: r.activity.as_deref().map(TripActivity::from_db).transpose()?,

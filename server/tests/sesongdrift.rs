@@ -266,7 +266,7 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{res}");
     assert_eq!(res["received"], 6);
     assert_eq!(statuser(&json!({ "stops": res["stops"] })), vec!["besokt", "besokt"]);
-    let (_, res) = call(&app, "POST", &url, Some(&sjafor), o, Some(punkter)).await;
+    let (_, res) = call(&app, "POST", &url, Some(&sjafor), o, Some(punkter.clone())).await;
     assert_eq!(res["received"], 0, "samme punkter to ganger lagres én gang");
 
     // En annen sjåfør kan ikke sende punkter på turen.
@@ -288,6 +288,9 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     assert_eq!(live[0]["done"], 2);
     assert_eq!(live[0]["total"], 2);
     assert!((live[0]["lon"].as_f64().unwrap() - 10.7115).abs() < 1e-6);
+    // De to siste punktene (minutt 15 og 20) ligger innenfor 30 m: bilen har stått siden minutt 15.
+    let tid = |v: &Value| v.as_str().unwrap().parse::<DateTime<Utc>>().unwrap();
+    assert_eq!(tid(&live[0]["still_since"]), tid(&punkter["points"][4]["t"]), "{live}");
 
     let (s, stopp) = call(
         &app,
@@ -383,6 +386,8 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::OK, "{spor}");
     assert_eq!(spor["geometry"]["type"], "LineString");
+    // Minutt 1–5, 6–10 og 10–15 er hull der bilen flyttet seg. Minutt 15–25 er ikke, for bilen sto.
+    assert_eq!(spor["gaps"].as_array().unwrap().len(), 3, "{spor}");
     let (s, _) = call(
         &app,
         "GET",

@@ -805,6 +805,14 @@ pub struct Track {
     pub geometry: Option<Value>,
     /// Sant når sporet er lagt langs veien (MultiLineString). Ellers er det rå GPS.
     pub snapped: bool,
+    /// Hull i sporet: over 3 minutter uten punkter mens bilen flyttet seg. Tom når `minutter` er satt.
+    pub gaps: Vec<TrackGap>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct TrackGap {
+    pub from: DateTime<Utc>,
+    pub to: DateTime<Utc>,
 }
 
 /// Sporet for turen. For driftsleder og turens egen sjåfør.
@@ -834,6 +842,24 @@ pub async fn track(
     .fetch_optional(&mut *tx)
     .await?
     .flatten();
+    let gaps = if since.is_none() {
+        sqlx::query_as!(
+            TrackGap,
+            r#"SELECT prev_at AS "from!", recorded_at AS "to!"
+                 FROM (SELECT recorded_at, position,
+                              lag(recorded_at) OVER w AS prev_at, lag(position) OVER w AS prev_position
+                         FROM trip_points WHERE trip_id = $1
+                       WINDOW w AS (ORDER BY recorded_at)) p
+                WHERE recorded_at - prev_at > interval '3 minutes'
+                  AND ST_Distance(position::geography, prev_position::geography) > 100
+                ORDER BY recorded_at"#,
+            trip.id,
+        )
+        .fetch_all(&mut *tx)
+        .await?
+    } else {
+        Vec::new()
+    };
     // Hele sporet legges langs veien (OSRM). Den levende visningen (siste minutter) beholder rå posisjon.
     let mut snapped = false;
     let mut geometry = geometry;
@@ -861,8 +887,16 @@ pub async fn track(
             geometry = Some(g);
             snapped = true;
         }
-        return Ok(Json(Track { geometry, snapped }));
+        return Ok(Json(Track {
+            geometry,
+            snapped,
+            gaps,
+        }));
     }
     tx.commit().await?;
-    Ok(Json(Track { geometry, snapped }))
+    Ok(Json(Track {
+        geometry,
+        snapped,
+        gaps,
+    }))
 }

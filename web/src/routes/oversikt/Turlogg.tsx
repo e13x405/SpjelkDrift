@@ -264,6 +264,11 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
           </Markor>
         ))}
       </Kart>
+      {!!spor.data?.gaps.length && (
+        <p className="rounded-card bg-warn-bg p-4 text-sm">
+          GPS mangler {spor.data.gaps.map((h) => `${klokke(h.from)}–${klokke(h.to)}`).join(", ")}. Streken i kartet er rett der, ikke kjørt vei.
+        </p>
+      )}
       {t.stops.length > 0 && (
         <SecondaryButton
           type="button"

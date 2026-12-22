@@ -4574,6 +4574,12 @@ export interface components {
             /** Format: date-time */
             started_at: string;
             /**
+             * Format: date-time
+             * @description Så lenge har bilen vært innenfor 30 m av siste posisjon. Appen sender et punkt i minuttet også når
+             *     den står, så en gammel `position_at` betyr at vi ikke har hørt fra telefonen, ikke at bilen står.
+             */
+            still_since?: string | null;
+            /**
              * Format: int64
              * @description Steder på ruten.
              */
@@ -6130,12 +6136,20 @@ export interface components {
             active: boolean;
         };
         Track: {
+            /** @description Hull i sporet: over 3 minutter uten punkter mens bilen flyttet seg. Tom når `minutter` er satt. */
+            gaps: components["schemas"]["TrackGap"][];
             /** @description GeoJSON LineString (WGS84), forenklet, eller MultiLineString når `snapped`. Null når det ikke finnes punkter (eller de er slettet). */
             geometry?: {
                 [key: string]: unknown;
             } | null;
             /** @description Sant når sporet er lagt langs veien (MultiLineString). Ellers er det rå GPS. */
             snapped: boolean;
+        };
+        TrackGap: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
         };
         Trip: {
             activity?: null | components["schemas"]["TripActivity"];

@@ -22,8 +22,11 @@ const iDag = () =>
     })
     .replace(/^./, (c) => c.toUpperCase());
 
-/** Hvor gammel en posisjon kan være før vi sier fra. */
-const GAMMEL_MS = 5 * 60_000;
+/** Appen sender minst ett punkt i minuttet. Eldre enn dette har vi ikke hørt fra telefonen. */
+const UTEN_KONTAKT_MS = 3 * 60_000;
+/** Så lenge uten kontakt er det verdt å ringe sjåføren. */
+const LENGE_BORTE_MS = 15 * 60_000;
+const STAR_STILLE_MS = 5 * 60_000;
 
 export function Oversikt({ leder = false }: { leder?: boolean }) {
   const live = useQuery(liveQuery);
@@ -151,10 +154,13 @@ function SisteTurer() {
 
 type Tilstand = { tone: "ok" | "warn" | "crit"; tekst: string };
 
-/** Grønn: jobber. Gul: innlogget og på tur, men venter på GPS. Rød: frakoblet (ingen GPS på over 5 minutter). */
+/** Grønn: kjører eller står. Gul: venter på GPS eller ingen kontakt. Rød: borte i over et kvarter. */
 function tilstand(t: LiveTur): Tilstand {
-  if (!t.position_at) return { tone: "warn", tekst: "Innlogget, venter på GPS" };
-  if (Date.now() - new Date(t.position_at).getTime() > GAMMEL_MS) return { tone: "crit", tekst: `Frakoblet siden ${klokke(t.position_at)}` };
+  if (!t.position_at) return { tone: "warn", tekst: "Venter på GPS" };
+  const alder = Date.now() - new Date(t.position_at).getTime();
+  // Vi vet ikke om det er dekningen, batteriet eller appen. Punktene lagres på telefonen og kommer etter.
+  if (alder > UTEN_KONTAKT_MS) return { tone: alder > LENGE_BORTE_MS ? "crit" : "warn", tekst: `Ingen kontakt siden ${klokke(t.position_at)}` };
+  if (t.still_since && Date.now() - new Date(t.still_since).getTime() > STAR_STILLE_MS) return { tone: "ok", tekst: `Står stille siden ${klokke(t.still_since)}` };
   return { tone: "ok", tekst: `Jobber siden ${klokke(t.started_at)}` };
 }
 

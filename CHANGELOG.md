@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Live og Turlogg: ærlig GPS-status
+- Live viser «Står stille siden …» når bilen står, og «Ingen kontakt siden …» når vi ikke har hørt fra telefonen.
+  Rødt først etter et kvarter.
+- Turloggen sier når GPS mangler i en del av turen, så en rett strek ikke leses som kjørt vei.
+
 ### Sjåførappen: bedre GPS-sporing
 - Turen får et punkt i minuttet også når bilen står, så «står stille» ikke ser ut som «frakoblet».
 - Kommer du tilbake til appen etter et opphold, startes GPS-en igjen, og du får vite hvor lenge den var av.
