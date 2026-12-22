@@ -1,9 +1,10 @@
 // Rett et avvik: se hva som er meldt, skriv hva du gjorde, ta bilde av resultatet og lukk.
 // Lagres på telefonen og sendes når det er dekning.
 import * as Haptics from "expo-haptics";
+import { Knapp } from "../components/Knapp";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
 import { lukkAvvik } from "../lib/kjerne";
@@ -65,14 +66,7 @@ export default function LukkAvvik() {
 
       {a && (
         <View style={[styles.bunn, { borderColor: c.line }]}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={lukk}
-            disabled={sender}
-            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: sender ? 0.5 : 1 }]}
-          >
-            <Text style={[styles.knappTekst, { color: c.onAction }]}>{sender ? "Lagrer …" : "Rettet, lukk avviket"}</Text>
-          </Pressable>
+          <Knapp tekst={sender ? "Lagrer …" : "Rettet, lukk avviket"} onPress={lukk} opptatt={sender} />
         </View>
       )}
     </SafeAreaView>
@@ -85,6 +79,4 @@ const styles = StyleSheet.create({
   overskrift: { fontSize: 14, fontWeight: "500", marginTop: 8 },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8 },
-  knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 19, fontWeight: "600" },
 });

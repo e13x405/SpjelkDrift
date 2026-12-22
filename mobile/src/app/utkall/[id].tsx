@@ -2,6 +2,7 @@
 // Lederen ser svarene her. Svaret går i køen, så det kommer fram selv med dårlig dekning.
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";
+import { Knapp } from "../../components/Knapp";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -87,13 +88,7 @@ export default function UtkallSkjerm() {
 
       {(mitt || !u) && (
         <View style={[styles.bunn, { borderColor: c.line }]}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void svar("ja")}
-            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4 }]}
-          >
-            <Text style={[styles.knappTekst, { color: c.onAction }]}>Ja, jeg drar</Text>
-          </Pressable>
+          <Knapp tekst="Ja, jeg drar" onPress={() => void svar("ja")} />
           <Pressable
             accessibilityRole="button"
             onPress={() => void svar("nei")}
@@ -114,7 +109,5 @@ const styles = StyleSheet.create({
   rad: { padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   merknad: { padding: 12, fontSize: 15, marginTop: 8 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8 },
-  knapp: { alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 19, fontWeight: "600" },
   sekundar: { alignItems: "center", justifyContent: "center" },
 });

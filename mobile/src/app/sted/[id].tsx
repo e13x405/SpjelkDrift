@@ -17,6 +17,7 @@ import { frist, useOppgaver } from "../../lib/useOppgaver";
 import { Tilbake } from "../../components/Tilbake";
 import { PunktIkon } from "../../components/StedPunkter";
 import { punkterPaa, punktType } from "../../lib/stedsinfo";
+import { Segment } from "../../components/Segment";
 import { Knapp } from "../../components/Knapp";
 import * as runde from "../../lib/runde";
 import { useMeg } from "../../lib/useMeg";
@@ -83,22 +84,14 @@ export default function Sted() {
             <View>
               <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} merket={paaKartet} foto={foto} />
               {HAR_SATELLITT && (
-                <View style={[styles.velger, { backgroundColor: c.surface, borderRadius: radius.control }]}>
-                  {(["kart", "satellitt"] as const).map((k) => {
-                    const valgt = (k === "satellitt") === foto;
-                    return (
-                      <Pressable
-                        key={k}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: valgt }}
-                        // Kartet her følger lys og mørk modus, så turen får det samme.
-                        onPress={() => !valgt && setLag(k === "kart" && scheme === "dark" ? "apple" : k)}
-                        style={[styles.valg, { minHeight: size.touchTarget, borderRadius: radius.control - 3 }, valgt && { backgroundColor: c.raised }]}
-                      >
-                        <Text style={{ color: c.text, fontSize: 15, fontWeight: valgt ? "600" : "400" }}>{k === "kart" ? "Kart" : "Satellitt"}</Text>
-                      </Pressable>
-                    );
-                  })}
+                <View style={styles.velger}>
+                  <Segment
+                    paaKart
+                    valg={[{ verdi: "kart", navn: "Kart" }, { verdi: "satellitt", navn: "Satellitt" }]}
+                    valgt={foto ? "satellitt" : "kart"}
+                    // Kartet her følger lys og mørk modus, så turen får det samme.
+                    onVelg={(k) => setLag(k === "kart" && scheme === "dark" ? "apple" : k)}
+                  />
                 </View>
               )}
             </View>
@@ -207,8 +200,7 @@ const styles = StyleSheet.create({
   overskrift: { fontSize: 14, fontWeight: "500" },
   kort: { padding: 16, gap: 2, marginTop: 8 },
   rad: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
-  velger: { position: "absolute", top: 10, right: 10, flexDirection: "row", padding: 3 },
-  valg: { paddingHorizontal: 14, justifyContent: "center" },
+  velger: { position: "absolute", top: 10, right: 10 },
   bunn: { padding: 16 },
   sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

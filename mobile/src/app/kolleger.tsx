@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AktivitetValg } from "../components/AktivitetValg";
 import { Knapp } from "../components/Knapp";
 import { Tom } from "../components/Liste";
 import { Tilbake } from "../components/Tilbake";
@@ -58,6 +59,7 @@ export default function Kolleger() {
         {feil && <Text style={{ color: c.crit, fontSize: 15 }}>{feil}</Text>}
         {tur && <Text style={{ color: c.muted, fontSize: 15 }}>Avslutt turen din før du hjelper en annen.</Text>}
         {kolleger?.length === 0 && <Tom ikon="person" tittel="Ingen andre er ute" tekst="Kolleger som kjører en rute, dukker opp her." />}
+        {!tur && kolleger?.some((k) => k.request === "godtatt") && <AktivitetValg />}
         {kolleger?.map((k) => (
           <View key={k.trip_id} style={[styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }]}>
             <Text style={{ color: c.text, fontSize: 19, fontWeight: "600" }}>{k.user_name}</Text>

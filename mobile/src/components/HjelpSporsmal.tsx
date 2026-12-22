@@ -1,11 +1,12 @@
 // «Kari vil hjelpe deg»: spørsmålet vises øverst på turskjermen til sjåføren har svart.
+import { Knapp } from "./Knapp";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { sesongdrift, type Hjelp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 
 export function HjelpSporsmal({ topp }: { topp: number }) {
-  const { c, radius, size } = useTheme();
+  const { c, size } = useTheme();
   const [sporsmal, setSporsmal] = useState<Hjelp["requests"][number] | null>(null);
 
   useEffect(() => {
@@ -32,13 +33,7 @@ export function HjelpSporsmal({ topp }: { topp: number }) {
   return (
     <View style={[styles.kort, { top: topp, backgroundColor: c.surface, borderColor: c.action }]}>
       <Text style={{ color: c.text, fontSize: 19, fontWeight: "600" }}>{sporsmal.user_name} vil hjelpe deg</Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void svar(true)}
-        style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton }]}
-      >
-        <Text style={{ color: c.onAction, fontSize: 19, fontWeight: "600" }}>Ja, takk</Text>
-      </Pressable>
+      <Knapp tekst="Ja, takk" onPress={() => void svar(true)} />
       <Pressable accessibilityRole="button" onPress={() => void svar(false)} style={[styles.knapp, { minHeight: size.touchTarget }]}>
         <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Ikke nå</Text>
       </Pressable>

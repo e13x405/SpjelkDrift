@@ -2,12 +2,12 @@
 // Lagres på telefonen og sendes når det er dekning.
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
+import { Knapp } from "../components/Knapp";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
-import { Ikon } from "../components/Ikon";
 import { MeldValg } from "../components/MeldValg";
 import { meldAvvik, type Alvorlighet } from "../lib/kjerne";
 import { meldLagret } from "../lib/melding";
@@ -131,15 +131,7 @@ export default function MeldAvvik() {
 
       <View style={[styles.bunn, { borderColor: c.line }]}>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
-        <Pressable
-          accessibilityRole="button"
-          onPress={send}
-          disabled={sender}
-          style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: sender ? 0.5 : 1 }]}
-        >
-          <Ikon navn="avvik" farge={c.onAction} str={20} />
-          <Text style={[styles.knappTekst, { color: c.onAction }]}>{sender ? "Lagrer …" : "Send avvik"}</Text>
-        </Pressable>
+        <Knapp tekst={sender ? "Lagrer …" : "Send avvik"} ikon="avvik" onPress={send} opptatt={sender} />
       </View>
     </SafeAreaView>
   );
@@ -153,6 +145,4 @@ const styles = StyleSheet.create({
   valg: { flex: 1, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8 },
-  knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 19, fontWeight: "600" },
 });

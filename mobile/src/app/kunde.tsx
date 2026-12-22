@@ -2,6 +2,7 @@
 // utført arbeid, brannvern, vedlikeholdsplan og dokumenter, og melding eller bestilling av ekstra tur.
 import type { Schemas } from "@spjelkdrift/api";
 import * as Crypto from "expo-crypto";
+import { Knapp } from "../components/Knapp";
 import { File } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -410,16 +411,7 @@ export default function Kunde() {
       {side && side.sites.length > 0 && (
         <View style={[styles.bunn, { borderColor: c.line }]}>
           {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
-          <Pressable
-            accessibilityRole="button"
-            onPress={skriver ? send : () => skriv("ekstra_tur")}
-            disabled={sender}
-            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: sender ? 0.5 : 1 }]}
-          >
-            <Text style={[styles.knappTekst, { color: c.onAction }]}>
-              {sender ? "Sender …" : skriver ? (type === "ekstra_tur" ? "Be om brøyting" : "Send melding") : "Be om brøyting"}
-            </Text>
-          </Pressable>
+          <Knapp tekst={sender ? "Sender …" : skriver ? (type === "ekstra_tur" ? "Be om brøyting" : "Send melding") : "Be om brøyting"} onPress={skriver ? send : () => skriv("ekstra_tur")} opptatt={sender} />
           {!skriver && (
             <Pressable
               accessibilityRole="button"
@@ -474,5 +466,4 @@ const styles = StyleSheet.create({
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8 },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 18, fontWeight: "600" },
 });

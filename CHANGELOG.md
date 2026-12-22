@@ -21,11 +21,16 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - «Bør sjekkes» kan nå besvares: ble stedet kjørt eller ikke? Svaret gjelder i turlogg og fakturagrunnlag, og spørsmålet kommer ikke igjen.
 - I Live kan du sette sjåfør på rutene som ikke er startet.
 
-### Turskjermen er enklere å bruke
-- Arket nederst er lavt og kan dras opp og ned med fingeren. Kartet synes hele tiden, også når et valg er åpent.
-- «Bytt og mer» er delt opp: aktiviteten har sin egen knapp, og «Mer» viser høyst fire store valg som passer der bilen
-  er. Framme på et sted ligger «Bilde» rett ved navnet, og «Merk her» og «Hopp over» kommer fram i «Mer».
-- Stedene på turen har fått sitt eget ark. «Avslutt turen» ligger for seg selv og må holdes inne.
+### Turskjermen har ingen meny lenger
+- Brøyting, strøing og resten velges før turen starter, og gjelder hele turen. Det du valgte sist, står klart.
+- Kamera og pluss ligger på kartet. Pluss er til kum, kant, hinder, snøplass og nytt sted.
+- Trykk på et sted i kartet for å kjøre dit. Dra arket opp for søk, stedene og «Avslutt turen». Kartet synes hele tiden.
+- «Ferdig» vises når du er framme, eller når GPS-en er usikker. Ellers kan du krysse av i listen.
+
+### Roligere knapper i appen
+- Alle knapper har samme høyde, skrift og avrunding, og det er én fylt knapp per skjerm. Ikonene er tynnere og skriften
+  lettere. Det er fortsatt plass til hansker rundt knappene.
+- På kartet er bilen en pil i en hvit sirkel, og stedet du skal til har et hvitt skilt.
 
 ### Satellittbilder i appen, og veien vises i appen
 - iPhone har tre kart på turen: «Kart» (Kartverket), «Apple Maps» og «Satellitt». Apple Maps er lyst eller mørkt som

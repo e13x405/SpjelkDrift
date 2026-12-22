@@ -14,7 +14,7 @@ const UTE_M = 15;
 const MAKS_UNOYAKTIGHET_M = 20;
 const MIN_STEG_M = 2;
 
-export function useOmrade(turId: string | undefined, omrader: Omrade[], pos: KartPosisjon | null, fra: number) {
+export function useOmrade(turId: string | undefined, omrader: Omrade[], pos: KartPosisjon | null) {
   const [id, setId] = useState<string | null>(null);
   const omrade = omrader.find((o) => o.id === id) ?? null;
   const [punkter, setPunkter] = useState<P[]>([]);
@@ -33,7 +33,7 @@ export function useOmrade(turId: string | undefined, omrader: Omrade[], pos: Kar
     if (!turId || !omrade) return;
     let aktiv = true;
     lager
-      .sporSiden(turId, fra, MAKS_UNOYAKTIGHET_M)
+      .sporSiden(turId, 0, MAKS_UNOYAKTIGHET_M)
       .catch(() => [])
       .then((s) => {
         if (!aktiv) return;
@@ -43,10 +43,10 @@ export function useOmrade(turId: string | undefined, omrader: Omrade[], pos: Kar
     return () => {
       aktiv = false;
     };
-  }, [turId, omrade?.id, fra]);
+  }, [turId, omrade?.id]);
 
   useEffect(() => {
-    if (!omrade || !pos || !lest.current || pos.noyaktighet > MAKS_UNOYAKTIGHET_M || pos.t < fra) return;
+    if (!omrade || !pos || !lest.current || pos.noyaktighet > MAKS_UNOYAKTIGHET_M) return;
     if (tilOmrade(pos, omrade.flater) > UTE_M) return;
     setPunkter((p) => (p.length > 0 && meter(p[p.length - 1], pos) < MIN_STEG_M ? p : [...p, { lat: pos.lat, lon: pos.lon }]));
   }, [pos]);
