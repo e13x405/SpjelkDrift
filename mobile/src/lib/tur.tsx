@@ -82,7 +82,7 @@ function medUsendte(steder: Sted[], ko: lager.KoRad[]): Sted[] {
 
 const TurContext = createContext<TurTilstand | null>(null);
 
-const tilStopp = (s: Sted): Stopp => ({ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat,
+export const tilStopp = (s: Sted): Stopp => ({ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat,
   lon: s.lon, status: "venter", arrived_at: null, left_at: null, activities: [] });
 
 function stoppFraRute(rute: Rute | null, steder: Sted[]): Stopp[] {

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { IkonNavn } from "../../components/Ikon";
 import { Gruppe, GruppeTittel, IkonFlis, Rad } from "../../components/Liste";
+import { Tilbake } from "../../components/Tilbake";
 import { biometriNavn, biometriPa, lasOpp, settBiometri } from "../../lib/biometri";
 import { stoppGps } from "../../lib/gps";
 import { tomAlt } from "../../lib/lager";
@@ -13,6 +14,7 @@ import { useSession } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
 import { useTur } from "../../lib/tur";
 import { useMaskiner } from "../../lib/useMaskiner";
+import { useByttBedrift } from "../../lib/useByttBedrift";
 import { useMeg } from "../../lib/useMeg";
 
 type Valg = { til: Href; navn: string; under?: string; ikon: IkonNavn };
@@ -20,7 +22,8 @@ type Valg = { til: Href; navn: string; under?: string; ikon: IkonNavn };
 export default function Meg() {
   const { signOut } = useSession();
   const { c, size } = useTheme();
-  const { me, org, rolle, leder, modul, kanKjore, kanKalleUt } = useMeg();
+  const { me, org, rolle, leder, modul, kanKjore, kanKalleUt, ettKart } = useMeg();
+  const byttBedrift = useByttBedrift();
   const { maskiner } = useMaskiner();
   const maskinerMedVarsel = maskiner.filter((m) => m.service_status !== "ok" || m.eu_status !== "ok").length;
   // Punkter fra forrige tur som ikke er sendt, går tapt ved utlogging.
@@ -85,6 +88,7 @@ export default function Meg() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
+        {ettKart && <Tilbake onPress={() => router.navigate("/")} />}
         <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Meg</Text>
         {/* Navnet øverst åpner kontoen, som i Innstillinger på iPhone. */}
         <Gruppe>
@@ -98,6 +102,7 @@ export default function Meg() {
             under={[org?.name, modul("bygg") ? "Konto, passord og kalender" : "Konto og passord"].filter(Boolean).join("\n")}
             onPress={() => router.push("/konto")}
           />
+          {byttBedrift && <Rad tittel="Bytt bedrift" onPress={byttBedrift} />}
         </Gruppe>
         {grupper
           .filter((g) => g.valg.length > 0)

@@ -45,7 +45,7 @@ export default function UtkallSkjerm() {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void synkNa();
     // Ja: rett til startskjermen, der turen startes.
-    if (answer === "ja") router.replace("/");
+    if (answer === "ja") router.dismissTo("/");
   }
 
   const mitt = u?.answers.find((a) => a.user_id === meg);
