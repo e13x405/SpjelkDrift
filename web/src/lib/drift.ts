@@ -2,7 +2,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Geometry, LineString, Position } from "geojson";
 import { api } from "./api";
-import type { AvtaleInn, KundeInn, RuteInn, StedInn } from "./typer";
+import type { AvtaleInn, KundeInn, Rute, RuteInn, StedInn } from "./typer";
 import { lagreFil } from "./nedlasting";
 
 type Resultat<T> = { data?: T; error?: { message?: string } | unknown; response: Response };
@@ -65,6 +65,10 @@ export const ruterDatoQuery = (dato: string) =>
     queryKey: ["ruter", "dato", dato],
     queryFn: () => krev(api.GET("/api/sesongdrift/ruter", { params: { query: { dato } } })),
   });
+
+/** Fast sjåfør på ruta. Maskin, steder, veier og rekkefølge beholdes. */
+export const settFastSjafor = (r: Rute, user_id: string | null) =>
+  lagreRute(r.id, { name: r.name, site_ids: r.site_ids, steps: r.steps, assignment: { user_id, equipment_id: r.assignment.equipment_id ?? null } });
 
 /** Bytt sjåfør og/eller maskin for én natt (tom verdi = ingen den natten). */
 export const settNatt = (id: string, dato: string, body: { user_id: string | null; equipment_id: string | null }) =>
@@ -192,6 +196,13 @@ export const turloggQuery = (fra: string, til: string, filter: { rute?: string; 
         }),
       ),
   });
+
+export const avsluttTur = (id: string, ended_at: string) =>
+  krev(api.POST("/api/sesongdrift/turer/{id}/avslutt", { params: { path: { id } }, body: { ended_at } }));
+
+/** Lederens svar på «Bør sjekkes»: ble stedet kjørt? */
+export const avklarStopp = (id: string, site_id: string, done: boolean) =>
+  krev(api.PUT("/api/sesongdrift/turer/{id}/steder/{site_id}/avklar", { params: { path: { id, site_id } }, body: { done } }));
 
 export const turQuery = (id: string) =>
   queryOptions({

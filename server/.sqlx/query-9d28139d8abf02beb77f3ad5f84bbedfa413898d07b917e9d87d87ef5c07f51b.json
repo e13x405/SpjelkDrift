@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_visits\n                  SET status = $3, status_at = COALESCE(status_at, left_at, now()), resolved_at = now(), resolved_by = $4\n                WHERE trip_id = $1 AND site_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9d28139d8abf02beb77f3ad5f84bbedfa413898d07b917e9d87d87ef5c07f51b"
+}

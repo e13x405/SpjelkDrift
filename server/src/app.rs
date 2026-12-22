@@ -206,6 +206,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::turer::points))
         .routes(routes!(routes::sesongdrift::turer::end))
         .routes(routes!(routes::sesongdrift::turer::set_stop))
+        .routes(routes!(routes::sesongdrift::turer::resolve_stop))
         .routes(routes!(routes::sesongdrift::turer::new_stop))
         .routes(routes!(routes::sesongdrift::hjelp::overview))
         .routes(routes!(routes::sesongdrift::hjelp::ask))

@@ -53,6 +53,9 @@ pub struct Stop {
     /// Når GPS-en og sjåføren ikke er enige. Bare i detaljene for en avsluttet tur.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub check: Option<StopCheck>,
+    /// Lederen har svart på «Bør sjekkes» her, så statusen er lederens og ikke sjåførens.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resolved: Option<bool>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -120,6 +123,7 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                   ST_Y(s.position) AS "lat!", ST_X(s.position) AS "lon!",
                   v.arrived_at AS "arrived_at?", v.left_at AS "left_at?", v.status AS "status?",
                   v.status_at AS "status_at?", v.skip_reason AS "skip_reason?",
+                  (v.resolved_at IS NOT NULL) AS "resolved!",
                   k.status AS "k_status?", k.skip_reason AS "k_skip_reason?", k.name AS "k_name?"
              FROM sites s
              LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
@@ -180,6 +184,7 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                 activities,
                 colleague,
                 check: None,
+                resolved: r.resolved.then_some(true),
             })
         })
         .collect()
@@ -684,7 +689,9 @@ pub async fn set_stop(
         r#"INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at, skip_reason)
            VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (trip_id, site_id) DO UPDATE
-              SET status = EXCLUDED.status, status_at = EXCLUDED.status_at, skip_reason = EXCLUDED.skip_reason"#,
+              SET status = EXCLUDED.status, status_at = EXCLUDED.status_at, skip_reason = EXCLUDED.skip_reason,
+                  -- En markering som kommer etter at lederen svarte, er noe nytt å se på.
+                  resolved_at = NULL, resolved_by = NULL"#,
         ctx.org_id,
         trip.id,
         site_id,
@@ -710,6 +717,68 @@ pub async fn set_stop(
         .ok_or(AppError::NotFound)?;
     tx.commit().await?;
     Ok(Json(stop))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct ResolveInput {
+    /// Ble jobben gjort? Ja beholder eller setter «ferdig», nei setter «hoppet over».
+    pub done: bool,
+}
+
+/// Lederen svarer på «Bør sjekkes» for et sted på en avsluttet tur. Svaret gjelder i turlogg, rapporter og
+/// fakturagrunnlag. Kunden får ikke varsel om det i etterkant.
+#[utoipa::path(put, operation_id = "tur_resolve_stop", path = "/api/sesongdrift/turer/{id}/steder/{site_id}/avklar", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), ("site_id" = Uuid, Path)),
+    request_body = ResolveInput,
+    responses((status = 200, body = Trip), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn resolve_stop(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path((id, site_id)): Path<(Uuid, Uuid)>,
+    Json(input): Json<ResolveInput>,
+) -> AppResult<Json<Trip>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let trip = load_visible(&mut tx, &ctx, id).await?;
+    // Bare steder vi spør om, kan avklares. Er det alt svart, står det første svaret.
+    let open = super::sjekk::load(&mut tx, &[id]).await?.contains_key(&(id, site_id));
+    if open {
+        let before = sqlx::query_scalar!(
+            "SELECT status FROM site_visits WHERE trip_id = $1 AND site_id = $2 FOR UPDATE",
+            id,
+            site_id,
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        let status = if input.done {
+            VisitMark::Ferdig
+        } else {
+            VisitMark::HoppetOver
+        }
+        .as_str();
+        sqlx::query!(
+            r#"UPDATE site_visits
+                  SET status = $3, status_at = COALESCE(status_at, left_at, now()), resolved_at = now(), resolved_by = $4
+                WHERE trip_id = $1 AND site_id = $2"#,
+            id,
+            site_id,
+            status,
+            ctx.user.id,
+        )
+        .execute(&mut *tx)
+        .await?;
+        let before = json!({ "site_id": site_id, "status": before });
+        let after = json!({ "site_id": site_id, "status": status });
+        audit::record(
+            &mut tx,
+            ctx.audit("trip.resolve", "trip", id, Some(&before), Some(&after)),
+        )
+        .await?;
+    }
+    let trip = detail(&mut tx, trip).await?;
+    tx.commit().await?;
+    Ok(Json(trip))
 }
 
 #[derive(Deserialize, ToSchema)]

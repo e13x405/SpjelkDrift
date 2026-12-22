@@ -801,4 +801,28 @@ async fn steder_der_gps_og_sjafor_ikke_er_enige(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(sjekk(tur).await, (vec![], json!(0)));
+
+    // Lederen svarer: det ene ble ikke kjørt, det andre ble gjort, men ikke markert.
+    let tur = kjor(&kari, 80, sto(80), &["aldri der"], 86, None).await;
+    assert_eq!(sjekk(tur).await.1, 2);
+    let avklar = async |hvem: &str, navn: &str, done: bool| {
+        let url = format!("/api/sesongdrift/turer/{tur}/steder/{}/avklar", id[navn]);
+        call(&app, "PUT", &url, Some(hvem), o, Some(json!({ "done": done }))).await
+    };
+    let status = |tur: &Value, navn: &str| {
+        let stops = tur["stops"].as_array().unwrap();
+        stops.iter().find(|s| s["name"] == navn).unwrap()["status"].clone()
+    };
+    let (s, _) = avklar(&kari, "aldri der", true).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "sjåføren svarer ikke for lederen");
+    let (s, svar) = avklar(&t, "aldri der", false).await;
+    assert_eq!((s, status(&svar, "aldri der")), (StatusCode::OK, json!("hoppet_over")));
+    let avklart = |s: &&Value| s["resolved"] == true;
+    assert_eq!(svar["stops"].as_array().unwrap().iter().filter(avklart).count(), 1);
+    let (_, svar) = avklar(&t, "ikke markert", true).await;
+    assert_eq!(status(&svar, "ikke markert"), "ferdig");
+    assert_eq!(sjekk(tur).await, (vec![], json!(0)));
+    // Et sted vi ikke spør om, kan ikke endres denne veien.
+    let (_, svar) = avklar(&t, "ikke markert", false).await;
+    assert_eq!(status(&svar, "ikke markert"), "ferdig");
 }

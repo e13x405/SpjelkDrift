@@ -8,8 +8,7 @@ import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
-import { api } from "../../lib/api";
-import { alleRuterQuery, heltSporQuery, krev, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
+import { alleRuterQuery, avsluttTur, heltSporQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
 import { visMeter } from "../../lib/geo";
 import { visMinutter } from "../../lib/live";
 import { lagreFil } from "../../lib/nedlasting";
@@ -220,8 +219,7 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
   const qc = useQueryClient();
   const avslutt = useMutation({
     meta: { melding: "Turen er avsluttet" },
-    mutationFn: () =>
-      krev(api.POST("/api/sesongdrift/turer/{id}/avslutt", { params: { path: { id } }, body: { ended_at: new Date().toISOString() } })),
+    mutationFn: () => avsluttTur(id, new Date().toISOString()),
     onSuccess: () => void qc.invalidateQueries(),
   });
   // Stedet rapporten åpnes på, tom for ingen bestemt. Null: lukket.
@@ -306,7 +304,7 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
 }
 
 /** Hva som ikke stemmer mellom GPS-en og markeringen. GPS-en kan også ta feil, så teksten legger ikke skylden på noen. */
-const sjekkTekst = {
+export const sjekkTekst = {
   ikke_sett: "Markert ferdig, men GPS-en så ikke bilen her. Kanskje ligger stedet feil i kartet, eller jobben ble gjort uten bilen.",
   ikke_markert: "Bilen sto her, men stedet er ikke markert. Kanskje ble det glemt.",
   gps_mangler: "Markert ferdig. GPS-en var borte en stund, så sporet kan ikke vise om bilen var her.",
@@ -329,6 +327,7 @@ function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) 
           <div className="flex shrink-0 flex-col items-end gap-1">
             <Badge tone={stoppTone[s.status]}>{stoppTekst[s.status]}</Badge>
             {s.check && s.check !== "gps_mangler" && <Badge tone="warn">Bør sjekkes</Badge>}
+            {s.resolved && <span className="text-xs text-muted">Avklart av leder</span>}
             {s.skip_reason && <span className="text-xs text-muted">{grunnNavn[s.skip_reason]}</span>}
             {s.arrived_at && (
               <span className="tall text-xs text-muted">

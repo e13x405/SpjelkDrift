@@ -77,6 +77,7 @@ const handlingNavn: Record<string, string> = {
   open: "åpnet",
   end: "avsluttet",
   stop: "stoppet",
+  resolve: "avklart",
   points: "GPS-punkter",
   reading: "avlesning",
   service: "service",

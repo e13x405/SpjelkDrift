@@ -529,6 +529,11 @@ fn status_text(site: &Site, passes: &[Pass], clock: &Clock) -> String {
     match site.stop.status {
         StopStatus::Ferdig if colleague => "Markert ferdig av en kollega på en egen tur".into(),
         StopStatus::HoppetOver if colleague => format!("Hoppet over av en kollega på en egen tur{reason}"),
+        // Sjåføren skal ikke stå for noe lederen har bestemt.
+        StopStatus::Ferdig if site.stop.resolved.is_some() => "Kjørt, bekreftet av driftsleder i ettertid".into(),
+        StopStatus::HoppetOver if site.stop.resolved.is_some() => {
+            "Ikke kjørt, avklart av driftsleder i ettertid".into()
+        }
         StopStatus::Ferdig => match site.status_at {
             Some(t) => format!("Markert ferdig av sjåføren {}", clock.at(t)),
             None => "Markert ferdig av sjåføren".into(),

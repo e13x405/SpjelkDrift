@@ -29,6 +29,25 @@ export function varsel(t: LiveTur): { tone: "warn" | "crit"; tekst: string } | n
   return null;
 }
 
+const GLEMT_UTEN_KONTAKT_MS = 4 * 60 * 60_000;
+const GLEMT_STAR_MS = 3 * 60 * 60_000;
+
+/** Turen er trolig ferdig, men aldri avsluttet: telefonen har vært borte lenge, eller bilen har stått i timevis. */
+export function erGlemt(t: LiveTur): boolean {
+  const naa = Date.now();
+  if (naa - new Date(t.position_at ?? t.started_at).getTime() > GLEMT_UTEN_KONTAKT_MS) return true;
+  return !!t.still_since && naa - new Date(t.still_since).getTime() > GLEMT_STAR_MS;
+}
+
+/** Går det bra? Én setning om alle som er ute. Kort uten kontakt og GPS som starter opp, er ikke noe å melde. */
+export function overskrift(turer: LiveTur[]): string {
+  const trenger = turer.filter((t) => t.delayed || (t.position_at && varsel(t)?.tone === "crit"));
+  if (trenger.length === 0) return "Alt går som det skal";
+  if (trenger.length > 1) return `${trenger.length} av ${turer.length} sjåfører bør du se på`;
+  const v = varsel(trenger[0])!.tekst;
+  return `${trenger[0].user_name.split(" ")[0]}: ${v.charAt(0).toLowerCase()}${v.slice(1)}`;
+}
+
 /** Hvor bilen er i ruta nå, i én kort setning. */
 export function hvor(t: LiveTur): string {
   const her = t.stops.find((s) => s.here);

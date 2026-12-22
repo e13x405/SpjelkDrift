@@ -7,7 +7,8 @@ interface Props {
   alle: HjemKort[];
   skjult: (id: string) => boolean;
   vis: (id: string, paa: boolean) => void;
-  flytt: (id: string, retning: -1 | 1) => void;
+  /** Utelatt: rekkefølgen er fast. */
+  flytt?: (id: string, retning: -1 | 1) => void;
   tilbakestill: () => void;
   lukk: () => void;
 }
@@ -31,12 +32,16 @@ export function TilpassHjem({ alle, skjult, vis, flytt, tilbakestill, lukk }: Pr
               {k.navn}
               {k.app === "sesong" && <span className="ml-2 text-sm text-muted">Sesong</span>}
             </span>
+            {flytt && (
+              <>
             <button type="button" aria-label={`Flytt ${k.navn} opp`} disabled={i === 0} onClick={() => flytt(k.id, -1)} className="grid size-12 place-items-center rounded-control hover:bg-raised disabled:opacity-30">
               <Ikon navn="opp" />
             </button>
             <button type="button" aria-label={`Flytt ${k.navn} ned`} disabled={i === alle.length - 1} onClick={() => flytt(k.id, 1)} className="grid size-12 place-items-center rounded-control hover:bg-raised disabled:opacity-30">
               <Ikon navn="ned" />
             </button>
+              </>
+            )}
             <Switch label={`Vis ${k.navn}`} checked={!skjult(k.id)} onChange={(p) => vis(k.id, p)} />
           </li>
         ))}

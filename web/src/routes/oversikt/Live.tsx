@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { FeatureCollection, Geometry } from "geojson";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { liveStedLag, sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
@@ -27,15 +27,40 @@ export function Live() {
   const { orgId } = appRoute.useRouteContext();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
   const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
-
   const live = useQuery(liveQuery);
+  const turer = useMemo(() => sorterTurer(live.data ?? []), [live.data]);
+
+  return (
+    <div className="flex h-full flex-col gap-5">
+      <PageHeader title="Live" over={<Oppdatert tid={live.dataUpdatedAt} />}>
+        {leder && (
+          <Link to="/utkall" className={hovedKnappKlasse}>
+            Kall ut sjåfører
+          </Link>
+        )}
+      </PageHeader>
+      <ErrorText>{live.error ? `Får ikke kontakt med serveren: ${live.error.message}` : null}</ErrorText>
+      {live.isPending ? <Laster /> : <LiveInnhold turer={turer} leder={leder} />}
+    </div>
+  );
+}
+
+/** «Tirsdag 22. desember · oppdatert 14:03». */
+export const Oppdatert = ({ tid }: { tid: number }) => (
+  <span className="tall">
+    {iDag()}
+    {tid > 0 && ` · oppdatert ${klokke(new Date(tid).toISOString())}`}
+  </span>
+);
+
+/** Tallene, kartet og listene. Brukes av Live og av Hjem mens det brøytes. `forst` står øverst ved siden av kartet. */
+export function LiveInnhold({ turer, leder, forst }: { turer: LiveTur[]; leder: boolean; forst?: ReactNode }) {
   const steder = useQuery(stederQuery);
   const ruter = useQuery({ ...ruterDatoQuery(dato(new Date())), refetchInterval: 60_000 });
   const siste = useQuery({ ...turloggQuery(dato(new Date(Date.now() - 864e5)), dato(new Date())), refetchInterval: 60_000 });
   const [valgt, setValgt] = useState<string | null>(null);
   const velg = (id: string) => setValgt((v) => (v === id ? null : id));
 
-  const turer = useMemo(() => sorterTurer(live.data ?? []), [live.data]);
   const valgtTur = turer.find((t) => t.trip_id === valgt) ?? null;
 
   // Det som er kjørt i denne vakta, og rutene ingen har begynt på.
@@ -53,7 +78,7 @@ export function Live() {
   const vaktIGang = turer.length > 0 || ferdige.length > 0;
 
   const stederGeo = useMemo(() => stederMedTilstand(steder.data ?? [], turer, valgtTur), [steder.data, turer, valgtTur]);
-  const klar = steder.isSuccess && live.isSuccess;
+  const klar = steder.isSuccess;
   const omfang = useMemo(() => {
     if (!klar) return null;
     // Er noen ute, er det rutene deres som er interessante, ikke stedene langt unna.
@@ -72,23 +97,7 @@ export function Live() {
   }, [valgtTur, heltSpor.data]);
 
   return (
-    <div className="flex h-full flex-col gap-5">
-      <PageHeader
-        title="Live"
-        over={
-          <span className="tall">
-            {iDag()}
-            {live.dataUpdatedAt > 0 && ` · oppdatert ${klokke(new Date(live.dataUpdatedAt).toISOString())}`}
-          </span>
-        }
-      >
-        {leder && (
-          <Link to="/utkall" className={hovedKnappKlasse}>
-            Kall ut sjåfører
-          </Link>
-        )}
-      </PageHeader>
-      <ErrorText>{live.error ? `Får ikke kontakt med serveren: ${live.error.message}` : null}</ErrorText>
+    <>
       {turer.length > 0 && <Nokkeltall turer={turer} ikkeStartet={ikkeStartet.length} />}
 
       <div className="grid min-h-0 flex-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -106,7 +115,7 @@ export function Live() {
           )}
         </Kart>
         <div className="flex min-w-0 flex-col gap-5">
-          {live.isPending && <Laster />}
+          {forst}
           {turer.length > 0 && (
             <section aria-label="Sjåfører">
               <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
@@ -122,12 +131,12 @@ export function Live() {
               </ul>
             </section>
           )}
-          {live.isSuccess && turer.length === 0 && <IngenUte siste={ferdige.length > 0 ? [] : (siste.data ?? []).slice(0, 5)} />}
-          {vaktIGang && <IkkeStartet ruter={ikkeStartet} />}
+          {turer.length === 0 && <IngenUte siste={ferdige.length > 0 ? [] : (siste.data ?? []).slice(0, 5)} />}
+          {vaktIGang && <IkkeStartet ruter={ikkeStartet} leder={leder} />}
           <FerdigeTurer turer={ferdige} />
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
