@@ -17,7 +17,9 @@ import { HoldKnapp } from "../components/HoldKnapp";
 import { HjelpSporsmal } from "../components/HjelpSporsmal";
 import { OmradeTegning } from "../components/OmradeTegning";
 import { RuteTegning } from "../components/RuteTegning";
+import { MerkPunkt } from "../components/MerkPunkt";
 import { NyttSted } from "../components/NyttSted";
+import { StedPunkter } from "../components/StedPunkter";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
 import { PosisjonVarsel } from "../components/PosisjonVarsel";
@@ -36,6 +38,7 @@ import { useVei } from "../lib/useVei";
 import { langs, veiKamera } from "../lib/vei";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
+import { forklaringer, naermesteSted, punkterRundt, punktType, VIS_KODE_M, type PunktType } from "../lib/stedsinfo";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
@@ -96,7 +99,7 @@ const STATUSTEKST: Record<Stopp["status"], string> = {
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, aktivitetFra, nyttSted, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, aktivitetFra, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
   const { tilgang } = useTilgang();
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
@@ -112,6 +115,8 @@ export default function TurPagar() {
   const [umarkerte, setUmarkerte] = useState<string[] | null>(null);
   // Hvor bilen sto da sjåføren trykket «Nytt sted», så punktet ikke flytter seg mens navnet skrives.
   const [nyttHer, setNyttHer] = useState<{ lat: number; lon: number } | null>(null);
+  // Det samme når noe skal merkes: der bilen sto da knappen ble trykket.
+  const [merkHer, setMerkHer] = useState<{ lat: number; lon: number; sted: { id: string; name: string }; svakGps: boolean } | null>(null);
   const [na, setNa] = useState(Date.now());
   const { height: skjermHoyde, width: skjermBredde } = useWindowDimensions();
   const [arkHoyde, setArkHoyde] = useState(0);
@@ -271,8 +276,14 @@ export default function TurPagar() {
 
   /** I fart, på vei til neste sted: bare det viktigste. */
   const enkel = kjorer && !framme && !omrade && !apnet && !!neste;
-  // Portkode og «pass opp for …» står på stedet, og skal vises der jobben gjøres.
-  const merknad = neste ? steder.find((s) => s.id === neste.site_id)?.note : null;
+  // Notatet, forklaringene og portkoden vises der jobben gjøres. Koden litt før, for porten kan stå et stykke unna.
+  const nesteSted = neste ? steder.find((s) => s.id === neste.site_id) : undefined;
+  const merknad = [nesteSted?.note, forklaringer(nesteSted)].filter(Boolean).join(" · ");
+  const naer = !!neste && !!posisjon && tilSted(posisjon, neste) <= VIS_KODE_M;
+  const portkode = neste && (naer || visListe) ? portkoder[neste.site_id] : undefined;
+  const punkter = posisjon ? punkterRundt(posisjon, steder) : [];
+  // Punkter fra vegdatabanken skal krediteres der de vises (NLOD).
+  const kreditt = [kilde.kreditt, punkter.some((p) => p.nvdb_id) && "NVDB, Statens vegvesen (NLOD)"].filter(Boolean).join(" · ");
 
   if (!tur) return <Redirect href="/" />;
 
@@ -338,6 +349,30 @@ export default function TurPagar() {
     if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
     setVisListe(false);
     setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
+  }
+
+  function merkNoeHer() {
+    if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
+    // Et sted som nettopp er lagret på turen, er ikke i stedslisten før det er sendt.
+    const alle = [...steder, ...stops.map((s) => ({ id: s.site_id, name: s.name, lat: s.lat, lon: s.lon }))];
+    const paa = (framme || paaOmradet) && neste ? { id: neste.site_id, name: neste.name } : naermesteSted(posisjon, alle);
+    if (!paa) return meld({ tekst: "Ingen steder i nærheten", undertekst: "Lagre stedet først med «Nytt sted»", tone: "venter", plass: "topp" });
+    setVisListe(false);
+    setMerkHer({ lat: posisjon.lat, lon: posisjon.lon, sted: { id: paa.id, name: paa.name }, svakGps: posisjon.noyaktighet > 25 });
+  }
+
+  async function merk(kind: PunktType) {
+    if (!merkHer) return;
+    setMerkHer(null);
+    const angre = await merkPunkt(merkHer.sted.id, kind, merkHer);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    meld({
+      tekst: `Merket: ${punktType(kind).navn}`,
+      undertekst: tilkoblet ? merkHer.sted.name : "Lagret på telefonen, sendes når du har dekning",
+      tone: tilkoblet ? "ok" : "venter",
+      plass: "topp",
+      valg: { tekst: "Angre", gjor: () => void angre() },
+    });
   }
 
   /**
@@ -428,6 +463,7 @@ export default function TurPagar() {
             />
           </Marker>
         ))}
+        <StedPunkter punkter={punkter} />
         {posisjon && <BilMarkor pos={posisjon} retning={retning} />}
       </MapView>
 
@@ -477,7 +513,9 @@ export default function TurPagar() {
         </View>
       )}
 
-      {!nyttHer && <HjelpSporsmal topp={inn.top + 8} />}
+      {!nyttHer && !merkHer && <HjelpSporsmal topp={inn.top + 8} />}
+
+      {merkHer && <MerkPunkt stedNavn={merkHer.sted.name} svakGps={merkHer.svakGps} onVelg={(k) => void merk(k)} onAvbryt={() => setMerkHer(null)} />}
 
       {nyttHer && (
         <NyttSted
@@ -498,9 +536,9 @@ export default function TurPagar() {
         />
       )}
 
-      {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres. */}
-      {!nyttHer && <View onLayout={(e) => setArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
-        {kilde.kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>}
+      {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres eller noe merkes. */}
+      {!nyttHer && !merkHer && <View onLayout={(e) => setArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
+        {!!kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kreditt}</Text>}
         {omrade && dekker && (
           <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
         )}
@@ -595,6 +633,11 @@ export default function TurPagar() {
                   {framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
                 </Text>
                 <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={1}>{neste.name}</Text>
+                {!!portkode && (
+                  <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", paddingHorizontal: 2, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+                    Portkode {portkode}
+                  </Text>
+                )}
                 {!!merknad && (framme || visListe) && (
                   <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
                 )}
@@ -662,16 +705,20 @@ export default function TurPagar() {
             {neste && !framme && !kjorer && (
               <Pressable accessibilityRole="button" accessibilityLabel="Ta bilde" onPress={() => void taBilde()} style={[styles.del, graa]}>
                 <Ikon navn="kamera" farge={c.text} str={22} />
-                <Text style={[styles.delTekst, { color: c.text }]}>Ta bilde</Text>
+                <Text style={[styles.delTekst, { color: c.text }]}>Bilde</Text>
               </Pressable>
             )}
-            <Pressable accessibilityRole="button" onPress={() => router.push("/steder")} style={[styles.del, graa]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Finn et sted" onPress={() => router.push("/steder")} style={[styles.del, graa]}>
               <Ikon navn="sok" farge={c.text} str={22} />
-              <Text style={[styles.delTekst, { color: c.text }]}>Finn et sted</Text>
+              <Text style={[styles.delTekst, { color: c.text }]}>Finn sted</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={nyttStedHer} style={[styles.del, graa]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Nytt sted her" onPress={nyttStedHer} style={[styles.del, graa]}>
               <Ikon navn="pluss" farge={c.text} str={22} />
-              <Text style={[styles.delTekst, { color: c.text }]}>Nytt sted her</Text>
+              <Text style={[styles.delTekst, { color: c.text }]}>Nytt sted</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Merk kum, kant, hinder eller snøplass her" onPress={merkNoeHer} style={[styles.del, graa]}>
+              <Ikon navn="kum" farge={c.text} str={22} />
+              <Text style={[styles.delTekst, { color: c.text }]}>Merk her</Text>
             </Pressable>
           </View>
         )}

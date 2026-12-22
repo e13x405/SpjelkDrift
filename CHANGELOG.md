@@ -18,6 +18,22 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   handler da bare om brøytingen.
 - Uten Penger er tekstene om fakturagrunnlag og manglende kundenummer borte.
 
+### Info til sjåføren om stedet: hindre, snøplass og portkode
+- Ny fane «Til sjåføren» på stedet. Lederen klikker i kartet der det er en kum, fartshump, kant eller annet hinder, og
+  der snøen skal ligge. Punktene kan dras, og hvert punkt kan ha en kort forklaring.
+- På turen vises punktene i kartet når bilen er i nærheten. Forklaringene står på arket når bilen er framme.
+- Sjåføren kan merke noe der bilen står: «Bytt og mer», «Merk her», og ett trykk på hva det er. Det virker uten
+  dekning og kan angres.
+- Portkoden har fått sitt eget felt. Den vises på turen når bilen er mindre enn 300 meter unna, og ellers når man
+  trykker «Vis». Bare ledere og de som kjører, ser den. Den er ikke med på kundesiden, i rapporter, i eksport eller i
+  endringsloggen, og SpjelkDrift-support får den ikke. Ligger koder i notatet i dag, bør de flyttes hit.
+
+### Forslag til fartshumper og kummer fra Vegvesenet
+- «Hent forslag» på «Til sjåføren» viser fartshumper og kummer som er registrert på veiene ved stedet. Klikk på dem som
+  skal med, eller ta med alle av samme slag. Ingenting legges inn av seg selv.
+- Kummene er mest sluk, og dekningen varierer mye fra kommune til kommune. Parkeringsplasser og gårdsplasser må merkes
+  for hånd.
+
 ### Når GPS-en og sjåføren ikke er enige
 - Appen: er noen steder ikke markert når turen avsluttes, vises de i en liste med «Ferdig» og «Hoppet over», så ingen
   blir glemt. Du kan alltid avslutte uten å svare, og det virker uten dekning.

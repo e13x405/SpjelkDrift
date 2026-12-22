@@ -21,6 +21,7 @@ import { stedGeometri, stederSomGeoJson } from "./felles";
 import { Rapport } from "./Rapport";
 import { SisteTurer } from "./SisteTurer";
 import { StedFaner, type StedFane } from "./StedFaner";
+import { TilSjaforen } from "./TilSjaforen";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
 
 export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane: StedFane; endre: () => void }) {
@@ -73,6 +74,7 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
           <Stedskart sted={sted} />
         </MedSidekolonne>
       )}
+      {fane === "sjafor" && <TilSjaforen sted={sted} />}
       {fane === "aktivitet" && (
         <div className="space-y-4 rounded-card bg-surface p-4 md:max-w-2xl">
           {tillegg.feilmelding && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
@@ -138,7 +140,7 @@ function Fakta({ sted }: { sted: Sted }) {
     ["Adresse", sted.address],
     ["Type", [stedTypeNavn(sted.kind), stedMal(sted)].filter(Boolean).join(", ")],
     ["Tar vanligvis", tid ? visMinutter(tid) : null],
-    ["Til sjåføren", sted.note && <span className="whitespace-pre-line">{sted.note}</span>],
+    ["Notat", sted.note && <span className="whitespace-pre-line">{sted.note}</span>],
   ];
   return (
     <section aria-label="Om stedet" className="rounded-card bg-surface p-5">

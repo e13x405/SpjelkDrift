@@ -8,7 +8,8 @@ import { erExpoGo, gjenopprettGps, startGps, stoppGps, type GpsModus } from "./g
 import { dekningAv, kontaktNa, meldKontakt, vedKontakt, type Dekning } from "./kontakt";
 import * as lager from "./lager";
 import { meld } from "./melding";
-import { sesongdrift, type Aktivitet, type Grunn, type Rute, type Sted, type Stopp } from "./sesongdrift";
+import { punkterPaa, type PunktType, type StedPunkt } from "./stedsinfo";
+import { ApiFeil, sesongdrift, type Aktivitet, type Grunn, type Rute, type Sted, type Stopp } from "./sesongdrift";
 import { hentStopp, synkNa } from "./synk";
 
 /** Turen til kollegaen som har sagt ja til hjelp. */
@@ -19,6 +20,10 @@ type TurTilstand = {
   tur: lager.LokalTur | null;
   ruter: Rute[];
   steder: Sted[];
+  /** Portkoder per sted. Tom for dem som ikke skal se dem. */
+  portkoder: Record<string, string>;
+  /** Merker noe på et sted, også uten dekning. Gir en funksjon som angrer. */
+  merkPunkt: (stedId: string, kind: PunktType, pos: { lat: number; lon: number }) => Promise<() => Promise<void>>;
   /** Punkter og hendelser som ikke er sendt ennå. */
   ventende: number;
   /** Når telefonen fram til serveren, og hvis ikke: mangler den nett, eller kommer ingenting gjennom? */
@@ -63,6 +68,20 @@ async function varsleOmHull(turId: string) {
   });
 }
 
+/** Legger det som er merket på telefonen og ikke sendt ennå, oppå stedene fra serveren. */
+function medUsendte(steder: Sted[], ko: lager.KoRad[]): Sted[] {
+  let ut = steder;
+  for (const op of ko) {
+    const { site_id, ...p } = JSON.parse(op.body) as StedPunkt & { site_id: string };
+    ut = ut.map((s) => {
+      if (s.id !== site_id) return s;
+      const andre = punkterPaa(s).filter((x) => x.id !== p.id);
+      return { ...s, points: op.kind === "punkt" ? [...andre, p] : andre };
+    });
+  }
+  return ut;
+}
+
 const TurContext = createContext<TurTilstand | null>(null);
 
 const tilStopp = (s: Sted): Stopp => ({ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat,
@@ -85,6 +104,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const [tur, setTur] = useState<lager.LokalTur | null>(null);
   const [ruter, setRuter] = useState<Rute[]>([]);
   const [steder, setSteder] = useState<Sted[]>([]);
+  const [portkoder, setPortkoder] = useState<Record<string, string>>({});
   const [ventende, setVentende] = useState(0);
   const [nettOppe, setNettOppe] = useState(true);
   const [kontakt, setKontakt] = useState(kontaktNa);
@@ -100,8 +120,24 @@ export function TurProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const oppfrisk = useCallback(async () => {
+    // For seg, så en feil her ikke stopper steder og ruter.
+    void sesongdrift
+      .portkoder()
+      .catch((e) => {
+        // Uten tilgang lenger (ny rolle eller modul av) skal kodene bort fra telefonen. Uten dekning beholdes de.
+        if (e instanceof ApiFeil && (e.status === 401 || e.status === 403)) return {};
+        return null;
+      })
+      .then(async (k) => {
+        if (!k) return;
+        setPortkoder(k);
+        await lager.skrivMellomlager("portkoder", k);
+      });
     try {
-      const [s, r] = await Promise.all([sesongdrift.steder(), sesongdrift.ruter()]);
+      // Leses før og etter, for et punkt kan bli sendt mens stedene hentes.
+      const for_ = await lager.usendteStedPunkter();
+      const [fraServer, r] = await Promise.all([sesongdrift.steder(), sesongdrift.ruter()]);
+      const s = medUsendte(fraServer, [...for_, ...(await lager.usendteStedPunkter())]);
       setSteder(s);
       setRuter(r);
       await lager.skrivMellomlager("steder", s);
@@ -122,6 +158,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
       const m = await lager.lesMellomlager();
       setSteder(m.steder);
       setRuter(m.ruter);
+      setPortkoder((await lager.lesNokkel<Record<string, string>>("portkoder")) ?? {});
       await lesLokalt();
       const aktiv = await lager.aktivTur();
       if (aktiv) {
@@ -196,7 +233,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<TurTilstand>(
     () => ({
-      klar, tur, ruter, steder, ventende, dekning, tilkoblet, modus, aktivitet, oppfrisk,
+      klar, tur, ruter, steder, portkoder, ventende, dekning, tilkoblet, modus, aktivitet, oppfrisk,
       async velgAktivitet(a) {
         if (a === aktivitet) return;
         setAktivitet(a);
@@ -259,6 +296,21 @@ export function TurProvider({ children }: { children: ReactNode }) {
         await lager.settStopp(tur.id, [...tur.stops, stopp]);
         void synkNa();
       },
+      async merkPunkt(stedId, kind, pos) {
+        const turId = tur?.id;
+        const punkt = { id: Crypto.randomUUID(), kind, lat: pos.lat, lon: pos.lon, note: null, created_by: null, created_by_name: null, nvdb_id: null };
+        const lagre = async (op: "punkt" | "slett_punkt") => {
+          if (!turId) return;
+          const body = op === "punkt" ? { site_id: stedId, id: punkt.id, kind, lat: pos.lat, lon: pos.lon } : { site_id: stedId, id: punkt.id };
+          await lager.leggIKo(turId, op, body);
+          const oppdatert = (l: Sted[]) => medUsendte(l, [{ seq: 0, trip_id: turId, kind: op, body: JSON.stringify({ ...punkt, site_id: stedId }) }]);
+          setSteder(oppdatert);
+          await lager.skrivMellomlager("steder", oppdatert((await lager.lesMellomlager()).steder));
+          void synkNa();
+        };
+        await lagre("punkt");
+        return () => lagre("slett_punkt");
+      },
       async settStatus(siteId, status, at, grunn) {
         if (!tur) return;
         const naa = new Date(at ?? Date.now()).toISOString();
@@ -271,7 +323,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         void synkNa();
       },
     }),
-    [klar, tur, ruter, steder, ventende, dekning, tilkoblet, modus, aktivitet, byttet, valgtSted, hjelping, oppfrisk],
+    [klar, tur, ruter, steder, portkoder, ventende, dekning, tilkoblet, modus, aktivitet, byttet, valgtSted, hjelping, oppfrisk],
   );
 
   return <TurContext.Provider value={value}>{children}</TurContext.Provider>;

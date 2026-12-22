@@ -7,7 +7,7 @@ use axum::{
     body::Body,
     http::{Request, StatusCode, header},
 };
-use common::{app, call, login, org};
+use common::{app, call, enable, login, org};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use spjelkdrift_server::{
@@ -250,6 +250,10 @@ async fn support_tilgang_er_tidsbegrenset_og_logges_hos_kunden(pool: PgPool) {
     let (status, body) = call(&app, "GET", "/api/org", Some(&support), Some(org_a), None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["name"], "Brøyt AS");
+    // Portkodene til kundens steder får supporten aldri, selv med tilgang.
+    enable(&pool, org_a, &["sesongdrift"]).await;
+    let (status, _) = call(&app, "GET", "/api/steder/portkoder", Some(&support), Some(org_a), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, _) = call(&app, "GET", "/api/org", Some(&support), Some(org_b), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "bare organisasjonen som ga tilgang");
 

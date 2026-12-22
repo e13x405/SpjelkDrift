@@ -21,6 +21,7 @@ use crate::{
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
     kinds::{SiteKind, clean, required_name},
+    routes::stedsinfo::SitePoint,
 };
 
 #[derive(Serialize, ToSchema)]
@@ -51,6 +52,8 @@ pub struct Site {
     /// Sist stedet ble brøytet: markert ferdig, eller bilen har vært innom og kjørt videre uten å hoppe over det.
     pub last_done_at: Option<DateTime<Utc>>,
     pub archived: bool,
+    /// Kummer, fartshumper, kanter og hvor snøen skal.
+    pub points: Vec<SitePoint>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -162,7 +165,12 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                   (SELECT max(COALESCE(v.status_at, v.left_at)) FROM site_visits v
                     WHERE v.site_id = s.id AND v.status IS DISTINCT FROM 'hoppet_over'
                       AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)) AS last_done_at,
-                  s.archived_at IS NOT NULL AS "archived!"
+                  s.archived_at IS NOT NULL AS "archived!",
+                  COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind,
+                                       'lat', ST_Y(p.position), 'lon', ST_X(p.position), 'note', p.note,
+                                       'created_by', p.created_by, 'nvdb_id', p.nvdb_id, 'created_by_name', u.name) ORDER BY p.created_at)
+                              FROM site_points p LEFT JOIN users u ON u.id = p.created_by
+                             WHERE p.site_id = s.id), '[]') AS "points!: sqlx::types::Json<Vec<SitePoint>>"
              FROM sites s
              LEFT JOIN customers c ON c.id = s.customer_id
              LEFT JOIN LATERAL (
@@ -204,6 +212,7 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                 visits_counted: r.visits_counted,
                 last_done_at: r.last_done_at,
                 archived: r.archived,
+                points: r.points.0,
             })
         })
         .collect()
