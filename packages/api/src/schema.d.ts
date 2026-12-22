@@ -2843,6 +2843,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/portkoder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portkodene til stedene som er i bruk. Appen henter alle, så sjåføren har dem uten dekning. */
+        get: operations["steder_codes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}": {
         parameters: {
             query?: never;
@@ -3024,6 +3041,57 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}/portkode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sett, bytt eller fjern portkoden. Endringsloggen sier bare at den ble endret. */
+        put: operations["steder_code_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}/punkter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merk noe på stedet. Sjåføren gjør det der hen står, lederen i kartet. */
+        post: operations["steder_point_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steder/{id}/punkter/{point_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Flytt punktet, eller endre type og forklaring. */
+        put: operations["steder_point_update"];
+        post?: never;
+        delete: operations["steder_point_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5774,6 +5842,8 @@ export interface components {
              * @description Tiden stedet tar, satt for hånd (minutter).
              */
             plan_minutes?: number | null;
+            /** @description Kummer, fartshumper, kanter og hvor snøen skal. */
+            points: components["schemas"]["SitePoint"][];
             /** Format: int32 */
             radius_m: number;
             /**
@@ -5786,6 +5856,15 @@ export interface components {
              * @description Antall besøk typisk tid bygger på (høyst 10).
              */
             visits_counted: number;
+        };
+        SiteAccessCode: {
+            code: string;
+            /** Format: uuid */
+            site_id: string;
+        };
+        SiteAccessCodeInput: {
+            /** @description Tom fjerner koden. */
+            code?: string | null;
         };
         SiteChange: {
             /** Format: date-time */
@@ -5866,6 +5945,38 @@ export interface components {
          * @enum {string}
          */
         SiteKind: "vei" | "parkering" | "naering" | "privat" | "annet";
+        SitePoint: {
+            /** Format: uuid */
+            created_by?: string | null;
+            created_by_name?: string | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["SitePointKind"];
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            note?: string | null;
+        };
+        SitePointInput: {
+            /**
+             * Format: uuid
+             * @description Laget av appen, så punktet kan sendes på nytt etter brudd i dekningen uten å bli to.
+             */
+            id?: string | null;
+            kind: components["schemas"]["SitePointKind"];
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            /** @description Kort forklaring, høyst 200 tegn. */
+            note?: string | null;
+        };
+        /**
+         * @description Det sjåføren trenger å vite om på et sted.
+         * @enum {string}
+         */
+        SitePointKind: "kum" | "fartshump" | "kant" | "hinder" | "snoplass";
         SnapInput: {
             /** @description Klikkene på kartet som [lon, lat], i rekkefølge. 2–100 punkter. */
             points: number[][];
@@ -14638,6 +14749,36 @@ export interface operations {
             };
         };
     };
+    steder_codes: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteAccessCode"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     steder_update: {
         parameters: {
             query?: never;
@@ -15270,6 +15411,200 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_code_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteAccessCodeInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_point_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePointInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePoint"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_point_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+                point_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePointInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePoint"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_point_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+                point_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

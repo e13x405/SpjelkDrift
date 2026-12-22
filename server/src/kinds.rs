@@ -48,6 +48,21 @@ text_enum!(
 );
 
 text_enum!(
+    /// Det sjåføren trenger å vite om på et sted.
+    SitePointKind {
+        /// Kumlokk.
+        Kum => "kum",
+        Fartshump => "fartshump",
+        /// Kantstein eller annen kant skjæret kan ta i.
+        Kant => "kant",
+        /// Noe annet å passe på.
+        Hinder => "hinder",
+        /// Her skal snøen ligge.
+        Snoplass => "snoplass",
+    }
+);
+
+text_enum!(
     /// Linjetype i en prisavtale.
     PriceKind {
         /// Fast beløp for avtaleperioden.

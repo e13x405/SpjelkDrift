@@ -73,6 +73,10 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::stedsimport::import))
         .routes(routes!(routes::stedsimport::template))
         .routes(routes!(routes::steder::update))
+        .routes(routes!(routes::stedsinfo::create))
+        .routes(routes!(routes::stedsinfo::update, routes::stedsinfo::delete))
+        .routes(routes!(routes::stedsinfo::codes))
+        .routes(routes!(routes::stedsinfo::set_code))
         .routes(routes!(routes::kart::snap))
         .routes(routes!(routes::kart::roads_in_area))
         .routes(routes!(

@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.kind, ST_Y(p.position) AS \"lat!\", ST_X(p.position) AS \"lon!\", p.note, p.created_by,\n                  u.name AS \"created_by_name?\"\n             FROM site_points p LEFT JOIN users u ON u.id = p.created_by\n            WHERE p.id = $1 AND p.site_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "lat!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 3,
+        "name": "lon!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_by",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "created_by_name?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "923193739b5448fdee14f82d182b8795254189d49634aae5aba3ef9d5c3ea2d7"
+}
