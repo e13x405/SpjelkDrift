@@ -13,7 +13,7 @@ import { Knapp } from "./Knapp";
 export function DraDit({ sted }: { sted: Sted }) {
   const { c } = useTheme();
   const { klar, tur, start, taSted } = useTur();
-  const { kanKjore } = useMeg();
+  const { kanKjore, turskjerm } = useMeg();
   const [opptatt, setOpptatt] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
   if (!kanKjore) return null;
@@ -25,7 +25,7 @@ export function DraDit({ sted }: { sted: Sted }) {
     const melding = tur ? await taSted(sted).then(() => null) : await start(null, sted);
     setOpptatt(false);
     if (melding) setFeil(melding);
-    else router.dismissTo("/tur");
+    else router.dismissTo(turskjerm);
   }
 
   return (

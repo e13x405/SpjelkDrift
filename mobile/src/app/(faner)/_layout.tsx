@@ -1,4 +1,5 @@
 // De tre fanene i appen: «Nå» (det neste du skal gjøre), «Oppgaver» og «Meg» (timer, verktøy og konto).
+// Bedrifter med bare Brøyting har ingen faner: der er kartet hele appen.
 // Alt annet åpnes over fanene fra disse tre.
 import { Tabs } from "expo-router";
 import { Ikon, type IkonNavn } from "../../components/Ikon";
@@ -16,7 +17,7 @@ function IkonFarget({ navn, aktiv }: { navn: IkonNavn; aktiv: boolean }) {
 
 export default function Faner() {
   const { c } = useTheme();
-  const { modul } = useMeg();
+  const { modul, ettKart } = useMeg();
   // Oppgaver hører til appen Bygg. Uten den (bare Brøyting) finnes ikke fanen.
   const skjulOppgaver = !modul("bygg");
   return (
@@ -26,7 +27,8 @@ export default function Faner() {
         sceneStyle: { backgroundColor: c.bg },
         tabBarActiveTintColor: c.link,
         tabBarInactiveTintColor: c.muted,
-        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, minHeight: 60 },
+        // Med ett kart er det ingen faner. «Meg» åpnes fra kartet.
+        tabBarStyle: ettKart ? { display: "none" } : { backgroundColor: c.surface, borderTopColor: c.line, minHeight: 60 },
         tabBarLabelStyle: { fontSize: 13, fontWeight: "600" },
       }}
     >
