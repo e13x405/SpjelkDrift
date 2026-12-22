@@ -107,6 +107,18 @@ text_enum!(
 );
 
 text_enum!(
+    /// Når GPS-en og sjåføren ikke er enige om et sted på en avsluttet tur.
+    StopCheck {
+        /// Markert ferdig, men bilen var ikke i nærheten.
+        IkkeSett => "ikke_sett",
+        /// Bilen sto på stedet, men det er ikke markert.
+        IkkeMarkert => "ikke_markert",
+        /// Markert ferdig, men GPS-en var borte, så vi kan ikke se om bilen var der. Ikke noe å sjekke.
+        GpsMangler => "gps_mangler",
+    }
+);
+
+text_enum!(
     TimeStatus {
         Lagret => "lagret",
         Godkjent => "godkjent",

@@ -38,6 +38,7 @@ pub mod live;
 pub mod roderapport;
 pub mod ruter;
 pub mod signering;
+pub(crate) mod sjekk;
 pub mod timeforslag;
 pub mod turer;
 pub mod turrapport;

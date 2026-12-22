@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AvsluttOversikt } from "../components/AvsluttOversikt";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
 import { HjelpSporsmal } from "../components/HjelpSporsmal";
@@ -104,6 +105,8 @@ export default function TurPagar() {
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
   const [visListe, setVisListe] = useState(false);
+  // Stedene som ikke var markert da sjåføren ville avslutte. Null når oversikten ikke vises.
+  const [umarkerte, setUmarkerte] = useState<string[] | null>(null);
   // Hvor bilen sto da sjåføren trykket «Nytt sted», så punktet ikke flytter seg mens navnet skrives.
   const [nyttHer, setNyttHer] = useState<{ lat: number; lon: number } | null>(null);
   const [na, setNa] = useState(Date.now());
@@ -187,6 +190,7 @@ export default function TurPagar() {
     if (!kjorer) return setApnet(false);
     setVisListe(false);
     setVisLag(false);
+    setUmarkerte(null);
   }, [kjorer]);
 
   const stops = tur?.stops ?? [];
@@ -274,6 +278,14 @@ export default function TurPagar() {
   }
   const igjen = stops.length - ferdige;
   const aktivitetNavn = AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn ?? "Mer";
+
+  /** Er noen steder ikke markert, vises de først, så ingen blir glemt. Hjelperen svarer bare for steder bilen var på. */
+  function villAvslutte() {
+    const uten = gjenstar.filter((s) => !hjelper || s.status === "besokt");
+    if (uten.length === 0) return void avsluttTuren();
+    setVisListe(false);
+    setUmarkerte(uten.map((s) => s.site_id));
+  }
 
   /** Kort oppsummering etter turen, så sjåføren ser at den er lagret. */
   async function avsluttTuren() {
@@ -633,7 +645,7 @@ export default function TurPagar() {
                 <Text style={[styles.hovedTekst, { color: c.onAction }]}>Ferdig</Text>
               </Pressable>
             ) : (
-              <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avsluttTuren()} />
+              <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={villAvslutte} />
             )}
           </View>
         </View>
@@ -641,12 +653,21 @@ export default function TurPagar() {
           <HoldKnapp
             tekst="Avslutt turen"
             holdTekst={igjen > 0 ? `Hold inne · ${igjen} ${igjen === 1 ? "sted" : "steder"} er ikke ferdig` : "Hold inne"}
-            onFerdig={() => void avsluttTuren()}
+            onFerdig={villAvslutte}
           />
         )}
           </>
         )}
       </View>}
+
+      {umarkerte && (
+        <AvsluttOversikt
+          steder={stops.filter((s) => umarkerte.includes(s.site_id))}
+          onMarker={(s, status) => void settStatus(s.site_id, status, status === "ferdig" && s.left_at ? Date.parse(s.left_at) : undefined)}
+          onFortsett={() => setUmarkerte(null)}
+          onAvslutt={() => void avsluttTuren()}
+        />
+      )}
     </View>
   );
 }

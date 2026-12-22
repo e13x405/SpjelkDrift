@@ -22,7 +22,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{SiteKind, StopStatus, TripActivity, VisitMark},
+    kinds::{SiteKind, StopCheck, StopStatus, TripActivity, VisitMark},
     modules::Module,
 };
 
@@ -48,6 +48,9 @@ pub struct Stop {
     pub colleague: Option<String>,
     /// Det sjåføren gjorde på stedet (aktiviteten som gjaldt mens bilen var der). Tom før besøket.
     pub activities: Vec<TripActivity>,
+    /// Når GPS-en og sjåføren ikke er enige. Bare i detaljene for en avsluttet tur.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub check: Option<StopCheck>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -167,13 +170,20 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                 left_at: r.left_at,
                 activities,
                 colleague,
+                check: None,
             })
         })
         .collect()
 }
 
 pub(crate) async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
-    let stops = stops(tx, t.id, t.route_id).await?;
+    let mut stops = stops(tx, t.id, t.route_id).await?;
+    if t.ended_at.is_some() {
+        let mut checks = super::sjekk::load(tx, &[t.id]).await?;
+        for s in &mut stops {
+            s.check = checks.remove(&(t.id, s.site_id));
+        }
+    }
     let activity = super::aktivitet::load(tx, &[t.id])
         .await?
         .remove(&t.id)
@@ -479,6 +489,8 @@ pub struct TripSummary {
     pub total: i64,
     /// Kjørt distanse i meter, fra GPS. Null når punktene er slettet.
     pub distance_m: Option<f64>,
+    /// Steder der GPS-en og sjåføren ikke er enige, og som bør sjekkes.
+    pub to_check: i64,
 }
 
 /// Turer i en periode, nyeste først. Driftsleder ser alle, andre bare sine egne. Høyst 500.
@@ -504,7 +516,7 @@ pub async fn list(
         Some(ctx.user.id)
     };
     let mut tx = ctx.begin(&state.pool).await?;
-    let rows = sqlx::query_as!(
+    let mut rows = sqlx::query_as!(
         TripSummary,
         r#"SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS "route_name?",
                   t.started_at, t.ended_at,
@@ -514,7 +526,8 @@ pub async fn list(
                       SELECT rs.site_id FROM route_sites rs WHERE rs.route_id = t.route_id
                       UNION SELECT v.site_id FROM site_visits v WHERE v.trip_id = t.id) x) AS "total!",
                   (SELECT ST_Length(ST_MakeLine(p.position ORDER BY p.recorded_at)::geography)
-                     FROM trip_points p WHERE p.trip_id = t.id HAVING count(*) >= 2) AS distance_m
+                     FROM trip_points p WHERE p.trip_id = t.id HAVING count(*) >= 2) AS distance_m,
+                  0::bigint AS "to_check!"
              FROM trips t
              JOIN users u ON u.id = t.user_id
              LEFT JOIN routes r ON r.id = t.route_id
@@ -533,6 +546,14 @@ pub async fn list(
     )
     .fetch_all(&mut *tx)
     .await?;
+    let ids: Vec<Uuid> = rows.iter().map(|t| t.id).collect();
+    let checks = super::sjekk::load(&mut tx, &ids).await?;
+    for t in &mut rows {
+        let to_check = checks
+            .iter()
+            .filter(|((trip, _), c)| *trip == t.id && **c != StopCheck::GpsMangler);
+        t.to_check = to_check.count() as i64;
+    }
     tx.commit().await?;
     Ok(Json(rows))
 }

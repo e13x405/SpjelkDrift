@@ -23836,6 +23836,17 @@
             "format": "date-time",
             "description": "Første gang GPS så bilen på stedet."
           },
+          "check": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StopCheck",
+                "description": "Når GPS-en og sjåføren ikke er enige. Bare i detaljene for en avsluttet tur."
+              }
+            ]
+          },
           "colleague": {
             "type": [
               "string",
@@ -23873,6 +23884,15 @@
             "$ref": "#/components/schemas/StopStatus"
           }
         }
+      },
+      "StopCheck": {
+        "type": "string",
+        "description": "Når GPS-en og sjåføren ikke er enige om et sted på en avsluttet tur.",
+        "enum": [
+          "ikke_sett",
+          "ikke_markert",
+          "gps_mangler"
+        ]
       },
       "StopInput": {
         "type": "object",
@@ -24878,7 +24898,8 @@
           "user_name",
           "started_at",
           "visited",
-          "total"
+          "total",
+          "to_check"
         ],
         "properties": {
           "distance_m": {
@@ -24916,6 +24937,11 @@
           "started_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "to_check": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Steder der GPS-en og sjåføren ikke er enige, og som bør sjekkes."
           },
           "total": {
             "type": "integer",
