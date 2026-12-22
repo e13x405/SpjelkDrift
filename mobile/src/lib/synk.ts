@@ -31,7 +31,7 @@ async function tom(): Promise<boolean> {
       await lager.fjernFraKo(op.seq);
     }
     await lager.ryddOpp();
-    await sendOppgaveKo();
+    await sendOppgaveKo(sendPunkter);
     return true;
   } catch (e) {
     if (e instanceof IkkeKontakt) return false;

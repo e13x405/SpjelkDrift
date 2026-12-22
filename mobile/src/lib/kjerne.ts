@@ -243,17 +243,35 @@ export async function svarUtkall(id: string, answer: "ja" | "nei") {
   await lager.leggIOppgaveKo("utkall_svar", id, { answer } satisfies Schemas["AnswerInput"]);
 }
 
-async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse" | "behov", id: string, bildeId: string, fil: string) {
+/** Bilde fra brøyteturen. Uten `siteId` er det tatt underveis, og blir bare med i den interne rapporten. */
+export async function lagreTurbilde(tripId: string, siteId: string | null, fil: string): Promise<string> {
+  const id = Crypto.randomUUID();
+  await lager.leggIOppgaveKo("bilde", id, { mal: "tur", id: tripId, site_id: siteId, at: new Date().toISOString() }, fil);
+  return id;
+}
+
+/** «Angre» på et bilde fra turen. Det kan være sendt eller på vei, så serveren får alltid beskjed. */
+export async function slettTurbilde(id: string) {
+  const fil = await lager.angreBilde(id);
+  await lager.leggIOppgaveKo("slett_turbilde", id, {});
+  const file = fil ? new File(fil) : null;
+  if (file?.exists) file.delete();
+}
+
+type BildeMal = { mal: "oppgave" | "avvik" | "hendelse" | "behov" | "tur"; site_id?: string | null; at?: string };
+
+async function lastOppBilde({ mal, site_id, at }: BildeMal, id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
   const file = new File(fil);
   if (!file.exists) return; // Slettet fra telefonen. Ikke noe å sende.
-  const sti = mal === "oppgave" ? "oppgaver" : mal === "avvik" ? "avvik" : mal === "behov" ? "behov" : "hms/hendelser";
+  const sti = mal === "oppgave" ? "oppgaver" : mal === "avvik" ? "avvik" : mal === "behov" ? "behov" : mal === "tur" ? "sesongdrift/turer" : "hms/hendelser";
+  const mer = `${site_id ? `&site_id=${site_id}` : ""}${at ? `&at=${encodeURIComponent(at)}` : ""}`;
   const kontroll = new AbortController();
   const timer = setTimeout(() => kontroll.abort(), 60_000);
   let svar: Response;
   try {
-    svar = await fetch(`${baseUrl}/api/${sti}/${id}/bilder?id=${bildeId}`, {
+    svar = await fetch(`${baseUrl}/api/${sti}/${id}/bilder?id=${bildeId}${mer}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${leg.token}`, "x-org-id": leg.orgId, "Content-Type": "image/jpeg" },
       body: file,
@@ -265,7 +283,7 @@ async function lastOppBilde(mal: "oppgave" | "avvik" | "hendelse" | "behov", id:
     clearTimeout(timer);
   }
   if (!svar.ok) throw new ApiFeil(svar.status, `Bildet ble ikke sendt (${svar.status})`);
-  file.delete();
+  if (file.exists) file.delete();
 }
 
 const NAVN: Record<lager.OppgaveKoRad["kind"], string> = {
@@ -283,6 +301,7 @@ const NAVN: Record<lager.OppgaveKoRad["kind"], string> = {
   utkall_svar: "Svar på utkall",
   fravaer: "Fravær",
   bilde: "Bilde",
+  slett_turbilde: "Sletting av bilde",
   kontroll: "Kontroll av en enhet",
   runde_ferdig: "Avslutning av runden",
   enhet_hendelse: "Endring på en enhet",
@@ -363,7 +382,12 @@ async function sendOp(op: lager.OppgaveKoRad) {
       );
     } else if (op.kind === "bilde" && op.fil) {
       const id = body.mal === "avvik" ? ((await lager.lesNokkel<string>(`avviksid:${body.id}`)) ?? body.id) : body.id;
-      await lastOppBilde(body.mal, id, op.ref, op.fil);
+      await lastOppBilde(body, id, op.ref, op.fil);
+    } else if (op.kind === "slett_turbilde") {
+      await hent(async ({ signal, header }) => {
+        const svar = await api.DELETE("/api/sesongdrift/bilder/{id}", { params: { header, path: { id: op.ref } }, signal });
+        return { ...svar, data: svar.response.ok };
+      });
     }
   } catch (e) {
     // 4xx (unntatt 401/429) blir ikke bedre av nye forsøk. Hopp over så køen ikke låser seg.
@@ -376,13 +400,16 @@ async function sendOp(op: lager.OppgaveKoRad) {
   }
 }
 
-/** Sender køen i rekkefølge. Kalles fra synk.ts sammen med turene. */
-export async function sendOppgaveKo() {
+/** Sender køen i rekkefølge. Kalles fra synk.ts sammen med turene. `etterBilde` kjøres etter hvert bilde, så
+ * GPS-punktene ikke må vente på en lang rad med bilder når dekningen er dårlig. */
+export async function sendOppgaveKo(etterBilde: () => Promise<void>) {
   let sendt = false;
   for (const op of await lager.oppgaveKo()) {
     await sendOp(op);
     await lager.fjernFraOppgaveKo(op.seq);
-    sendt = true;
+    if (op.kind === "bilde") await etterBilde();
+    // Bilder fra turen endrer ingen av listene under.
+    if (op.kind !== "slett_turbilde" && !(op.kind === "bilde" && JSON.parse(op.body).mal === "tur")) sendt = true;
   }
   if (sendt) {
     await hentOppgaver();
