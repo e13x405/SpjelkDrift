@@ -8,6 +8,7 @@ import { Knapp } from "../components/Knapp";
 import { Gruppe, IkonFlis, Rad } from "../components/Liste";
 import { meld } from "../lib/melding";
 import { ALLTID, beOmTilgang, erKlar, harSpurtOmAlltid, hvaErFeil, useTilgang } from "../lib/posisjonstilgang";
+import { registrerPush } from "../lib/push";
 import { useTheme } from "../lib/theme";
 
 export default function Posisjon() {
@@ -16,6 +17,9 @@ export default function Posisjon() {
   const [spurt, setSpurt] = useState<boolean | null>(null);
   const [opptatt, setOpptatt] = useState(false);
   const ferdig = useRef(false);
+
+  // Lov til varsler kommer etter posisjonen, aldri oppå den.
+  useEffect(() => () => void registrerPush(true), []);
 
   useEffect(() => {
     void harSpurtOmAlltid().then(setSpurt).catch(() => setSpurt(false));

@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Bilder } from "../components/Bilder";
 import { tomAlt } from "../lib/lager";
 import { apneFil, apnePdf } from "../lib/pdf";
+import { registrerPush } from "../lib/push";
 import { api, baseUrl, hentLegitimasjon, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
@@ -79,6 +80,8 @@ export default function Kunde() {
   useEffect(() => {
     void hent();
   }, [hent]);
+  // Kunden får varsel når det er brøytet.
+  useEffect(() => void registrerPush(true), []);
 
   async function settVarsel(på: boolean) {
     if (!side || !hode) return;
