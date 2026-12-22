@@ -1,5 +1,5 @@
 // Knappene i appen: én blå hovedknapp per skjerm og rolige sekundærknapper. Krymper litt og gir et lett
-// dunk i hånden når man trykker, som knapper i iOS. Ingen skygger eller glød.
+// dunk i hånden når man trykker, som knapper i iOS. Ingen skygger, glød eller rammer.
 import * as Haptics from "expo-haptics";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
@@ -34,7 +34,7 @@ export function Knapp({ tekst, onPress, ikon, opptatt, disabled, variant = "hove
         styles.knapp,
         hoved
           ? { backgroundColor: c.action, minHeight: size.primaryButton + 4 }
-          : { backgroundColor: c.bg, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth * 2, minHeight: size.touchTarget + 4 },
+          : { backgroundColor: c.raised, minHeight: size.touchTarget + 4 },
         { borderRadius: radius.control, opacity: disabled ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
     >

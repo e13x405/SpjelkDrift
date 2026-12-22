@@ -168,13 +168,13 @@ export default function MeldBehov() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   overskrift: { fontSize: 14, fontWeight: "500", marginTop: 8 },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   rad: { flexDirection: "row", gap: 8 },
   valg: { borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8, justifyContent: "center" },
   mellom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14 },
-  bunn: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth, gap: 8 },
+  bunn: { padding: 16, gap: 8 },
   merknad: { padding: 10, fontSize: 15 },
   knapp: { alignItems: "center", justifyContent: "center" },
   knappTekst: { fontSize: 18, fontWeight: "600" },

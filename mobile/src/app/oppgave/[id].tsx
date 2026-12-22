@@ -343,7 +343,7 @@ function Bunn(p: {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   punkt: { borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
   beskrivelse: { fontSize: 17, lineHeight: 24, marginTop: 16 },
   merke: { fontSize: 13, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: "hidden" },
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   valg: { flex: 1, borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   merknad: { padding: 12, fontSize: 15, marginTop: 12 },
-  bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  bunn: { padding: 16, paddingBottom: 8, gap: 8 },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   knappTekst: { fontSize: 19, fontWeight: "600" },
 });

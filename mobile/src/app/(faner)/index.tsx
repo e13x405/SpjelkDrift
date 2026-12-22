@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { RuteKart } from "../../components/RuteKart";
 import { NettBanner } from "../../components/NettBanner";
 import { Ikon } from "../../components/Ikon";
 import { Knapp } from "../../components/Knapp";
@@ -187,7 +188,7 @@ export default function Na() {
     .sort((a, b) => Number(dineRuter.includes(b)) - Number(dineRuter.includes(a)) || Number(b.id === sistRute) - Number(a.id === sistRute));
 
   const kort = { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card };
-  const sekundar = [styles.sekundar, { borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget + 4 }];
+  const sekundar = [styles.sekundar, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget + 4 }];
   const visOppgaver = harBygg ? aktiveOppgaver.slice(0, 3) : [];
 
   return (
@@ -210,12 +211,12 @@ export default function Na() {
           accessibilityRole="button"
           accessibilityLabel={uleste > 0 ? `Varsler, ${uleste} nye` : "Varsler"}
           onPress={() => router.push("/varsler")}
-          style={[styles.bjelle, { width: size.touchTarget, height: size.touchTarget }]}
+          style={[styles.bjelle, { width: size.touchTarget, height: size.touchTarget, borderRadius: size.touchTarget / 2, backgroundColor: c.surface }]}
         >
           <Ikon navn="bjelle" farge={c.text} str={24} />
           {uleste > 0 && (
             <View style={[styles.prikk, { backgroundColor: c.crit }]}>
-              <Text style={{ color: c.surface, fontSize: 11, fontWeight: "600" }}>{uleste > 9 ? "9+" : uleste}</Text>
+              <Text style={{ color: c.bg, fontSize: 11, fontWeight: "600" }}>{uleste > 9 ? "9+" : uleste}</Text>
             </View>
           )}
         </Pressable>
@@ -274,8 +275,8 @@ export default function Na() {
 
         {kanKjore && (
           <>
-            <GruppeTittel>Ruten din</GruppeTittel>
             <Gruppe>
+              {rute && !visRuter ? <RuteKart id={rute.id} siteIds={rute.site_ids} veier={rute.roads} steder={steder} /> : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Rute: ${rute?.name ?? "Uten rute"}. Bytt rute`}
@@ -283,13 +284,19 @@ export default function Na() {
                 onPress={() => setVisRuter((v) => !v)}
                 style={({ pressed }) => [styles.rutekort, { backgroundColor: pressed ? c.raised : "transparent" }]}
               >
-                <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  {rute && <Text style={{ color: c.muted, fontSize: 15, fontWeight: "600" }}>{dineRuter.includes(rute) ? "Ruten din" : "Rute"}</Text>}
                   <Text style={[styles.rutenavn, { color: c.text }]} numberOfLines={2}>{rute?.name ?? "Uten rute"}</Text>
                   <Text style={{ color: c.muted, fontSize: 16 }}>
-                    {rute ? `${antallSteder(rute)}${ruteMerke(rute, dineRuter.includes(rute), sistRute)}` : "Kjør fritt, eller velg en rute"}
+                    {rute
+                      ? [antallSteder(rute), rute.estimate?.sites_with_time ? `ca. ${visTid(rute.estimate.minutes)}` : null].filter(Boolean).join(" · ")
+                      : "Kjør fritt, eller velg en rute"}
                   </Text>
+                  {!!rute && !!tildeling(rute)?.equipment_name && <Text style={{ color: c.muted, fontSize: 16 }}>{tildeling(rute)?.equipment_name}</Text>}
                 </View>
-                <Text style={{ color: c.link, fontSize: 17, fontWeight: "600" }}>{visRuter ? "Lukk" : "Bytt"}</Text>
+                <View style={[styles.bytt, { backgroundColor: c.raised }]}>
+                  <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{visRuter ? "Lukk" : "Bytt"}</Text>
+                </View>
               </Pressable>
               {visRuter && ruter.length > 5 && (
                 <View style={{ padding: 12 }}>
@@ -421,18 +428,19 @@ function idag() {
 const styles = StyleSheet.create({
   topp: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
   bjelle: { alignItems: "center", justifyContent: "center" },
-  prikk: { position: "absolute", top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
-  dato: { fontSize: 14, fontWeight: "500" },
+  prikk: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  innhold: { padding: 16, paddingTop: 12, gap: 8 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
+  dato: { fontSize: 15, fontWeight: "600" },
   kort: { borderWidth: 1, padding: 16, gap: 4 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
-  rutekort: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 18 },
-  rutenavn: { fontSize: 26, fontWeight: "600", letterSpacing: -0.5 },
+  rutekort: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
+  bytt: { borderRadius: 18, height: 36, paddingHorizontal: 16, justifyContent: "center" },
+  rutenavn: { fontSize: 24, fontWeight: "700", letterSpacing: -0.5 },
   valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   merknad: { padding: 12, fontSize: 15 },
-  bunn: { padding: 16, paddingBottom: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  bunn: { padding: 16, paddingBottom: 12, gap: 8 },
+  sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });
 
 /** «· din rute · Volvo L60» eller «· sist kjørt», til linjen under rutenavnet. */

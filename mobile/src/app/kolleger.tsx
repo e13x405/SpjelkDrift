@@ -84,6 +84,6 @@ export default function Kolleger() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, gap: 10 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
-  kort: { borderWidth: 1, padding: 16, gap: 8 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
+  kort: { padding: 16, gap: 8 },
 });

@@ -134,11 +134,11 @@ export default function Objekt() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   overskrift: { fontSize: 14, fontWeight: "500" },
   kort: { borderWidth: 1, padding: 14, gap: 2, marginTop: 8 },
   rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   merknad: { padding: 12, fontSize: 15, borderWidth: 1 },
-  bunn: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  bunn: { padding: 16 },
   sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

@@ -30,7 +30,7 @@ export function HjelpSporsmal({ topp }: { topp: number }) {
   }
 
   return (
-    <View style={[styles.kort, { top: topp, backgroundColor: c.bg, borderColor: c.action }]}>
+    <View style={[styles.kort, { top: topp, backgroundColor: c.surface, borderColor: c.action }]}>
       <Text style={{ color: c.text, fontSize: 19, fontWeight: "600" }}>{sporsmal.user_name} vil hjelpe deg</Text>
       <Pressable
         accessibilityRole="button"

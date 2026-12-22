@@ -77,6 +77,6 @@ export default function HendelseSkjerm() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   merknad: { padding: 12, fontSize: 15, marginTop: 8 },
 });

@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Appen: nytt utseende
+- Lys grå bunn med hvite kort, store titler, fargede ikoner og rolige knapper uten rammer. Svart bunn i mørk modus.
+- «Nå» viser ruta di på kartet, og hvert sted har et kart øverst.
+- Turskjermen har framdriftslinje, større stedsnavn og kartknappene samlet i én stripe.
+- Stedslisten er én sammenhengende liste, og navnet ditt på «Meg» åpner kontoen.
+
 ### Sjåførappen: bare brøyting, og roligere
 - Med bare appen Brøyting vises ikke lenger «Avvik å rette», oppgavekalenderen eller annet fra Bygg.
 - Slår du en app av eller på på web, følger telefonen etter neste gang den hentes fram.

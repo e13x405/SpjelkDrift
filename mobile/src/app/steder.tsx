@@ -75,6 +75,7 @@ export default function Steder() {
       <View style={styles.topp}>
         <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Steder</Text>
+        <View style={{ justifyContent: "center" }}>
         <TextInput
           value={sok}
           onChangeText={setSok}
@@ -82,8 +83,12 @@ export default function Steder() {
           placeholderTextColor={c.muted}
           autoCorrect={false}
           clearButtonMode="while-editing"
-          style={[styles.sok, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }]}
+          style={[styles.sok, { color: c.text, backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }]}
         />
+          <View pointerEvents="none" style={{ position: "absolute", left: 12 }}>
+            <Ikon navn="sok" farge={c.muted} str={20} />
+          </View>
+        </View>
         <View style={[styles.velger, { backgroundColor: c.raised, borderRadius: radius.control }]}>
           {([false, true] as const).map((k) => (
             <Pressable
@@ -127,7 +132,7 @@ export default function Steder() {
           </MapView>
           <Text style={[styles.kreditt, { color: c.text, backgroundColor: c.surface }]}>© Kartverket</Text>
           {valgtSted && (
-            <View style={[styles.kort, { backgroundColor: c.bg, borderColor: c.line }]}>
+            <View style={[styles.kort, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Åpne ${valgtSted.s.name}`}
@@ -159,11 +164,17 @@ export default function Steder() {
             <Text style={{ color: c.muted, fontSize: 16 }}>Ingen treff.</Text>
           )
         }
-        renderItem={({ item: { s, m } }) => (
+        renderItem={({ item: { s, m }, index: i }) => (
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push({ pathname: "/sted/[id]", params: { id: s.id } })}
-            style={[styles.rad, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card, minHeight: size.touchTarget }]}
+            style={({ pressed }) => [
+              styles.rad,
+              { backgroundColor: pressed ? c.raised : c.surface, borderColor: c.line, minHeight: size.touchTarget + 12 },
+              // Én sammenhengende flate med skillelinjer, som andre lister.
+              i === 0 ? { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card } : { borderTopWidth: StyleSheet.hairlineWidth },
+              i === liste.length - 1 && { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
+            ]}
           >
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{s.name}</Text>
@@ -182,9 +193,9 @@ export default function Steder() {
 
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 16, paddingTop: 4, gap: 8 },
-  innhold: { padding: 16, gap: 8 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
-  sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
+  innhold: { padding: 16 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
+  sok: { paddingLeft: 40, paddingRight: 12, fontSize: 17 },
   velger: { flexDirection: "row", padding: 3, marginBottom: 4 },
   valg: { flex: 1, alignItems: "center", justifyContent: "center" },
   treff: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
@@ -192,5 +203,5 @@ const styles = StyleSheet.create({
   stedPrikkValgt: { width: 28, height: 28, borderRadius: 14 },
   kreditt: { position: "absolute", top: 6, right: 8, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
   kort: { position: "absolute", left: 12, right: 12, bottom: 12, padding: 14, gap: 10, borderWidth: 1, borderRadius: 24 },
-  rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  rad: { paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 },
 });

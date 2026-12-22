@@ -4,11 +4,12 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
+import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
 import { HjelpSporsmal } from "../components/HjelpSporsmal";
+import { RuteTegning } from "../components/RuteTegning";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { erExpoGo } from "../lib/gps";
@@ -203,13 +204,14 @@ export default function TurPagar() {
     });
   }
 
-  const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: 1 };
+  const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth };
+  const graa = { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.glove };
   const ikonknapp = (navn: IkonNavn, etikett: string, onPress: () => void, aktiv = false) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={etikett}
       onPress={onPress}
-      style={[styles.ikonknapp, flate, { borderRadius: 16, width: size.glove, height: size.glove }, aktiv && { borderColor: c.action }]}
+      style={({ pressed }) => [styles.ikonknapp, { width: size.glove, height: size.glove }, (aktiv || pressed) && { backgroundColor: c.raised }]}
     >
       <Ikon navn={navn} farge={aktiv ? c.link : c.text} />
     </Pressable>
@@ -241,32 +243,7 @@ export default function TurPagar() {
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
         <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
-        {ruteTegning.map((v, i) => {
-          const g = v.geometry as { type?: string; coordinates?: unknown };
-          const punkt = (p: number[]) => ({ latitude: p[1], longitude: p[0] });
-          if (g.type === "Polygon")
-            return (
-              <Polygon
-                key={i}
-                coordinates={(g.coordinates as number[][][])[0].map(punkt)}
-                holes={(g.coordinates as number[][][]).slice(1).map((r) => r.map(punkt))}
-                fillColor={c.ok + "40"}
-                strokeColor={c.ok}
-                strokeWidth={3}
-              />
-            );
-          const linjer = g.type === "LineString" ? [g.coordinates as number[][]] : g.type === "MultiLineString" ? (g.coordinates as number[][][]) : [];
-          return linjer.map((l, j) => (
-            <Polyline
-              key={`${i}-${j}`}
-              coordinates={l.map(punkt)}
-              strokeColor={v.kind === "jobb" ? c.ok : c.muted}
-              strokeWidth={v.kind === "jobb" ? 5 : 3}
-              lineDashPattern={v.kind === "jobb" ? undefined : [6, 6]}
-              lineCap="round"
-            />
-          ));
-        })}
+        <RuteTegning veier={ruteTegning} />
         {sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
         {stops.map((s) => (
           <Marker
@@ -291,7 +268,7 @@ export default function TurPagar() {
 
       {/* Øverst: tid, rute og framdrift. Til høyre: kartlag og følg bilen. */}
       <View style={[styles.topp, { top: inn.top + 8 }]} pointerEvents="box-none">
-        <View style={[styles.statuskort, flate, { borderRadius: 16 }]}>
+        <View style={[styles.statuskort, flate, { borderRadius: radius.card }]}>
           <View style={styles.tidRad}>
             <View style={[styles.prikk, { backgroundColor: tilkoblet ? c.action : c.warn }]} />
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
@@ -301,6 +278,11 @@ export default function TurPagar() {
             {tur.route_name ?? "Uten rute"}
             {stops.length > 0 ? ` · ${ferdige} av ${stops.length} ferdig` : ""}
           </Text>
+          {stops.length > 0 && (
+            <View style={[styles.framdrift, { backgroundColor: c.raised }]}>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: c.ok, width: `${Math.round((100 * ferdige) / stops.length)}%` }} />
+            </View>
+          )}
           {(!tilkoblet || ventende > 50) && (
             <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>
               {tilkoblet ? `Sender … ${ventende} igjen` : `Ingen dekning · lagres og sendes når du har dekning${ventende > 0 ? ` (${ventende})` : ""}`}
@@ -316,7 +298,8 @@ export default function TurPagar() {
               </Pressable>
             ))}
         </View>
-        <View style={{ gap: 8 }}>
+        {/* Én samlet stripe, som i Apple Kart. */}
+        <View style={[flate, { borderRadius: radius.card, overflow: "hidden" }]}>
           {ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
           {!folg && ikonknapp("folg", "Følg bilen", () => setFolg(true))}
@@ -330,7 +313,7 @@ export default function TurPagar() {
       </View>
 
       {visLag && (
-        <View style={[styles.lagmeny, flate, { top: inn.top + 8 + 2 * size.glove + 16, borderRadius: 18 }]}>
+        <View style={[styles.lagmeny, flate, { top: inn.top + 8, right: 12 + size.glove + 10, borderRadius: radius.card }]}>
           <Text style={[styles.overskrift, { color: c.muted }]}>Kartlag</Text>
           {kartlagListe.map((k) => (
             <Pressable
@@ -372,7 +355,7 @@ export default function TurPagar() {
       )}
 
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres. */}
-      {!nyttHer && <View style={[styles.ark, { backgroundColor: c.bg, borderColor: c.line, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
+      {!nyttHer && <View style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>
         <Pressable
           accessibilityRole="button"
@@ -408,7 +391,7 @@ export default function TurPagar() {
               accessibilityRole="button"
               accessibilityLabel={`Kjør til ${neste.name}`}
               onPress={() => kjorHit(neste)}
-              style={[styles.kjor, flate, { borderRadius: radius.control, minHeight: size.glove }]}
+              style={[styles.kjor, graa]}
             >
               <Ikon navn="kjor" farge={c.text} str={20} />
               <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Kjør hit</Text>
@@ -428,9 +411,8 @@ export default function TurPagar() {
                 onPress={() => void velgAktivitet(a.verdi)}
                 style={[
                   styles.aktivitet,
-                  flate,
-                  { borderRadius: radius.control, minHeight: size.glove },
-                  valgt && { backgroundColor: c.accentBg, borderColor: c.action, borderWidth: 2 },
+                  graa,
+                  valgt && { backgroundColor: c.accentBg },
                 ]}
               >
                 {valgt && <Ikon navn="hake" farge={c.text} str={16} />}
@@ -445,7 +427,7 @@ export default function TurPagar() {
             {stops.map((s) => {
               const gjort = s.status === "ferdig" || s.status === "hoppet_over";
               return (
-                <View key={s.site_id} style={[styles.listeRad, flate, { borderRadius: radius.control, minHeight: size.glove }]}>
+                <View key={s.site_id} style={[styles.listeRad, graa]}>
                   <View style={[styles.prikk, { backgroundColor: markorFarge(s), borderWidth: 1, borderColor: c.line }]} />
                   <Pressable
                     accessibilityRole="button"
@@ -508,17 +490,18 @@ const styles = StyleSheet.create({
   statuskort: { paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
   tidRad: { flexDirection: "row", alignItems: "center", gap: 8 },
   prikk: { width: 10, height: 10, borderRadius: 5 },
-  tid: { fontSize: 18, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  framdrift: { height: 6, borderRadius: 3, marginTop: 6, overflow: "hidden", minWidth: 160 },
+  tid: { fontSize: 24, fontWeight: "700", fontVariant: ["tabular-nums"] },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
-  lagmeny: { position: "absolute", right: 12, width: 180, padding: 8, gap: 4 },
+  lagmeny: { position: "absolute", width: 180, padding: 8, gap: 4 },
   lagvalg: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10 },
-  overskrift: { fontSize: 14, fontWeight: "500", paddingHorizontal: 2 },
-  ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 12, gap: 12, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1 },
+  overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
+  ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 14, borderTopWidth: StyleSheet.hairlineWidth },
   kreditering: { position: "absolute", top: -26, left: 8, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
   handtak: { alignSelf: "center", paddingTop: 10, paddingHorizontal: 24, paddingBottom: 2 },
   handtakStrek: { width: 40, height: 5, borderRadius: 3 },
   nesteRad: { flexDirection: "row", alignItems: "center", gap: 12 },
-  stedNavn: { fontSize: 20, fontWeight: "600" },
+  stedNavn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.5 },
   listeRad: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12 },
   aktiviteter: { gap: 8 },
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },

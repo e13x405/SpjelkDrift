@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   seksjon: { borderWidth: 1, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", marginTop: 8 },
   merke: { alignSelf: "flex-start", fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, overflow: "hidden" },
   innhold: { padding: 16, paddingTop: 12, gap: 10 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   overskrift: { fontSize: 14, fontWeight: "500", marginTop: 12 },
   kort: { borderWidth: 1, padding: 14, gap: 4 },
   bryter: { borderWidth: 1, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 },
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   valg: { flex: 1, borderWidth: 1, paddingHorizontal: 14, justifyContent: "center" },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17, minHeight: 80 },
   merknad: { padding: 12, fontSize: 15 },
-  bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  bunn: { padding: 16, paddingBottom: 8, gap: 8 },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   knappTekst: { fontSize: 18, fontWeight: "600" },
 });

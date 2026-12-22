@@ -69,30 +69,25 @@ export default function Meg() {
         ...(modul("bygg") && modul("brannvern") && (leder || rolle === "brannvernleder") ? [{ til: "/ovelse" as Href, navn: "Før brannøvelse", ikon: "flamme" as const }] : []),
       ],
     },
-    {
-      tittel: "Konto",
-      valg: [
-        modul("bygg")
-          ? { til: "/konto", navn: "Konto og kalender", ikon: "person" as const, under: "Passord, kalenderabonnement og slett konto" }
-          : { til: "/konto", navn: "Konto", ikon: "person" as const, under: "Passord og slett konto" },
-      ],
-    },
   ];
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <View style={styles.profil}>
-          <View style={[styles.avatar, { backgroundColor: c.accentBg }]}>
-            <Text style={{ color: c.link, fontSize: 22, fontWeight: "600" }}>{initialer(me?.user.name)}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.tittel, { color: c.text }]} numberOfLines={1}>
-              {me?.user.name ?? " "}
-            </Text>
-            <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
-          </View>
-        </View>
+        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Meg</Text>
+        {/* Navnet øverst åpner kontoen, som i Innstillinger på iPhone. */}
+        <Gruppe>
+          <Rad
+            ikon={
+              <View style={[styles.avatar, { backgroundColor: c.accentBg }]}>
+                <Text style={{ color: c.link, fontSize: 22, fontWeight: "600" }}>{initialer(me?.user.name)}</Text>
+              </View>
+            }
+            tittel={me?.user.name ?? " "}
+            under={[org?.name, modul("bygg") ? "Konto, passord og kalender" : "Konto og passord"].filter(Boolean).join("\n")}
+            onPress={() => router.push("/konto")}
+          />
+        </Gruppe>
         {grupper
           .filter((g) => g.valg.length > 0)
           .map((g) => (
@@ -144,9 +139,8 @@ function initialer(navn?: string) {
 }
 
 const styles = StyleSheet.create({
-  profil: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },
   avatar: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   innhold: { padding: 16, paddingTop: 8, gap: 2 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8, paddingHorizontal: 4, marginBottom: 12 },
   loggUt: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
 });

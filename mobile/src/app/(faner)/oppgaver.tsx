@@ -74,7 +74,7 @@ export default function Oppgaver() {
 
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
-  bunn: { padding: 16, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
+  bunn: { padding: 16, gap: 8 },
   sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

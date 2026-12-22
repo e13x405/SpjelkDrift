@@ -11,7 +11,7 @@ const ikon =
 
 function IkonFarget({ navn, aktiv }: { navn: IkonNavn; aktiv: boolean }) {
   const { c } = useTheme();
-  return <Ikon navn={navn} farge={aktiv ? c.text : c.muted} str={24} />;
+  return <Ikon navn={navn} farge={aktiv ? c.link : c.muted} str={25} fylt={aktiv && navn !== "liste"} />;
 }
 
 export default function Faner() {
@@ -24,7 +24,7 @@ export default function Faner() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },
-        tabBarActiveTintColor: c.text,
+        tabBarActiveTintColor: c.link,
         tabBarInactiveTintColor: c.muted,
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, minHeight: 60 },
         tabBarLabelStyle: { fontSize: 13, fontWeight: "600" },

@@ -97,7 +97,7 @@ export default function UtkallSkjerm() {
           <Pressable
             accessibilityRole="button"
             onPress={() => void svar("nei")}
-            style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+            style={[styles.sekundar, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }]}
           >
             <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Kan ikke</Text>
           </Pressable>
@@ -109,12 +109,12 @@ export default function UtkallSkjerm() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   overskrift: { fontSize: 14, fontWeight: "500" },
-  rad: { borderWidth: 1, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  rad: { padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   merknad: { padding: 12, fontSize: 15, marginTop: 8 },
-  bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  bunn: { padding: 16, paddingBottom: 8, gap: 8 },
   knapp: { alignItems: "center", justifyContent: "center" },
   knappTekst: { fontSize: 19, fontWeight: "600" },
-  sekundar: { borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  sekundar: { alignItems: "center", justifyContent: "center" },
 });
