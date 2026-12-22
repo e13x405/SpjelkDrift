@@ -1,13 +1,13 @@
 // «Tur pågår»: kart i fullskjerm med veien til neste sted. Én hovedhandling: «Ferdig».
-// Arket nederst er lite, så kartet får plassen. Bytte av aktivitet, stedslisten og «Avslutt turen» ligger i arket
-// når det åpnes med knappen til venstre for hovedknappen.
+// Som i Apple Kart: arket nederst er lavt og dras opp når man vil ha mer, og kartet synes hele tiden. Aktiviteten har
+// sin egen knapp, og snarveiene følger med på hvor bilen er. «Avslutt turen» ligger for seg selv og må holdes inne.
 // Inne på et tegnet område (parkeringsplass) står kartet i ro og viser omtrent hvor bilen har kjørt.
 // I fart vises bare det som kan leses på et øyekast: hvor langt det er, hvilken vei, og navnet på stedet.
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "../components/AvsluttOversikt";
@@ -19,7 +19,9 @@ import { OmradeTegning } from "../components/OmradeTegning";
 import { RuteTegning } from "../components/RuteTegning";
 import { MerkPunkt } from "../components/MerkPunkt";
 import { NyttSted } from "../components/NyttSted";
+import { Skuff } from "../components/Skuff";
 import { StedPunkter } from "../components/StedPunkter";
+import { AktivitetArk, AKTIVITETSIKON, Snarveier, STATUSTEKST, StederArk, type Snarvei } from "../components/TurArk";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
 import { PosisjonVarsel } from "../components/PosisjonVarsel";
@@ -27,7 +29,7 @@ import { erExpoGo } from "../lib/gps";
 import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
 import { meld } from "../lib/melding";
 import { hvaErFeil, useTilgang } from "../lib/posisjonstilgang";
-import { kjorHit } from "../lib/veibeskrivelse";
+import { HAR_SATELLITT, useKartvalg, type Kartlag } from "../lib/kartvalg";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
 import { lagOmrader, omradeKamera } from "../lib/omrade";
@@ -39,17 +41,18 @@ import { langs, veiKamera } from "../lib/vei";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { forklaringer, naermesteSted, punkterRundt, punktType, VIS_KODE_M, type PunktType } from "../lib/stedsinfo";
-import { useTheme } from "../lib/theme";
+import { paaFoto, useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
 // Kartverkets åpne WMTS-cache (gratis, krever kreditering «© Kartverket»).
-type Kartlag = "topo" | "graatone" | "flyfoto" | "natt";
 /** Uten url er det kartet som følger med telefonen. */
-type Lagkilde = { navn: string; url?: string; kreditt?: string; maksZoom: number };
+type Lagkilde = { navn: string; url?: string; kreditt?: string; maksZoom: number; foto?: boolean };
 const KARTLAG: Partial<Record<Kartlag, Lagkilde>> = {
-  topo: { navn: "Kart", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", kreditt: "© Kartverket", maksZoom: 18 },
+  kart: { navn: "Kart", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", kreditt: "© Kartverket", maksZoom: 18 },
   graatone: { navn: "Gråtone", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png", kreditt: "© Kartverket", maksZoom: 18 },
 };
+// Apples flyfoto med veinavn følger med iPhone, uten nøkkel og kostnad.
+if (HAR_SATELLITT) KARTLAG.satellitt = { navn: "Satellitt", maksZoom: 19, foto: true };
 // Flyfoto vises bare når en kilde er satt opp (samme kilde som web, f.eks. Esri World Imagery med API-nøkkel).
 const FLYFOTO_URL = process.env.EXPO_PUBLIC_FLYFOTO_URL;
 if (FLYFOTO_URL) {
@@ -58,11 +61,13 @@ if (FLYFOTO_URL) {
     url: FLYFOTO_URL,
     kreditt: process.env.EXPO_PUBLIC_FLYFOTO_KREDITT ?? "Flyfoto",
     maksZoom: Number(process.env.EXPO_PUBLIC_FLYFOTO_MAKS_ZOOM ?? 19),
+    foto: true,
   };
 }
 // Kartverkets kart er lyst og blender i en mørk bil. iPhone har et mørkt kart innebygd.
 if (Platform.OS === "ios") KARTLAG.natt = { navn: "Mørkt", maksZoom: 19 };
-const kartlagListe = Object.keys(KARTLAG) as Kartlag[];
+// Få valg: med satellitt trengs ikke gråtonene.
+const kartlagListe = (["kart", "satellitt", "flyfoto", HAR_SATELLITT ? "natt" : "graatone"] as Kartlag[]).filter((k) => KARTLAG[k]);
 
 const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDelta: 8 };
 
@@ -89,13 +94,6 @@ function visTid(fraIso: string, na: number) {
   return `${String(t).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-const STATUSTEKST: Record<Stopp["status"], string> = {
-  venter: "Venter",
-  besokt: "Besøkt",
-  ferdig: "Ferdig",
-  hoppet_over: "Hoppet over",
-};
-
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
@@ -104,13 +102,16 @@ export default function TurPagar() {
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
-  // Til sjåføren velger selv, følger kartet lys og mørk modus.
-  const [valgtLag, setLag] = useState<Kartlag | null>(null);
-  const lag = valgtLag ?? (scheme === "dark" && KARTLAG.natt ? "natt" : "topo");
-  const kilde = KARTLAG[lag] ?? KARTLAG.topo!;
+  const [valgtLag, setLag] = useKartvalg();
+  // «Kart» følger lys og mørk modus.
+  const lag = valgtLag === "kart" && scheme === "dark" && KARTLAG.natt ? "natt" : KARTLAG[valgtLag] ? valgtLag : "kart";
+  const kilde = KARTLAG[lag] ?? KARTLAG.kart!;
+  const foto = !!kilde.foto;
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
-  const [visListe, setVisListe] = useState(false);
+  // Det som er åpent i arket: snarveiene, aktivitetene eller stedene.
+  const [ark, setArk] = useState<"mer" | "aktivitet" | "steder" | null>(null);
+  const lukk = () => setArk(null);
   // Stedene som ikke var markert da sjåføren ville avslutte. Null når oversikten ikke vises.
   const [umarkerte, setUmarkerte] = useState<string[] | null>(null);
   // Hvor bilen sto da sjåføren trykket «Nytt sted», så punktet ikke flytter seg mens navnet skrives.
@@ -120,6 +121,13 @@ export default function TurPagar() {
   const [na, setNa] = useState(Date.now());
   const { height: skjermHoyde, width: skjermBredde } = useWindowDimensions();
   const [arkHoyde, setArkHoyde] = useState(0);
+  // Mens arket dras, endrer høyden seg hele tiden. Kartet flytter seg når den har falt til ro.
+  const arkVent = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function settArkHoyde(h: number) {
+    clearTimeout(arkVent.current);
+    arkVent.current = setTimeout(() => setArkHoyde(h), arkHoyde === 0 ? 0 : 120);
+  }
+  useEffect(() => () => clearTimeout(arkVent.current), []);
   // Feltet øverst vokser når dekningen er borte, så kartet må vite hvor høyt det er.
   const [kortHoyde, setKortHoyde] = useState(70);
   const kjorer = useKjorer(posisjon);
@@ -196,7 +204,7 @@ export default function TurPagar() {
 
   useEffect(() => {
     if (!kjorer) return setApnet(false);
-    setVisListe(false);
+    lukk();
     setVisLag(false);
     setUmarkerte(null);
   }, [kjorer]);
@@ -228,6 +236,8 @@ export default function TurPagar() {
   useEffect(() => {
     if (kjorer && neste) setPaaVei(neste.site_id);
   }, [kjorer, neste?.site_id]);
+  // Velger sjåføren et annet sted, vises veien dit selv om kartet var flyttet.
+  useEffect(() => setFolg(true), [neste?.site_id]);
   const oversikt = !!linje && paaVei !== neste?.site_id;
 
   const sisteRetning = useRef(0);
@@ -280,7 +290,7 @@ export default function TurPagar() {
   const nesteSted = neste ? steder.find((s) => s.id === neste.site_id) : undefined;
   const merknad = [nesteSted?.note, forklaringer(nesteSted)].filter(Boolean).join(" · ");
   const naer = !!neste && !!posisjon && tilSted(posisjon, neste) <= VIS_KODE_M;
-  const portkode = neste && (naer || visListe) ? portkoder[neste.site_id] : undefined;
+  const portkode = neste && naer ? portkoder[neste.site_id] : undefined;
   const punkter = posisjon ? punkterRundt(posisjon, steder) : [];
   // Punkter fra vegdatabanken skal krediteres der de vises (NLOD).
   const kreditt = [kilde.kreditt, punkter.some((p) => p.nvdb_id) && "NVDB, Statens vegvesen (NLOD)"].filter(Boolean).join(" · ");
@@ -303,7 +313,7 @@ export default function TurPagar() {
     const at = Date.now();
     void settStatus(s.site_id, "hoppet_over", at);
     if (valgtSted === s.site_id) setValgtSted(null);
-    setVisListe(false);
+    lukk();
     // I fart spør vi ikke om noe.
     if (!kjorer) return setHoppet({ sted: s, at });
     meld({ tekst: `Hoppet over: ${s.name}`, tone: tilkoblet ? "ok" : "venter", plass: "topp", valg: { tekst: "Angre", gjor: () => void settStatus(s.site_id, null) } });
@@ -315,7 +325,7 @@ export default function TurPagar() {
   function villAvslutte() {
     const uten = gjenstar.filter((s) => !hjelper || s.status === "besokt");
     if (uten.length === 0) return void avsluttTuren();
-    setVisListe(false);
+    lukk();
     setUmarkerte(uten.map((s) => s.site_id));
   }
 
@@ -347,17 +357,21 @@ export default function TurPagar() {
 
   function nyttStedHer() {
     if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
-    setVisListe(false);
+    lukk();
     setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
   }
 
+  // Et sted som nettopp er lagret på turen, er ikke i stedslisten før det er sendt.
+  const merkSted = !posisjon
+    ? undefined
+    : (framme || paaOmradet) && neste
+      ? { id: neste.site_id, name: neste.name }
+      : naermesteSted(posisjon, [...steder, ...stops.map((s) => ({ id: s.site_id, name: s.name, lat: s.lat, lon: s.lon }))]);
   function merkNoeHer() {
     if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
-    // Et sted som nettopp er lagret på turen, er ikke i stedslisten før det er sendt.
-    const alle = [...steder, ...stops.map((s) => ({ id: s.site_id, name: s.name, lat: s.lat, lon: s.lon }))];
-    const paa = (framme || paaOmradet) && neste ? { id: neste.site_id, name: neste.name } : naermesteSted(posisjon, alle);
+    const paa = merkSted;
     if (!paa) return meld({ tekst: "Ingen steder i nærheten", undertekst: "Lagre stedet først med «Nytt sted»", tone: "venter", plass: "topp" });
-    setVisListe(false);
+    lukk();
     setMerkHer({ lat: posisjon.lat, lon: posisjon.lon, sted: { id: paa.id, name: paa.name }, svakGps: posisjon.noyaktighet > 25 });
   }
 
@@ -387,7 +401,7 @@ export default function TurPagar() {
     const fil = await hentBilde(true);
     if (!fil) return;
     const id = await lagreTurbilde(tur.id, sted?.site_id ?? null, fil);
-    setVisListe(false);
+    lukk();
     void synkNa();
     meld({
       tekst: sted ? `Bilde lagret: ${sted.name}` : "Bilde lagret uten sted",
@@ -397,6 +411,38 @@ export default function TurPagar() {
       valg: { tekst: "Angre", gjor: () => void slettTurbilde(id).then(synkNa) },
     });
   }
+
+  function finnSted() {
+    lukk();
+    router.push("/steder");
+  }
+
+  /** Snarveiene er bare det som er aktuelt der bilen er. På stedet står kameraet alt ved siden av navnet. */
+  const paaStedet = framme || paaOmradet;
+  const stedene: Snarvei = stops.length > 0
+    ? { ikon: "liste", navn: "Steder", etikett: "Se stedene på turen", gjor: () => setArk("steder") }
+    : { ikon: "sok", navn: "Finn sted", etikett: "Finn et sted", gjor: finnSted };
+  const merkValg: Snarvei = { ikon: "kum", navn: "Merk her", etikett: "Merk kum, kant, hinder eller snøplass her", gjor: merkNoeHer };
+  const snarveier: Snarvei[] = paaStedet && neste
+    ? [merkValg, stedene, { ikon: "hopp", navn: "Hopp over", etikett: `Hopp over ${neste.name}`, gjor: () => hoppOver(neste) }]
+    : [
+        stedene,
+        { ikon: "kamera", navn: "Bilde", etikett: "Ta bilde", gjor: () => void taBilde() },
+        { ikon: "pluss", navn: "Nytt sted", etikett: "Nytt sted her", gjor: nyttStedHer },
+        ...(merkSted ? [merkValg] : []),
+      ];
+
+  const rundknapp = (navn: IkonNavn, tekst: string, etikett: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={etikett}
+      onPress={onPress}
+      style={({ pressed }) => [styles.rundknapp, { width: size.glove, height: size.glove, borderRadius: radius.control, backgroundColor: c.raised, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Ikon navn={navn} farge={c.text} str={26} />
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: "600" }}>{tekst}</Text>
+    </Pressable>
+  );
 
   const markorFarge = (s: Stopp) =>
     s.status === "ferdig" ? c.ok : s.status === "hoppet_over" ? c.muted : s.status === "besokt" ? c.action : c.surface;
@@ -413,7 +459,10 @@ export default function TurPagar() {
               ? { latitude: stops[0].lat, longitude: stops[0].lon, latitudeDelta: 0.02, longitudeDelta: 0.02 }
               : NORGE
         }
-        mapType={Platform.OS === "android" ? "none" : "standard"}
+        mapType={Platform.OS === "android" ? "none" : lag === "satellitt" ? "hybrid" : "standard"}
+        // Apples logo og «Juridisk» skal synes, så de flyttes opp over arket.
+        appleLogoInsets={kilde.url ? undefined : { left: 12, bottom: arkHoyde + 6, top: 0, right: 0 }}
+        legalLabelInsets={kilde.url ? undefined : { right: 12, bottom: arkHoyde + 6, top: 0, left: 0 }}
         userInterfaceStyle={scheme}
         rotateEnabled={!omrade}
         pitchEnabled={false}
@@ -427,13 +476,13 @@ export default function TurPagar() {
         {kilde.url && (
           <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         )}
-        <RuteTegning dempet={!!linje} veier={omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning} />
-        {omrade && <OmradeTegning omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
-        {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
+        <RuteTegning foto={foto} dempet={!!linje} veier={omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning} />
+        {omrade && <OmradeTegning foto={foto} omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
+        {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={foto ? paaFoto.ok + "B3" : c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
         {/* Veien til neste sted er det tydeligste på kartet. */}
         {linje && !omrade && (
           <>
-            {vei && <Polyline coordinates={linje.map(tilKart)} strokeColor={c.onAction} strokeWidth={12} lineCap="round" lineJoin="round" zIndex={3} />}
+            {(vei || foto) && <Polyline coordinates={linje.map(tilKart)} strokeColor={foto ? paaFoto.kant : c.onAction} strokeWidth={vei ? 13 : 9} lineCap="round" lineJoin="round" zIndex={3} />}
             <Polyline coordinates={linje.map(tilKart)} strokeColor={c.action} strokeWidth={vei ? 8 : 5} lineDashPattern={vei ? undefined : [10, 10]} lineCap="round" lineJoin="round" zIndex={4} />
           </>
         )}
@@ -448,7 +497,7 @@ export default function TurPagar() {
         )}
         {stops.filter((s) => s.site_id !== neste?.site_id || !linje || !!omrade).map((s) => (
           <Marker
-            key={`${s.site_id}-${s.status}`}
+            key={`${s.site_id}-${s.status}-${foto}`}
             coordinate={{ latitude: s.lat, longitude: s.lon }}
             title={s.name}
             description={STATUSTEKST[s.status]}
@@ -458,7 +507,8 @@ export default function TurPagar() {
             <View
               style={[
                 styles.stedPrikk,
-                { backgroundColor: markorFarge(s), borderColor: s.status === "venter" ? c.muted : c.bg },
+                { backgroundColor: markorFarge(s), borderColor: foto ? paaFoto.kant : s.status === "venter" ? c.muted : c.bg },
+                foto && s.status === "venter" && { backgroundColor: c.muted },
               ]}
             />
           </Marker>
@@ -494,20 +544,24 @@ export default function TurPagar() {
 
       {visLag && (
         <View style={[styles.lagmeny, flate, { top: inn.top + 8, right: 12 + size.glove + 10, borderRadius: radius.card }]}>
-          <Text style={[styles.overskrift, { color: c.muted }]}>Kartlag</Text>
-          {kartlagListe.map((k) => (
+          <Text style={[styles.overskrift, { color: c.muted }]}>Velg kart</Text>
+          {/* I mørk modus er «Kart» allerede mørkt. */}
+          {kartlagListe.filter((k) => k !== "natt" || scheme === "light").map((k) => (
             <Pressable
               key={k}
               accessibilityRole="radio"
-              accessibilityState={{ selected: lag === k }}
+              accessibilityState={{ selected: valgtLag === k }}
               onPress={() => {
                 setLag(k);
                 setVisLag(false);
               }}
-              style={[styles.lagvalg, { borderRadius: 12, minHeight: size.touchTarget }, lag === k && { backgroundColor: c.accentBg }]}
+              style={[styles.lagvalg, { borderRadius: 12, minHeight: size.touchTarget }, valgtLag === k && { backgroundColor: c.accentBg }]}
             >
-              <Text style={{ color: c.text, fontSize: 15, fontWeight: lag === k ? "600" : "400" }}>{KARTLAG[k]?.navn}</Text>
-              {lag === k && <Ikon navn="hake" farge={c.link} str={18} />}
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: valgtLag === k ? "600" : "400" }}>{KARTLAG[k]?.navn}</Text>
+                {KARTLAG[k]?.foto && !tilkoblet && <Text style={{ color: c.muted, fontSize: 13 }}>Kan mangle uten dekning</Text>}
+              </View>
+              {valgtLag === k && <Ikon navn="hake" farge={c.link} str={18} />}
             </Pressable>
           ))}
         </View>
@@ -537,7 +591,7 @@ export default function TurPagar() {
       )}
 
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres eller noe merkes. */}
-      {!nyttHer && !merkHer && <View onLayout={(e) => setArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
+      {!nyttHer && !merkHer && <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         {!!kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kreditt}</Text>}
         {omrade && dekker && (
           <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
@@ -614,190 +668,105 @@ export default function TurPagar() {
               <Text style={{ color: c.text, fontSize: 22, fontWeight: "600" }} numberOfLines={1}>{neste.name}</Text>
             </View>
           </Pressable>
+        ) : ark === "aktivitet" ? (
+          <AktivitetArk
+            valgt={aktivitet}
+            onVelg={(a) => {
+              void Haptics.selectionAsync().catch(() => {});
+              void velgAktivitet(a);
+              lukk();
+            }}
+            onLukk={lukk}
+          />
+        ) : ark === "steder" ? (
+          <StederArk
+            stops={stops}
+            under={[hjelper && `Hjelper ${hjelper.navn}`, `${ferdige} av ${stops.length} ferdig`, tur.route_name].filter(Boolean).join(" · ")}
+            nesteId={neste?.site_id}
+            portkoder={portkoder}
+            maksHoyde={skjermHoyde * 0.34}
+            onVelg={(s) => {
+              setValgtSted(s.site_id);
+              lukk();
+            }}
+            onHoppOver={hoppOver}
+            onAngre={(s) => void settStatus(s.site_id, null)}
+            onFinn={finnSted}
+            onNytt={nyttStedHer}
+            onLukk={lukk}
+          />
         ) : (
-          <>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={visListe ? "Lukk" : "Vis mer"}
-          onPress={() => setVisListe((v) => !v)}
-          style={styles.handtak}
-        >
-          <View style={[styles.handtakStrek, { backgroundColor: c.line }]} />
-        </Pressable>
-
-        <View style={styles.nesteRad}>
-          <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => setVisListe((v) => !v)}>
-            {neste ? (
-              <>
-                <Text style={[styles.overskrift, { color: c.link }]}>
-                  {framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
-                </Text>
-                <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={1}>{neste.name}</Text>
-                {!!portkode && (
-                  <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", paddingHorizontal: 2, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
-                    Portkode {portkode}
+          <Skuff
+            apen={ark === "mer"}
+            onApen={(v) => setArk(v ? "mer" : null)}
+            topp={
+              <View style={styles.nesteRad}>
+                <Pressable accessibilityRole="button" accessibilityHint="Viser flere valg" style={{ flex: 1, minWidth: 0 }} onPress={() => setArk(ark ? null : "mer")}>
+                  <Text style={[styles.overskrift, { color: c.link }]}>
+                    {!neste
+                      ? stops.length > 0 ? "Alle steder er ferdige" : "Tur uten rute"
+                      : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
                   </Text>
+                  <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={paaStedet ? 2 : 1}>{neste?.name ?? "GPS registrerer turen"}</Text>
+                  {!!portkode && (
+                    <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", paddingHorizontal: 2, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+                      Portkode {portkode}
+                    </Text>
+                  )}
+                </Pressable>
+                {paaStedet && !!neste && rundknapp("kamera", "Bilde", "Ta bilde", () => void taBilde())}
+                {rundknapp(ark ? "ned" : "mer", ark ? "Lukk" : "Mer", ark ? "Lukk" : "Flere valg", () => setArk(ark ? null : "mer"))}
+              </View>
+            }
+            fast={
+              <View style={{ gap: 12, paddingTop: 12 }}>
+                {!!merknad && (framme || ark === "mer") && (
+                  <Text style={{ color: c.text, fontSize: 16, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
                 )}
-                {!!merknad && (framme || visListe) && (
-                  <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
-                )}
-              </>
-            ) : (
-              <>
-                <Text style={[styles.overskrift, { color: c.link }]}>{stops.length > 0 ? "Alle steder er ferdige" : "Tur uten rute"}</Text>
-                <Text style={[styles.stedNavn, { color: c.text }]}>GPS registrerer turen</Text>
-              </>
-            )}
-          </Pressable>
-          {neste && !framme && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Kjør til ${neste.name}`}
-              onPress={() => kjorHit(neste)}
-              style={[styles.kjor, graa]}
-            >
-              <Ikon navn="kjor" farge={c.text} str={20} />
-              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Kjør hit</Text>
-            </Pressable>
-          )}
-          {/* Framme trengs ikke «Kjør hit», så kameraet får plassen. Ellers ligger det under «Bytt og mer». */}
-          {(!neste || framme) && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Ta bilde" onPress={() => void taBilde()} style={[styles.kjor, graa]}>
-              <Ikon navn="kamera" farge={c.text} str={24} />
-              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Bilde</Text>
-            </Pressable>
-          )}
-        </View>
-
-        {visListe && (
-          <Text style={{ color: c.muted, fontSize: 15, paddingHorizontal: 2 }}>
-            {hjelper ? `Hjelper ${hjelper.navn} · ` : ""}{tur.route_name ?? "Uten rute"}
-          </Text>
-        )}
-        {visListe && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aktiviteter}>
-          {AKTIVITETER.map((a) => {
-            const valgt = a.verdi === aktivitet;
-            return (
-              <Pressable
-                key={a.verdi}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: valgt }}
-                accessibilityLabel={`Aktivitet: ${a.navn}`}
-                onPress={() => {
-                  void velgAktivitet(a.verdi);
-                  setVisListe(false);
-                }}
-                style={[
-                  styles.aktivitet,
-                  graa,
-                  valgt && { backgroundColor: c.accentBg },
-                ]}
-              >
-                {valgt && <Ikon navn="hake" farge={c.text} str={16} />}
-                <Text style={{ color: c.text, fontSize: 17, fontWeight: valgt ? "700" : "500" }}>{a.navn}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>}
-
-        {visListe && (
-          <View style={styles.knapperad}>
-            {neste && !framme && !kjorer && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Ta bilde" onPress={() => void taBilde()} style={[styles.del, graa]}>
-                <Ikon navn="kamera" farge={c.text} str={22} />
-                <Text style={[styles.delTekst, { color: c.text }]}>Bilde</Text>
-              </Pressable>
-            )}
-            <Pressable accessibilityRole="button" accessibilityLabel="Finn et sted" onPress={() => router.push("/steder")} style={[styles.del, graa]}>
-              <Ikon navn="sok" farge={c.text} str={22} />
-              <Text style={[styles.delTekst, { color: c.text }]}>Finn sted</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Nytt sted her" onPress={nyttStedHer} style={[styles.del, graa]}>
-              <Ikon navn="pluss" farge={c.text} str={22} />
-              <Text style={[styles.delTekst, { color: c.text }]}>Nytt sted</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Merk kum, kant, hinder eller snøplass her" onPress={merkNoeHer} style={[styles.del, graa]}>
-              <Ikon navn="kum" farge={c.text} str={22} />
-              <Text style={[styles.delTekst, { color: c.text }]}>Merk her</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {visListe && stops.length > 0 && (
-          <ScrollView style={{ maxHeight: 200 }} contentContainerStyle={{ gap: 6 }}>
-            {stops.map((s) => {
-              const gjort = s.status === "ferdig" || s.status === "hoppet_over";
-              return (
-                <View key={s.site_id} style={[styles.listeRad, graa]}>
-                  <View style={[styles.prikk, { backgroundColor: markorFarge(s), borderWidth: 1, borderColor: c.line }]} />
+                <View style={styles.knapperad}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={gjort ? s.name : `Ta ${s.name} nå`}
-                    disabled={gjort}
-                    onPress={() => {
-                      setValgtSted(s.site_id);
-                      setVisListe(false);
-                    }}
-                    style={{ flex: 1, minWidth: 0, minHeight: size.glove, justifyContent: "center" }}
+                    accessibilityLabel={`Aktivitet: ${aktivitetNavn}. Trykk for å bytte`}
+                    onPress={() => setArk("aktivitet")}
+                    style={[styles.aktivitet, graa, { minHeight: size.gloveButton }]}
                   >
-                    <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{s.name}</Text>
-                    <Text style={{ color: c.muted, fontSize: 13 }}>
-                      {s.site_id === neste?.site_id ? "Nå" : STATUSTEKST[s.status]}
-                      {s.colleague ? ` av ${s.colleague}` : ""}
-                      {s.skip_reason ? ` · ${GRUNNER.find((g) => g.verdi === s.skip_reason)?.navn}` : ""}
-                    </Text>
+                    <Ikon navn={AKTIVITETSIKON[aktivitet]} farge={c.text} str={24} />
+                    <Text style={[styles.halvTekst, { color: c.text }]} numberOfLines={1}>{aktivitetNavn}</Text>
+                    <Ikon navn="ned" farge={c.muted} str={18} />
                   </Pressable>
-                  {/* Det kollegaen har markert, kan bare hen angre. */}
-                  {!s.colleague && (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => (gjort ? void settStatus(s.site_id, null) : hoppOver(s))}
-                      style={[styles.liteKnapp, { minHeight: size.glove }]}
-                    >
-                      <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>{gjort ? "Angre" : "Hopp over"}</Text>
-                    </Pressable>
-                  )}
+                  <View style={{ flex: 1 }}>
+                    {neste ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Ferdig med stedet"
+                        onPress={() => ferdigMedSted(neste)}
+                        style={({ pressed }) => [styles.hovedknapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton, opacity: pressed ? 0.9 : 1 }]}
+                      >
+                        <Ikon navn="hake" farge={c.onAction} str={24} />
+                        <Text style={[styles.hovedTekst, { color: c.onAction }]}>Ferdig</Text>
+                      </Pressable>
+                    ) : (
+                      <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={villAvslutte} />
+                    )}
+                  </View>
                 </View>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        <View style={styles.knapperad}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={visListe ? "Lukk" : `${aktivitetNavn}. Bytt aktivitet, se stedene eller avslutt turen`}
-            accessibilityState={{ expanded: visListe }}
-            onPress={() => setVisListe((v) => !v)}
-            style={[styles.mer, graa, { minHeight: size.gloveButton }]}
+              </View>
+            }
           >
-            <Text style={[styles.halvTekst, { color: c.text }]} numberOfLines={1}>{visListe ? "Lukk" : aktivitetNavn}</Text>
-            {!visListe && <Text style={{ color: c.muted, fontSize: 13 }}>Bytt og mer</Text>}
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            {neste ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Ferdig med stedet"
-                onPress={() => ferdigMedSted(neste)}
-                style={({ pressed }) => [styles.hovedknapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton, opacity: pressed ? 0.9 : 1 }]}
-              >
-                <Ikon navn="hake" farge={c.onAction} str={24} />
-                <Text style={[styles.hovedTekst, { color: c.onAction }]}>Ferdig</Text>
-              </Pressable>
-            ) : (
-              <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={villAvslutte} />
-            )}
-          </View>
-        </View>
-        {visListe && neste && (
-          <HoldKnapp
-            tekst="Avslutt turen"
-            holdTekst={igjen > 0 ? `Hold inne · ${igjen} ${igjen === 1 ? "sted" : "steder"} er ikke ferdig` : "Hold inne"}
-            onFerdig={villAvslutte}
-          />
-        )}
-          </>
+            <View style={{ paddingTop: 12 }}>
+              <Snarveier valg={snarveier} />
+              {neste && (
+                <View style={[styles.avslutt, { borderTopColor: c.line }]}>
+                  <HoldKnapp
+                    ikon="stopp"
+                    tekst="Avslutt turen"
+                    holdTekst={igjen > 0 ? `Hold inne · ${igjen} ${igjen === 1 ? "sted" : "steder"} er ikke ferdig` : "Hold inne"}
+                    onFerdig={villAvslutte}
+                  />
+                </View>
+              )}
+            </View>
+          </Skuff>
         )}
       </View>}
 
@@ -817,7 +786,6 @@ const styles = StyleSheet.create({
   topp: { position: "absolute", left: 12, right: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10 },
   statuskort: { paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
   tidRad: { flexDirection: "row", alignItems: "center", gap: 8 },
-  prikk: { width: 10, height: 10, borderRadius: 5 },
   tid: { fontSize: 24, fontWeight: "700", fontVariant: ["tabular-nums"] },
   merker: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
@@ -827,30 +795,24 @@ const styles = StyleSheet.create({
   ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   kreditering: { position: "absolute", top: -26, left: 8, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
   omtrentlig: { position: "absolute", top: -36, right: 12, fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
-  handtak: { alignSelf: "center", paddingTop: 10, paddingHorizontal: 24, paddingBottom: 2 },
-  handtakStrek: { width: 40, height: 5, borderRadius: 3 },
   nesteRad: { flexDirection: "row", alignItems: "center", gap: 12 },
   stedNavn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.5 },
-  listeRad: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12 },
-  aktiviteter: { gap: 8 },
   knapperad: { flexDirection: "row", gap: 10 },
   del: { flex: 1, gap: 4, alignItems: "center", justifyContent: "center" },
-  delTekst: { fontSize: 15, fontWeight: "600" },
   halvTekst: { fontSize: 17, fontWeight: "600" },
-  mer: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   skilt: { alignItems: "center", maxWidth: 220 },
   skiltTekst: { fontSize: 17, fontWeight: "700", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 2, overflow: "hidden" },
   skiltPinne: { width: 3, height: 10 },
   skiltFot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
+  rundknapp: { alignItems: "center", justifyContent: "center", gap: 2 },
+  avslutt: { marginTop: 16, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth },
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
-  kjor: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
   grunner: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   grunn: { flexGrow: 1, flexBasis: "45%", alignItems: "center", justifyContent: "center" },
   sporsmal: { paddingTop: 20, gap: 10 },
   iFart: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 20, paddingBottom: 6 },
   pil: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },
   avstand: { fontSize: 44, fontWeight: "700", letterSpacing: -1.2, fontVariant: ["tabular-nums"] },
-  liteKnapp: { justifyContent: "center", paddingHorizontal: 14 },
   hovedknapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   hovedTekst: { fontSize: 21, fontWeight: "600" },
   stedPrikk: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },

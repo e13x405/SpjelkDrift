@@ -1,4 +1,4 @@
-// Hovedhandlingen for et sted utenfor ruta: under tur blir det neste stopp, ellers starter en tur dit.
+// Hovedhandlingen for et sted utenfor ruta: under tur blir det neste stopp og kartet viser veien dit, ellers starter en tur dit.
 import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -28,7 +28,7 @@ export function DraDit({ sted }: { sted: Sted }) {
   return (
     <View style={{ gap: 8 }}>
       {feil && <Text style={{ color: c.crit, fontSize: 15 }}>{feil}</Text>}
-      <Knapp tekst={tur ? "Ta dette nå" : "Start tur hit"} ikon="spill" onPress={() => void dra()} opptatt={opptatt} disabled={!klar} />
+      <Knapp tekst={tur ? "Kjør hit" : "Start tur hit"} ikon={tur ? "kjor" : "spill"} onPress={() => void dra()} opptatt={opptatt} disabled={!klar} />
     </View>
   );
 }
