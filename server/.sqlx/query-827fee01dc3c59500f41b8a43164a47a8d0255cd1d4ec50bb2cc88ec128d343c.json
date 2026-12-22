@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM site_points x USING sites s\n            WHERE x.site_id = $1 AND s.id = x.site_id AND x.nvdb_id IS NOT NULL AND NOT x.confirmed AND NOT x.hidden\n              AND (($3 AND x.nvdb_id <> ALL($2))\n                   OR NOT ST_DWithin(COALESCE(s.shape, s.position)::geography, x.position::geography, $4))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8Array",
+        "Bool",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "827fee01dc3c59500f41b8a43164a47a8d0255cd1d4ec50bb2cc88ec128d343c"
+}

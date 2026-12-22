@@ -287,7 +287,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
       },
       async merkPunkt(stedId, kind, pos) {
         const turId = tur?.id;
-        const punkt = { id: Crypto.randomUUID(), kind, lat: pos.lat, lon: pos.lon, note: null, created_by: null, created_by_name: null, nvdb_id: null };
+        const punkt = { id: Crypto.randomUUID(), kind, lat: pos.lat, lon: pos.lon, note: null, created_by: null, created_by_name: null, nvdb_id: null, confirmed: true };
         const lagre = async (op: "punkt" | "slett_punkt") => {
           if (!turId) return;
           const body = op === "punkt" ? { site_id: stedId, id: punkt.id, kind, lat: pos.lat, lon: pos.lon } : { site_id: stedId, id: punkt.id };

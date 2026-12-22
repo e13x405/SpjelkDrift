@@ -3137,6 +3137,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/punkter/vis-skjulte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vis punktene fra vegdatabanken som er skjult på stedet, igjen. */
+        post: operations["steder_points_unhide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}/punkter/{point_id}": {
         parameters: {
             query?: never;
@@ -3145,27 +3162,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Flytt punktet, eller endre type og forklaring. */
+        /** Flytt punktet, eller endre type og forklaring. Et punkt fra vegdatabanken er bekreftet når lederen har lagret det. */
         put: operations["steder_point_update"];
         post?: never;
         delete: operations["steder_point_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/steder/{id}/punktforslag": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Fartshumper og kummer ved stedet, som ikke er merket fra før. */
-        get: operations["steder_point_suggestions"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5445,22 +5445,6 @@ export interface components {
         };
         /** @enum {string} */
         Platform: "ios" | "android";
-        PointSuggestion: {
-            /** @description Hva slags, når det er registrert, f.eks. «Kuppelrist, høy». */
-            detail?: string | null;
-            kind: components["schemas"]["SitePointKind"];
-            /** Format: double */
-            lat: number;
-            /** Format: double */
-            lon: number;
-            /** Format: int64 */
-            nvdb_id: number;
-        };
-        PointSuggestions: {
-            points: components["schemas"]["PointSuggestion"][];
-            /** @description Sant når stedet er så stort at vi stoppet å hente flere. */
-            truncated: boolean;
-        };
         PointsInput: {
             /** @description Maks 1000 per kall. */
             points: components["schemas"]["GpsPoint"][];
@@ -5918,6 +5902,11 @@ export interface components {
             geometry?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Format: int64
+             * @description Punkter fra vegdatabanken som lederen har skjult.
+             */
+            hidden_points: number;
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["SiteKind"];
@@ -6046,6 +6035,8 @@ export interface components {
          */
         SiteKind: "vei" | "parkering" | "naering" | "privat" | "annet";
         SitePoint: {
+            /** @description Usant for punkter fra vegdatabanken som ingen har sett over. */
+            confirmed: boolean;
             /** Format: uuid */
             created_by?: string | null;
             created_by_name?: string | null;
@@ -6076,11 +6067,6 @@ export interface components {
             lon: number;
             /** @description Kort forklaring, høyst 200 tegn. */
             note?: string | null;
-            /**
-             * Format: int64
-             * @description Settes når punktet er et forslag fra Nasjonal vegdatabank.
-             */
-            nvdb_id?: number | null;
         };
         /**
          * @description Det sjåføren trenger å vite om på et sted.
@@ -15820,6 +15806,44 @@ export interface operations {
             };
         };
     };
+    steder_points_unhide: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     steder_point_update: {
         parameters: {
             query?: never;
@@ -15903,62 +15927,6 @@ export interface operations {
                 };
             };
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    steder_point_suggestions: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Organisasjonen. Settes av API-klienten. */
-                "x-org-id"?: string | null;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PointSuggestions"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -8,32 +8,40 @@ export type Kartlag = "kart" | "satellitt" | "graatone" | "flyfoto" | "apple";
 /** Apples flyfoto følger med iPhone. Android har det ikke uten en nøkkel fra Google. */
 export const HAR_SATELLITT = Platform.OS === "ios";
 
-const NOKKEL = "kartlag";
-let valgt: Kartlag | null = null;
-const lyttere = new Set<(k: Kartlag) => void>();
+/** Et valg som er felles for alle skjermene og huskes på telefonen. Null til sjåføren har valgt selv. */
+function lagValg<T>(nokkel: string) {
+  let valgt: T | null = null;
+  const lyttere = new Set<(v: T) => void>();
+  const sett = (v: T) => {
+    valgt = v;
+    lyttere.forEach((f) => f(v));
+    void skrivMellomlager(nokkel, v).catch(() => {});
+  };
+  return function useValg(): [T | null, (v: T) => void] {
+    const [verdi, setVerdi] = useState<T | null>(valgt);
+    useEffect(() => {
+      const f = (v: T) => setVerdi(() => v);
+      lyttere.add(f);
+      if (valgt != null) f(valgt);
+      else
+        lesNokkel<T>(nokkel)
+          .then((v) => {
+            if (valgt != null || v == null) return;
+            valgt = v;
+            lyttere.forEach((l) => l(v));
+          })
+          .catch(() => {});
+      return () => void lyttere.delete(f);
+    }, []);
+    return [verdi, sett];
+  };
+}
 
-/** Null til sjåføren har valgt selv. */
-export function useKartvalg(): [Kartlag | null, (k: Kartlag) => void] {
-  const [lag, setLag] = useState<Kartlag | null>(valgt);
-  useEffect(() => {
-    lyttere.add(setLag);
-    if (valgt) setLag(valgt);
-    else
-      lesNokkel<Kartlag>(NOKKEL)
-        .then((k) => {
-          if (valgt || !k) return;
-          valgt = k;
-          lyttere.forEach((f) => f(k));
-        })
-        .catch(() => {});
-    return () => void lyttere.delete(setLag);
-  }, []);
-  return [
-    lag,
-    (k) => {
-      valgt = k;
-      lyttere.forEach((f) => f(k));
-      void skrivMellomlager(NOKKEL, k).catch(() => {});
-    },
-  ];
+export const useKartvalg = lagValg<Kartlag>("kartlag");
+
+const useMerkevalg = lagValg<boolean>("vis_merker");
+/** Om merkene (kum, kant, snøplass) skal vises i kartet på turen. På til sjåføren skrur dem av. */
+export function useVisMerker(): [boolean, (v: boolean) => void] {
+  const [vis, sett] = useMerkevalg();
+  return [vis ?? true, sett];
 }

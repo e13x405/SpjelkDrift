@@ -37,8 +37,6 @@ pub enum AppError {
     TooManyRequests,
     #[error("Kartjenesten for å følge veien er ikke tilgjengelig")]
     SnapUnavailable,
-    #[error("Vegvesenets kartdata svarer ikke nå. Prøv igjen om litt.")]
-    MapDataUnavailable,
     #[error(transparent)]
     Db(#[from] sqlx::Error),
     #[error(transparent)]
@@ -68,7 +66,6 @@ impl AppError {
             AppError::Invalid(_) => (StatusCode::UNPROCESSABLE_ENTITY, "invalid"),
             AppError::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
             AppError::SnapUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "snap_unavailable"),
-            AppError::MapDataUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "map_data_unavailable"),
             // Kobling til noe som ikke finnes i organisasjonen (fremmednøkkel).
             AppError::Db(sqlx::Error::Database(e)) if e.code().as_deref() == Some("23503") => {
                 (StatusCode::BAD_REQUEST, "invalid_reference")

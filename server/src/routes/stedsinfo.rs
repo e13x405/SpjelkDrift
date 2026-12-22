@@ -22,6 +22,7 @@ use crate::{
     error::{AppError, AppResult, ErrorBody},
     kinds::{SitePointKind, clean},
     modules::Module,
+    vegdata::SAME_M,
 };
 
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
@@ -35,6 +36,8 @@ pub struct SitePoint {
     pub created_by_name: Option<String>,
     /// Id i Nasjonal vegdatabank når punktet er hentet derfra.
     pub nvdb_id: Option<i64>,
+    /// Usant for punkter fra vegdatabanken som ingen har sett over.
+    pub confirmed: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -46,8 +49,6 @@ pub struct SitePointInput {
     pub lon: f64,
     /// Kort forklaring, høyst 200 tegn.
     pub note: Option<String>,
-    /// Settes når punktet er et forslag fra Nasjonal vegdatabank.
-    pub nvdb_id: Option<i64>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -84,9 +85,9 @@ async fn site_exists(tx: &mut Tx, id: Uuid) -> AppResult<()> {
 async fn fetch_point(tx: &mut Tx, site_id: Uuid, id: Uuid) -> AppResult<SitePoint> {
     let r = sqlx::query!(
         r#"SELECT p.id, p.kind, ST_Y(p.position) AS "lat!", ST_X(p.position) AS "lon!", p.note, p.created_by,
-                  p.nvdb_id, u.name AS "created_by_name?"
+                  p.nvdb_id, p.confirmed, u.name AS "created_by_name?"
              FROM site_points p LEFT JOIN users u ON u.id = p.created_by
-            WHERE p.id = $1 AND p.site_id = $2"#,
+            WHERE p.id = $1 AND p.site_id = $2 AND NOT p.hidden"#,
         id,
         site_id,
     )
@@ -102,6 +103,7 @@ async fn fetch_point(tx: &mut Tx, site_id: Uuid, id: Uuid) -> AppResult<SitePoin
         created_by: r.created_by,
         created_by_name: r.created_by_name,
         nvdb_id: r.nvdb_id,
+        confirmed: r.confirmed,
     })
 }
 
@@ -132,8 +134,8 @@ pub async fn create(
     let mut tx = ctx.begin(&state.pool).await?;
     site_exists(&mut tx, site_id).await?;
     let new = sqlx::query!(
-        r#"INSERT INTO site_points (id, organization_id, site_id, kind, position, note, created_by, nvdb_id)
-           VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326), $7, $8, $9)
+        r#"INSERT INTO site_points (id, organization_id, site_id, kind, position, note, created_by)
+           VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326), $7, $8)
            ON CONFLICT DO NOTHING"#,
         id,
         ctx.org_id,
@@ -143,24 +145,26 @@ pub async fn create(
         input.lat,
         note,
         ctx.user.id,
-        input.nvdb_id,
     )
     .execute(&mut *tx)
     .await?
     .rows_affected()
         > 0;
-    // To som godtar samme forslag samtidig, får det ene punktet.
-    let id = match (new, input.nvdb_id) {
-        (false, Some(n)) => sqlx::query_scalar!(
-            "SELECT id FROM site_points WHERE site_id = $1 AND nvdb_id = $2",
+    if new {
+        // Merkes det samme for hånd, er det punktet fra vegdatabanken til overs.
+        sqlx::query!(
+            r#"DELETE FROM site_points
+                WHERE site_id = $1 AND kind = $2 AND nvdb_id IS NOT NULL AND NOT confirmed AND NOT hidden
+                  AND ST_DWithin(position::geography, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography, $5)"#,
             site_id,
-            n
+            input.kind.as_str(),
+            input.lon,
+            input.lat,
+            SAME_M,
         )
-        .fetch_optional(&mut *tx)
-        .await?
-        .unwrap_or(id),
-        _ => id,
-    };
+        .execute(&mut *tx)
+        .await?;
+    }
     let point = fetch_point(&mut tx, site_id, id).await?;
     if new {
         audit::record(
@@ -173,7 +177,7 @@ pub async fn create(
     Ok(Json(point))
 }
 
-/// Flytt punktet, eller endre type og forklaring.
+/// Flytt punktet, eller endre type og forklaring. Et punkt fra vegdatabanken er bekreftet når lederen har lagret det.
 #[utoipa::path(put, operation_id = "steder_point_update", path = "/api/steder/{id}/punkter/{point_id}", tag = "steder",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), ("point_id" = Uuid, Path)),
     request_body = SitePointInput,
@@ -191,7 +195,8 @@ pub async fn update(
     let before = fetch_point(&mut tx, site_id, id).await?;
     require_owner(&ctx, &before)?;
     sqlx::query!(
-        "UPDATE site_points SET kind = $2, position = ST_SetSRID(ST_MakePoint($3, $4), 4326), note = $5 WHERE id = $1",
+        "UPDATE site_points SET kind = $2, position = ST_SetSRID(ST_MakePoint($3, $4), 4326), note = $5,
+                confirmed = true WHERE id = $1",
         id,
         input.kind.as_str(),
         input.lon,
@@ -223,14 +228,53 @@ pub async fn delete(
     let mut tx = ctx.begin(&state.pool).await?;
     let before = fetch_point(&mut tx, site_id, id).await?;
     require_owner(&ctx, &before)?;
-    sqlx::query!("DELETE FROM site_points WHERE id = $1", id)
-        .execute(&mut *tx)
-        .await?;
+    // Et punkt fra vegdatabanken skjules. Ble det slettet, ville det kommet tilbake ved neste henting.
+    if before.nvdb_id.is_some() {
+        sqlx::query!("UPDATE site_points SET hidden = true WHERE id = $1", id)
+            .execute(&mut *tx)
+            .await?;
+    } else {
+        sqlx::query!("DELETE FROM site_points WHERE id = $1", id)
+            .execute(&mut *tx)
+            .await?;
+    }
     audit::record(
         &mut tx,
         ctx.audit("site.point_delete", "site", site_id, Some(&before), None::<&()>),
     )
     .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Vis punktene fra vegdatabanken som er skjult på stedet, igjen.
+#[utoipa::path(post, operation_id = "steder_points_unhide", path = "/api/steder/{id}/punkter/vis-skjulte", tag = "steder",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    responses((status = 204), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn unhide(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(site_id): Path<Uuid>,
+) -> AppResult<StatusCode> {
+    ctx.require_module(Module::Sesongdrift)?;
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    site_exists(&mut tx, site_id).await?;
+    let shown = sqlx::query!(
+        "UPDATE site_points SET hidden = false WHERE site_id = $1 AND hidden",
+        site_id
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if shown > 0 {
+        let after = json!({ "shown": shown });
+        audit::record(
+            &mut tx,
+            ctx.audit("site.points_unhide", "site", site_id, None::<&()>, Some(&after)),
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }

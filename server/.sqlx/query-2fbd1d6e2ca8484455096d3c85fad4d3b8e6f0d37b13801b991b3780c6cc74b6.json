@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_points SET hidden = false WHERE site_id = $1 AND hidden",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2fbd1d6e2ca8484455096d3c85fad4d3b8e6f0d37b13801b991b3780c6cc74b6"
+}

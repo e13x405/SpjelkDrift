@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_points SET kind = $2, position = ST_SetSRID(ST_MakePoint($3, $4), 4326), note = $5,\n                confirmed = true WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Float8",
+        "Float8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9dac8519a09a2c520a676b5daf8c7852eeef8d37eca823bf34d38f7da9e98fc1"
+}

@@ -4,6 +4,16 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Lettere for sjåføren å se infoen om stedet
+- Merkene i kartet er små og runde, rett på punktet, med et eget symbol for hver type. De synes på alle kartene, også i
+  mørk modus. Trykk på et merke for å se hva det er.
+- Arket på turen har én linje om stedet: hvor snøen skal, hva du må passe på, og notatet. Et trykk viser alt. Portkoden
+  vises nå også i fart når stedet er under 300 meter unna.
+- «Vis merker» i kartmenyen skrur merkene av og på. Hver sjåfør velger selv, og telefonen husker det.
+- Fartshumper og kummer fra Vegvesenet hentes av seg selv til alle steder, og vises som små prikker. På web kan lederen
+  bekrefte dem, eller skjule dem som er feil. Kummene er mest sluk, og dekningen varierer mye fra kommune til kommune.
+- Web: trykk på et merke i kartet for å se hva det er, skrive en forklaring eller fjerne det.
+
 ### Hjem for Sesong: følger det som skjer
 
 - Har bedriften bare Sesong, er Hjem bygget på nytt. Er noen ute, viser den det samme som Live, og overskriften sier om noen trenger deg. Er ingen ute, viser den hva som bør ordnes før neste snøfall. Siden skifter av seg selv.
@@ -51,12 +61,6 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Portkoden har fått sitt eget felt. Den vises på turen når bilen er mindre enn 300 meter unna, og ellers når man
   trykker «Vis». Bare ledere og de som kjører, ser den. Den er ikke med på kundesiden, i rapporter, i eksport eller i
   endringsloggen, og SpjelkDrift-support får den ikke. Ligger koder i notatet i dag, bør de flyttes hit.
-
-### Forslag til fartshumper og kummer fra Vegvesenet
-- «Hent forslag» på «Til sjåføren» viser fartshumper og kummer som er registrert på veiene ved stedet. Klikk på dem som
-  skal med, eller ta med alle av samme slag. Ingenting legges inn av seg selv.
-- Kummene er mest sluk, og dekningen varierer mye fra kommune til kommune. Parkeringsplasser og gårdsplasser må merkes
-  for hånd.
 
 ### Når GPS-en og sjåføren ikke er enige
 - Appen: er noen steder ikke markert når turen avsluttes, vises de i en liste med «Ferdig» og «Hoppet over», så ingen

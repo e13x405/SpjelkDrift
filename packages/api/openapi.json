@@ -15118,12 +15118,70 @@
         }
       }
     },
+    "/api/steder/{id}/punkter/vis-skjulte": {
+      "post": {
+        "tags": [
+          "steder"
+        ],
+        "summary": "Vis punktene fra vegdatabanken som er skjult på stedet, igjen.",
+        "operationId": "steder_points_unhide",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steder/{id}/punkter/{point_id}": {
       "put": {
         "tags": [
           "steder"
         ],
-        "summary": "Flytt punktet, eller endre type og forklaring.",
+        "summary": "Flytt punktet, eller endre type og forklaring. Et punkt fra vegdatabanken er bekreftet når lederen har lagret det.",
         "operationId": "steder_point_update",
         "parameters": [
           {
@@ -15264,91 +15322,6 @@
             }
           },
           "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/steder/{id}/punktforslag": {
-      "get": {
-        "tags": [
-          "steder"
-        ],
-        "summary": "Fartshumper og kummer ved stedet, som ikke er merket fra før.",
-        "operationId": "steder_point_suggestions",
-        "parameters": [
-          {
-            "name": "x-org-id",
-            "in": "header",
-            "description": "Organisasjonen. Settes av API-klienten.",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PointSuggestions"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
             "description": "",
             "content": {
               "application/json": {
@@ -22781,58 +22754,6 @@
           "android"
         ]
       },
-      "PointSuggestion": {
-        "type": "object",
-        "required": [
-          "nvdb_id",
-          "kind",
-          "lat",
-          "lon"
-        ],
-        "properties": {
-          "detail": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Hva slags, når det er registrert, f.eks. «Kuppelrist, høy»."
-          },
-          "kind": {
-            "$ref": "#/components/schemas/SitePointKind"
-          },
-          "lat": {
-            "type": "number",
-            "format": "double"
-          },
-          "lon": {
-            "type": "number",
-            "format": "double"
-          },
-          "nvdb_id": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "PointSuggestions": {
-        "type": "object",
-        "required": [
-          "points",
-          "truncated"
-        ],
-        "properties": {
-          "points": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PointSuggestion"
-            }
-          },
-          "truncated": {
-            "type": "boolean",
-            "description": "Sant når stedet er så stort at vi stoppet å hente flere."
-          }
-        }
-      },
       "PointsInput": {
         "type": "object",
         "required": [
@@ -24165,7 +24086,8 @@
           "radius_m",
           "visits_counted",
           "archived",
-          "points"
+          "points",
+          "hidden_points"
         ],
         "properties": {
           "address": {
@@ -24208,6 +24130,11 @@
             "propertyNames": {
               "type": "string"
             }
+          },
+          "hidden_points": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Punkter fra vegdatabanken som lederen har skjult."
           },
           "id": {
             "type": "string",
@@ -24557,9 +24484,14 @@
           "id",
           "kind",
           "lat",
-          "lon"
+          "lon",
+          "confirmed"
         ],
         "properties": {
+          "confirmed": {
+            "type": "boolean",
+            "description": "Usant for punkter fra vegdatabanken som ingen har sett over."
+          },
           "created_by": {
             "type": [
               "string",
@@ -24637,14 +24569,6 @@
               "null"
             ],
             "description": "Kort forklaring, høyst 200 tegn."
-          },
-          "nvdb_id": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "Settes når punktet er et forslag fra Nasjonal vegdatabank."
           }
         }
       },

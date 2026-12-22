@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM site_points\n                WHERE site_id = $1 AND kind = $2 AND nvdb_id IS NOT NULL AND NOT confirmed AND NOT hidden\n                  AND ST_DWithin(position::geography, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Float8",
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cf9e6614df7b836bd662dc915b1ef2d7d700ff33f80bc24a27eaa023fd23b89d"
+}

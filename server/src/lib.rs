@@ -19,5 +19,6 @@ pub mod push;
 pub mod roles;
 pub mod routes;
 pub mod varsel;
+pub mod vegdata;
 
 pub use app::{AppState, router};

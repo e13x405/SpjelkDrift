@@ -314,7 +314,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &PeriodQuery) -> AppResult
     let mut customer_sites: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
     let mut site_names = HashMap::new();
     for r in sqlx::query!(
-        r#"SELECT s.id, s.name, s.customer_id, c.customer_number AS "customer_number?"
+        r#"SELECT s.id AS "id!", s.name AS "name!", s.customer_id, c.customer_number AS "customer_number?"
              FROM sites s LEFT JOIN customers c ON c.id = s.customer_id"#
     )
     .fetch_all(&mut *tx)

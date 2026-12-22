@@ -241,7 +241,7 @@ async fn build(state: &AppState, ctx: &OrgContext, q: &KeyFiguresQuery) -> AppRe
 
     let site_ids: Vec<Uuid> = per_site.keys().copied().collect();
     let site_rows = sqlx::query!(
-        r#"SELECT s.id, s.name, c.name AS "customer_name?"
+        r#"SELECT s.id AS "id!", s.name AS "name!", c.name AS "customer_name?"
              FROM sites s LEFT JOIN customers c ON c.id = s.customer_id
             WHERE s.id = ANY($1)"#,
         &site_ids,

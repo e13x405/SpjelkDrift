@@ -95,6 +95,8 @@ const handlingNavn: Record<string, string> = {
   report_link: "ny meldelenke",
   set: "slått av eller på",
   logo: "ny logo",
+  road_data: "hentet fra Vegvesenet",
+  points_unhide: "skjulte punkter vist igjen",
   point_create: "merket i kartet",
   point_update: "merking i kartet endret",
   point_delete: "merking i kartet slettet",

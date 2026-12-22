@@ -3,16 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
-import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
+import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
 import { stedLag } from "../../kart/lag";
-import { Markor } from "../../kart/Markor";
+import { PunktIkon, PunktPrikk, StedMerker } from "../../kart/StedMerker";
 import { bekreft } from "../../lib/bekreft";
-import { lagrePortkode, lagrePunkt, portkoderQuery, punktforslagQuery, punktType, punktTyper, slettPunkt, type PunktForslag, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
+import { lagrePortkode, lagrePunkt, portkoderQuery, punktTekst, punktType, punktTyper, slettPunkt, visSkjulte, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
 import type { Sted } from "../../lib/typer";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { stederSomGeoJson } from "./felles";
-
-const farge = (k: PunktType) => (k === "snoplass" ? "border-link bg-accent-bg text-link" : "border-warn bg-warn-bg text-warn");
 
 export function TilSjaforen({ sted }: { sted: Sted }) {
   const qc = useQueryClient();
@@ -36,26 +34,24 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
     onError: () => void qc.invalidateQueries({ queryKey: ["steder"] }),
   });
   const slett = useMutation({
-    meta: { melding: "Punktet er slettet" },
-    mutationFn: (id: string) => slettPunkt(sted.id, id),
-    onSuccess: (_, id) => settPunkter((l) => l.filter((x) => x.id !== id)),
-  });
-
-  const hentet = useQuery(punktforslagQuery(sted.id));
-  // Det som alt er tatt med, står ikke lenger som forslag. Slettes punktet, kommer forslaget tilbake.
-  const forslag = (hentet.data?.points ?? []).filter((f) => !sted.points.some((p) => p.nvdb_id === f.nvdb_id));
-  const godta = useMutation({
-    mutationFn: async (liste: PunktForslag[]) => {
-      for (const f of liste) {
-        const p = await lagrePunkt(sted.id, null, { kind: f.kind, lat: f.lat, lon: f.lon, nvdb_id: f.nvdb_id });
-        settPunkter((l) => (l.some((x) => x.id === p.id) ? l : [...l, p]));
-      }
+    mutationFn: (p: StedPunkt) => slettPunkt(sted.id, p.id),
+    onSuccess: (_, p) => {
+      setValgt(null);
+      settPunkter((l) => l.filter((x) => x.id !== p.id));
+      // Punkter fra Vegvesenet skjules, og kan hentes fram igjen.
+      if (p.nvdb_id) void qc.invalidateQueries({ queryKey: ["steder"] });
     },
-    onError: () => void qc.invalidateQueries({ queryKey: ["steder"] }),
   });
+  const vis = useMutation({
+    mutationFn: () => visSkjulte(sted.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["steder"] }),
+  });
+  const valgtPunkt = sted.points.find((p) => p.id === valgt);
+  const merket = sted.points.filter((p) => p.confirmed);
+  const fraVegvesenet = sted.points.filter((p) => !p.confirmed);
 
   useEffect(() => {
-    const tast = (e: KeyboardEvent) => e.key === "Escape" && setVerktoy(null);
+    const tast = (e: KeyboardEvent) => e.key === "Escape" && (setVerktoy(null), setValgt(null));
     window.addEventListener("keydown", tast);
     return () => window.removeEventListener("keydown", tast);
   }, []);
@@ -72,87 +68,96 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
               onClick={() => setVerktoy((v) => (v === t.verdi ? null : t.verdi))}
               className={"flex h-12 items-center gap-2 rounded-control px-3.5 font-medium " + (verktoy === t.verdi ? "bg-raised" : "hover:bg-raised")}
             >
-              <Ikon navn={t.ikon} className={verktoy === t.verdi ? "text-link" : "text-muted"} />
+              <PunktIkon kind={t.verdi} str={26} />
               {t.navn}
             </button>
           ))}
           <p className="w-full px-2 pb-1 text-[13px] leading-5 text-muted" aria-live="polite">
-            {verktoy ? `${punktType(verktoy).hjelp} Det lagres med en gang.` : "Velg hva du vil merke, og klikk i kartet. Dra et punkt for å flytte det."}
+            {verktoy ? `${punktType(verktoy).hjelp} Det lagres med en gang.` : "Velg hva du vil merke, og klikk i kartet. Trykk på et merke for å se eller endre det, og dra det for å flytte det."}
           </p>
         </div>
-        <div className="flex h-[calc(100vh-17rem)] min-h-[400px] flex-col">
+        <div className="relative flex h-[calc(100vh-17rem)] min-h-[400px] flex-col">
           <Kart className="flex-1" avgrens={omfang} markor={verktoy ? "crosshair" : undefined}>
             <GeoJsonLag id="stedet" data={flate} lag={stedLag("stedet")} />
             <Klikk onKlikk={verktoy ? (lon, lat) => lagre.mutate({ id: null, body: { kind: verktoy, lat, lon } }) : null} />
-            {sted.points.map((p) => (
-              <Markor
-                key={p.id}
-                lon={p.lon}
-                lat={p.lat}
-                onKlikk={() => setValgt(p.id)}
-                onFlytt={(lon, lat) => {
-                  settPunkter((l) => l.map((x) => (x.id === p.id ? { ...x, lon, lat } : x)));
-                  lagre.mutate({ id: p.id, body: { kind: p.kind, note: p.note, lat, lon } });
-                }}
-              >
-                <span className="grid size-12 place-items-center" title={[punktType(p.kind).navn, p.note].filter(Boolean).join(": ")}>
-                  <span className={"grid place-items-center rounded-control border-2 " + farge(p.kind) + (valgt === p.id ? " size-11" : " size-9")}>
-                    <Ikon navn={punktType(p.kind).ikon} />
-                  </span>
-                </span>
-              </Markor>
-            ))}
-            {forslag.map((f) => (
-              <Markor key={f.nvdb_id} lon={f.lon} lat={f.lat} onKlikk={() => !godta.isPending && godta.mutate([f])}>
-                <span className="grid size-12 place-items-center" title={`Ta med: ${[punktType(f.kind).navn, f.detail].filter(Boolean).join(", ")}`}>
-                  <span className="grid size-8 place-items-center rounded-control border-2 border-dashed border-text bg-bg text-text">
-                    <Ikon navn={punktType(f.kind).ikon} />
-                  </span>
-                </span>
-              </Markor>
-            ))}
+            <StedMerker
+              punkter={sted.points}
+              valgt={valgt}
+              onVelg={setValgt}
+              onFlytt={(p, lon, lat) => {
+                settPunkter((l) => l.map((x) => (x.id === p.id ? { ...x, lon, lat } : x)));
+                lagre.mutate({ id: p.id, body: { kind: p.kind, note: p.note, lat, lon } });
+              }}
+            />
+            <VisValgt punkt={valgtPunkt} />
           </Kart>
+          {valgtPunkt && !verktoy && (
+            <PunktKort
+              key={valgtPunkt.id}
+              punkt={valgtPunkt}
+              opptatt={lagre.isPending || slett.isPending}
+              onLagre={(note) => lagre.mutate({ id: valgtPunkt.id, body: { kind: valgtPunkt.kind, lat: valgtPunkt.lat, lon: valgtPunkt.lon, note } })}
+              onSlett={async () => {
+                if (valgtPunkt.nvdb_id || (await bekreft({ tekst: `Slette «${punktType(valgtPunkt.kind).navn}»?`, ja: "Slett" }))) slett.mutate(valgtPunkt);
+              }}
+              onLukk={() => setValgt(null)}
+            />
+          )}
         </div>
       </div>
 
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start xl:max-w-md">
         <Portkode key={sted.id} stedId={sted.id} />
         <section className="rounded-card bg-surface p-4">
-          <h2 className="font-semibold">Forslag fra Vegvesenet</h2>
-          <ErrorText>{hentet.error?.message ?? godta.error?.message}</ErrorText>
-          {!hentet.data ? (
-            <>
-              <p className="mt-1 text-sm text-muted">Hent fartshumper og kummer som er registrert på veiene ved stedet.</p>
-              <SecondaryButton className="mt-3" onClick={() => void hentet.refetch()} disabled={hentet.isFetching}>
-                {hentet.isFetching ? "Henter …" : "Hent forslag"}
-              </SecondaryButton>
-            </>
-          ) : forslag.length === 0 ? (
-            <p className="mt-1 text-sm text-muted">{hentet.data.points.length > 0 ? "Alle forslagene er tatt med." : "Fant ingen nye fartshumper eller kummer her."}</p>
-          ) : (
-            <>
-              <p className="mt-1 text-sm text-muted">Klikk på de stiplede punktene i kartet for å ta dem med. Kummene er mest sluk, og noen kan mangle.</p>
-              <ul className="mt-1">
-                {punktTyper.map((t) => {
-                  const liste = forslag.filter((f) => f.kind === t.verdi);
-                  if (liste.length === 0) return null;
-                  return (
-                    <li key={t.verdi} className="flex items-center gap-3">
-                      <Ikon navn={t.ikon} className="text-muted" />
-                      <span className="tall flex-1">
-                        {t.navn}: {liste.length}
-                      </span>
-                      <TextButton onClick={() => godta.mutate(liste)} disabled={godta.isPending}>
-                        Ta med alle
-                      </TextButton>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+          <h2 className="font-semibold">Merket i kartet</h2>
+          <ErrorText>{lagre.error?.message ?? slett.error?.message}</ErrorText>
+          {merket.length === 0 && <p className="mt-1 text-sm text-muted">Ingenting ennå. Sjåføren kan også merke fra appen, der bilen står.</p>}
+          <ul className="mt-1">
+            {merket.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-pressed={valgt === p.id}
+                  onClick={() => setValgt(p.id)}
+                  className={"-mx-2 flex min-h-12 w-[calc(100%+1rem)] items-center gap-3 rounded-control px-2 text-left " + (valgt === p.id ? "bg-raised font-semibold" : "hover:bg-raised")}
+                >
+                  <PunktIkon kind={p.kind} />
+                  <span className="min-w-0 flex-1 truncate">{punktTekst(p)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="rounded-card bg-surface p-4">
+          <h2 className="font-semibold">Fra Vegvesenet</h2>
+          <ErrorText>{vis.error?.message}</ErrorText>
+          <p className="mt-1 text-sm text-muted">
+            {fraVegvesenet.length > 0
+              ? "Prikkene er registrert på veiene her, men ikke sett over. Sjåføren ser dem også. Trykk på en prikk for å bekrefte eller skjule den. Kummene er mest sluk, og noen kan mangle."
+              : "Fartshumper og kummer på veiene hentes av seg selv, i løpet av et par minutter etter at stedet er lagret. Det er ingen her nå som ikke er sett over."}
+          </p>
+          {fraVegvesenet.length > 0 && (
+            <ul className="mt-2 space-y-1.5">
+              {punktTyper.map((t) => {
+                const n = fraVegvesenet.filter((p) => p.kind === t.verdi).length;
+                return n === 0 ? null : (
+                  <li key={t.verdi} className="tall flex items-center gap-3">
+                    <PunktPrikk kind={t.verdi} />
+                    {t.navn}: {n}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-          {hentet.data?.truncated && <p className="mt-1 text-sm text-warn">Stedet er stort, så ikke alle forslagene ble hentet.</p>}
-          {(hentet.data || sted.points.some((p) => p.nvdb_id)) && (
+          {sted.hidden_points > 0 && (
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <span className="text-sm text-muted">{sted.hidden_points} skjult</span>
+              <TextButton onClick={() => vis.mutate()} disabled={vis.isPending}>
+                Vis igjen
+              </TextButton>
+            </div>
+          )}
+          {sted.points.some((p) => p.nvdb_id) && (
             <p className="mt-2 text-[13px] leading-5 text-muted">
               Inneholder data under{" "}
               <a href="https://data.norge.no/nlod/no" target="_blank" rel="noreferrer" className="underline">
@@ -162,50 +167,38 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
             </p>
           )}
         </section>
-        <section className="rounded-card bg-surface p-4">
-          <h2 className="font-semibold">Merket i kartet</h2>
-          <ErrorText>{lagre.error?.message ?? slett.error?.message}</ErrorText>
-          {sted.points.length === 0 && (
-            <p className="mt-1 text-sm text-muted">Ingenting ennå. Sjåføren kan også merke fra appen, der bilen står.</p>
-          )}
-          <ul className="mt-1 divide-y divide-line">
-            {sted.points.map((p) => (
-              <Rad
-                key={p.id}
-                punkt={p}
-                valgt={valgt === p.id}
-                onVelg={() => setValgt(p.id)}
-                onForklaring={(note) => lagre.mutate({ id: p.id, body: { kind: p.kind, lat: p.lat, lon: p.lon, note } })}
-                onSlett={async () => {
-                  if (await bekreft({ tekst: `Slette «${punktType(p.kind).navn}»?`, ja: "Slett" })) slett.mutate(p.id);
-                }}
-              />
-            ))}
-          </ul>
-        </section>
         <p className="px-1 text-sm text-muted">Notatet til sjåføren ligger under Oversikt. Skriv portkoden her og ikke i notatet, for notatet er med i eksport.</p>
       </div>
     </div>
   );
 }
 
-function Rad({ punkt, valgt, onVelg, onForklaring, onSlett }: { punkt: StedPunkt; valgt: boolean; onVelg: () => void; onForklaring: (t: string) => void; onSlett: () => void }) {
+/** Velges et punkt i listen, og det er utenfor kartutsnittet, flyttes kartet dit. */
+function VisValgt({ punkt }: { punkt?: StedPunkt }) {
+  const kart = useKart();
+  useEffect(() => {
+    if (kart && punkt && !kart.getBounds().contains([punkt.lon, punkt.lat])) kart.panTo([punkt.lon, punkt.lat]);
+  }, [kart, punkt?.id]);
+  return null;
+}
+
+/** Det valgte merket, oppå kartet: hva det er, hvem som la det inn, og forklaringen sjåføren får. */
+function PunktKort({ punkt, opptatt, onLagre, onSlett, onLukk }: { punkt: StedPunkt; opptatt: boolean; onLagre: (note: string) => void; onSlett: () => void; onLukk: () => void }) {
   const [tekst, setTekst] = useState(punkt.note ?? "");
   const type = punktType(punkt.kind);
+  const endret = tekst.trim() !== (punkt.note ?? "");
   return (
-    <li className="py-3" onFocus={onVelg}>
+    <section aria-label={type.navn} className="absolute inset-x-3 bottom-3 z-10 rounded-card border border-line bg-bg p-3 sm:left-auto sm:right-3 sm:top-3 sm:bottom-auto sm:w-80">
       <div className="flex items-center gap-3">
-        <span className={"grid size-9 shrink-0 place-items-center rounded-control border-2 " + farge(punkt.kind)}>
-          <Ikon navn={type.ikon} />
-        </span>
+        <PunktIkon kind={punkt.kind} str={32} />
         <div className="min-w-0 flex-1">
-          <div className={valgt ? "font-semibold" : "font-medium"}>{type.navn}</div>
-          {(punkt.nvdb_id || punkt.created_by_name) && (
-            <div className="truncate text-sm text-muted">{punkt.nvdb_id ? "Fra Vegvesenet" : `Lagt til av ${punkt.created_by_name}`}</div>
-          )}
+          <h3 className="font-semibold">{type.navn}</h3>
+          <p className="text-sm text-muted">
+            {punkt.nvdb_id ? (punkt.confirmed ? "Fra Vegvesenet, bekreftet" : "Fra Vegvesenet, ikke bekreftet") : punkt.created_by_name ? `Lagt til av ${punkt.created_by_name}` : ""}
+          </p>
         </div>
-        <button type="button" aria-label={`Slett ${type.navn}`} onClick={onSlett} className="grid size-12 place-items-center rounded-control text-muted hover:bg-raised">
-          <Ikon navn="slett" />
+        <button type="button" aria-label="Lukk" onClick={onLukk} className="grid size-12 place-items-center rounded-control text-muted hover:bg-raised">
+          <Ikon navn="fjern" />
         </button>
       </div>
       <input
@@ -214,15 +207,27 @@ function Rad({ punkt, valgt, onVelg, onForklaring, onSlett }: { punkt: StedPunkt
         maxLength={200}
         placeholder={punkt.kind === "snoplass" ? "F.eks. bak boden, ikke mot gjerdet" : "Forklaring (valgfritt)"}
         onChange={(e) => setTekst(e.target.value)}
-        onBlur={() => tekst.trim() !== (punkt.note ?? "") && onForklaring(tekst)}
+        // Et punkt fra Vegvesenet bekreftes med knappen, ikke ved at noen skriver i feltet.
+        onBlur={() => endret && punkt.confirmed && onLagre(tekst)}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           e.preventDefault();
-          e.currentTarget.blur();
+          if (punkt.confirmed) e.currentTarget.blur();
+          else onLagre(tekst);
         }}
         className="mt-2 h-12 w-full rounded-control border border-line bg-bg px-4 outline-none placeholder:text-muted focus:border-text"
       />
-    </li>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <TextButton onClick={onSlett} disabled={opptatt}>
+          {punkt.nvdb_id ? "Skjul" : "Slett"}
+        </TextButton>
+        {!punkt.confirmed && (
+          <SecondaryButton onClick={() => onLagre(tekst)} disabled={opptatt}>
+            Stemmer
+          </SecondaryButton>
+        )}
+      </div>
+    </section>
   );
 }
 

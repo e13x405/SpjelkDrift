@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, s.name, c.name AS \"customer_name?\"\n             FROM sites s LEFT JOIN customers c ON c.id = s.customer_id\n            WHERE s.id = ANY($1)",
+  "query": "SELECT s.id AS \"id!\", s.name AS \"name!\", c.name AS \"customer_name?\"\n             FROM sites s LEFT JOIN customers c ON c.id = s.customer_id\n            WHERE s.id = ANY($1)",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "id!",
         "type_info": "Uuid"
       },
       {
         "ordinal": 1,
-        "name": "name",
+        "name": "name!",
         "type_info": "Text"
       },
       {
@@ -25,10 +25,10 @@
       ]
     },
     "nullable": [
-      false,
-      false,
-      true
+      true,
+      true,
+      false
     ]
   },
-  "hash": "dd1a1b8d2e5f71e3557c3a5b48091786b0e3f39f0b6ff884aa024f798f226133"
+  "hash": "6fbeb2d2c4df158c1234ae9d98f09195e93b7519f3d189de1e36363cd40e95f0"
 }
