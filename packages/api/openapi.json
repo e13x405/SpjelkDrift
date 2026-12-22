@@ -20111,6 +20111,16 @@
             "type": "string",
             "format": "uuid"
           },
+          "skip_reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkipReason"
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/StopStatus",
             "description": "Det en kollega på samme rute har markert, teller også."
@@ -23886,6 +23896,16 @@
           "annet"
         ]
       },
+      "SkipReason": {
+        "type": "string",
+        "description": "Hvorfor sjåføren hoppet over stedet.",
+        "enum": [
+          "bil_i_veien",
+          "last_port",
+          "allerede_ryddet",
+          "ikke_behov"
+        ]
+      },
       "SnapInput": {
         "type": "object",
         "required": [
@@ -24067,6 +24087,17 @@
             "type": "string",
             "format": "uuid"
           },
+          "skip_reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkipReason",
+                "description": "Hvorfor stedet ble hoppet over, når sjåføren har oppgitt det."
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/StopStatus"
           }
@@ -24091,6 +24122,17 @@
             ],
             "format": "date-time",
             "description": "Når sjåføren trykket, fra telefonen. Settes når markeringen sendes etter at dekningen er tilbake.\nUten tidspunkt brukes tiden serveren mottok kallet."
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkipReason",
+                "description": "Hvorfor stedet er hoppet over. Frivillig, og bare brukt sammen med «hoppet over»."
+              }
+            ]
           },
           "status": {
             "oneOf": [

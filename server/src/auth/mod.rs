@@ -1,5 +1,5 @@
-//! Egen innlogging. Kontoen og rollene ligger alltid hos oss; Microsoft, Apple og
-//! ID-porten kommer senere som andre måter å bevise hvem du er (OpenID Connect).
+//! Egen innlogging. Kontoen og rollene ligger alltid hos oss; Microsoft og Apple
+//! kommer senere som andre måter å bevise hvem du er (OpenID Connect).
 //!
 //! Økter: et tilfeldig token gis til klienten (HttpOnly-cookie på web, Bearer-token på mobil).
 //! Bare SHA-256 av tokenet lagres, så en lekket database gir ingen gyldige økter.

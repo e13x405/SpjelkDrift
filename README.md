@@ -66,8 +66,8 @@ setter `app.org_id` i hver transaksjon (`server/src/db.rs`). En spørring som gl
 derfor fortsatt bare egen organisasjon. Testene i `server/tests/api.rs` sjekker dette.
 
 **Innlogging.** E-post og passord (Argon2). Web får en HttpOnly-cookie, mobilappen et token i sikker
-lagring. Økten varer 30 dager på web og 180 dager på mobil. Microsoft, Apple og ID-porten kommer
-senere som OpenID Connect, koblet til den samme kontoen.
+lagring. Økten varer 30 dager på web og 180 dager på mobil. Microsoft og Apple kommer senere som
+OpenID Connect, koblet til den samme kontoen.
 
 **Organisasjon per kall.** Klienten sender `X-Org-Id`. Serveren sjekker medlemskap og rolle og
 henter påslåtte moduler (`OrgContext` i `server/src/auth/extract.rs`).

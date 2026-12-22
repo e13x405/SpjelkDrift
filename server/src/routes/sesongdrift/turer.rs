@@ -22,7 +22,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{SiteKind, StopCheck, StopStatus, TripActivity, VisitMark},
+    kinds::{SiteKind, SkipReason, StopCheck, StopStatus, TripActivity, VisitMark},
     modules::Module,
 };
 
@@ -40,6 +40,8 @@ pub struct Stop {
     pub lat: f64,
     pub lon: f64,
     pub status: StopStatus,
+    /// Hvorfor stedet ble hoppet over, når sjåføren har oppgitt det.
+    pub skip_reason: Option<SkipReason>,
     /// Første gang GPS så bilen på stedet.
     pub arrived_at: Option<DateTime<Utc>>,
     /// Siste gang GPS så bilen på stedet.
@@ -117,14 +119,14 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
         r#"SELECT s.id, s.name, s.kind, s.address,
                   ST_Y(s.position) AS "lat!", ST_X(s.position) AS "lon!",
                   v.arrived_at AS "arrived_at?", v.left_at AS "left_at?", v.status AS "status?",
-                  v.status_at AS "status_at?",
-                  k.status AS "k_status?", k.name AS "k_name?"
+                  v.status_at AS "status_at?", v.skip_reason AS "skip_reason?",
+                  k.status AS "k_status?", k.skip_reason AS "k_skip_reason?", k.name AS "k_name?"
              FROM sites s
              LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
              LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
              -- Det kolleger på samme rute har markert.
              LEFT JOIN LATERAL (
-                  SELECT o.status, u.name
+                  SELECT o.status, o.skip_reason, u.name
                     FROM trips meg
                     JOIN trips g ON g.id <> meg.id
                                 AND (g.id = meg.helps_trip_id OR g.helps_trip_id = COALESCE(meg.helps_trip_id, meg.id))
@@ -153,7 +155,11 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                 _ => Vec::new(),
             };
             let colleague = r.status.is_none().then_some(r.k_name).flatten();
-            let mark = r.status.as_deref().or(r.k_status.as_deref());
+            let (mark, reason) = match r.status.as_deref() {
+                Some(s) => (Some(s), r.skip_reason.as_deref()),
+                None => (r.k_status.as_deref(), r.k_skip_reason.as_deref()),
+            };
+            let skip_reason = reason.map(SkipReason::from_db).transpose()?;
             let status = match mark.map(VisitMark::from_db).transpose()? {
                 Some(VisitMark::Ferdig) => StopStatus::Ferdig,
                 Some(VisitMark::HoppetOver) => StopStatus::HoppetOver,
@@ -168,6 +174,7 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                 lat: r.lat,
                 lon: r.lon,
                 status,
+                skip_reason,
                 arrived_at: r.arrived_at,
                 left_at: r.left_at,
                 activities,
@@ -640,6 +647,9 @@ pub struct StopInput {
     /// Når sjåføren trykket, fra telefonen. Settes når markeringen sendes etter at dekningen er tilbake.
     /// Uten tidspunkt brukes tiden serveren mottok kallet.
     pub at: Option<DateTime<Utc>>,
+    /// Hvorfor stedet er hoppet over. Frivillig, og bare brukt sammen med «hoppet over».
+    #[serde(default)]
+    pub reason: Option<SkipReason>,
 }
 
 /// Marker et sted som ferdig eller hoppet over.
@@ -666,19 +676,25 @@ pub async fn set_stop(
     // Ikke før turen startet.
     let at = at.max(trip.started_at);
     let status = input.status.map(|s| s.as_str());
+    let reason = input
+        .reason
+        .filter(|_| input.status == Some(VisitMark::HoppetOver))
+        .map(|r| r.as_str());
     sqlx::query!(
-        r#"INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at)
-           VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (trip_id, site_id) DO UPDATE SET status = EXCLUDED.status, status_at = EXCLUDED.status_at"#,
+        r#"INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at, skip_reason)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (trip_id, site_id) DO UPDATE
+              SET status = EXCLUDED.status, status_at = EXCLUDED.status_at, skip_reason = EXCLUDED.skip_reason"#,
         ctx.org_id,
         trip.id,
         site_id,
         status,
         at,
+        reason,
     )
     .execute(&mut *tx)
     .await?;
-    let after = json!({ "site_id": site_id, "status": status });
+    let after = json!({ "site_id": site_id, "status": status, "reason": reason });
     audit::record(
         &mut tx,
         ctx.audit("trip.stop", "trip", trip.id, None::<&()>, Some(&after)),

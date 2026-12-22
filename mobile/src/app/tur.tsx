@@ -35,7 +35,7 @@ import { useOmrade } from "../lib/useOmrade";
 import { useVei } from "../lib/useVei";
 import { langs, veiKamera } from "../lib/vei";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
-import { AKTIVITETER, type Rute, type Stopp } from "../lib/sesongdrift";
+import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
@@ -260,6 +260,15 @@ export default function TurPagar() {
   const sporOm = forlatte.find((f) => gjenstar.some((s) => s.site_id === f.sted.site_id));
   const glemSporsmal = (id: string) => setForlatte((f) => f.filter((x) => x.sted.site_id !== id));
 
+  // Stedet som nettopp ble hoppet over. Det er allerede lagret; grunnen er frivillig, så spørsmålet går bort av seg selv.
+  const [hoppet, setHoppet] = useState<{ sted: Stopp; at: number } | null>(null);
+  useEffect(() => {
+    if (!hoppet) return;
+    if (kjorer) return setHoppet(null);
+    const id = setTimeout(() => setHoppet(null), 15_000);
+    return () => clearTimeout(id);
+  }, [hoppet, kjorer]);
+
   /** I fart, på vei til neste sted: bare det viktigste. */
   const enkel = kjorer && !framme && !omrade && !apnet && !!neste;
   // Portkode og «pass opp for …» står på stedet, og skal vises der jobben gjøres.
@@ -278,6 +287,15 @@ export default function TurPagar() {
       plass: "topp",
       valg: { tekst: "Angre", gjor: () => void settStatus(s.site_id, null) },
     });
+  }
+  function hoppOver(s: Stopp) {
+    const at = Date.now();
+    void settStatus(s.site_id, "hoppet_over", at);
+    if (valgtSted === s.site_id) setValgtSted(null);
+    setVisListe(false);
+    // I fart spør vi ikke om noe.
+    if (!kjorer) return setHoppet({ sted: s, at });
+    meld({ tekst: `Hoppet over: ${s.name}`, tone: tilkoblet ? "ok" : "venter", plass: "topp", valg: { tekst: "Angre", gjor: () => void settStatus(s.site_id, null) } });
   }
   const igjen = stops.length - ferdige;
   const aktivitetNavn = AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn ?? "Mer";
@@ -486,7 +504,7 @@ export default function TurPagar() {
         {omrade && dekker && (
           <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
         )}
-        {sporOm ? (
+        {sporOm && !hoppet ? (
           <View style={styles.sporsmal}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Du har kjørt videre</Text>
             <Text style={[styles.stedNavn, { color: c.text, marginBottom: 6 }]} numberOfLines={2}>Ferdig med {sporOm.sted.name}?</Text>
@@ -504,6 +522,42 @@ export default function TurPagar() {
             <Pressable accessibilityRole="button" onPress={() => glemSporsmal(sporOm.sted.site_id)} style={[styles.hovedknapp, graa]}>
               <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Nei, jeg skal tilbake</Text>
             </Pressable>
+          </View>
+        ) : hoppet ? (
+          <View style={styles.sporsmal}>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Hoppet over {hoppet.sted.name}</Text>
+            <Text style={[styles.stedNavn, { color: c.text, marginBottom: 6 }]}>Hvorfor? (valgfritt)</Text>
+            <View style={styles.grunner}>
+              {GRUNNER.map((g) => (
+                <Pressable
+                  key={g.verdi}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    void settStatus(hoppet.sted.site_id, "hoppet_over", hoppet.at, g.verdi);
+                    setHoppet(null);
+                    meld({ tekst: `Hoppet over: ${hoppet.sted.name}`, undertekst: g.navn, tone: tilkoblet ? "ok" : "venter", plass: "topp" });
+                  }}
+                  style={[styles.grunn, graa]}
+                >
+                  <Text style={[styles.halvTekst, { color: c.text }]}>{g.navn}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={styles.knapperad}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  void settStatus(hoppet.sted.site_id, null);
+                  setHoppet(null);
+                }}
+                style={[styles.del, { minHeight: size.glove }]}
+              >
+                <Text style={[styles.halvTekst, { color: c.link }]}>Angre</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setHoppet(null)} style={[styles.del, { minHeight: size.glove }]}>
+                <Text style={[styles.halvTekst, { color: c.link }]}>Uten grunn</Text>
+              </Pressable>
+            </View>
           </View>
         ) : enkel && neste ? (
           <Pressable
@@ -643,13 +697,14 @@ export default function TurPagar() {
                     <Text style={{ color: c.muted, fontSize: 13 }}>
                       {s.site_id === neste?.site_id ? "Nå" : STATUSTEKST[s.status]}
                       {s.colleague ? ` av ${s.colleague}` : ""}
+                      {s.skip_reason ? ` · ${GRUNNER.find((g) => g.verdi === s.skip_reason)?.navn}` : ""}
                     </Text>
                   </Pressable>
                   {/* Det kollegaen har markert, kan bare hen angre. */}
                   {!s.colleague && (
                     <Pressable
                       accessibilityRole="button"
-                      onPress={() => void settStatus(s.site_id, gjort ? null : "hoppet_over")}
+                      onPress={() => (gjort ? void settStatus(s.site_id, null) : hoppOver(s))}
                       style={[styles.liteKnapp, { minHeight: size.glove }]}
                     >
                       <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>{gjort ? "Angre" : "Hopp over"}</Text>
@@ -742,6 +797,8 @@ const styles = StyleSheet.create({
   skiltFot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
   kjor: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
+  grunner: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  grunn: { flexGrow: 1, flexBasis: "45%", alignItems: "center", justifyContent: "center" },
   sporsmal: { paddingTop: 20, gap: 10 },
   iFart: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 20, paddingBottom: 6 },
   pil: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },

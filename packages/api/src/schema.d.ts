@@ -4616,6 +4616,7 @@ export interface components {
             name: string;
             /** Format: uuid */
             site_id: string;
+            skip_reason?: null | components["schemas"]["SkipReason"];
             /** @description Det en kollega på samme rute har markert, teller også. */
             status: components["schemas"]["StopStatus"];
         };
@@ -5903,6 +5904,11 @@ export interface components {
          * @enum {string}
          */
         SiteKind: "vei" | "parkering" | "naering" | "privat" | "annet";
+        /**
+         * @description Hvorfor sjåføren hoppet over stedet.
+         * @enum {string}
+         */
+        SkipReason: "bil_i_veien" | "last_port" | "allerede_ryddet" | "ikke_behov";
         SnapInput: {
             /** @description Klikkene på kartet som [lon, lat], i rekkefølge. 2–100 punkter. */
             points: number[][];
@@ -5966,6 +5972,7 @@ export interface components {
             name: string;
             /** Format: uuid */
             site_id: string;
+            skip_reason?: null | components["schemas"]["SkipReason"];
             status: components["schemas"]["StopStatus"];
         };
         /**
@@ -5980,6 +5987,7 @@ export interface components {
              *     Uten tidspunkt brukes tiden serveren mottok kallet.
              */
             at?: string | null;
+            reason?: null | components["schemas"]["SkipReason"];
             status?: null | components["schemas"]["VisitMark"];
         };
         /**
