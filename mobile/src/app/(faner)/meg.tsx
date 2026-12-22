@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { IkonNavn } from "../../components/Ikon";
 import { Gruppe, GruppeTittel, IkonFlis, Rad } from "../../components/Liste";
 import { biometriNavn, biometriPa, lasOpp, settBiometri } from "../../lib/biometri";
+import { stoppGps } from "../../lib/gps";
 import { tomAlt } from "../../lib/lager";
 import { useSession } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
@@ -41,6 +42,7 @@ export default function Meg() {
 
   // Ingen tur- eller GPS-data skal ligge igjen på telefonen for neste bruker.
   async function loggUt() {
+    await stoppGps();
     await tomAlt();
     await signOut();
   }

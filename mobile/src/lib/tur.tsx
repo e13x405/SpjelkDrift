@@ -4,8 +4,9 @@ import * as Crypto from "expo-crypto";
 import * as Network from "expo-network";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
-import { startGps, stoppGps, type GpsModus } from "./gps";
+import { erExpoGo, gjenopprettGps, startGps, stoppGps, type GpsModus } from "./gps";
 import * as lager from "./lager";
+import { meld } from "./melding";
 import { sesongdrift, type Aktivitet, type Rute, type Sted, type Stopp } from "./sesongdrift";
 import { hentStopp, synkNa } from "./synk";
 
@@ -39,6 +40,21 @@ type TurTilstand = {
   /** Lagrer et sted der sjåføren står, også uten dekning. */
   nyttSted: (sted: { name: string; address: string | null; lat: number; lon: number; add_to_route: boolean }) => Promise<void>;
 };
+
+/** Lengre enn dette uten punkter betyr at GPS-en har vært borte (det kommer ellers ett i minuttet). */
+const HULL_MS = 3 * 60_000;
+
+/** Sier ærlig fra hvis deler av turen mangler, f.eks. etter at appen har vært lukket. */
+async function varsleOmHull(turId: string) {
+  const sist = await lager.sistePunktTid(turId);
+  if (sist == null || Date.now() - sist < HULL_MS) return;
+  meld({
+    tekst: `GPS var av i ${Math.round((Date.now() - sist) / 60_000)} min`,
+    undertekst: erExpoGo ? "I Expo Go må appen være framme under turen" : "Turen registreres igjen nå",
+    tone: "venter",
+    plass: "topp",
+  });
+}
 
 const TurContext = createContext<TurTilstand | null>(null);
 
@@ -97,8 +113,8 @@ export function TurProvider({ children }: { children: ReactNode }) {
       await lesLokalt();
       const aktiv = await lager.aktivTur();
       if (aktiv) {
-        const r = await startGps(aktiv.id);
-        if (r.ok) setModus(r.modus);
+        await varsleOmHull(aktiv.id);
+        setModus(await gjenopprettGps(aktiv.id).catch(() => null));
       }
       setKlar(true);
       void oppfrisk();
@@ -113,7 +129,16 @@ export function TurProvider({ children }: { children: ReactNode }) {
       setTilkoblet(oppe);
       if (oppe) void synkNa();
     });
-    const app = AppState.addEventListener("change", (s) => s === "active" && void synkNa());
+    const app = AppState.addEventListener("change", (s) => {
+      if (s !== "active") return;
+      void synkNa();
+      // iOS og Android kan stoppe GPS-en mens appen er borte, så den startes igjen her.
+      void lager.aktivTur().then(async (aktiv) => {
+        if (!aktiv) return;
+        await varsleOmHull(aktiv.id);
+        setModus(await gjenopprettGps(aktiv.id));
+      }).catch(() => {});
+    });
     return () => {
       nett.remove();
       app.remove();

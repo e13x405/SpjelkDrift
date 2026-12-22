@@ -144,6 +144,12 @@ export async function lagrePunkter(tripId: string, punkter: Punkt[]) {
   varsle();
 }
 
+/** Når turen sist fikk et punkt (ms), eller null. */
+export async function sistePunktTid(tripId: string): Promise<number | null> {
+  const r = await (await db()).getFirstAsync<{ t: string | null }>("SELECT max(t) AS t FROM punkt WHERE trip_id = ?", tripId);
+  return r?.t ? Date.parse(r.t) : null;
+}
+
 /** Sporet for kartet. Tynnes ut så lange turer ikke gjør kartet tregt. */
 export async function spor(tripId: string, maks = 1500): Promise<{ latitude: number; longitude: number }[]> {
   const d = await db();
