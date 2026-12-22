@@ -92,6 +92,14 @@ async fn typisk_tid_er_median_av_ferdige_besok_og_ruta_summerer(pool: PgPool) {
     assert_eq!(finn("Stor parkering")["typical_minutes"], 20);
     assert_eq!(finn("Stor parkering")["visits_counted"], 3);
     assert_eq!(finn("Gårdsplass")["typical_minutes"], json!(null));
+    // Sist brøytet er det nyeste besøket som ikke ble hoppet over: den fjerde turen, for sju dager siden.
+    let sist: chrono::DateTime<chrono::Utc> = finn("Stor parkering")["last_done_at"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert_eq!((chrono::Utc::now() - sist).num_hours() / 24, 6);
+    assert_eq!(finn("Gårdsplass")["last_done_at"], json!(null));
     assert_eq!(finn("Ny vei")["visits_counted"], 0);
 
     // Ruta summerer stedets egen tid, ellers typisk tid. Stedet uten tid teller ikke med.

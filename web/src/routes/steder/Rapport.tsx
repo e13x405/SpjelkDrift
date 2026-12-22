@@ -22,7 +22,7 @@ export function Rapport({ stedId, stedNavn }: { stedId: string; stedNavn: string
   const avvik = useMutation({ mutationFn: () => avvikRapport({ fra, til, site_id: stedId, navn: stedNavn }) });
   return (
     <div
-      className="space-y-2 rounded-control border border-line p-3"
+      className="space-y-2"
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT" && e.preventDefault()}
     >
       <div className="font-semibold">Rapport</div>

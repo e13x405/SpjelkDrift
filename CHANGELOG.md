@@ -4,6 +4,15 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Steder og kunder er blitt én side
+- Kundene står i én liste med avtalen og når det sist ble brøytet. En kunde med ett sted er én rad, og en kunde med
+  flere steder kan foldes ut. Kartet ved siden av følger med.
+- Ett søk finner både kunde, sted, adresse og rute. «Ikke på rute», «Mangler avtale» og «Uten kunde» viser bare det som
+  mangler noe, og i «Ikke på rute» velger du rute rett i listen.
+- Kunden og stedet åpnes til å lese. Der står når det sist ble brøytet, hva som er avtalt, ruta og de siste turene.
+  «Endre» åpner skjemaet.
+- En ny kunde går rett videre til å legge inn det første stedet. Arkiverte kunder og steder finnes nederst i listen.
+
 ### Steder og kunder: bare det som hører til appene dere har
 - Uten Bygg er «Utstyr», «Bygget», avviksrapporten og prisen «Per jobb» borte fra steder og kunder. Rapporten for stedet
   handler da bare om brøytingen.

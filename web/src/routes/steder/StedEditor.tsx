@@ -9,39 +9,52 @@ import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart
 import { stedLag, tegneLag } from "../../kart/lag";
 import { useTegning, type Verktoy } from "../../kart/tegning";
 import { useApper } from "../../lib/apper";
+import { bekreft } from "../../lib/bekreft";
 import { useUlagret } from "../../lib/ulagret";
-import { kunderQuery, lagreKunde, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
+import { alleStederQuery, kunderQuery, lagreKunde, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
 import { stedTyper, visMinutter } from "../../lib/tekst";
 import type { Sted, StedType } from "../../lib/typer";
 import { stedEditorRoute } from "../../router";
-import { ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
+import { ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "./felles";
-import { BrannvernPanel } from "./BrannvernPanel";
-import { ByggetPanel } from "./ByggetPanel";
-import { StedFaner } from "./StedFaner";
-import { Dokumenter } from "./Dokumenter";
-import { Rapport } from "./Rapport";
-import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
-import { Feilmelding } from "./Feilmelding";
-import { SisteTurer } from "./SisteTurer";
-import { Historikk } from "../Historikk";
-import { orgQuery } from "../../lib/queries";
-import { appRoute } from "../../router";
+import { StedVisning } from "./StedVisning";
 
 export function StedEditor() {
   const { id } = stedEditorRoute.useParams();
-  const { kunde, fane: sokFane } = stedEditorRoute.useSearch();
-  const steder = useQuery(stederQuery);
+  // key gjør at visningen og skjemaet starter på nytt når man bytter sted.
+  return <StedSide key={id} id={id} />;
+}
+
+function StedSide({ id }: { id: string }) {
+  const { kunde, fane } = stedEditorRoute.useSearch();
+  const { bygg } = useApper();
+  const navigate = useNavigate();
   const ny = id === "ny";
-  const sted = ny ? null : steder.data?.find((s) => s.id === id);
+  const [endrer, setEndrer] = useState(ny);
+  const steder = useQuery(stederQuery);
+  const aktivt = steder.data?.find((s) => s.id === id);
+  // Et arkivert sted ligger ikke i den vanlige listen.
+  const arkiv = useQuery({ ...alleStederQuery, enabled: !ny && steder.isSuccess && !aktivt });
+  const sted = ny ? null : (aktivt ?? arkiv.data?.find((s) => s.id === id));
+
+  // Kommer man fra Bygg uten valgt fane, starter stedet på Utstyr.
+  useEffect(() => {
+    if (ny || fane || !bygg) return;
+    try {
+      if (sessionStorage.getItem("sd-kom-fra") === "bygg") void navigate({ to: "/steder/$id/bygget", params: { id }, replace: true });
+    } catch {
+      // Uten lagring åpner stedet på Oversikt.
+    }
+  }, [id, ny, fane, bygg, navigate]);
 
   if (!ny && !sted) {
-    return steder.isPending ? null : <ErrorText>{steder.error?.message ?? "Fant ikke stedet."}</ErrorText>;
+    if (steder.isPending || arkiv.isFetching) return <Laster />;
+    return <ErrorText>{steder.error?.message ?? arkiv.error?.message ?? "Fant ikke stedet."}</ErrorText>;
   }
-  // key gjør at skjemaet starter på nytt når man bytter sted.
-  return <Skjema key={id} sted={sted ?? null} kundeId={kunde} fraSok={sokFane} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
+  if (sted && !endrer) return <StedVisning sted={sted} fane={fane ?? "oversikt"} endre={() => setEndrer(true)} />;
+  return <Skjema sted={sted ?? null} kundeId={kunde} ferdig={() => setEndrer(false)} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
 }
 
 const verktoyFraType = (k: StedType): Verktoy =>
@@ -72,22 +85,18 @@ function nesteSteg(v: Verktoy, antall: number): string | null {
   return antall === 0 ? null : "Punktet er satt. Klikk et annet sted i kartet for å flytte det.";
 }
 
-function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?: string; fraSok?: "oversikt" | "aktivitet" | "dokumenter"; andre: Sted[] }) {
+function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?: string; ferdig: () => void; andre: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
-  const { orgId } = appRoute.useRouteContext();
-  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
-  const apper = useApper();
-  const brannvernPa = apper.bygg && !!org.data?.modules.some((m) => m.module === "brannvern" && m.enabled);
-  const vedlikeholdPa = apper.bygg && !!org.data?.modules.some((m) => m.module === "vedlikehold" && m.enabled);
-  const feilmeldingPa = apper.bygg && !!org.data?.modules.some((m) => m.module === "feilmelding" && m.enabled);
   const start = sted ? stedGeometri(sted) : null;
   const tegning = useTegning(start);
 
-  const [navn, setNavn] = useState(sted?.name ?? "");
+  // Privatkunder bor som regel der det skal brøytes, så navn og adresse fylles inn fra kunden.
+  const [bor] = useState(() => (sted ? undefined : kunder.data?.find((k) => k.id === kundeId && k.kind === "privat" && k.address)));
+  const [navn, setNavn] = useState(sted?.name ?? bor?.name ?? "");
   const [type, setType] = useState<StedType>(sted?.kind ?? "privat");
-  const [adresse, setAdresse] = useState(sted?.address ?? "");
+  const [adresse, setAdresse] = useState(sted?.address ?? bor?.address ?? "");
   const [kunde, setKunde] = useState(sted?.customer_id ?? kundeId ?? "");
   const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
   const [notat, setNotat] = useState(sted?.note ?? "");
@@ -167,12 +176,15 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
       ulagret.slipp();
       // «Lagre og legg til neste» beholder kunden, så flere steder hos samme kunde går raskt.
       if (leggTilNeste && !sted) navigate({ to: "/steder/$id", params: { id: "ny" }, search: lagret.customer_id ? { kunde: lagret.customer_id } : {} });
-      else navigate({ to: "/steder" });
+      // Et nytt sted fører tilbake til kunden det hører til, og et endret sted til visningen.
+      else if (sted) ferdig();
+      else if (lagret.customer_id) navigate({ to: "/kunder/$id", params: { id: lagret.customer_id } });
+      else navigate({ to: "/kunder" });
     },
   });
 
   const arkiver = useMutation({
-    meta: { melding: "Stedet er arkivert" },
+    meta: { melding: sted?.archived ? "Stedet er hentet fra arkivet" : "Stedet er arkivert" },
     mutationFn: () =>
       lagreSted(sted!.id, {
         name: sted!.name,
@@ -185,12 +197,13 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
         geometry: sted!.geometry,
         lat: sted!.lat,
         lon: sted!.lon,
-        archived: true,
+        archived: !sted!.archived,
       }),
     onSuccess: (lagret) => {
       leggIListe(queryClient, "steder", lagret);
       ulagret.slipp();
-      navigate({ to: "/steder" });
+      if (sted!.archived) ferdig();
+      else navigate({ to: "/kunder" });
     },
   });
 
@@ -202,111 +215,91 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
   const kanLagre = navn.trim().length > 0 && !!tegning.geometri && !tegning.venter;
   const aktivt = verktoyListe.find((v) => v.id === tegning.verktoy)!;
 
-  const [redigerer, setRedigerer] = useState(!sted);
-  const fane = sted ? (fraSok ?? "oversikt") : "oversikt";
-  // Åpnes stedet uten valgt fane, starter det på fanen til appen du kom fra: Bygg → Utstyr, Brøyting → Aktivitet.
-  useEffect(() => {
-    if (!sted || fraSok) return;
-    let fra: string | null = null;
-    try {
-      fra = sessionStorage.getItem("sd-kom-fra");
-    } catch {
-      return;
-    }
-    if (fra === "bygg" && apper.bygg) navigate({ to: "/steder/$id/bygget", params: { id: sted.id }, replace: true });
-    else if (fra === "broyting") navigate({ to: "/steder/$id", params: { id: sted.id }, search: { fane: "aktivitet" }, replace: true });
-  }, [sted, fraSok, navigate]);
-  const kanTegne = redigerer;
+  async function avbryt() {
+    if (sted) {
+      if (bilde !== forste && !(await bekreft({ tekst: "Forkaste endringene?", ja: "Forkast" }))) return;
+      ulagret.slipp();
+      ferdig();
+    } else if (kundeId) void navigate({ to: "/kunder/$id", params: { id: kundeId } });
+    else void navigate({ to: "/kunder" });
+  }
 
   return (
     <form onSubmit={onSubmit} className="flex h-full flex-col gap-4">
       {ulagret.dialog}
-      <PageHeader over="Steder" title={sted ? sted.name : "Nytt sted"}>
-        <SecondaryButton onClick={() => navigate({ to: "/steder" })}>{sted ? "Tilbake" : "Avbryt"}</SecondaryButton>
+      <PageHeader title={sted ? `Endre ${sted.name}` : "Nytt sted"}>
+        <SecondaryButton onClick={() => void avbryt()}>Avbryt</SecondaryButton>
       </PageHeader>
-      {sted && <StedFaner stedId={sted.id} aktiv={fane} />}
 
-      <div className={"flex min-h-0 flex-1 flex-wrap items-stretch gap-5 " + (fane === "oversikt" ? "" : "hidden")}>
+      <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
         <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-3 self-start sm:sticky sm:top-0">
-          {kanTegne ? (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-card bg-surface p-2">
-              {verktoyListe.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  aria-pressed={tegning.verktoy === v.id}
-                  onClick={() => tegning.setVerktoy(v.id)}
-                  className={
-                    "flex h-12 items-center gap-2 rounded-control px-3.5 font-medium " +
-                    (tegning.verktoy === v.id ? "bg-raised" : "hover:bg-raised")
-                  }
-                >
-                  <Ikon navn={v.ikon} className={tegning.verktoy === v.id ? "text-link" : "text-muted"} />
-                  {v.navn}
-                </button>
-              ))}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-card bg-surface p-2">
+            {verktoyListe.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={tegning.verktoy === v.id}
+                onClick={() => tegning.setVerktoy(v.id)}
+                className={
+                  "flex h-12 items-center gap-2 rounded-control px-3.5 font-medium " +
+                  (tegning.verktoy === v.id ? "bg-raised" : "hover:bg-raised")
+                }
+              >
+                <Ikon navn={v.ikon} className={tegning.verktoy === v.id ? "text-link" : "text-muted"} />
+                {v.navn}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={tegning.angre}
+              disabled={tegning.tom}
+              className="flex h-12 items-center gap-2 rounded-control px-3.5 font-medium hover:bg-raised disabled:opacity-40"
+            >
+              <Ikon navn="angre" className="text-muted" />
+              Angre
+            </button>
+            {!tegning.tom && (
               <button
                 type="button"
-                onClick={tegning.angre}
-                disabled={tegning.tom}
-                className="flex h-12 items-center gap-2 rounded-control px-3.5 font-medium hover:bg-raised disabled:opacity-40"
+                onClick={tegning.nullstill}
+                className="flex h-12 items-center gap-2 rounded-control px-3.5 font-medium hover:bg-raised"
               >
-                <Ikon navn="angre" className="text-muted" />
-                Angre
+                <Ikon navn="slett" className="text-muted" />
+                Start på nytt
               </button>
-              {!tegning.tom && (
-                <button
-                  type="button"
-                  onClick={tegning.nullstill}
-                  className="flex h-12 items-center gap-2 rounded-control px-3.5 font-medium hover:bg-raised"
-                >
-                  <Ikon navn="slett" className="text-muted" />
-                  Start på nytt
-                </button>
-              )}
-              {tegning.verktoy === "vei" && (
-                <label className="flex min-h-12 cursor-pointer items-center gap-2.5 px-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-[var(--sd-link)]"
-                    checked={tegning.folgVeien}
-                    onChange={(e) => tegning.setFolgVeien(e.target.checked)}
-                  />
-                  Følg veien
-                </label>
-              )}
-              {!!(tegning.mal.lengde || tegning.mal.areal) && (
-                <span className="tall ml-auto px-2 text-sm font-semibold">
-                  {tegning.mal.lengde ? visMeter(tegning.mal.lengde) : visAreal(tegning.mal.areal!)}
-                </span>
-              )}
-              <p className="w-full px-2 pb-1 text-[13px] leading-5 text-muted" aria-live="polite">
-                {tegning.verktoy === "vei" && tegning.venter
-                  ? "Finner veien …"
-                  : (nesteSteg(tegning.verktoy, tegning.antall) ?? aktivt.hjelp)}
+            )}
+            {tegning.verktoy === "vei" && (
+              <label className="flex min-h-12 cursor-pointer items-center gap-2.5 px-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-[var(--sd-link)]"
+                  checked={tegning.folgVeien}
+                  onChange={(e) => tegning.setFolgVeien(e.target.checked)}
+                />
+                Følg veien
+              </label>
+            )}
+            {!!(tegning.mal.lengde || tegning.mal.areal) && (
+              <span className="tall ml-auto px-2 text-sm font-semibold">
+                {tegning.mal.lengde ? visMeter(tegning.mal.lengde) : visAreal(tegning.mal.areal!)}
+              </span>
+            )}
+            <p className="w-full px-2 pb-1 text-[13px] leading-5 text-muted" aria-live="polite">
+              {tegning.verktoy === "vei" && tegning.venter
+                ? "Finner veien …"
+                : (nesteSteg(tegning.verktoy, tegning.antall) ?? aktivt.hjelp)}
+            </p>
+            {tegning.verktoy === "vei" && tegning.folgVeien && tegning.snapperIkke && (
+              <p className="w-full rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
+                Veisnapping er ikke satt opp på serveren ennå, så streken går rett mellom klikkene.
               </p>
-              {tegning.verktoy === "vei" && tegning.folgVeien && tegning.snapperIkke && (
-                <p className="w-full rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
-                  Veisnapping er ikke satt opp på serveren ennå, så streken går rett mellom klikkene.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-muted">Trykk på «Endre plassering» for å tegne stedet på nytt.</p>
-              <SecondaryButton onClick={() => setRedigerer(true)}>
-                <span className="inline-flex items-center gap-2">
-                  <Ikon navn="vei" />
-                  Endre plassering
-                </span>
-              </SecondaryButton>
-            </div>
-          )}
+            )}
+          </div>
           <div className="flex h-[calc(100vh-17rem)] min-h-[400px] flex-col">
-            <Kart className="flex-1" avgrens={omfang} markor={kanTegne ? "crosshair" : undefined}>
+            <Kart className="flex-1" avgrens={omfang} markor="crosshair">
               <GeoJsonLag id="andre" data={andreGeo} lag={stedLag("andre")} />
               <GeoJsonLag id="tegning" data={tegning.visning} lag={tegneLag()} />
-              {kanTegne && <Klikk onKlikk={(p) => tegning.klikk(p)} />}
+              <Klikk onKlikk={(p) => tegning.klikk(p)} />
               <FlyTil mal={flyTil} />
             </Kart>
           </div>
@@ -343,7 +336,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
               // Uten navn blir adressen navnet («Storgata 1»), som kan endres etterpå.
               if (!navn.trim()) setNavn(t.tekst.split(",")[0]);
               setFlyTil([t.lon, t.lat]);
-              if (kanTegne && tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
+              if (tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
             }}
           />
           <details className="group" open={!!sted?.note || !!sted?.plan_minutes}>
@@ -380,7 +373,6 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
               />
             </div>
           </details>
-          {sted && apper.bygg && <ByggetPanel stedId={sted.id} />}
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
           {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
           <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending} onClick={() => setLeggTilNeste(false)}>
@@ -405,35 +397,11 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
               disabled={arkiver.isPending}
               className="min-h-12 text-sm font-medium text-muted hover:text-text"
             >
-              Arkiver stedet
+              {sted.archived ? "Hent stedet fra arkivet" : "Arkiver stedet"}
             </button>
           )}
         </div>
       </div>
-
-      {sted && fane === "aktivitet" && (
-        <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
-          <div className="space-y-4 rounded-card bg-surface p-4">
-            <SisteTurer stedId={sted.id} />
-            <Rapport stedId={sted.id} stedNavn={sted.name} />
-          </div>
-          {(feilmeldingPa || brannvernPa || vedlikeholdPa) && (
-            <div className="space-y-4 rounded-card bg-surface p-4">
-              {feilmeldingPa && <Feilmelding stedId={sted.id} stedNavn={sted.name} />}
-              {brannvernPa && <BrannvernPanel stedId={sted.id} stedNavn={sted.name} />}
-              {vedlikeholdPa && <Vedlikeholdsplan stedId={sted.id} stedNavn={sted.name} />}
-            </div>
-          )}
-          <div className="rounded-card bg-surface p-4">
-            <Historikk entity="site" id={sted.id} />
-          </div>
-        </div>
-      )}
-      {sted && fane === "dokumenter" && (
-        <div className="rounded-card bg-surface p-4">
-          <Dokumenter stedId={sted.id} />
-        </div>
-      )}
     </form>
   );
 }

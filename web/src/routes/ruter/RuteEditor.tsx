@@ -211,7 +211,10 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     const avgrens = avgrensning([g]);
     if (avgrens) setFokus({ nokkel: `${id}-${Date.now()}`, id, avgrens });
   }
-  const geojson = useMemo(() => stederSomGeoJson(steder, kartSted ?? fokus?.id), [steder, kartSted, fokus?.id]);
+  const geojson = useMemo(() => {
+    const valgt = kartSted ?? fokus?.id;
+    return stederSomGeoJson(steder, valgt ? new Set([valgt]) : undefined);
+  }, [steder, kartSted, fokus?.id]);
   const veksle = (id: string) => setValgte((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const flytt = (i: number, d: -1 | 1) => setOrden(flyttElement(rekkefolge, i, i + d));
   const dra = useDraOmsortering((fra, til) => setOrden(flyttElement(rekkefolge, fra, til)));
