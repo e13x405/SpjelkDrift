@@ -40,4 +40,5 @@ pub mod ruter;
 pub mod signering;
 pub mod timeforslag;
 pub mod turer;
+pub mod turrapport;
 pub mod vilkar;

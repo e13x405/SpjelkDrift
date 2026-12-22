@@ -35,6 +35,14 @@ pub struct Config {
     )]
     pub nvdb_url: String,
 
+    /// Bakgrunnskart i PDF-rapporter (Kartverkets åpne kartfliser), med {z}, {y} og {x}. Tom: uten bakgrunnskart.
+    #[arg(
+        long,
+        env = "KART_FLIS_URL",
+        default_value = "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png"
+    )]
+    pub kart_flis_url: String,
+
     /// Adressesøk for import av steder uten koordinater (Kartverkets åpne adresse-API).
     #[arg(
         long,

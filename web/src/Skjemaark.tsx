@@ -11,6 +11,7 @@ export function Skjemaark({
   tittel,
   beskrivelse,
   lagreTekst = "Lagre",
+  ventetekst = "Lagrer …",
   onLagre,
   kanLagre = true,
   pending = false,
@@ -23,6 +24,8 @@ export function Skjemaark({
   /** Én linje under tittelen, for eksempel hva som forhåndsutfylles. */
   beskrivelse?: ReactNode;
   lagreTekst?: string;
+  /** Teksten på knappen mens det jobbes. */
+  ventetekst?: string;
   onLagre: () => void;
   kanLagre?: boolean;
   pending?: boolean;
@@ -81,7 +84,7 @@ export function Skjemaark({
                 Avbryt
               </SecondaryButton>
               <PrimaryButton type="submit" className="sm:w-auto sm:px-8" disabled={!kanLagre || pending}>
-                {pending ? "Lagrer …" : lagreTekst}
+                {pending ? ventetekst : lagreTekst}
               </PrimaryButton>
             </div>
           </div>

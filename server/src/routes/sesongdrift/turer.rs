@@ -29,7 +29,7 @@ use crate::{
 /// Største antall punkter i ett kall.
 pub const MAX_POINTS: usize = 1000;
 /// Punkter med dårligere nøyaktighet enn dette brukes ikke til å finne besøk (men lagres).
-const VISIT_MAX_ACCURACY_M: f32 = 50.0;
+pub(crate) const VISIT_MAX_ACCURACY_M: f32 = 50.0;
 
 #[derive(Serialize, ToSchema)]
 pub struct Stop {

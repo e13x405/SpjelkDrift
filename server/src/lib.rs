@@ -9,6 +9,7 @@ pub mod db;
 pub mod epost;
 pub mod error;
 pub mod jobs;
+pub mod kartutsnitt;
 pub mod kinds;
 pub mod modules;
 pub mod openapi;

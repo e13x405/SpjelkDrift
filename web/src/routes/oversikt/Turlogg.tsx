@@ -18,6 +18,7 @@ import { aktivitetNavn, klokke, stedTypeNavn } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, Progress, SecondaryButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
+import { TurrapportKnapp } from "./TurrapportKnapp";
 
 type Periode = "idag" | "uke" | "maned" | "sesong";
 const perioder: { verdi: Periode; navn: string }[] = [
@@ -196,7 +197,7 @@ export function Turlogg() {
         </div>
         {valgtId && (
           <div ref={detaljRef} className="min-w-0 flex-[1_1_420px] rounded-card bg-surface p-5 lg:max-w-2xl">
-            <TurDetalj key={valgtId} id={valgtId} lukk={() => setValgt(null)} />
+            <TurDetalj key={valgtId} id={valgtId} sted={sted} lukk={() => setValgt(null)} />
           </div>
         )}
       </div>
@@ -207,7 +208,7 @@ export function Turlogg() {
 const stoppTone = { ferdig: "ok", besokt: "ok", hoppet_over: "warn", venter: "neutral" } as const;
 const stoppTekst = { ferdig: "Ferdig", besokt: "Besøkt", hoppet_over: "Hoppet over", venter: "Ikke besøkt" } as const;
 
-function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
+function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => void }) {
   const tur = useQuery(turQuery(id));
   const spor = useQuery(heltSporQuery(id));
   const geometri = spor.data?.geometry as Geometry | null | undefined;
@@ -269,6 +270,7 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
           GPS mangler {spor.data.gaps.map((h) => `${klokke(h.from)}–${klokke(h.to)}`).join(", ")}. Streken i kartet er rett der, ikke kjørt vei.
         </p>
       )}
+      {t.stops.length > 0 && <TurrapportKnapp tur={t} sted={sted} />}
       {t.stops.length > 0 && (
         <SecondaryButton
           type="button"

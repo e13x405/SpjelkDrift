@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turlogg: turrapport som PDF
+- «Turrapport (PDF)» på en tur viser når bilen var på stedet, hva som ble gjort, og sporet på kart. Den er til å sende
+  når en kunde spør om det ble brøytet.
+- Velg én kunde eller ett sted. Da er verken andre steder, resten av sporet, rutenavnet eller føreren med.
+  «Hele turen» er til internt bruk.
+- Rapporten viser hvor mye GPS-en vanligvis bommer, og sier fra når posisjonen manglet. To besøk samme natt står som
+  to tider, ikke som ett langt.
+
 ### Turskjermen: kartet først, og tydelig hvor du skal
 - Veien til neste sted er tegnet i blått langs veinettet, og stedet har et skilt med navn. Avstanden er langs veien.
   Uten dekning vises en stiplet, rett linje.
