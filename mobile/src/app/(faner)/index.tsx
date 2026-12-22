@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { Redirect, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RuteKart } from "../../components/RuteKart";
 import { DekningMerke, NettBanner } from "../../components/NettBanner";
@@ -33,8 +33,6 @@ export default function Na() {
   const { c, radius, size } = useTheme();
   const { klar, tur, ruter, steder, ventende, tilkoblet, start, oppfrisk } = useTur();
   const { me, org, hent, rolle, modul, kanKjore } = useMeg();
-  // Kartet får plassen som er igjen på skjermen når ruten, valgene og knappen har fått sitt.
-  const { height: skjermHoyde } = useWindowDimensions();
   const harBygg = modul("bygg");
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [visRuter, setVisRuter] = useState(false);
@@ -193,6 +191,8 @@ export default function Na() {
   const valgtFinnes = valgtRute === null || ruter.some((r) => r.id === valgtRute);
   const rute = valgtFinnes ? ruter.find((r) => r.id === valgtRute) : undefined;
 
+  const stederIRuten = (rute?.site_ids ?? []).map((id) => steder.find((s) => s.id === id)).filter((s) => s !== undefined);
+
   async function startTur() {
     if (!(await klarTilStart())) return;
     setStarter(true);
@@ -306,7 +306,7 @@ export default function Na() {
         {kanKjore && (
           <>
             <Gruppe>
-              {rute && !visRuter ? <RuteKart id={rute.id} siteIds={rute.site_ids} veier={rute.roads} steder={steder} hoyde={harBygg ? undefined : Math.min(Math.max(skjermHoyde - (tilkoblet ? 530 : 630), 190), 360)} /> : null}
+              {rute && !visRuter ? <RuteKart id={rute.id} siteIds={rute.site_ids} veier={rute.roads} steder={steder} /> : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Rute: ${rute?.name ?? "Uten rute"}. Bytt rute`}
@@ -368,6 +368,17 @@ export default function Na() {
                     </Pressable>
                   );
                 })}
+              {/* Rett under ruten, for dette er ruten: stedene i den rekkefølgen de kjøres. */}
+              {!visRuter &&
+                stederIRuten.map((s, i) => (
+                  <Rad
+                    key={s.id}
+                    ikon={<Text style={[styles.nummer, { color: c.muted }]}>{i + 1}</Text>}
+                    tittel={s.name}
+                    under={s.last_done_at ? `Sist brøytet ${naar(s.last_done_at)}` : undefined}
+                    onPress={() => router.push({ pathname: "/sted/[id]", params: { id: s.id } })}
+                  />
+                ))}
             </Gruppe>
           </>
         )}
@@ -454,11 +465,21 @@ const styles = StyleSheet.create({
   rutekort: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
   bytt: { borderRadius: 18, height: 36, paddingHorizontal: 16, justifyContent: "center" },
   rutenavn: { fontSize: 24, fontWeight: "700", letterSpacing: -0.5 },
+  nummer: { width: 24, fontSize: 17, textAlign: "center", fontVariant: ["tabular-nums"] },
   valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 12, gap: 12 },
   sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });
+
+/** «i dag kl. 05.12», «i går kl. 22.40» eller «14. des.». */
+function naar(iso: string): string {
+  const t = new Date(iso);
+  const dag = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dager = Math.round((dag(new Date()) - dag(t)) / 86_400_000);
+  if (dager > 1) return t.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
+  return `${dager === 1 ? "i går" : "i dag"} kl. ${t.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}`;
+}
 
 /** «· din rute · Volvo L60» eller «· sist kjørt», til linjen under rutenavnet. */
 function ruteMerke(r: Schemas["Route"], din: boolean, sistRute: string | null): string {

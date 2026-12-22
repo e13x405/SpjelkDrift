@@ -10,7 +10,7 @@ import { RuteTegning, tegningspunkter } from "./RuteTegning";
 const INGEN: Rute["roads"] = [];
 const INGEN_PUNKTER: StedPunkt[] = [];
 
-export function RuteKart({ id, siteIds, veier = INGEN, steder, merket = INGEN_PUNKTER, foto, hoyde = 190 }: { id: string; siteIds: string[]; veier?: Rute["roads"]; steder: Sted[]; merket?: StedPunkt[]; foto?: boolean; hoyde?: number }) {
+export function RuteKart({ id, siteIds, veier = INGEN, steder, merket = INGEN_PUNKTER, foto }: { id: string; siteIds: string[]; veier?: Rute["roads"]; steder: Sted[]; merket?: StedPunkt[]; foto?: boolean }) {
   const { c, scheme } = useTheme();
   const iRuta = steder.filter((s) => siteIds.includes(s.id));
   const punkter = [...iRuta.map((s) => ({ latitude: s.lat, longitude: s.lon })), ...tegningspunkter(veier), ...merket.map((p) => ({ latitude: p.lat, longitude: p.lon }))];
@@ -21,7 +21,7 @@ export function RuteKart({ id, siteIds, veier = INGEN, steder, merket = INGEN_PU
   // Et flyfoto er bare nyttig så nært at man ser innkjøringen.
   const luft = foto ? 0.0018 : 0.004;
   return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: hoyde, overflow: "hidden" }}>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.ramme}>
       <MapView
         key={`${id}-${!!foto}`}
         style={StyleSheet.absoluteFill}
@@ -52,5 +52,6 @@ export function RuteKart({ id, siteIds, veier = INGEN, steder, merket = INGEN_PU
 }
 
 const styles = StyleSheet.create({
+  ramme: { height: 190, overflow: "hidden" },
   prikk: { width: 16, height: 16, borderRadius: 8, borderWidth: 3 },
 });
