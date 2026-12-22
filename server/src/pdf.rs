@@ -892,6 +892,14 @@ impl Pdf {
             .collect();
         let has_tiles = tiles.as_ref().is_some_and(|t| !t.is_empty());
         ops.extend(tiles.unwrap_or_default());
+        // Kartet dempes, så sporet er det man ser først.
+        ops.push(Op::Lines {
+            lines: vec![vec![(x0, y0 + h / 2.0), (x0 + w, y0 + h / 2.0)]],
+            width: h,
+            color: color::BG,
+            opacity: 0.45,
+            dashed: false,
+        });
         let line = |lines: Vec<Vec<(f32, f32)>>, width, color, opacity, dashed| Op::Lines {
             lines,
             width,
@@ -899,7 +907,6 @@ impl Pdf {
             opacity,
             dashed,
         };
-        ops.push(line(place(&map.outlines), 1.2, color::TEXT, 0.7, false));
         let track = place(&map.track);
         if let Some(band) = map.band {
             ops.push(line(track.clone(), (band * w).max(4.0), color::ACTION, 0.25, false));
@@ -914,6 +921,8 @@ impl Pdf {
             });
         }
         ops.push(line(track, 1.6, color::LINK, 1.0, false));
+        // Øverst, ellers forsvinner en vei under sporet som følger den.
+        ops.push(line(place(&map.outlines), 1.0, color::TEXT, 1.0, false));
         for (fx, fy, label) in &map.markers {
             let (x, y) = (x0 + fx * w, y0 + fy * h);
             let r = if label.is_empty() { 4.0 } else { 7.0 };

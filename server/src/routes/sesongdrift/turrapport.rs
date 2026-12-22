@@ -139,7 +139,8 @@ fn strokes(points: &[Point], keep: impl Fn(&Point) -> bool) -> (Vec<Vec<Point>>,
     (lines, gaps)
 }
 
-/// Tidsrom der vi ikke vet hvor bilen var: hull i sporet, og tid før første og etter siste posisjon.
+/// Tidsrom uten posisjon, også før den første og etter den siste. Her teller det ikke om bilen har flyttet seg:
+/// kommer den tilbake til samme sted, vet vi likevel ikke hvor den var i mellomtiden.
 fn trip_gaps(trip: &TripRow, points: &[Point]) -> Vec<Pass> {
     let (Some(first), Some(last)) = (points.first(), points.last()) else {
         return Vec::new();
@@ -151,7 +152,7 @@ fn trip_gaps(trip: &TripRow, points: &[Point]) -> Vec<Pass> {
             to: first.t,
         });
     }
-    out.extend(points.windows(2).filter(|w| is_gap(&w[0], &w[1])).map(|w| Pass {
+    out.extend(points.windows(2).filter(|w| w[1].t - w[0].t > GAP).map(|w| Pass {
         from: w[0].t,
         to: w[1].t,
     }));
@@ -361,9 +362,12 @@ fn note(pdf: &mut Pdf, text: &str) {
     pdf.text(text, Weight::Regular, 9.0, color::MUTED);
 }
 
-/// Forklaringen under et kart: bare det kartet faktisk viser.
-fn caption(pdf: &mut Pdf, map: &MapDrawing, accuracy: Option<f32>) {
-    let mut text = String::from("Blå strek er posisjonene telefonen i bilen sendte. ");
+/// Forklaringen under et kart: bare det kartet faktisk viser. `site` er hvordan stedet er tegnet.
+fn caption(pdf: &mut Pdf, map: &MapDrawing, accuracy: Option<f32>, site: Option<&str>) {
+    let mut text = match site {
+        Some(mark) => format!("{mark} er stedet. Blå strek er GPS-sporet der, resten av turen er utelatt. "),
+        None => "Blå strek er GPS-sporet. ".to_string(),
+    };
     match accuracy {
         Some(a) => text.push_str(&format!(
             "Det lyse båndet viser hvor mye GPS-en vanligvis bommer, her omtrent {a} meter til hver side."
@@ -595,7 +599,7 @@ async fn build(
                 .collect();
             pdf.space(6.0);
             pdf.map(H, &map);
-            caption(&mut pdf, &map, accuracy);
+            caption(&mut pdf, &map, accuracy, None);
         }
         if !gaps.is_empty() {
             pdf.space(4.0);
@@ -651,15 +655,19 @@ async fn build(
             if passes.is_empty() && notes.is_empty() {
                 continue;
             }
+            let h = if sites.len() == 1 { 260.0 } else { 210.0 };
             // Ved ett sted sier overskriften over tabellen alt.
             if sites.len() > 1 {
+                // Overskriften skal stå på samme side som kartet.
+                if !passes.is_empty() && maps < MAX_MAPS {
+                    pdf.ensure(h + 80.0);
+                }
                 pdf.heading(&site.stop.name);
             }
             if !passes.is_empty() && maps < MAX_MAPS {
                 let track = strokes(points, |p| site.inside.contains(&p.t));
                 let here: Vec<Point> = track.0.iter().flatten().copied().collect();
                 let shape = site.shape.as_ref().map(outlines).unwrap_or_default();
-                let h = if sites.len() == 1 { 260.0 } else { 210.0 };
                 let bounds = shape
                     .iter()
                     .flatten()
@@ -678,15 +686,8 @@ async fn build(
                         map.markers.push((x, y, String::new()));
                     }
                     pdf.map(h, &map);
-                    caption(&mut pdf, &map, accuracy);
-                    note(
-                        &mut pdf,
-                        if shape.is_empty() {
-                            "Sort prikk er stedet. Kartet viser bare sporet ved stedet."
-                        } else {
-                            "Sort strek er stedet slik det er tegnet inn. Kartet viser bare sporet ved stedet."
-                        },
-                    );
+                    let mark = if shape.is_empty() { "Sort prikk" } else { "Sort strek" };
+                    caption(&mut pdf, &map, accuracy, Some(mark));
                     maps += 1;
                 }
             }
