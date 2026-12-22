@@ -30,6 +30,7 @@ function RootStack() {
         <Stack.Protected guard={signedIn} redirectTo="logg-inn">
           <Stack.Screen name="(faner)" />
           <Stack.Screen name="tur" options={{ gestureEnabled: false, animation: "fade" }} />
+          <Stack.Screen name="posisjon" />
           <Stack.Screen name="timer" />
           <Stack.Screen name="ny-oppgave" />
           <Stack.Screen name="ny-time" />

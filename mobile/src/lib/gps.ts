@@ -7,11 +7,11 @@
 // Batteri: «High» i stedet for «BestForNavigation», iOS får beskjed om at det er kjøretøy, og målingene
 // leveres i bunter (deferred) i bakgrunnen. Hva som lagres og sendes, avgjøres i sporfilter.ts.
 import { colors } from "@spjelkdrift/theme";
-import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { avbrytGlemtTur, utsettGlemtTur } from "./glemt";
 import * as lager from "./lager";
+import { beOmTilgang, erExpoGo, harSpurtOmAlltid, lesTilgang } from "./posisjonstilgang";
 import type { Punkt } from "./sesongdrift";
 import { vurder, type Maaling } from "./sporfilter";
 import { synkInnimellom } from "./synk";
@@ -19,7 +19,7 @@ import { synkInnimellom } from "./synk";
 export const GPS_OPPGAVE = "spjelkdrift-gps";
 export type GpsModus = "bakgrunn" | "forgrunn";
 
-export const erExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+export { erExpoGo };
 
 const valg: Location.LocationOptions = {
   accuracy: Location.Accuracy.High,
@@ -94,18 +94,17 @@ export type StartResultat = { ok: true; modus: GpsModus } | { ok: false; melding
 export async function startGps(turId: string): Promise<StartResultat> {
   aktivTurId = turId;
   sistLagret = null;
-  const forgrunn = await Location.requestForegroundPermissionsAsync();
-  if (!forgrunn.granted) {
-    return { ok: false, melding: "SpjelkDrift trenger tilgang til posisjon for å registrere turen. Slå det på i Innstillinger." };
-  }
-  if (!(await Location.hasServicesEnabledAsync())) {
+  let tilgang = await lesTilgang();
+  // Spør bare når telefonen ikke har fått svar før. Ellers skjer det ingenting, og starten blir treg.
+  if (tilgang.svar === "ikkeSpurt" || (tilgang.svar === "iBruk" && !(await harSpurtOmAlltid()))) tilgang = await beOmTilgang();
+  if (!tilgang.telefonPa) {
     return { ok: false, melding: "Posisjon er slått av på telefonen. Slå den på i Innstillinger og prøv igjen." };
   }
-
-  let alltid = false;
-  if (!erExpoGo && (await Location.isBackgroundLocationAvailableAsync())) {
-    alltid = (await Location.requestBackgroundPermissionsAsync()).granted;
+  if (tilgang.svar === "ikkeSpurt" || tilgang.svar === "avslatt") {
+    return { ok: false, melding: "SpjelkDrift trenger tilgang til posisjon for å registrere turen. Slå det på i Innstillinger." };
   }
+
+  const alltid = !erExpoGo && tilgang.svar === "alltid" && (await Location.isBackgroundLocationAvailableAsync());
   const modus = await kobleTil(alltid);
   void utsettGlemtTur(true);
   return { ok: true, modus };

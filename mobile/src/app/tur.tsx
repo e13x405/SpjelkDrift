@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
@@ -19,9 +19,11 @@ import { RuteTegning } from "../components/RuteTegning";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
+import { PosisjonVarsel } from "../components/PosisjonVarsel";
 import { erExpoGo } from "../lib/gps";
 import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
 import { meld } from "../lib/melding";
+import { hvaErFeil, useTilgang } from "../lib/posisjonstilgang";
 import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
@@ -94,6 +96,7 @@ export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
   const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, aktivitetFra, nyttSted, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { tilgang } = useTilgang();
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -144,12 +147,8 @@ export default function TurPagar() {
         ? "svak"
         : "god";
   // Merket sier hvordan det står til. Teksten vises bare når sjåføren kan gjøre noe med det.
-  const gpsAdvarsel =
-    gps === "borte"
-      ? "Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
-      : posisjon && posisjon.noyaktighet > 500
-        ? "Slå på «Nøyaktig posisjon» for SpjelkDrift i Innstillinger."
-        : null;
+  // Er posisjonen feil innstilt, sier PosisjonVarsel fra om det i stedet.
+  const gpsAdvarsel = gps === "borte" && !(tilgang && hvaErFeil(tilgang)) ? "Sjekk at posisjon er på og at appen får kjøre i bakgrunnen." : null;
 
   // Klokka på kortet.
   useEffect(() => {
@@ -416,14 +415,8 @@ export default function TurPagar() {
           {!tilkoblet && <Text style={{ color: c.text, fontSize: 15 }}>Alt lagres på telefonen</Text>}
           {tilkoblet && ventende > 50 && <Text style={{ color: c.muted, fontSize: 14 }}>Sender … {ventende} igjen</Text>}
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
-          {modus === "forgrunn" &&
-            (erExpoGo ? (
-              <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>
-            ) : (
-              <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-                <Text style={{ color: c.link, fontSize: 14, fontWeight: "600" }}>Sett posisjon til «Alltid», så turen registreres med skjermen av</Text>
-              </Pressable>
-            ))}
+          {modus === "forgrunn" && erExpoGo && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
+          <PosisjonVarsel tilgang={tilgang} liten />
         </View>
         {/* Én samlet stripe, som i Apple Kart. */}
         {(!enkel || !folg) && <View style={[flate, { borderRadius: radius.card, overflow: "hidden" }]}>
@@ -598,21 +591,21 @@ export default function TurPagar() {
           })}
         </ScrollView>}
 
-        {visListe && neste && !framme && !kjorer && (
-          <Pressable accessibilityRole="button" onPress={() => void taBilde()} style={[styles.halv, graa, { flex: 0 }]}>
-            <Ikon navn="kamera" farge={c.text} str={22} />
-            <Text style={[styles.halvTekst, { color: c.text }]}>Ta bilde</Text>
-          </Pressable>
-        )}
         {visListe && (
           <View style={styles.knapperad}>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/steder")} style={[styles.halv, graa]}>
-              <Ikon navn="sok" farge={c.text} str={20} />
-              <Text style={[styles.halvTekst, { color: c.text }]}>Finn et sted</Text>
+            {neste && !framme && !kjorer && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Ta bilde" onPress={() => void taBilde()} style={[styles.del, graa]}>
+                <Ikon navn="kamera" farge={c.text} str={22} />
+                <Text style={[styles.delTekst, { color: c.text }]}>Ta bilde</Text>
+              </Pressable>
+            )}
+            <Pressable accessibilityRole="button" onPress={() => router.push("/steder")} style={[styles.del, graa]}>
+              <Ikon navn="sok" farge={c.text} str={22} />
+              <Text style={[styles.delTekst, { color: c.text }]}>Finn et sted</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={nyttStedHer} style={[styles.halv, graa]}>
-              <Ikon navn="pluss" farge={c.text} str={20} />
-              <Text style={[styles.halvTekst, { color: c.text }]}>Nytt sted her</Text>
+            <Pressable accessibilityRole="button" onPress={nyttStedHer} style={[styles.del, graa]}>
+              <Ikon navn="pluss" farge={c.text} str={22} />
+              <Text style={[styles.delTekst, { color: c.text }]}>Nytt sted her</Text>
             </Pressable>
           </View>
         )}
@@ -718,7 +711,8 @@ const styles = StyleSheet.create({
   listeRad: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12 },
   aktiviteter: { gap: 8 },
   knapperad: { flexDirection: "row", gap: 10 },
-  halv: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  del: { flex: 1, gap: 4, alignItems: "center", justifyContent: "center" },
+  delTekst: { fontSize: 15, fontWeight: "600" },
   halvTekst: { fontSize: 17, fontWeight: "600" },
   mer: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   skilt: { alignItems: "center", maxWidth: 220 },
