@@ -422,6 +422,14 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     )
     .await;
     assert_eq!(filtrert.as_array().unwrap().len(), 1);
+    for (id, antall) in [
+        (rute["id"].as_str().unwrap().to_string(), 1),
+        (Uuid::new_v4().to_string(), 0),
+    ] {
+        let uri = format!("/api/sesongdrift/turer?route_id={id}");
+        let (_, paa_ruta) = call(&app, "GET", &uri, Some(&leder), o, None).await;
+        assert_eq!(paa_ruta.as_array().unwrap().len(), antall, "{paa_ruta}");
+    }
     let (_, gammelt) = call(
         &app,
         "GET",

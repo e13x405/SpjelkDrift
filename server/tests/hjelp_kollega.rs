@@ -111,4 +111,11 @@ async fn hjelp_en_kollega(pool: PgPool) {
     assert_eq!(aktiv["stops"][1]["status"], "ferdig", "{aktiv}");
     assert!(aktiv["stops"][1]["colleague"].is_string());
     assert_eq!(aktiv["stops"][0]["status"], "venter");
+    // Live: det kollegaen har kjørt teller for begge.
+    let (_, live) = call(&app, "GET", "/api/sesongdrift/live", Some(&admin), Some(o), None).await;
+    assert_eq!(live.as_array().unwrap().len(), 2);
+    for t in live.as_array().unwrap() {
+        assert_eq!((&t["done"], &t["total"]), (&json!(1), &json!(2)), "{live}");
+    }
+    assert_eq!(live[1]["helps_trip_id"], json!(vert));
 }

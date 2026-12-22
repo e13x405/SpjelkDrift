@@ -12,7 +12,7 @@ const sesongStart = () => {
 const dag = (t: string) => new Date(t).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 
 export function SisteTurer({ stedId }: { stedId: string }) {
-  const turer = useQuery(turloggQuery(sesongStart(), iso(new Date()), "", stedId));
+  const turer = useQuery(turloggQuery(sesongStart(), iso(new Date()), { sted: stedId }));
   const liste = turer.data ?? [];
   return (
     <div className="space-y-2 rounded-control border border-line p-3">

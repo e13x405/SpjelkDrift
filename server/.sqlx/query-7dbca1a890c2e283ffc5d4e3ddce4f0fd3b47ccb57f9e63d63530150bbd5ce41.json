@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT rs.route_id, rs.site_id, COALESCE(s.plan_minutes::float8, tt.typical) AS minutes\n             FROM route_sites rs\n             JOIN sites s ON s.id = rs.site_id\n             LEFT JOIN LATERAL (\n                 SELECT CASE WHEN count(*) >= 2 THEN percentile_cont(0.5) WITHIN GROUP (ORDER BY x.sek) / 60.0 END AS typical\n                   FROM (SELECT EXTRACT(EPOCH FROM (COALESCE(v.left_at, v.status_at) - v.arrived_at))::float8 AS sek\n                           FROM site_visits v\n                          WHERE v.site_id = s.id AND v.status = 'ferdig' AND v.arrived_at IS NOT NULL\n                            AND COALESCE(v.left_at, v.status_at) - v.arrived_at BETWEEN interval '1 minute' AND interval '6 hours'\n                          ORDER BY v.arrived_at DESC\n                          LIMIT 10) x\n             ) tt ON true\n            WHERE rs.route_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "route_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "minutes",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "7dbca1a890c2e283ffc5d4e3ddce4f0fd3b47ccb57f9e63d63530150bbd5ce41"
+}
