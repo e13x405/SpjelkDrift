@@ -8,9 +8,14 @@ import { lagreFil } from "../../lib/nedlasting";
 import type { Tur } from "../../lib/typer";
 import { Skjemaark } from "../../Skjemaark";
 import { SecondaryButton } from "../../ui";
-import { Velger, type Valg } from "../../Velger";
 
 const HELE = "hele";
+
+interface Valg {
+  id: string;
+  navn: string;
+  detalj: string;
+}
 
 async function lastNed(tur: Tur, valg: string, navn: string) {
   const [type, id] = valg.split(":");
@@ -72,7 +77,20 @@ export function TurrapportKnapp({ tur, sted }: { tur: Tur; sted?: string }) {
         pending={pdf.isPending}
         feil={pdf.error?.message}
       >
-        <Velger etikett="Hvem er rapporten til?" valg={valg} verdi={valgt} onVelg={setValgt} plassholder="Søk etter kunde eller sted …" />
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Hvem er rapporten til?</legend>
+          <div className="divide-y divide-line overflow-hidden rounded-card bg-surface">
+            {valg.map((v) => (
+              <label key={v.id} className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 hover:bg-raised has-checked:bg-accent-bg">
+                <input type="radio" name="turrapport" value={v.id} checked={v.id === valgt} onChange={() => setValgt(v.id)} className="size-5 shrink-0 accent-link" />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{v.navn}</span>
+                  <span className="block truncate text-sm text-muted">{v.detalj}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </Skjemaark>
     </>
   );

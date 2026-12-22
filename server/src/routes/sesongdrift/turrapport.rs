@@ -965,7 +965,7 @@ mod tests {
             whole.contains("Moen nord") && whole.contains("Til internt bruk"),
             "{whole}"
         );
-        assert!(whole.contains("Posisjonen manglet 02:23–02:40"), "{whole}");
+        assert!(whole.contains("Posisjonen manglet 02:04–02:20, 02:23–02:40"), "{whole}");
         assert!(!whole.contains("Kari"), "{whole}");
     }
 }

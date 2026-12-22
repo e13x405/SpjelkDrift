@@ -270,16 +270,18 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
           GPS mangler {spor.data.gaps.map((h) => `${klokke(h.from)}–${klokke(h.to)}`).join(", ")}. Streken i kartet er rett der, ikke kjørt vei.
         </p>
       )}
-      {t.stops.length > 0 && <TurrapportKnapp tur={t} sted={sted} />}
       {t.stops.length > 0 && (
-        <SecondaryButton
-          type="button"
-          onClick={() =>
-            lagreFil(new Blob([turSomCsv(t)], { type: "text/csv;charset=utf-8" }), `tur-${iso(new Date(t.started_at))}-${t.user_name}.csv`.replaceAll(" ", "-"))
-          }
-        >
-          Last ned som regneark (CSV)
-        </SecondaryButton>
+        <div className="flex flex-wrap gap-2">
+          <TurrapportKnapp tur={t} sted={sted} />
+          <SecondaryButton
+            type="button"
+            onClick={() =>
+              lagreFil(new Blob([turSomCsv(t)], { type: "text/csv;charset=utf-8" }), `tur-${iso(new Date(t.started_at))}-${t.user_name}.csv`.replaceAll(" ", "-"))
+            }
+          >
+            Last ned som regneark (CSV)
+          </SecondaryButton>
+        </div>
       )}
       {!t.ended_at && (
         <div className="flex items-center justify-between gap-3 rounded-card bg-warn-bg p-4">

@@ -12,6 +12,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Rapporten viser hvor mye GPS-en vanligvis bommer, og sier fra når posisjonen manglet. To besøk samme natt står som
   to tider, ikke som ett langt.
 
+### Tydelig om du har dekning og GPS
+- «Nå» og turskjermen viser alltid et grønt merke med «Dekning». Når den er borte, blir feltet gult med
+  «Ingen dekning» og «Alt lagres på telefonen».
+- Har telefonen nett uten at noe kommer gjennom, står det «Får ikke sendt». Før sto det ingenting da.
+- Svarer serveren tregt, står det «Svak dekning» med færre streker. iPhone lar ikke apper lese signalstyrken.
+- Turskjermen viser også GPS-en: «GPS» i grønt, eller «Svak GPS», «Søker GPS» og «Ingen GPS» i gult.
+- Appen sier fra når dekningen er tilbake.
+
 ### Turskjermen: kartet først, og tydelig hvor du skal
 - Veien til neste sted er tegnet i blått langs veinettet, og stedet har et skilt med navn. Avstanden er langs veien.
   Uten dekning vises en stiplet, rett linje.
