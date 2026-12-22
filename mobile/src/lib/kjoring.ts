@@ -1,6 +1,6 @@
 // Det turskjermen trenger å vite om kjøringen: hvor lenge bilen har vært på hvert sted, når den har kjørt
 // videre uten at stedet er markert, og hvor kartet skal stå. Rene funksjoner uten native moduler.
-import { tilOmrade, type Ringer } from "./omrade";
+import { tilOmrade, tilTegning, type Ringer } from "./omrade";
 import { meter } from "./sporfilter";
 
 type Punkt = { lat: number; lon: number };
@@ -50,6 +50,22 @@ export function forlatt<T extends Sted>(opphold: Opphold, pos: Punkt & { t: numb
     }
   }
   return ut;
+}
+
+/**
+ * Er bilen helt klart et annet sted? Da spør appen før stedet blir ferdig. Tvilen kommer sjåføren til gode: hele
+ * usikkerheten i GPS-en trekkes fra, og avstanden regnes fra det nærmeste som er tegnet, så en lang gangvei ikke
+ * måles fra punktet sitt.
+ */
+export function klartUnna(pos: Punkt & { noyaktighet: number }, s: Sted, tegnet?: { geometry?: unknown; radius_m?: number }): boolean {
+  const m = Math.min(tilSted(pos, s), tilTegning(pos, tegnet?.geometry) ?? Infinity);
+  return m - pos.noyaktighet > Math.max(VIDERE_M[slag(s)], (tegnet?.radius_m ?? 0) + 50);
+}
+
+/** Har bilen vært på stedet lenge nok til at jobben kan være gjort? Fra telefonen, eller fra serveren etter omstart. */
+export function harVaertPaa(opphold: Opphold, s: { site_id: string; status: string; arrived_at?: string | null; left_at?: string | null }): boolean {
+  if ((opphold.get(s.site_id)?.ms ?? 0) >= MIN_OPPHOLD_MS) return true;
+  return s.status === "besokt" && !!s.arrived_at && !!s.left_at && Date.parse(s.left_at) - Date.parse(s.arrived_at) >= MIN_OPPHOLD_MS;
 }
 
 /** Retningen fra a til b i grader, 0 = nord. */

@@ -33,7 +33,7 @@ import { meld } from "../lib/melding";
 import { hvaErFeil, useTilgang } from "../lib/posisjonstilgang";
 import { HAR_SATELLITT, useKartvalg, useVisMerker, type Kartlag } from "../lib/kartvalg";
 import { useKartPosisjon } from "../lib/kartposisjon";
-import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
+import { erFramme, forlatt, harVaertPaa, kamera, klartUnna, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
 import { lagOmrader, omradeKamera } from "../lib/omrade";
 import { synkNa } from "../lib/synk";
 import { useKjorer } from "../lib/useKjorer";
@@ -138,6 +138,10 @@ export default function TurPagar() {
   const [apnet, setApnet] = useState(false);
   // Steder bilen har kjørt fra uten at de er markert ferdig.
   const opphold = useRef<Opphold>(new Map());
+  /** Steder bilen har stått på og kjørt fra på denne turen. */
+  const vaertPaa = useRef(new Set<string>());
+  /** Stedet sjåføren krysset av mens bilen var et annet sted. Lagres først når sjåføren har svart. */
+  const [bekreft, setBekreft] = useState<{ sted: Stopp; at: number } | null>(null);
   const [forlatte, setForlatte] = useState<{ sted: Stopp; at: number }[]>([]);
   // Veier og områder som er tegnet i ruten, fra mellomlageret så de vises uten dekning også.
   const [ruteTegning, setRuteTegning] = useState<Rute["roads"]>([]);
@@ -271,6 +275,7 @@ export default function TurPagar() {
   useEffect(() => {
     if (!posisjon || posisjon.noyaktighet > 50) return;
     const nye = forlatt(opphold.current, posisjon, gjenstar);
+    nye.forEach((n) => vaertPaa.current.add(n.sted.site_id));
     if (nye.length > 0) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     setForlatte((f) => {
       const igjen = f.filter((x) => x.sted.site_id !== her?.site_id && !nye.some((n) => n.sted.site_id === x.sted.site_id));
@@ -278,6 +283,11 @@ export default function TurPagar() {
     });
   }, [posisjon]);
   const sporOm = forlatte.find((f) => gjenstar.some((s) => s.site_id === f.sted.site_id));
+  // Spørsmålet faller bort når bilen kommer fram, eller når en kollega har tatt stedet.
+  const bekreftNa = bekreft && her?.site_id !== bekreft.sted.site_id && gjenstar.some((s) => s.site_id === bekreft.sted.site_id) ? bekreft : null;
+  useEffect(() => {
+    if (bekreft && !bekreftNa) setBekreft(null);
+  }, [bekreft, bekreftNa]);
   const glemSporsmal = (id: string) => setForlatte((f) => f.filter((x) => x.sted.site_id !== id));
 
   // Stedet som nettopp ble hoppet over. Det er allerede lagret; grunnen er frivillig, så spørsmålet går bort av seg selv.
@@ -312,6 +322,20 @@ export default function TurPagar() {
       plass: "topp",
       valg: { tekst: "Angre", gjor: () => void settStatus(s.site_id, null) },
     });
+  }
+  /**
+   * Et feiltrykk i listen kan gi kunden feil beskjed, så appen spør når GPS-en er god og bilen er klart et annet
+   * sted. Har bilen vært på stedet, eller er GPS-en usikker, lagres det rett.
+   */
+  function kryssAv(s: Stopp) {
+    const sikker = gps === "god" && !!posisjon;
+    const tegnet = steder.find((x) => x.id === s.site_id);
+    const medFlater = { ...s, flater: omrader.find((o) => o.siteId === s.site_id)?.flater };
+    if (!sikker || vaertPaa.current.has(s.site_id) || harVaertPaa(opphold.current, s) || !klartUnna(posisjon, medFlater, tegnet)) return ferdigMedSted(s);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    lukk();
+    setHoppet(null);
+    setBekreft({ sted: s, at: Date.now() });
   }
   function hoppOver(s: Stopp) {
     const at = Date.now();
@@ -606,7 +630,23 @@ export default function TurPagar() {
         {omrade && dekker && (
           <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
         )}
-        {sporOm && !hoppet ? (
+        {bekreftNa ? (
+          <View style={styles.sporsmal}>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Du er ikke ved</Text>
+            <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={2}>{bekreftNa.sted.name}</Text>
+            <Text style={{ color: c.text, fontSize: 17, marginBottom: 6 }}>Ferdig likevel?</Text>
+            {/* Et feiltrykk er det vanligste her, så det er den fylte knappen. */}
+            <Knapp tekst="Nei, ikke ferdig" onPress={() => setBekreft(null)} />
+            <Knapp
+              variant="sekundar"
+              tekst="Ja, ferdig"
+              onPress={() => {
+                setBekreft(null);
+                ferdigMedSted(bekreftNa.sted, bekreftNa.at);
+              }}
+            />
+          </View>
+        ) : sporOm && !hoppet ? (
           <View style={styles.sporsmal}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Du har kjørt videre</Text>
             <Text style={[styles.stedNavn, { color: c.text, marginBottom: 6 }]} numberOfLines={2}>Ferdig med {sporOm.sted.name}?</Text>
@@ -723,7 +763,7 @@ export default function TurPagar() {
                 portkoder={portkoder}
                 maksHoyde={skjermHoyde * 0.28}
                 onVelg={kjorTil}
-                onFerdig={ferdigMedSted}
+                onFerdig={kryssAv}
                 onHoppOver={hoppOver}
                 onAngre={(s) => void settStatus(s.site_id, null)}
                 onSok={() => {
