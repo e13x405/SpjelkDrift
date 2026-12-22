@@ -1,8 +1,5 @@
 // Områder som er tegnet på et sted eller i ruta (parkeringsplass, gårdsplass): er bilen inne på området, hvor
-// langt er det til kanten, og hvor mye er kjørt. Rene funksjoner uten native moduler.
-//
-// GPS-en i en telefon bommer med noen meter, så dekningen er et anslag. Den skal hjelpe sjåføren å se hva som
-// gjenstår, aldri markere et sted som ferdig av seg selv.
+// langt er det til kanten, og hvor skal kartet stå. Rene funksjoner uten native moduler.
 import { meter } from "./sporfilter";
 
 type Punkt = { lat: number; lon: number };
@@ -92,63 +89,8 @@ function grenser(flater: Ringer[]) {
   return { v: Math.min(...lon), o: Math.max(...lon), s: Math.min(...lat), n: Math.max(...lat) };
 }
 
-/** Høyst så mange ruter i rutenettet, så store plasser ikke gjør telefonen treg. */
-const MAKS_RUTER = 20_000;
 /** Lengre hopp enn dette mellom to punkter er ikke kjørt i rett linje. */
 const MAKS_HOPP_M = 40;
-
-/** Hvor mye av et område som er kjørt over, talt i et rutenett. */
-export class Dekning {
-  private readonly rute: number;
-  private readonly bredde: number;
-  private readonly hoyde: number;
-  private readonly kx: number;
-  private readonly g: ReturnType<typeof grenser>;
-  /** 0 = utenfor området, 1 = gjenstår, 2 = kjørt. */
-  private readonly celler: Uint8Array;
-  private antall = 0;
-  private kjort = 0;
-
-  constructor(flater: Ringer[], private readonly skjaerM: number) {
-    this.g = grenser(flater);
-    this.kx = M_PER_GRAD * Math.cos(this.g.s * RAD);
-    const w = (this.g.o - this.g.v) * this.kx;
-    const h = (this.g.n - this.g.s) * M_PER_GRAD;
-    this.rute = Math.max(1, Math.sqrt((w * h) / MAKS_RUTER));
-    this.bredde = Math.max(1, Math.ceil(w / this.rute));
-    this.hoyde = Math.max(1, Math.ceil(h / this.rute));
-    this.celler = new Uint8Array(this.bredde * this.hoyde);
-    for (let y = 0; y < this.hoyde; y++)
-      for (let x = 0; x < this.bredde; x++) {
-        const p = { lon: this.g.v + ((x + 0.5) * this.rute) / this.kx, lat: this.g.s + ((y + 0.5) * this.rute) / M_PER_GRAD };
-        if (!iFlater(p, flater)) continue;
-        this.celler[y * this.bredde + x] = 1;
-        this.antall++;
-      }
-  }
-
-  /** Skjæret har gått fra a til b. */
-  kjor(a: Punkt, b: Punkt) {
-    if (meter(a, b) > MAKS_HOPP_M) return;
-    const til = (p: Punkt) => [((p.lon - this.g.v) * this.kx) / this.rute, ((p.lat - this.g.s) * M_PER_GRAD) / this.rute];
-    const [ax, ay] = til(a);
-    const [bx, by] = til(b);
-    const r = this.skjaerM / 2 / this.rute;
-    const klem = (v: number, maks: number) => Math.min(Math.max(Math.floor(v), 0), maks - 1);
-    for (let y = klem(Math.min(ay, by) - r, this.hoyde); y <= klem(Math.max(ay, by) + r, this.hoyde); y++)
-      for (let x = klem(Math.min(ax, bx) - r, this.bredde); x <= klem(Math.max(ax, bx) + r, this.bredde); x++) {
-        const i = y * this.bredde + x;
-        if (this.celler[i] !== 1 || tilLinje(x + 0.5, y + 0.5, ax, ay, bx, by) > r) continue;
-        this.celler[i] = 2;
-        this.kjort++;
-      }
-  }
-
-  /** Andelen som er kjørt, 0–1. */
-  get andel() {
-    return this.antall === 0 ? 0 : this.kjort / this.antall;
-  }
-}
 
 /** Deler sporet der det er hull, så kartet ikke tegner en strek over snø som ikke er brøytet. */
 export function strekninger<T extends Punkt>(punkter: T[]): T[][] {
@@ -160,9 +102,6 @@ export function strekninger<T extends Punkt>(punkter: T[]): T[][] {
   }
   return ut.filter((s) => s.length > 1);
 }
-
-/** Avrundet til nærmeste 5, for GPS-en er ikke mer nøyaktig enn det. Sier aldri 100. */
-export const visAndel = (andel: number) => Math.min(95, Math.round(andel * 20) * 5);
 
 /**
  * Kameraet som viser hele området med nord opp, i den synlige delen av kartet. Kartet står i ro mens bilen
