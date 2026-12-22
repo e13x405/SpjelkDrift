@@ -1,6 +1,7 @@
 // Kall mot sesongdrift-API-et (turer, GPS-punkter, steder og ruter), med typer generert fra serveren.
 // Feil deles i to: IkkeKontakt (prøv igjen senere) og ApiFeil (serveren svarte med en feil).
 import type { Schemas } from "@spjelkdrift/api";
+import { meldKontakt } from "./kontakt";
 import { api, hentLegitimasjon } from "./session";
 
 export type Sted = Schemas["Site"];
@@ -53,7 +54,9 @@ export async function hent<T>(kall: (f: Felles) => Promise<Svar<T>>): Promise<T>
   let svar: Svar<T>;
   try {
     svar = await kall({ signal: kontroll.signal, header: { "x-org-id": leg.orgId } });
+    meldKontakt(true);
   } catch {
+    meldKontakt(false);
     throw new IkkeKontakt("Ingen kontakt med serveren");
   } finally {
     clearTimeout(timer);

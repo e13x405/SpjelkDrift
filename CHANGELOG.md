@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Tydelig om du har dekning
+- «Nå» og turskjermen viser alltid et grønt merke med «Dekning». Når den er borte, blir feltet gult med
+  «Ingen dekning» og «Alt lagres på telefonen».
+- Har telefonen nett uten at noe kommer gjennom, står det «Får ikke sendt». Før sto det ingenting da.
+- Appen sier fra når dekningen er tilbake.
+
 ### Turskjermen: kartet først, og tydelig hvor du skal
 - Veien til neste sted er tegnet i blått langs veinettet, og stedet har et skilt med navn. Avstanden er langs veien.
   Uten dekning vises en stiplet, rett linje.

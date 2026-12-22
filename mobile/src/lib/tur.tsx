@@ -2,9 +2,10 @@
 // Alt skrives først til telefonen og sendes etterpå, så ingenting går tapt uten dekning.
 import * as Crypto from "expo-crypto";
 import * as Network from "expo-network";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { erExpoGo, gjenopprettGps, startGps, stoppGps, type GpsModus } from "./gps";
+import { dekningAv, harKontakt, meldKontakt, vedKontakt, type Dekning } from "./kontakt";
 import * as lager from "./lager";
 import { meld } from "./melding";
 import { sesongdrift, type Aktivitet, type Rute, type Sted, type Stopp } from "./sesongdrift";
@@ -20,6 +21,9 @@ type TurTilstand = {
   steder: Sted[];
   /** Punkter og hendelser som ikke er sendt ennå. */
   ventende: number;
+  /** Når telefonen fram til serveren, og hvis ikke: mangler den nett, eller kommer ingenting gjennom? */
+  dekning: Dekning;
+  /** Det samme som `dekning === "ok"`. */
   tilkoblet: boolean;
   modus: GpsModus | null;
   /** Det sjåføren gjør nå. Huskes til neste tur. */
@@ -82,7 +86,10 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const [ruter, setRuter] = useState<Rute[]>([]);
   const [steder, setSteder] = useState<Sted[]>([]);
   const [ventende, setVentende] = useState(0);
-  const [tilkoblet, setTilkoblet] = useState(true);
+  const [nettOppe, setNettOppe] = useState(true);
+  const [kontakt, setKontakt] = useState(harKontakt);
+  const dekning = dekningAv(nettOppe, kontakt);
+  const tilkoblet = dekning === "ok";
   const [modus, setModus] = useState<GpsModus | null>(null);
   const [aktivitet, setAktivitet] = useState<Aktivitet>("broyting");
   const [byttet, setByttet] = useState<{ turId: string; t: number } | null>(null);
@@ -129,11 +136,14 @@ export function TurProvider({ children }: { children: ReactNode }) {
 
   // Send når nettet kommer tilbake, når appen kommer i forgrunnen, og jevnlig under tur.
   useEffect(() => {
+    const erOppe = (s: Network.NetworkState) => s.isConnected !== false && s.isInternetReachable !== false;
+    // Lytteren sier bare fra om endringer, så statusen leses også ved oppstart.
+    void Network.getNetworkStateAsync().then((s) => setNettOppe(erOppe(s))).catch(() => {});
     const nett = Network.addNetworkStateListener((s) => {
-      const oppe = s.isConnected !== false && s.isInternetReachable !== false;
-      setTilkoblet(oppe);
-      if (oppe) void synkNa();
+      setNettOppe(erOppe(s));
+      if (erOppe(s)) void synkNa();
     });
+    const avKontakt = vedKontakt(setKontakt);
     const app = AppState.addEventListener("change", (s) => {
       if (s !== "active") return;
       void synkNa();
@@ -146,9 +156,37 @@ export function TurProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       nett.remove();
+      avKontakt();
       app.remove();
     };
   }, []);
+
+  // Har vi mistet kontakten, prøver vi igjen selv, så skjermen ikke sier «ingen dekning» lenger enn det er sant.
+  useEffect(() => {
+    if (kontakt || !nettOppe) return;
+    const id = setInterval(() => {
+      if (AppState.currentState !== "active") return;
+      sesongdrift.aktivTur().then(synkNa).catch(() => {});
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [kontakt, nettOppe]);
+
+  // Uten nett er de gamle feilene uten betydning når det kommer tilbake.
+  useEffect(() => {
+    if (nettOppe) meldKontakt(true);
+  }, [nettOppe]);
+
+  // Sier fra når dekningen er tilbake, men ikke etter korte blaff.
+  const borteFra = useRef<number | null>(null);
+  useEffect(() => {
+    if (!tilkoblet) {
+      borteFra.current ??= Date.now();
+      return;
+    }
+    if (borteFra.current != null && Date.now() - borteFra.current > 15_000)
+      meld({ tekst: "Dekningen er tilbake", undertekst: "Det som er lagret, sendes nå", plass: "topp" });
+    borteFra.current = null;
+  }, [tilkoblet]);
 
   useEffect(() => {
     if (!tur) return;
@@ -158,7 +196,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<TurTilstand>(
     () => ({
-      klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, oppfrisk,
+      klar, tur, ruter, steder, ventende, dekning, tilkoblet, modus, aktivitet, oppfrisk,
       async velgAktivitet(a) {
         if (a === aktivitet) return;
         setAktivitet(a);
@@ -231,7 +269,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         void synkNa();
       },
     }),
-    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, byttet, valgtSted, hjelping, oppfrisk],
+    [klar, tur, ruter, steder, ventende, dekning, tilkoblet, modus, aktivitet, byttet, valgtSted, hjelping, oppfrisk],
   );
 
   return <TurContext.Provider value={value}>{children}</TurContext.Provider>;
