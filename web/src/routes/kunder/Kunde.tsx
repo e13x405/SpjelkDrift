@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Ikon } from "../../ikoner";
+import { useApper } from "../../lib/apper";
 import { avtalerQuery, kunderQuery, lagreKunde, leggIListe, stederQuery } from "../../lib/drift";
 import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT } from "../../lib/typer";
@@ -33,6 +34,7 @@ export function Kunde() {
 
 function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const navigate = useNavigate();
+  const { penger } = useApper();
   const queryClient = useQueryClient();
   const steder = useQuery(stederQuery);
   const avtaler = useQuery(avtalerQuery);
@@ -138,7 +140,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
                   ferdig={() => setRedigerer(null)}
                 />
               ) : kundensAvtaler.length === 0 ? (
-                <Empty>Ingen avtale ennå. Uten avtale blir det ikke noe fakturagrunnlag for kunden.</Empty>
+                <Empty>{penger ? "Ingen avtale ennå. Uten avtale blir det ikke noe fakturagrunnlag for kunden." : "Ingen avtale ennå."}</Empty>
               ) : (
                 <ul className="divide-y divide-line">
                   {kundensAvtaler.map((a) => (
@@ -264,9 +266,11 @@ const sisteAvtale = (avtaler: Avtale[]) =>
   avtaler.reduce<Avtale | undefined>((siste, a) => (!siste || (a.valid_from ?? "") >= (siste.valid_from ?? "") ? a : siste), undefined);
 
 function Opplysninger({ kunde, endre }: { kunde: KundeT; endre: () => void }) {
+  // Kundenummeret trengs bare til fakturagrunnlaget, så uten Penger er det ikke noe å mase om.
+  const { penger } = useApper();
   const rader: [string, ReactNode][] = [
     ["Type", kundeTyper.find((t) => t.verdi === kunde.kind)?.navn],
-    ["Kundenr.", kunde.customer_number ?? <span className="text-warn">Mangler</span>],
+    ["Kundenr.", kunde.customer_number ?? (penger && <span className="text-warn">Mangler</span>)],
     ["E-post", kunde.email && <a className="text-link hover:underline" href={`mailto:${kunde.email}`}>{kunde.email}</a>],
     ["Telefon", kunde.phone && <a className="text-link hover:underline" href={`tel:${kunde.phone.replace(/\s/g, "")}`}>{kunde.phone}</a>],
     ["Adresse", kunde.address],

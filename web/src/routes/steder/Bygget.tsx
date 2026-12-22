@@ -3,12 +3,14 @@
 // kontrolleres, så kontrollene følger av seg selv. «Plasser» setter enhetene på etasjens tegning, og
 // «Endringer» viser det som er meldt fra runden, med «Angre».
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, Navigate } from "@tanstack/react-router";
 import { useMemo, useState, type ClipboardEvent } from "react";
 import { byggetQuery, endreIntervall, HENDELSE, hendelserQuery, INTERVALLER, kontrollrapport, lagreBygget, meldEndring, runderQuery, visIntervall, type Bygget as ByggetData, type Enhet } from "../../lib/bygget";
+import { appeneFra } from "../../lib/apper";
 import { stederQuery } from "../../lib/drift";
+import { orgQuery } from "../../lib/queries";
 import { useUlagret } from "../../lib/ulagret";
-import { byggetRoute } from "../../router";
+import { appRoute, byggetRoute } from "../../router";
 import { Empty, ErrorText, Laster, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter } from "../../Velger";
 import { StedFaner } from "./StedFaner";
@@ -16,8 +18,17 @@ import { EtasjeTegning, Endringer, Plasser, statusFarge } from "./ByggTegning";
 
 type Visning = "status" | "plasser" | "antall" | "endringer";
 
+/** Siden hører til appen Bygg. Uten den går gamle lenker til stedet i stedet. */
 export function Bygget() {
   const { id } = byggetRoute.useParams();
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  if (!org.data) return org.isPending ? <Laster rader={5} /> : <ErrorText>{org.error?.message}</ErrorText>;
+  if (!appeneFra(org.data.modules).bygg) return <Navigate to="/steder/$id" params={{ id }} replace />;
+  return <ByggetSide id={id} />;
+}
+
+function ByggetSide({ id }: { id: string }) {
   const steder = useQuery(stederQuery);
   const sted = steder.data?.find((s) => s.id === id);
   const bygget = useQuery(byggetQuery(id));
