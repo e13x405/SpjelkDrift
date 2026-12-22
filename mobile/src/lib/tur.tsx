@@ -5,7 +5,7 @@ import * as Network from "expo-network";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { erExpoGo, gjenopprettGps, startGps, stoppGps, type GpsModus } from "./gps";
-import { dekningAv, harKontakt, meldKontakt, vedKontakt, type Dekning } from "./kontakt";
+import { dekningAv, kontaktNa, meldKontakt, vedKontakt, type Dekning } from "./kontakt";
 import * as lager from "./lager";
 import { meld } from "./melding";
 import { sesongdrift, type Aktivitet, type Rute, type Sted, type Stopp } from "./sesongdrift";
@@ -23,7 +23,7 @@ type TurTilstand = {
   ventende: number;
   /** Når telefonen fram til serveren, og hvis ikke: mangler den nett, eller kommer ingenting gjennom? */
   dekning: Dekning;
-  /** Det samme som `dekning === "ok"`. */
+  /** Kommer det gjennom, raskt eller tregt? */
   tilkoblet: boolean;
   modus: GpsModus | null;
   /** Det sjåføren gjør nå. Huskes til neste tur. */
@@ -87,9 +87,9 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const [steder, setSteder] = useState<Sted[]>([]);
   const [ventende, setVentende] = useState(0);
   const [nettOppe, setNettOppe] = useState(true);
-  const [kontakt, setKontakt] = useState(harKontakt);
+  const [kontakt, setKontakt] = useState(kontaktNa);
   const dekning = dekningAv(nettOppe, kontakt);
-  const tilkoblet = dekning === "ok";
+  const tilkoblet = dekning === "ok" || dekning === "svak";
   const [modus, setModus] = useState<GpsModus | null>(null);
   const [aktivitet, setAktivitet] = useState<Aktivitet>("broyting");
   const [byttet, setByttet] = useState<{ turId: string; t: number } | null>(null);
@@ -161,9 +161,9 @@ export function TurProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Har vi mistet kontakten, prøver vi igjen selv, så skjermen ikke sier «ingen dekning» lenger enn det er sant.
+  // Er kontakten borte eller treg, prøver vi igjen selv, så skjermen ikke sier det lenger enn det er sant.
   useEffect(() => {
-    if (kontakt || !nettOppe) return;
+    if (kontakt === "god" || !nettOppe) return;
     const id = setInterval(() => {
       if (AppState.currentState !== "active") return;
       sesongdrift.aktivTur().then(synkNa).catch(() => {});
@@ -173,7 +173,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
 
   // Uten nett er de gamle feilene uten betydning når det kommer tilbake.
   useEffect(() => {
-    if (nettOppe) meldKontakt(true);
+    if (nettOppe) meldKontakt(0);
   }, [nettOppe]);
 
   // Sier fra når dekningen er tilbake, men ikke etter korte blaff.

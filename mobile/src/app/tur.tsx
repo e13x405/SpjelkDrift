@@ -17,7 +17,7 @@ import { OmradeTegning } from "../components/OmradeTegning";
 import { RuteTegning } from "../components/RuteTegning";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
-import { DekningMerke } from "../components/NettBanner";
+import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
 import { erExpoGo } from "../lib/gps";
 import { meld } from "../lib/melding";
 import { kjorHit } from "../lib/veibeskrivelse";
@@ -133,14 +133,19 @@ export default function TurPagar() {
   const [mPerPunkt, setMPerPunkt] = useState(0.5);
   // GPS-status. Kartet flytter ikke prikken av små utslag når bilen står, så «mistet» gjelder
   // bare når bilen var i fart sist og det har gått over et minutt.
-  const gpsAdvarsel = !posisjon
-    ? "Venter på GPS-signal …"
+  const gps: GpsStatus = !posisjon
+    ? "soker"
     : (posisjon.fart ?? 0) >= 2 && na - posisjon.t > 60_000
-      ? "Mistet GPS-signal. Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
-      : posisjon.noyaktighet > 500
-        ? "Posisjonen er grov. Slå på «Nøyaktig posisjon» for SpjelkDrift i Innstillinger."
-      : posisjon.noyaktighet > 50
-        ? "Svakt GPS-signal, posisjonen kan være unøyaktig"
+      ? "borte"
+      : posisjon.noyaktighet > 25
+        ? "svak"
+        : "god";
+  // Merket sier hvordan det står til. Teksten vises bare når sjåføren kan gjøre noe med det.
+  const gpsAdvarsel =
+    gps === "borte"
+      ? "Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
+      : posisjon && posisjon.noyaktighet > 500
+        ? "Slå på «Nøyaktig posisjon» for SpjelkDrift i Innstillinger."
         : null;
 
   // Klokka på kortet.
@@ -378,7 +383,10 @@ export default function TurPagar() {
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
             {stops.length > 0 && <Text style={{ color: c.text, fontSize: 17, fontWeight: "500" }}>{ferdige} av {stops.length}</Text>}
           </View>
-          <DekningMerke />
+          <View style={styles.merker}>
+            <DekningMerke />
+            <GpsMerke status={gps} />
+          </View>
           {!tilkoblet && <Text style={{ color: c.text, fontSize: 15 }}>Alt lagres på telefonen</Text>}
           {tilkoblet && ventende > 50 && <Text style={{ color: c.muted, fontSize: 14 }}>Sender … {ventende} igjen</Text>}
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
@@ -656,6 +664,7 @@ const styles = StyleSheet.create({
   tidRad: { flexDirection: "row", alignItems: "center", gap: 8 },
   prikk: { width: 10, height: 10, borderRadius: 5 },
   tid: { fontSize: 24, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  merker: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
   lagmeny: { position: "absolute", width: 180, padding: 8, gap: 4 },
   lagvalg: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10 },

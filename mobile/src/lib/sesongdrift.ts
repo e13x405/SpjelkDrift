@@ -51,12 +51,13 @@ export async function hent<T>(kall: (f: Felles) => Promise<Svar<T>>): Promise<T>
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
   const kontroll = new AbortController();
   const timer = setTimeout(() => kontroll.abort(), TIDSAVBRUDD_MS);
+  const start = Date.now();
   let svar: Svar<T>;
   try {
     svar = await kall({ signal: kontroll.signal, header: { "x-org-id": leg.orgId } });
-    meldKontakt(true);
+    meldKontakt(Date.now() - start);
   } catch {
-    meldKontakt(false);
+    meldKontakt(null);
     throw new IkkeKontakt("Ingen kontakt med serveren");
   } finally {
     clearTimeout(timer);
