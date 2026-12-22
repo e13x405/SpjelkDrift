@@ -153,11 +153,14 @@ export default function TurPagar() {
       .catch(() => setRuteTegning([]));
   }, [ruteId]);
 
-  const omrader = useMemo(() => lagOmrader(tur?.stops ?? [], steder, ruteTegning), [tur?.stops, steder, ruteTegning]);
-  const { omrade, kjort } = useOmrade(tur?.id, omrader, posisjon);
+  // Uten rute vet vi ikke hvor bilen skal, så da gjelder alle områdene bedriften har tegnet.
+  const omrader = useMemo(() => {
+    const paTuren = tur?.stops ?? [];
+    const andre = ruteId ? [] : steder.filter((s) => !paTuren.some((t) => t.site_id === s.id)).map((s) => ({ ...s, site_id: s.id }));
+    return lagOmrader([...paTuren, ...andre], steder, ruteTegning);
+  }, [tur?.stops, ruteId, steder, ruteTegning]);
+  const { omrade, kjort, bommerM } = useOmrade(tur?.id, omrader, posisjon);
   const dekker = DEKKER.includes(aktivitet);
-  // Så mye kan GPS-en bomme. Telefonen er ofte for optimistisk, så aldri under 3 m.
-  const bommerM = Math.min(Math.max(Math.round(posisjon?.noyaktighet ?? 5), 3), 20);
   // Meter per punkt på skjermen, så sporet på kartet får riktig bredde.
   const [mPerPunkt, setMPerPunkt] = useState(0.5);
   // GPS-status. Kartet flytter ikke prikken av små utslag når bilen står, så «mistet» gjelder
@@ -249,17 +252,25 @@ export default function TurPagar() {
   const oversikt = !!linje && paaVei !== neste?.site_id;
 
   const sisteRetning = useRef(0);
+  const sisteOmradeKamera = useRef("");
   useEffect(() => {
     // Som i Apple Maps: kartet følger bilen og snur seg etter kjøreretningen. Kameraet glir like lenge
     // som pilen, så de holder følge.
     if (retning != null) sisteRetning.current = retning;
-    if (!folg || !posisjon) return;
+    if (!folg || !posisjon) {
+      sisteOmradeKamera.current = "";
+      return;
+    }
     const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde };
     const k = omrade
       ? omradeKamera(omrade.flater, posisjon, skjerm)
       : oversikt && linje
         ? veiKamera(linje, skjerm)
         : kamera(posisjon, sisteRetning.current, kjorer ? (posisjon.fart ?? 0) : 0, skjerm);
+    // På et område står kartet i ro. Flyttes det til samme sted hvert sekund, rykker det i sporet.
+    const nokkel = omrade ? JSON.stringify(k) : "";
+    if (nokkel && nokkel === sisteOmradeKamera.current) return;
+    sisteOmradeKamera.current = nokkel;
     setMPerPunkt(k.mPerPunkt);
     const { mPerPunkt: _, ...mot } = k;
     kart.current?.animateCamera(mot, { duration: GLI_MS });

@@ -5,6 +5,7 @@
 // - ko:    start, avslutt, stedstatus, bytte av aktivitet og punkter på steder som venter på å bli sendt, i rekkefølge.
 // - mellomlager: siste kjente steder og ruter, så en rute kan velges uten dekning.
 import * as SQLite from "expo-sqlite";
+import { AppState } from "react-native";
 import type { Punkt, Rute, Sted, Stopp } from "./sesongdrift";
 
 export type LokalTur = {
@@ -54,9 +55,15 @@ export function vedEndring(fn: () => void) {
   lyttere.add(fn);
   return () => void lyttere.delete(fn);
 }
+let ventet = false;
+/** I bakgrunnen er det ingen skjerm å oppdatere, og jobben kan få iPhone til å stoppe appen. Da venter det. */
 export function varsle() {
-  lyttere.forEach((fn) => fn());
+  ventet = AppState.currentState === "background";
+  if (!ventet) lyttere.forEach((fn) => fn());
 }
+AppState.addEventListener("change", (s) => {
+  if (s === "active" && ventet) varsle();
+});
 
 type TurRad = Omit<LokalTur, "stops"> & { stops: string };
 const tilTur = (r: TurRad): LokalTur => ({ ...r, stops: JSON.parse(r.stops) as Stopp[] });
@@ -127,25 +134,25 @@ export async function usendtePunkter(tripId: string, maks: number): Promise<Punk
   );
 }
 
+// De to under er én setning hver, ikke en transaksjon. Telefonen har én forbindelse til databasen, så to
+// transaksjoner samtidig (et punkt lagres mens en bunt merkes som sendt) avbryter hverandre, og punktene går tapt.
 export async function merkSendt(tripId: string, punkter: Punkt[]) {
-  const d = await db();
-  await d.withTransactionAsync(async () => {
-    for (const p of punkter) await d.runAsync("UPDATE punkt SET sendt = 1 WHERE trip_id = ? AND t = ?", tripId, p.t);
-  });
+  await (await db()).runAsync(
+    "UPDATE punkt SET sendt = 1 WHERE trip_id = ? AND t IN (SELECT value FROM json_each(?))",
+    tripId, JSON.stringify(punkter.map((p) => p.t)),
+  );
   varsle();
 }
 
 export async function lagrePunkter(tripId: string, punkter: Punkt[]) {
   if (punkter.length === 0) return;
-  const d = await db();
-  await d.withTransactionAsync(async () => {
-    for (const p of punkter) {
-      await d.runAsync(
-        "INSERT OR IGNORE INTO punkt (trip_id, t, lat, lon, accuracy_m, speed_mps, heading) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        tripId, p.t, p.lat, p.lon, p.accuracy_m ?? null, p.speed_mps ?? null, p.heading ?? null,
-      );
-    }
-  });
+  await (await db()).runAsync(
+    `INSERT OR IGNORE INTO punkt (trip_id, t, lat, lon, accuracy_m, speed_mps, heading)
+     SELECT ?, json_extract(value, '$.t'), json_extract(value, '$.lat'), json_extract(value, '$.lon'),
+            json_extract(value, '$.accuracy_m'), json_extract(value, '$.speed_mps'), json_extract(value, '$.heading')
+       FROM json_each(?)`,
+    tripId, JSON.stringify(punkter),
+  );
   varsle();
 }
 

@@ -1,6 +1,5 @@
-// Posisjon og retning til kartet på tur-skjermen. Egen, hyppig strøm (hvert sekund) bare mens skjermen er
-// åpen, filtrert for hopp, så prikken går jevnt. Påvirker ikke punktene som lagres for turen (de kommer fra
-// gps.ts med sine egne filtre).
+// Posisjon og retning til kartet på tur-skjermen: turens egen strøm fra gps.ts, filtrert for hopp, så prikken går
+// jevnt. Vi starter ikke en egen GPS-strøm her: å endre på den når skjermen låses, kan stoppe sporingen på iPhone.
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { vedPosisjon } from "./gps";
@@ -71,11 +70,7 @@ export function useKartPosisjon() {
     };
     const legg = (s: { remove: () => void }) => (aktiv ? av.push(() => s.remove()) : s.remove());
 
-    // Turens egen strøm først, så prikken vises med en gang også om den hyppige strømmen ikke starter.
     av.push(vedPosisjon(ta));
-    Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1_000, distanceInterval: 0 }, ta)
-      .then(legg)
-      .catch(() => {});
     Location.watchHeadingAsync((h) => {
       const v = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
       if (v < 0) return;

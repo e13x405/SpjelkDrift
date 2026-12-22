@@ -25856,7 +25856,8 @@
           "started_at",
           "visited",
           "total",
-          "to_check"
+          "to_check",
+          "missing_m"
         ],
         "properties": {
           "distance_m": {
@@ -25877,6 +25878,11 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "missing_m": {
+            "type": "number",
+            "format": "double",
+            "description": "Meter i luftlinje der bilen kjørte uten GPS. 0 når hele sporet er med."
           },
           "route_id": {
             "type": [

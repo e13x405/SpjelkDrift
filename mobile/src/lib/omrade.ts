@@ -116,6 +116,19 @@ export function strekninger<T extends Punkt>(punkter: T[]): T[][] {
 }
 
 /**
+ * Runder hjørnene mellom målingene, slik bilen svinger. Endene flyttes ikke. Bare til tegning: de lagrede punktene er
+ * urørt. Målingene midles ikke med naboene, for da ble sporet dårligere i svingene.
+ */
+export function glatt(s: Punkt[]): Punkt[] {
+  if (s.length < 3) return s;
+  const mellom = (a: Punkt, b: Punkt, k: number) => ({ lat: a.lat + (b.lat - a.lat) * k, lon: a.lon + (b.lon - a.lon) * k });
+  const ut = [s[0]];
+  for (let i = 1; i < s.length; i++) ut.push(mellom(s[i - 1], s[i], 0.25), mellom(s[i - 1], s[i], 0.75));
+  ut.push(s[s.length - 1]);
+  return ut;
+}
+
+/**
  * Kameraet som viser hele området med nord opp, i den synlige delen av kartet. Kartet står i ro mens bilen
  * kjører fram og tilbake. Er området for stort til å vises på én gang, følger kartet bilen i stedet.
  */

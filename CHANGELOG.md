@@ -4,6 +4,15 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Bedre GPS på turen
+- Sporet skal gå videre når skjermen låses eller du bytter app. Før kunne iPhone stoppe appen etter et minutt eller to.
+- Punkter går ikke lenger tapt når appen lagrer mens den sender.
+- Er ikke posisjon satt til «Alltid», spør appen før turen starter, og du kan rette det med en gang.
+- På plasser og gårdsrom trekkes ikke bilen inn mot nærmeste vei. Sporet følger svingene, har jevn bredde og ligger
+  ikke foran bilen. På tur uten rute virker det på alle områdene som er tegnet.
+- Turlogg viser i listen hvor langt bilen kjørte uten GPS, og regner et hull fra 75 sekunder i stedet for 3 minutter.
+- Lange turer vises med hele sporet i Turlogg, ikke bare de første timene.
+
 ### Live er tatt ut av menyen når bedriften bare har Sesong
 - Hjem viser det samme mens det brøytes. Siden er bare skjult, så gamle lenker til Live virker.
 

@@ -19,7 +19,7 @@ import { Gruppe, GruppeTittel, IkonFlis, OppgaveRad, Rad } from "../../component
 import { svarUtkall } from "../../lib/kjerne";
 import { hentBygget, lesRunde } from "../../lib/runde";
 import { antallVentende, avviste as lesAvviste, glemAvviste, lesNokkel, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../../lib/lager";
-import { erKlar, useTilgang } from "../../lib/posisjonstilgang";
+import { erKlar, klarTilStart, useTilgang } from "../../lib/posisjonstilgang";
 import { api, useSession } from "../../lib/session";
 import { synkNa } from "../../lib/synk";
 import { useTheme } from "../../lib/theme";
@@ -192,6 +192,7 @@ export default function Na() {
   const rute = valgtFinnes ? ruter.find((r) => r.id === valgtRute) : undefined;
 
   async function startTur() {
+    if (!(await klarTilStart())) return;
     setStarter(true);
     setFeil(null);
     const melding = await start(rute ?? null);

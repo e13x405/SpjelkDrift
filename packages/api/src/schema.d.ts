@@ -6478,6 +6478,11 @@ export interface components {
             ended_at?: string | null;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: double
+             * @description Meter i luftlinje der bilen kjørte uten GPS. 0 når hele sporet er med.
+             */
+            missing_m: number;
             /** Format: uuid */
             route_id?: string | null;
             route_name?: string | null;

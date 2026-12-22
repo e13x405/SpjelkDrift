@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ST_X(position) AS \"lon!\", ST_Y(position) AS \"lat!\", recorded_at\n                 FROM (SELECT position, recorded_at, row_number() OVER (ORDER BY recorded_at) AS nr, count(*) OVER () AS n\n                         FROM trip_points\n                        WHERE trip_id = $1 AND (accuracy_m IS NULL OR accuracy_m <= $2)) p\n                -- Lange turer tynnes, så hele natta blir med.\n                WHERE (nr - 1) % (n / 5000 + 1) = 0\n                ORDER BY recorded_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lon!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 1,
+        "name": "lat!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 2,
+        "name": "recorded_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "90264d4306a5f62610a231060a1fb34ac9a282f52625445238abdfb37d575f1b"
+}

@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use super::sjekk::{GAP_MOVED_M, GAP_S};
 use crate::{
     app::AppState,
     audit,
@@ -507,6 +508,8 @@ pub struct TripSummary {
     pub distance_m: Option<f64>,
     /// Steder der GPS-en og sjåføren ikke er enige, og som bør sjekkes.
     pub to_check: i64,
+    /// Meter i luftlinje der bilen kjørte uten GPS. 0 når hele sporet er med.
+    pub missing_m: f64,
 }
 
 /// Turer i en periode, nyeste først. Driftsleder ser alle, andre bare sine egne. Høyst 500.
@@ -543,7 +546,13 @@ pub async fn list(
                       UNION SELECT v.site_id FROM site_visits v WHERE v.trip_id = t.id) x) AS "total!",
                   (SELECT ST_Length(ST_MakeLine(p.position ORDER BY p.recorded_at)::geography)
                      FROM trip_points p WHERE p.trip_id = t.id HAVING count(*) >= 2) AS distance_m,
-                  0::bigint AS "to_check!"
+                  0::bigint AS "to_check!",
+                  COALESCE((SELECT sum(q.d) FROM (
+                      SELECT p.recorded_at - lag(p.recorded_at) OVER w AS dt,
+                             ST_Distance(p.position::geography, lag(p.position::geography) OVER w) AS d
+                        FROM trip_points p WHERE p.trip_id = t.id
+                      WINDOW w AS (ORDER BY p.recorded_at)) q
+                    WHERE q.dt > make_interval(secs => $6) AND q.d > $7), 0)::float8 AS "missing_m!"
              FROM trips t
              JOIN users u ON u.id = t.user_id
              LEFT JOIN routes r ON r.id = t.route_id
@@ -559,6 +568,8 @@ pub async fn list(
         user_id,
         q.site_id,
         q.route_id,
+        GAP_S,
+        GAP_MOVED_M,
     )
     .fetch_all(&mut *tx)
     .await?;
@@ -964,10 +975,12 @@ pub async fn track(
                               lag(recorded_at) OVER w AS prev_at, lag(position) OVER w AS prev_position
                          FROM trip_points WHERE trip_id = $1
                        WINDOW w AS (ORDER BY recorded_at)) p
-                WHERE recorded_at - prev_at > interval '3 minutes'
-                  AND ST_Distance(position::geography, prev_position::geography) > 100
+                WHERE recorded_at - prev_at > make_interval(secs => $2)
+                  AND ST_Distance(position::geography, prev_position::geography) > $3
                 ORDER BY recorded_at"#,
             trip.id,
+            GAP_S,
+            GAP_MOVED_M,
         )
         .fetch_all(&mut *tx)
         .await?
@@ -983,10 +996,12 @@ pub async fn track(
     {
         let punkter = sqlx::query!(
             r#"SELECT ST_X(position) AS "lon!", ST_Y(position) AS "lat!", recorded_at
-                 FROM trip_points
-                WHERE trip_id = $1 AND (accuracy_m IS NULL OR accuracy_m <= $2)
-                ORDER BY recorded_at
-                LIMIT 5000"#,
+                 FROM (SELECT position, recorded_at, row_number() OVER (ORDER BY recorded_at) AS nr, count(*) OVER () AS n
+                         FROM trip_points
+                        WHERE trip_id = $1 AND (accuracy_m IS NULL OR accuracy_m <= $2)) p
+                -- Lange turer tynnes, så hele natta blir med.
+                WHERE (nr - 1) % (n / 5000 + 1) = 0
+                ORDER BY recorded_at"#,
             trip.id,
             VISIT_MAX_ACCURACY_M,
         )
