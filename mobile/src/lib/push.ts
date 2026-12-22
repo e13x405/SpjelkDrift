@@ -28,8 +28,14 @@ function prosjektId(): string | undefined {
   return Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 }
 
-/** Ber om lov og registrerer telefonen. Kalles etter innlogging og ved oppstart. Feiler aldri. */
-export async function registrerPush(): Promise<void> {
+let registrert = false;
+
+/**
+ * Registrerer telefonen for varsler. Feiler aldri. Telefonen spør bare om lov når `spor` er satt: rett etter innlogging
+ * er det nok å svare på, så kartet og /posisjon sier fra når det passer.
+ */
+export async function registrerPush(spor = false): Promise<void> {
+  if (registrert) return;
   try {
     const projectId = prosjektId();
     if (!Device.isDevice || !projectId) return;
@@ -40,13 +46,15 @@ export async function registrerPush(): Promise<void> {
       });
     }
     let { status } = await Notifications.getPermissionsAsync();
-    if (status !== "granted") ({ status } = await Notifications.requestPermissionsAsync());
+    if (status !== "granted" && spor) ({ status } = await Notifications.requestPermissionsAsync());
     if (status !== "granted") return;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     const { response } = await api.PUT("/api/push", {
       body: { token, platform: Platform.OS === "ios" ? "ios" : "android" },
     });
-    if (response.ok) await SecureStore.setItemAsync(PUSH_KEY, token);
+    if (!response.ok) return;
+    registrert = true;
+    await SecureStore.setItemAsync(PUSH_KEY, token);
   } catch (e) {
     console.warn("Push ble ikke registrert", e);
   }
@@ -54,6 +62,7 @@ export async function registrerPush(): Promise<void> {
 
 /** Ved utlogging: slutt å sende varsler til denne telefonen. Kalles før økten slettes. */
 export async function avregistrerPush(): Promise<void> {
+  registrert = false;
   try {
     const token = await SecureStore.getItemAsync(PUSH_KEY);
     if (!token) return;
