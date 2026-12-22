@@ -1,0 +1,57 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH k AS (\n               SELECT v.trip_id, v.site_id, v.status, v.arrived_at, v.left_at, t.started_at, t.ended_at,\n                      COALESCE(s.shape, s.position)::geography AS area, s.radius_m\n                 FROM site_visits v\n                 JOIN trips t ON t.id = v.trip_id\n                 JOIN sites s ON s.id = v.site_id\n                WHERE v.trip_id = ANY($1)\n                  AND t.ended_at IS NOT NULL\n                  -- Eldre turer har mistet hele eller deler av sporet.\n                  AND t.started_at > now() - make_interval(days => $2 - 1)\n                  AND ((v.status = 'ferdig' AND v.arrived_at IS NULL)\n                       OR (v.status IS NULL AND v.arrived_at IS NOT NULL))\n                  -- Kollegaen på samme rute var der, eller har markert stedet.\n                  AND NOT EXISTS (\n                      SELECT 1 FROM trips g\n                        JOIN site_visits o ON o.trip_id = g.id AND o.site_id = v.site_id\n                       WHERE g.id <> t.id\n                         AND (g.id = t.helps_trip_id OR g.helps_trip_id = COALESCE(t.helps_trip_id, t.id))\n                         AND CASE WHEN v.status IS NULL THEN o.status IS NOT NULL ELSE o.arrived_at IS NOT NULL END)\n           )\n           SELECT k.trip_id AS \"trip_id!\", k.site_id AS \"site_id!\", (k.status IS NOT NULL) AS \"marked!\",\n                  COALESCE(f.near, false) AS \"near!\", COALESCE(f.hole, false) AS \"hole!\",\n                  COALESCE(o.stay_s, 0)::float8 AS \"stay_s!\"\n             FROM k\n             -- Markert uten besøk: hvor nær var bilen, og kan den ha vært der i et hull i sporet?\n             LEFT JOIN LATERAL (\n                 SELECT bool_or(q.d - q.acc <= k.radius_m + $4::float8) AS near,\n                        bool_or(q.gap_s > $5::float8\n                                AND COALESCE(q.d, 0) + COALESCE(q.prev_d, 0) <= q.gap_s * $6::float8 + k.radius_m) AS hole\n                   FROM (SELECT p.d, p.acc, lag(p.d) OVER w AS prev_d,\n                                EXTRACT(EPOCH FROM p.at - lag(p.at) OVER w)::float8 AS gap_s\n                           FROM (SELECT recorded_at AS at, ST_Distance(position::geography, k.area) AS d,\n                                        COALESCE(accuracy_m, 0)::float8 AS acc\n                                   FROM trip_points\n                                  WHERE trip_id = k.trip_id AND (accuracy_m IS NULL OR accuracy_m <= $3)\n                                 UNION ALL SELECT k.started_at, NULL, NULL\n                                 UNION ALL SELECT k.ended_at, NULL, NULL) p\n                         WINDOW w AS (ORDER BY p.at)) q\n             ) f ON k.status IS NOT NULL\n             -- Besøk uten markering: hvor lenge sto bilen der, når vi er sikre på at den var på stedet?\n             LEFT JOIN LATERAL (\n                 SELECT sum(LEAST(q.step_s, 300)) FILTER (WHERE q.here AND q.prev_here) AS stay_s\n                   FROM (SELECT p.here, lag(p.here) OVER w AS prev_here,\n                                EXTRACT(EPOCH FROM p.at - lag(p.at) OVER w)::float8 AS step_s\n                           FROM (SELECT recorded_at AS at,\n                                        ST_Distance(position::geography, k.area) + COALESCE(accuracy_m, 0)\n                                            <= GREATEST(k.radius_m, 30) AS here\n                                   FROM trip_points\n                                  WHERE trip_id = k.trip_id AND recorded_at BETWEEN k.arrived_at AND k.left_at\n                                    AND (accuracy_m IS NULL OR accuracy_m <= $3)) p\n                         WINDOW w AS (ORDER BY p.at)) q\n             ) o ON k.status IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "trip_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "site_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "marked!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "near!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 4,
+        "name": "hole!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "stay_s!",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Int4",
+        "Float4",
+        "Float8",
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b88c44bd31e0b7aabcd53ccaed8c0961b251ddf18cf7cc5ad92235affc895dfd"
+}

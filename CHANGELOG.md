@@ -9,6 +9,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   handler da bare om brøytingen.
 - Uten Penger er tekstene om fakturagrunnlag og manglende kundenummer borte.
 
+### Når GPS-en og sjåføren ikke er enige
+- Appen: er noen steder ikke markert når turen avsluttes, vises de i en liste med «Ferdig» og «Hoppet over», så ingen
+  blir glemt. Du kan alltid avslutte uten å svare, og det virker uten dekning.
+- Turlogg: «Bør sjekkes» når et sted er markert ferdig uten at bilen var i nærheten, eller når bilen sto på stedet i
+  minst ett minutt uten at det ble markert. Åpne turen for å se hvilket sted det gjelder og hvorfor.
+- Har GPS-en vært borte så lenge at bilen kan ha vært på stedet, står det i stedet. Da får turen ikke merket.
+- Merket vises ikke mens turen pågår, og ikke når en kollega på samme rute var på stedet eller har markert det.
+
 ### Si hvorfor et sted ble hoppet over
 - Når sjåføren hopper over et sted, er det lagret med en gang. Deretter kan hen velge en grunn med ett trykk: «Bil i
   veien», «Låst port», «Allerede ryddet» eller «Ikke behov». Spørsmålet er frivillig og går bort av seg selv.
