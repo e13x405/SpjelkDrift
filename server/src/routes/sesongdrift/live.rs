@@ -16,7 +16,7 @@ use crate::{
     app::AppState,
     auth::OrgContext,
     error::{AppResult, ErrorBody},
-    kinds::{StopStatus, TripActivity},
+    kinds::{SkipReason, StopStatus, TripActivity},
     modules::Module,
 };
 
@@ -36,6 +36,7 @@ pub struct LiveStop {
     pub lon: f64,
     /// Det en kollega på samme rute har markert, teller også.
     pub status: StopStatus,
+    pub skip_reason: Option<SkipReason>,
     /// Bilen er på stedet nå.
     pub here: bool,
 }
@@ -241,6 +242,7 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
                 lat: s.lat,
                 lon: s.lon,
                 status: s.status,
+                skip_reason: s.skip_reason,
                 here,
             });
         }
