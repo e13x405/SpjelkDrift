@@ -1,18 +1,17 @@
 // Det som skjer før turen: hvilken rute som er valgt, utkall som venter på svar, varsler, og selve starten.
 // Brukes av kartet (bedrifter med bare Brøyting) og av «Nå» (bedrifter med flere apper).
 import type { Schemas } from "@spjelkdrift/api";
-import * as Haptics from "expo-haptics";
 import { router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { svarUtkall } from "./kjerne";
 import { lesNokkel, skrivMellomlager } from "./lager";
 import { erKlar, klarTilStart, useTilgang } from "./posisjonstilgang";
 import type { Rute } from "./sesongdrift";
+import { registrerPush } from "./push";
 import { api, useSession } from "./session";
-import { synkNa } from "./synk";
 import { useTur } from "./tur";
 import { useMeg } from "./useMeg";
+import { harSvart, svarPaaUtkall, taRuten } from "./utkall";
 
 const SIST_RUTE = "sd.sist.rute";
 const POSISJON_VIST = "posisjon_vist";
@@ -20,7 +19,7 @@ const POSISJON_VIST = "posisjon_vist";
 export function useStart() {
   const { orgId } = useSession();
   const { klar, tur, ruter, start, oppfrisk } = useTur();
-  const { me, hent, modul, kanKjore } = useMeg();
+  const { me, org, hent, modul, kanKjore } = useMeg();
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [starter, setStarter] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
@@ -29,7 +28,8 @@ export function useStart() {
   const forvalgt = useRef(false);
   const [uleste, setUleste] = useState(0);
   const [utkall, setUtkall] = useState<Schemas["Callout"][]>([]);
-  const [svart, setSvart] = useState<string[]>([]);
+  // Svarene huskes utenfor skjermen. Denne tegner kartet på nytt når et utkall er besvart her.
+  const [, tegnPaaNytt] = useState(0);
 
   // Rutene som er tildelt meg (fast sjåfør) kommer først.
   const dineRuter = ruter.filter((r) => {
@@ -69,6 +69,12 @@ export function useStart() {
   useFocusEffect(
     useCallback(() => {
       if (!orgId || tur) return;
+      const utkallsrute = taRuten();
+      if (utkallsrute) {
+        forvalgt.current = true;
+        setValgtRute(utkallsrute);
+        void oppfrisk();
+      }
       // Apper slått av eller på på web skal gjelde neste gang skjermen vises.
       hent();
       const header = { "x-org-id": orgId };
@@ -90,31 +96,33 @@ export function useStart() {
   );
 
   // Første gang en sjåfør åpner appen: forklar posisjonen før telefonen spør, og ikke midt i en utrykning.
-  // Bare én gang. Etterpå står varselet på skjermen til det er rettet.
+  // Bare én gang. Etterpå står varselet på skjermen til det er rettet. Lov til varsler spørres det om til slutt, så
+  // telefonen ikke stiller to spørsmål oppå hverandre.
   const { tilgang, les: lesTilgangen } = useTilgang();
   const skalKjore = kanKjore && !!me && modul("sesongdrift");
   const forklart = useRef(false);
   useFocusEffect(lesTilgangen);
   useEffect(() => {
-    if (forklart.current || !klar || tur || !skalKjore || !tilgang || erKlar(tilgang)) return;
+    if (forklart.current || !klar || tur || !me || !org || !tilgang) return;
     forklart.current = true;
+    if (!skalKjore || erKlar(tilgang)) return void registrerPush(true);
     void lesNokkel<boolean>(POSISJON_VIST).then(async (vist) => {
-      if (vist) return;
+      if (vist) return registrerPush(true);
       await skrivMellomlager(POSISJON_VIST, true);
       router.push("/posisjon");
     });
-  }, [klar, !!tur, skalKjore, tilgang]);
+  }, [klar, !!tur, !!me, !!org, skalKjore, tilgang]);
 
   const ubesvarteUtkall = utkall.filter(
-    (u) => !svart.includes(u.id) && u.answers.some((a) => a.user_id === me?.user.id && a.answer === "venter"),
+    (u) => !harSvart(u.id) && u.answers.some((a) => a.user_id === me?.user.id && a.answer === "venter"),
   );
 
   async function svar(u: Schemas["Callout"], answer: "ja" | "nei") {
-    setSvart((s) => [...s, u.id]);
-    if (answer === "ja" && u.route_id) setValgtRute(u.route_id);
-    await svarUtkall(u.id, answer);
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    void synkNa();
+    const lagret = svarPaaUtkall(u, answer);
+    const utkallsrute = taRuten();
+    if (utkallsrute) setValgtRute(utkallsrute);
+    tegnPaaNytt((n) => n + 1);
+    await lagret;
   }
 
   // En rute som er borte (slettet) skal ikke bli stående valgt.
