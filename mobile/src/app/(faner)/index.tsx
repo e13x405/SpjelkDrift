@@ -12,11 +12,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { RuteKart } from "../../components/RuteKart";
 import { DekningMerke, NettBanner } from "../../components/NettBanner";
 import { Ikon } from "../../components/Ikon";
+import { PosisjonVarsel } from "../../components/PosisjonVarsel";
 import { Knapp } from "../../components/Knapp";
 import { Gruppe, GruppeTittel, IkonFlis, OppgaveRad, Rad } from "../../components/Liste";
 import { svarUtkall } from "../../lib/kjerne";
 import { hentBygget, lesRunde } from "../../lib/runde";
-import { antallVentende, avviste as lesAvviste, glemAvviste, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../../lib/lager";
+import { antallVentende, avviste as lesAvviste, glemAvviste, lesNokkel, skrivMellomlager, tomAlt, vedEndring, type Avvist } from "../../lib/lager";
+import { erKlar, useTilgang } from "../../lib/posisjonstilgang";
 import { api, useSession } from "../../lib/session";
 import { synkNa } from "../../lib/synk";
 import { useTheme } from "../../lib/theme";
@@ -100,6 +102,22 @@ export default function Na() {
         .catch(() => {});
     }, [orgId, hent]),
   );
+
+  // Første gang en sjåfør åpner appen: forklar posisjonen før telefonen spør, og ikke midt i en utrykning.
+  // Bare én gang. Etterpå står varselet på denne skjermen til det er rettet.
+  const { tilgang, les: lesTilgangen } = useTilgang();
+  const skalKjore = kanKjore && !!me && modul("sesongdrift");
+  const forklart = useRef(false);
+  useFocusEffect(lesTilgangen);
+  useEffect(() => {
+    if (forklart.current || !klar || tur || !skalKjore || !tilgang || erKlar(tilgang)) return;
+    forklart.current = true;
+    void lesNokkel<boolean>(POSISJON_VIST).then(async (vist) => {
+      if (vist) return;
+      await skrivMellomlager(POSISJON_VIST, true);
+      router.push("/posisjon");
+    });
+  }, [klar, !!tur, skalKjore, tilgang]);
 
   // Byggene hentes hver gang fanen vises (fra mellomlageret uten dekning).
   useFocusEffect(
@@ -224,6 +242,7 @@ export default function Na() {
 
       <ScrollView contentContainerStyle={styles.innhold}>
         {tilkoblet ? <DekningMerke /> : <NettBanner />}
+        {skalKjore && <PosisjonVarsel tilgang={tilgang} />}
 
         {ubesvarteUtkall.map((u) => (
           <View key={u.id} style={[styles.kort, kort, { borderColor: c.action }]}>
@@ -416,6 +435,7 @@ export default function Na() {
 }
 
 const SIST_RUTE = "sd.sist.rute";
+const POSISJON_VIST = "posisjon_vist";
 
 const antallSteder = (r: Schemas["Route"]) => (r.site_ids.length === 1 ? "1 sted" : `${r.site_ids.length} steder`);
 

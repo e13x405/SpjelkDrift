@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Appen: trygg første oppstart, så hele turen blir registrert
+- Første gang en sjåfør åpner appen, forklarer en kort skjerm hvorfor posisjon må stå på «Alltid», før telefonen spør.
+  Sporet registreres bare mens en tur pågår.
+- Er posisjonen feil innstilt, står det en gul beskjed på «Nå» og på turskjermen. «Rett opp» viser stegene og åpner
+  innstillingene. Beskjeden forsvinner av seg selv når det er rettet.
+- Den sier også fra når «Nøyaktig posisjon» er av. Da ble turen før kjørt uten at det kom noe spor.
+- «Start tur» går raskere når posisjon står på «Når appen er i bruk», for appen spør ikke telefonen på nytt hver gang.
+
 ### Turlogg: turrapport som PDF
 - «Turrapport (PDF)» på en tur viser når bilen var på stedet, hva som ble gjort, og sporet på kart. Den er til å sende
   når en kunde spør om det ble brøytet.
