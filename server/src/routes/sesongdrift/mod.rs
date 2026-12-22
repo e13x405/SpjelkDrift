@@ -39,6 +39,7 @@ pub mod roderapport;
 pub mod ruter;
 pub mod signering;
 pub mod timeforslag;
+pub mod turbilder;
 pub mod turer;
 pub mod turrapport;
 pub mod vilkar;

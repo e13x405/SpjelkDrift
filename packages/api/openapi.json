@@ -958,7 +958,7 @@
         "tags": [
           "kjerne"
         ],
-        "summary": "Hent et bilde fra en oppgave eller et avvik brukeren ser.",
+        "summary": "Hent et bilde fra en oppgave, et avvik eller en tur brukeren ser.",
         "operationId": "bilder_get",
         "parameters": [
           {
@@ -10392,6 +10392,64 @@
         }
       }
     },
+    "/api/sesongdrift/bilder/{id}": {
+      "delete": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Slett et bilde fra en tur: sjåføren sine egne, ledelsen alle. Er det borte fra før, er det også greit, så\n«Angre» i appen kan sendes uten å vite om bildet kom fram.",
+        "operationId": "tur_delete_image",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/delinger/{id}": {
       "delete": {
         "tags": [
@@ -11932,6 +11990,126 @@
         }
       }
     },
+    "/api/sesongdrift/turer/{id}/bilder": {
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Legg et bilde på turen. Bare sjåføren selv. Går også etter at turen er avsluttet, når dekningen er tilbake.",
+        "operationId": "tur_add_image",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Id laget av appen. Samme id sendt to ganger lagres én gang.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "site_id",
+            "in": "query",
+            "description": "Stedet bilen sto på. Uten sted blir bildet bare med i den interne rapporten.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Når bildet ble tatt, fra telefonen.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/turer/{id}/hjelp": {
       "post": {
         "tags": [
@@ -12113,6 +12291,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "photos",
+            "in": "query",
+            "description": "Bildene som skal være med, id-er med komma mellom. Uten denne er rapporten uten bilder.",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -24801,7 +24988,8 @@
           "user_id",
           "user_name",
           "started_at",
-          "stops"
+          "stops",
+          "photos"
         ],
         "properties": {
           "activity": {
@@ -24825,6 +25013,13 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripPhoto"
+            },
+            "description": "Bildene sjåføren har tatt på turen, i tidsrekkefølge."
           },
           "route_id": {
             "type": [
@@ -24869,6 +25064,32 @@
           "bortkjoring",
           "annet"
         ]
+      },
+      "TripPhoto": {
+        "type": "object",
+        "description": "Et bilde fra turen. Selve bildet hentes med `/api/bilder/{id}`.",
+        "required": [
+          "id",
+          "taken_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Stedet bilen sto på. Null når bildet er tatt underveis."
+          },
+          "taken_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "TripSummary": {
         "type": "object",

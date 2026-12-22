@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ta bilde på brøyteturen
+- «Bilde» på turskjermen når du er framme, ellers under «Bytt og mer». Ett trykk åpner kameraet. Bildet lagres på
+  telefonen og sendes når det er dekning, med «Angre» rett etterpå.
+- Bildet hører til stedet bilen står på. Er du ikke framme noe sted, lagres det uten sted og er bare til internt bruk.
+- Turlogg viser bildene med sted og klokkeslett. Lederen kan slette dem.
+- Turrapporten kan ha med bildene. Lederen ser over dem først og tar bort de som ikke skal ut. En kunde får bare bilder
+  fra sine egne steder, og posisjon og telefonmodell er fjernet fra bildefilene.
+
 ### Appen: trygg første oppstart, så hele turen blir registrert
 - Første gang en sjåfør åpner appen, forklarer en kort skjerm hvorfor posisjon må stå på «Alltid», før telefonen spør.
   Sporet registreres bare mens en tur pågår.

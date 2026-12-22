@@ -4,6 +4,8 @@
 //! - Til én kunde eller ett sted vises bare de stedene: ikke rutens navn, resten av sporet eller turens lengde,
 //!   for de røper hvor ellers det er kjørt. Uten kunde eller sted er rapporten for bedriften selv.
 //! - Førerens navn er ikke med, som i de andre rapportene.
+//! - Bilder er bare med når lederen har valgt dem, for de kan vise personer og bilskilt. Et bilde kommer aldri i en
+//!   rapport til en annen kunde enn den stedet hører til, selv om id-en er sendt med.
 //! - Rapporten sier ikke mer enn vi vet: GPS viser at bilen var der, sjåføren markerer at jobben er gjort.
 //!   Sporet er rå GPS (ikke lagt langs veien), med bånd for unøyaktigheten, og hull er sagt fra om.
 
@@ -22,6 +24,7 @@ use uuid::Uuid;
 use super::{
     aktivitet::{self, Span},
     signering::{oslo, oslo_offset, oslo_today},
+    turbilder,
     turer::{self, Stop, TripRow, VISIT_MAX_ACCURACY_M},
 };
 use crate::{
@@ -44,6 +47,8 @@ const GAP_MOVED_M: f64 = 100.0;
 const MAX_MAPS: usize = 12;
 /// Høyst så mange tidsrom per sted i tabellen.
 const MAX_PASSES: usize = 6;
+/// Høyst så mange bilder i én rapport.
+const MAX_PHOTOS: usize = 20;
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -52,6 +57,32 @@ pub struct TripReportQuery {
     pub site_id: Option<Uuid>,
     /// Bare denne kundens steder.
     pub customer_id: Option<Uuid>,
+    /// Bildene som skal være med, id-er med komma mellom. Uten denne er rapporten uten bilder.
+    pub photos: Option<String>,
+}
+
+impl TripReportQuery {
+    fn photo_ids(&self) -> AppResult<Vec<Uuid>> {
+        let ids = self
+            .photos
+            .iter()
+            .flat_map(|p| p.split(','))
+            .filter(|p| !p.trim().is_empty())
+            .map(|p| Uuid::parse_str(p.trim()))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| AppError::BadRequest("Ugyldig bilde-id.".into()))?;
+        if ids.len() > MAX_PHOTOS {
+            return Err(AppError::BadRequest(format!("Velg høyst {MAX_PHOTOS} bilder.")));
+        }
+        Ok(ids)
+    }
+}
+
+struct Photo {
+    site_id: Option<Uuid>,
+    taken_at: DateTime<Utc>,
+    /// Klart for PDF-en. None når formatet ikke kan vises.
+    jpeg: Option<Vec<u8>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -84,6 +115,7 @@ struct Data {
     sites: Vec<Site>,
     points: Vec<Point>,
     spans: Vec<Span>,
+    photos: Vec<Photo>,
 }
 
 fn distance_m(a: &Point, b: &Point) -> f64 {
@@ -314,12 +346,84 @@ async fn load(tx: &mut Tx, trip: TripRow, q: &TripReportQuery) -> AppResult<Data
         .await?
         .remove(&trip.id)
         .unwrap_or_default();
+    let photos = load_photos(tx, trip.id, &sites, q).await?;
     Ok(Data {
         trip,
         sites,
         points,
         spans,
+        photos,
     })
+}
+
+/// De valgte bildene som hører til stedene i rapporten. Bilder tatt underveis er bare med for hele turen.
+async fn load_photos(tx: &mut Tx, trip_id: Uuid, sites: &[Site], q: &TripReportQuery) -> AppResult<Vec<Photo>> {
+    let ids = q.photo_ids()?;
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let site_ids: Vec<Uuid> = sites.iter().map(|s| s.stop.site_id).collect();
+    let whole = q.site_id.is_none() && q.customer_id.is_none();
+    let rows = sqlx::query!(
+        r#"SELECT p.site_id, p.taken_at, f.data
+             FROM trip_photos p
+             JOIN files f ON f.id = p.file_id
+            WHERE p.trip_id = $1 AND p.file_id = ANY($2)
+              AND (p.site_id = ANY($3) OR ($4 AND p.site_id IS NULL))
+            ORDER BY p.taken_at, p.file_id"#,
+        trip_id,
+        &ids,
+        &site_ids,
+        whole,
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    // Å pakke ut og krympe store bilder tar tid, så det holdes unna trådene som svarer på andre kall.
+    let photos = tokio::task::spawn_blocking(move || {
+        rows.into_iter()
+            .map(|r| Photo {
+                site_id: r.site_id,
+                taken_at: r.taken_at,
+                jpeg: turbilder::for_report(&r.data),
+            })
+            .collect()
+    })
+    .await
+    .map_err(anyhow::Error::from)?;
+    Ok(photos)
+}
+
+/// Bildene, stedet for stedet i samme rekkefølge som tabellen, med klokkeslett under hvert.
+fn photo_section(pdf: &mut Pdf, data: &Data, clock: &Clock) {
+    if data.photos.is_empty() {
+        return;
+    }
+    pdf.heading("Bilder");
+    let groups = data
+        .sites
+        .iter()
+        .map(|s| (Some(s.stop.site_id), s.stop.name.as_str()))
+        .chain([(None, "Underveis")]);
+    for (site_id, name) in groups {
+        let (files, captions): (Vec<_>, Vec<_>) = data
+            .photos
+            .iter()
+            .filter(|p| p.site_id == site_id)
+            .filter_map(|p| {
+                let jpeg = p.jpeg.clone()?;
+                Some((
+                    ("image/jpeg".to_string(), jpeg),
+                    format!("{name}, {}", clock.at(p.taken_at)),
+                ))
+            })
+            .unzip();
+        pdf.captioned_photos(&files, &captions);
+    }
+    match data.photos.iter().filter(|p| p.jpeg.is_none()).count() {
+        0 => {}
+        1 => note(pdf, "Ett bilde har et format som ikke kan vises her."),
+        n => note(pdf, &format!("{n} bilder har et format som ikke kan vises her.")),
+    }
 }
 
 /// Tegner sporet i et utsnitt, med bakgrunnskart når Kartverket svarer.
@@ -483,6 +587,7 @@ async fn build(
         sites,
         points,
         spans,
+        ..
     } = data;
     let whole = q.site_id.is_none() && q.customer_id.is_none();
     let clock = Clock::new(trip);
@@ -707,6 +812,8 @@ async fn build(
         }
     }
 
+    photo_section(&mut pdf, data, &clock);
+
     pdf.heading("Slik leser du rapporten");
     let mut lines: Vec<&str> = Vec::new();
     if points.is_empty() {
@@ -724,6 +831,9 @@ async fn build(
         "GPS viser at bilen var der, ikke hva som ble gjort. «Markert ferdig» betyr at sjåføren selv har meldt \
          jobben som gjort.",
     );
+    if !data.photos.is_empty() {
+        lines.push("Bildene er tatt av sjåføren på turen. Klokkeslettet er fra telefonen.");
+    }
     for l in lines {
         note(&mut pdf, l);
         pdf.space(3.0);
@@ -942,9 +1052,43 @@ mod tests {
         .await
         .unwrap();
 
+        // Et bilde hos hver kunde og ett underveis. Alle tre bes om i alle rapportene.
+        let photos = [Some(lia_sted), Some(moen_sted), None].map(|site| (Uuid::new_v4(), site));
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
+            .encode_image(&image::RgbImage::new(4, 3))
+            .unwrap();
+        for (id, site) in photos {
+            sqlx::query(
+                "INSERT INTO files (id, organization_id, entity, entity_id, kind, filename, content_type, size_bytes, sha256, data)
+                 VALUES ($1, $2, 'trip', $3, 'bilde', 'b.jpg', 'image/jpeg', 1, '', $4)",
+            )
+            .bind(id)
+            .bind(org.org_id)
+            .bind(tur)
+            .bind(&jpeg)
+            .execute(&pool)
+            .await
+            .unwrap();
+            sqlx::query("INSERT INTO trip_photos (file_id, organization_id, trip_id, site_id, taken_at) VALUES ($1, $2, $3, $4, $5)")
+                .bind(id)
+                .bind(org.org_id)
+                .bind(tur)
+                .bind(site)
+                .bind(points[1].t)
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+        let photos = photos.map(|(id, _)| id.to_string()).join(",");
+
         let mut tx = pool.begin().await.unwrap();
         let mut text = async |site_id, customer_id| {
-            let q = TripReportQuery { site_id, customer_id };
+            let q = TripReportQuery {
+                site_id,
+                customer_id,
+                photos: Some(photos.clone()),
+            };
             let trip = turer::load(&mut tx, tur).await.unwrap().unwrap();
             let data = load(&mut tx, trip, &q).await.unwrap();
             let profile = profil::fetch(&mut tx, org.org_id).await.unwrap();
@@ -953,6 +1097,7 @@ mod tests {
         };
         for t in [text(None, Some(lia)).await, text(Some(lia_sted), None).await] {
             assert!(t.contains("Lia p-plass"), "{t}");
+            assert!(t.contains("Lia p-plass, 02:02") && !t.contains("Underveis"), "{t}");
             // To besøk, ikke 02:01–02:23.
             assert!(t.contains("02:01–02:02") && t.contains("02:22–02:23"), "{t}");
             assert!(t.contains("Telefonen sendte ingen posisjon 02:23–02:40"), "{t}");
@@ -967,5 +1112,9 @@ mod tests {
         );
         assert!(whole.contains("Posisjonen manglet 02:04–02:20, 02:23–02:40"), "{whole}");
         assert!(!whole.contains("Kari"), "{whole}");
+        assert!(
+            whole.contains("Moen nord, 02:02") && whole.contains("Underveis, 02:02"),
+            "{whole}"
+        );
     }
 }

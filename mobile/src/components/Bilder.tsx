@@ -42,19 +42,25 @@ export function BildeRad({ bilder, endre }: Props) {
   );
 }
 
+/** Åpner kameraet eller bildene, og gir adressen til kopien i appen. Null når brukeren avbryter. */
+export async function hentBilde(kamera: boolean): Promise<string | null> {
+  const tillatelse = kamera
+    ? await ImagePicker.requestCameraPermissionsAsync()
+    : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!tillatelse.granted) {
+    Alert.alert("Mangler tilgang", kamera ? "Gi SpjelkDrift tilgang til kameraet i Innstillinger." : "Gi SpjelkDrift tilgang til bildene i Innstillinger.");
+    return null;
+  }
+  const valg = { mediaTypes: "images" as const, quality: 0.6, exif: false };
+  const svar = kamera ? await ImagePicker.launchCameraAsync(valg) : await ImagePicker.launchImageLibraryAsync(valg);
+  if (svar.canceled || !svar.assets[0]) return null;
+  return taVarePaBilde(svar.assets[0].uri);
+}
+
 export function useHent(bilder: string[], endre: (b: string[]) => void) {
   return async function hent(kamera: boolean) {
-    const tillatelse = kamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!tillatelse.granted) {
-      Alert.alert("Mangler tilgang", kamera ? "Gi SpjelkDrift tilgang til kameraet i Innstillinger." : "Gi SpjelkDrift tilgang til bildene i Innstillinger.");
-      return;
-    }
-    const valg = { mediaTypes: "images" as const, quality: 0.6, exif: false };
-    const svar = kamera ? await ImagePicker.launchCameraAsync(valg) : await ImagePicker.launchImageLibraryAsync(valg);
-    if (svar.canceled || !svar.assets[0]) return;
-    endre([...bilder, await taVarePaBilde(svar.assets[0].uri)]);
+    const bilde = await hentBilde(kamera);
+    if (bilde) endre([...bilder, bilde]);
   };
 }
 
