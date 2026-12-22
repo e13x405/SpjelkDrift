@@ -35,6 +35,8 @@ pub(crate) async fn load(tx: &mut Tx, trip_ids: &[Uuid]) -> AppResult<HashMap<(U
                  JOIN sites s ON s.id = v.site_id
                 WHERE v.trip_id = ANY($1)
                   AND t.ended_at IS NOT NULL
+                  -- Lederen har allerede svart.
+                  AND v.resolved_at IS NULL
                   -- Eldre turer har mistet hele eller deler av sporet.
                   AND t.started_at > now() - make_interval(days => $2 - 1)
                   AND ((v.status = 'ferdig' AND v.arrived_at IS NULL)

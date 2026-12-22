@@ -1,4 +1,4 @@
-// Hjem: det som trenger deg fra alle appene. Med brøyting står et kort med det som skjer akkurat nå, og
+// Hjem. Bedrifter som bare har Sesong, får sin egen side (HjemSesong). Ellers: det som trenger deg fra alle appene. Med brøyting står et kort med det som skjer akkurat nå, og
 // hovedhandlingen er «Kall ut sjåfører». Uten brøyting er hovedhandlingen «Ny oppgave».
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -9,6 +9,7 @@ import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
 import { Card, PageHeader } from "../ui";
 import { KomIGang } from "./oversikt/KomIGang";
+import { HjemSesong } from "./oversikt/HjemSesong";
 import { Hurtiglenker } from "./oversikt/Hurtiglenker";
 import { TrengerDeg } from "./oversikt/TrengerDeg";
 import { LiveKort, NattKort, OppfolgingKort, SisteNattKort } from "./oversikt/SesongKort";
@@ -28,6 +29,8 @@ export function Home() {
   const moduler = org.data?.modules.filter((m) => m.enabled).map((m) => m.module) ?? [];
   const kort = useHjemKort(me.user.id, orgId ?? "", tilgjengeligeKort(apper, leder));
   const [tilpass, setTilpass] = useState(false);
+  // Har bedriften bare Sesong, er hele siden om brøytingen.
+  if (orgId && apper.sesong && !apper.bygg && !apper.penger && !apper.mannskap) return <HjemSesong orgId={orgId} brukerId={me.user.id} leder={leder} />;
 
   return (
     <div className="max-w-[120rem] space-y-5">

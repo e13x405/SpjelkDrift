@@ -4,6 +4,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Hjem for Sesong: følger det som skjer
+
+- Har bedriften bare Sesong, er Hjem bygget på nytt. Er noen ute, viser den det samme som Live, og overskriften sier om noen trenger deg. Er ingen ute, viser den hva som bør ordnes før neste snøfall. Siden skifter av seg selv.
+- Du løser det rett på Hjem: sett eller bytt sjåfør på en rute (fast, i dag eller i morgen), legg steder på en rute, avslutt en glemt tur, og svar på «Bør sjekkes».
+- «Bør sjekkes» kan nå besvares: ble stedet kjørt eller ikke? Svaret gjelder i turlogg og fakturagrunnlag, og spørsmålet kommer ikke igjen.
+- I Live kan du sette sjåfør på rutene som ikke er startet.
+
 ### Steder og kunder: bare det som hører til appene dere har
 - Uten Bygg er «Utstyr», «Bygget», avviksrapporten og prisen «Per jobb» borte fra steder og kunder. Rapporten for stedet
   handler da bare om brøytingen.

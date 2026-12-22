@@ -2638,6 +2638,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/turer/{id}/steder/{site_id}/avklar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Lederen svarer på «Bør sjekkes» for et sted på en avsluttet tur. Svaret gjelder i turlogg, rapporter og
+         *     fakturagrunnlag. Kunden får ikke varsel om det i etterkant.
+         */
+        put: operations["tur_resolve_stop"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/turer/{id}/timeforslag": {
         parameters: {
             query?: never;
@@ -5482,6 +5502,10 @@ export interface components {
         };
         /** @enum {string} */
         RequestKind: "ekstra_tur" | "melding";
+        ResolveInput: {
+            /** @description Ble jobben gjort? Ja beholder eller setter «ferdig», nei setter «hoppet over». */
+            done: boolean;
+        };
         RoadsInArea: {
             /** @description Hjørnene i området som [lon, lat], 3–200 punkter. Området lukkes av seg selv. */
             polygon: number[][];
@@ -5970,6 +5994,8 @@ export interface components {
             /** Format: double */
             lon: number;
             name: string;
+            /** @description Lederen har svart på «Bør sjekkes» her, så statusen er lederens og ikke sjåførens. */
+            resolved: boolean;
             /** Format: uuid */
             site_id: string;
             skip_reason?: null | components["schemas"]["SkipReason"];
@@ -14092,6 +14118,51 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_resolve_stop: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -6,6 +6,7 @@ import { hvor, igjen, varsel, visMinutter } from "../../lib/live";
 import { aktivitetNavn, grunnNavn, klokke } from "../../lib/tekst";
 import type { LiveTur, Rute, TurOppsummering } from "../../lib/typer";
 import { Empty } from "../../ui";
+import { RuteRad } from "./RuteRad";
 
 export function initialer(navn: string) {
   const d = navn.trim().split(/\s+/);
@@ -105,7 +106,7 @@ function Stedene({ tur }: { tur: LiveTur }) {
   );
 }
 
-function Gruppe({ tittel, children }: { tittel: string; children: ReactNode }) {
+export function Gruppe({ tittel, children }: { tittel: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
       <h2 className="px-4 text-sm font-semibold text-muted">{tittel}</h2>
@@ -114,37 +115,30 @@ function Gruppe({ tittel, children }: { tittel: string; children: ReactNode }) {
   );
 }
 
-const radKlasse = "flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-raised";
+export const radKlasse = "flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-raised";
 
 /** Rutene ingen har begynt på de siste 12 timene, med den som er satt opp i dag. */
-export function IkkeStartet({ ruter }: { ruter: Rute[] }) {
+export function IkkeStartet({ ruter, leder = false }: { ruter: Rute[]; leder?: boolean }) {
   if (ruter.length === 0) return null;
   return (
     <Gruppe tittel="Ikke startet siste 12 timer">
       {ruter.map((r) => (
-        <li key={r.id}>
-          <Link to="/ruter" className={radKlasse}>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{r.name}</span>
-              <span className="block truncate text-sm text-muted">{r.assignment_for_date?.user_name ?? "Ingen sjåfør satt opp"}</span>
-            </span>
-            <span className="tall shrink-0 text-sm text-muted">
-              {r.site_ids.length} {r.site_ids.length === 1 ? "sted" : "steder"}
-            </span>
-          </Link>
-        </li>
+        <RuteRad key={r.id} rute={r} leder={leder} />
       ))}
     </Gruppe>
   );
 }
 
-function FerdigRad({ tur }: { tur: TurOppsummering }) {
+export function FerdigRad({ tur }: { tur: TurOppsummering }) {
   return (
     <li>
       <Link to="/turlogg" search={{ id: tur.id }} className={radKlasse}>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{tur.route_name ?? "Uten rute"}</span>
-          <span className="block truncate text-sm text-muted">{tur.user_name}</span>
+          <span className="block truncate text-sm text-muted">
+            {tur.user_name}
+            {tur.to_check > 0 && <span className="text-warn"> · bør sjekkes</span>}
+          </span>
         </span>
         <span className="tall shrink-0 text-right text-sm text-muted">
           <span className="block">

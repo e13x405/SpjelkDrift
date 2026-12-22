@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at, skip_reason)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           ON CONFLICT (trip_id, site_id) DO UPDATE\n              SET status = EXCLUDED.status, status_at = EXCLUDED.status_at, skip_reason = EXCLUDED.skip_reason,\n                  -- En markering som kommer etter at lederen svarte, er noe nytt å se på.\n                  resolved_at = NULL, resolved_by = NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "77ddeecd32af8ab286dba90e14bad846162f81df29df8617d1503f6a968438df"
+}

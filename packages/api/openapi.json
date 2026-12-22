@@ -12576,6 +12576,90 @@
         }
       }
     },
+    "/api/sesongdrift/turer/{id}/steder/{site_id}/avklar": {
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Lederen svarer på «Bør sjekkes» for et sted på en avsluttet tur. Svaret gjelder i turlogg, rapporter og\nfakturagrunnlag. Kunden får ikke varsel om det i etterkant.",
+        "operationId": "tur_resolve_stop",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trip"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/turer/{id}/timeforslag": {
       "get": {
         "tags": [
@@ -22695,6 +22779,18 @@
           "melding"
         ]
       },
+      "ResolveInput": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "description": "Ble jobben gjort? Ja beholder eller setter «ferdig», nei setter «hoppet over»."
+          }
+        }
+      },
       "RoadsInArea": {
         "type": "object",
         "required": [
@@ -24019,7 +24115,8 @@
           "lat",
           "lon",
           "status",
-          "activities"
+          "activities",
+          "resolved"
         ],
         "properties": {
           "activities": {
@@ -24082,6 +24179,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "resolved": {
+            "type": "boolean",
+            "description": "Lederen har svart på «Bør sjekkes» her, så statusen er lederens og ikke sjåførens."
           },
           "site_id": {
             "type": "string",
