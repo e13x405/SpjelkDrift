@@ -4552,13 +4552,43 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        LiveStop: {
+            /** @description Bilen er på stedet nå. */
+            here: boolean;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            name: string;
+            /** Format: uuid */
+            site_id: string;
+            /** @description Det en kollega på samme rute har markert, teller også. */
+            status: components["schemas"]["StopStatus"];
+        };
         LiveTrip: {
             activity?: null | components["schemas"]["TripActivity"];
             /**
+             * Format: int32
+             * @description Minutter bak (positivt) eller foran (negativt) vanlig tid.
+             */
+            delay_minutes?: number | null;
+            /** @description Så langt bak vanlig tid at det er verdt å se på. */
+            delayed: boolean;
+            /**
              * Format: int64
-             * @description Steder som er ferdige eller besøkt.
+             * @description Steder på ruten som er ferdige eller besøkt. Uten rute: steder besøkt på turen.
              */
             done: number;
+            /**
+             * Format: date-time
+             * @description Når ruten ventes ferdig med vanlig tempo på det som gjenstår. Null når vi ikke har nok å regne med.
+             */
+            expected_end?: string | null;
+            /**
+             * Format: uuid
+             * @description Turen til kollegaen denne sjåføren hjelper, på samme rute.
+             */
+            helps_trip_id?: string | null;
             /**
              * Format: double
              * @description Siste kjente posisjon. Null før første punkt er mottatt.
@@ -4571,6 +4601,11 @@ export interface components {
             /** Format: uuid */
             route_id?: string | null;
             route_name?: string | null;
+            /**
+             * Format: int64
+             * @description Steder på ruten som er hoppet over.
+             */
+            skipped: number;
             /** Format: date-time */
             started_at: string;
             /**
@@ -4579,6 +4614,8 @@ export interface components {
              *     den står, så en gammel `position_at` betyr at vi ikke har hørt fra telefonen, ikke at bilen står.
              */
             still_since?: string | null;
+            /** @description Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten. */
+            stops: components["schemas"]["LiveStop"][];
             /**
              * Format: int64
              * @description Steder på ruten.
@@ -4586,6 +4623,11 @@ export interface components {
             total: number;
             /** Format: uuid */
             trip_id: string;
+            /**
+             * Format: int32
+             * @description Så lang tid ruten vanligvis tar, i minutter: medianen av de siste turene. Null med færre enn tre turer.
+             */
+            typical_minutes?: number | null;
             /** Format: uuid */
             user_id: string;
             user_name: string;
@@ -13398,6 +13440,8 @@ export interface operations {
                 til?: string;
                 /** @description Bare turene til denne sjåføren. */
                 user_id?: string;
+                /** @description Bare turer på denne ruten. */
+                route_id?: string;
                 /** @description Bare turer som var innom dette stedet. */
                 site_id?: string;
             };

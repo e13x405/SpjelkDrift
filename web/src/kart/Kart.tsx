@@ -47,6 +47,8 @@ export function Kart({
   const [kart, setKart] = useState<MlMap | null>(null);
   const [grunnkart, setGrunnkart] = useState<Grunnkart>(lagretGrunnkart);
   const zoomet = useRef(false);
+  // Søkefeltet dekker toppen av kartet, så innholdet må ned under det.
+  const marg = (m: number) => ({ top: sok ? Math.max(m, 100) : m, right: m, bottom: m, left: m });
 
   useEffect(() => {
     const m = new maplibregl.Map({
@@ -83,14 +85,14 @@ export function Kart({
   useEffect(() => {
     if (!kart || !avgrens || zoomet.current) return;
     zoomet.current = true;
-    kart.fitBounds(avgrens, { padding: 60, maxZoom: 17, duration: 0 });
+    kart.fitBounds(avgrens, { padding: marg(60), maxZoom: 17, duration: 0 });
   }, [kart, avgrens]);
 
   const sistZoomNokkel = useRef<string | null>(null);
   useEffect(() => {
     if (!kart || !zoomTil || sistZoomNokkel.current === zoomTil.nokkel) return;
     sistZoomNokkel.current = zoomTil.nokkel;
-    kart.fitBounds(zoomTil.avgrens, { padding: 80, maxZoom: 16, duration: 600 });
+    kart.fitBounds(zoomTil.avgrens, { padding: marg(80), maxZoom: 16, duration: 600 });
   }, [kart, zoomTil]);
 
   useEffect(() => {

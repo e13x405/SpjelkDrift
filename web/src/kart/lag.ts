@@ -50,6 +50,48 @@ export function stedLag(prefix: string): Lag[] {
   ];
 }
 
+/** Stedene i Live: grønt er kjørt, hvitt gjenstår, gult er hoppet over, blått er der bilen er. Resten er dempet. */
+export function liveStedLag(prefix: string): Lag[] {
+  const f = kartfarger();
+  const velg = (ferdig: unknown, her: unknown, hoppet: unknown, venter: unknown, utenfor: unknown) =>
+    ["match", ["get", "tilstand"], "ferdig", ferdig, "her", her, "hoppet_over", hoppet, "venter", venter, utenfor] as unknown as string;
+  const tall = velg as unknown as (...v: number[]) => number;
+  const strek = velg(f.ok, f.action, f.warn, f.text, f.muted);
+  return [
+    {
+      id: `${prefix}-flate`,
+      type: "fill",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": velg(f.ok, f.action, f.warn, f.bg, f.muted), "fill-opacity": tall(0.3, 0.3, 0.2, 0.6, 0.08) },
+    },
+    {
+      id: `${prefix}-kant`,
+      type: "line",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "line-color": strek, "line-width": 2, "line-opacity": tall(1, 1, 1, 1, 0.4) },
+    },
+    {
+      id: `${prefix}-vei`,
+      type: "line",
+      filter: ["==", ["geometry-type"], "LineString"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": strek, "line-width": 5, "line-opacity": tall(1, 1, 1, 0.8, 0.3) },
+    },
+    {
+      id: `${prefix}-punkt`,
+      type: "circle",
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        "circle-radius": tall(7, 8, 7, 7, 4),
+        "circle-color": velg(f.ok, f.action, f.warn, f.bg, f.muted),
+        "circle-opacity": tall(1, 1, 1, 1, 0.4),
+        "circle-stroke-color": velg(f.bg, f.bg, f.bg, f.text, f.bg),
+        "circle-stroke-width": tall(2, 2, 2, 2.5, 0),
+      },
+    },
+  ];
+}
+
 /** Lagene som er klikkbare i stedLag. */
 export const klikkbareStedLag = (prefix: string) => [`${prefix}-flate`, `${prefix}-vei`, `${prefix}-punkt`];
 

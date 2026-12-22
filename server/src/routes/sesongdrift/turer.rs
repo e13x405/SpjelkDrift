@@ -458,6 +458,8 @@ pub struct TripListQuery {
     pub til: Option<chrono::NaiveDate>,
     /// Bare turene til denne sjåføren.
     pub user_id: Option<Uuid>,
+    /// Bare turer på denne ruten.
+    pub route_id: Option<Uuid>,
     /// Bare turer som var innom dette stedet.
     pub site_id: Option<Uuid>,
 }
@@ -520,12 +522,14 @@ pub async fn list(
               AND t.started_at < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Oslo')
               AND ($3::uuid IS NULL OR t.user_id = $3)
               AND ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM site_visits v WHERE v.trip_id = t.id AND v.site_id = $4))
+              AND ($5::uuid IS NULL OR t.route_id = $5)
             ORDER BY t.started_at DESC
             LIMIT 500"#,
         fra,
         til,
         user_id,
         q.site_id,
+        q.route_id,
     )
     .fetch_all(&mut *tx)
     .await?;

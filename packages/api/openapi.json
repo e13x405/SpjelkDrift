@@ -11564,6 +11564,16 @@
             }
           },
           {
+            "name": "route_id",
+            "in": "query",
+            "description": "Bare turer på denne ruten.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "site_id",
             "in": "query",
             "description": "Bare turer som var innom dette stedet.",
@@ -19784,6 +19794,42 @@
           }
         }
       },
+      "LiveStop": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "name",
+          "lat",
+          "lon",
+          "status",
+          "here"
+        ],
+        "properties": {
+          "here": {
+            "type": "boolean",
+            "description": "Bilen er på stedet nå."
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StopStatus",
+            "description": "Det en kollega på samme rute har markert, teller også."
+          }
+        }
+      },
       "LiveTrip": {
         "type": "object",
         "required": [
@@ -19792,7 +19838,10 @@
           "user_name",
           "started_at",
           "done",
-          "total"
+          "skipped",
+          "total",
+          "stops",
+          "delayed"
         ],
         "properties": {
           "activity": {
@@ -19806,10 +19855,38 @@
               }
             ]
           },
+          "delay_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Minutter bak (positivt) eller foran (negativt) vanlig tid."
+          },
+          "delayed": {
+            "type": "boolean",
+            "description": "Så langt bak vanlig tid at det er verdt å se på."
+          },
           "done": {
             "type": "integer",
             "format": "int64",
-            "description": "Steder som er ferdige eller besøkt."
+            "description": "Steder på ruten som er ferdige eller besøkt. Uten rute: steder besøkt på turen."
+          },
+          "expected_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når ruten ventes ferdig med vanlig tempo på det som gjenstår. Null når vi ikke har nok å regne med."
+          },
+          "helps_trip_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Turen til kollegaen denne sjåføren hjelper, på samme rute."
           },
           "lat": {
             "type": [
@@ -19846,6 +19923,11 @@
               "null"
             ]
           },
+          "skipped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Steder på ruten som er hoppet over."
+          },
           "started_at": {
             "type": "string",
             "format": "date-time"
@@ -19858,6 +19940,13 @@
             "format": "date-time",
             "description": "Så lenge har bilen vært innenfor 30 m av siste posisjon. Appen sender et punkt i minuttet også når\nden står, så en gammel `position_at` betyr at vi ikke har hørt fra telefonen, ikke at bilen står."
           },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveStop"
+            },
+            "description": "Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten."
+          },
           "total": {
             "type": "integer",
             "format": "int64",
@@ -19866,6 +19955,14 @@
           "trip_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "typical_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Så lang tid ruten vanligvis tar, i minutter: medianen av de siste turene. Null med færre enn tre turer."
           },
           "user_id": {
             "type": "string",

@@ -20,7 +20,7 @@ export function Ruter() {
   // Turene denne sesongen, for «siste tur» og antall per rute.
   const fra = sesongStart();
   const til = iDag();
-  const turer = useQuery(turloggQuery(fra, til, "", ""));
+  const turer = useQuery(turloggQuery(fra, til));
   const perRute = useMemo(() => {
     const m = new Map<string, TurOppsummering[]>();
     for (const t of turer.data ?? []) if (t.route_id) m.set(t.route_id, [...(m.get(t.route_id) ?? []), t]);
