@@ -19,6 +19,7 @@ import { aktivitetNavn, klokke, stedTypeNavn } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
+import { TurBilder } from "./TurBilder";
 import { TurrapportKnapp } from "./TurrapportKnapp";
 
 type Periode = "idag" | "uke" | "maned" | "sesong";
@@ -292,6 +293,7 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
         </div>
       )}
       {spor.isFetched && !geometri && <p className="text-sm text-muted">Sporet finnes ikke lenger (GPS slettes etter 90 dager) eller ble aldri sendt inn.</p>}
+      <TurBilder tur={t} />
       <Stopp tur={t} />
     </div>
   );

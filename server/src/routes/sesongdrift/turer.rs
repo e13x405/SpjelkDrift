@@ -66,6 +66,8 @@ pub struct Trip {
     pub activity: Option<TripActivity>,
     /// Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten.
     pub stops: Vec<Stop>,
+    /// Bildene sjåføren har tatt på turen, i tidsrekkefølge.
+    pub photos: Vec<super::turbilder::TripPhoto>,
 }
 
 pub(crate) struct TripRow {
@@ -184,6 +186,7 @@ pub(crate) async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
             s.check = checks.remove(&(t.id, s.site_id));
         }
     }
+    let photos = super::turbilder::for_trip(tx, t.id).await?;
     let activity = super::aktivitet::load(tx, &[t.id])
         .await?
         .remove(&t.id)
@@ -198,6 +201,7 @@ pub(crate) async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
         ended_at: t.ended_at,
         activity,
         stops,
+        photos,
     })
 }
 

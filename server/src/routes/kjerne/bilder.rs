@@ -1,4 +1,4 @@
-//! Bilder på oppgaver og avvik. Appen sender bildet som rå bytes (JPEG, PNG, WebP eller HEIC) med en id
+//! Bilder på oppgaver, avvik og det andre feltarbeideren melder. Appen sender bildet som rå bytes (JPEG, PNG, WebP eller HEIC) med en id
 //! den har laget selv, så et bilde som sendes på nytt etter dårlig dekning ikke blir lagret to ganger.
 
 use axum::{
@@ -161,7 +161,7 @@ pub async fn add_to_deviation(
     Ok(Json(image))
 }
 
-/// Hent et bilde fra en oppgave eller et avvik brukeren ser.
+/// Hent et bilde fra en oppgave, et avvik eller en tur brukeren ser.
 #[utoipa::path(get, operation_id = "bilder_get", path = "/api/bilder/{id}", tag = "kjerne",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
            ("id" = Uuid, Path)),
@@ -169,7 +169,7 @@ pub async fn add_to_deviation(
 pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<Uuid>) -> AppResult<impl IntoResponse> {
     let mut tx = ctx.begin(&state.pool).await?;
     let f = sqlx::query!(
-        "SELECT entity, entity_id, content_type, data FROM files WHERE id = $1 AND entity IN ('task', 'deviation', 'incident', 'maintenance_need')",
+        "SELECT entity, entity_id, content_type, data FROM files WHERE id = $1 AND entity IN ('task', 'deviation', 'incident', 'maintenance_need', 'trip')",
         id
     )
     .fetch_optional(&mut *tx)
@@ -182,6 +182,8 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext, Path(id): Path<
         crate::routes::hms::fetch_visible(&mut tx, &ctx, f.entity_id).await?;
     } else if f.entity == "maintenance_need" {
         crate::routes::behov::fetch_one(&mut tx, &ctx, f.entity_id).await?;
+    } else if f.entity == "trip" {
+        crate::routes::sesongdrift::turer::load_visible(&mut tx, &ctx, f.entity_id).await?;
     } else {
         avvik::fetch_visible(&mut tx, &ctx, f.entity_id).await?;
     }

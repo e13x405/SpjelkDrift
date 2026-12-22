@@ -12,6 +12,7 @@ import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "../components/AvsluttOversikt";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
+import { hentBilde } from "../components/Bilder";
 import { HoldKnapp } from "../components/HoldKnapp";
 import { HjelpSporsmal } from "../components/HjelpSporsmal";
 import { OmradeTegning } from "../components/OmradeTegning";
@@ -21,12 +22,14 @@ import { Ikon, type IkonNavn } from "../components/Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
 import { PosisjonVarsel } from "../components/PosisjonVarsel";
 import { erExpoGo } from "../lib/gps";
+import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
 import { meld } from "../lib/melding";
 import { hvaErFeil, useTilgang } from "../lib/posisjonstilgang";
 import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
 import { lagOmrader, omradeKamera } from "../lib/omrade";
+import { synkNa } from "../lib/synk";
 import { useKjorer } from "../lib/useKjorer";
 import { useOmrade } from "../lib/useOmrade";
 import { useVei } from "../lib/useVei";
@@ -319,6 +322,29 @@ export default function TurPagar() {
     setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
   }
 
+  /**
+   * Bildet hører til stedet bilen står på, også når det nettopp er markert ferdig. Er bilen ikke framme noe sted,
+   * er det tatt underveis: å gjette på neste sted kunne sendt bildet til feil kunde.
+   */
+  async function taBilde() {
+    if (!tur) return;
+    // Stedet leses før kameraet åpnes, så det ikke skifter mens bildet tas.
+    const alle = stops.map((s) => ({ ...s, flater: omrader.find((o) => o.siteId === s.site_id)?.flater }));
+    const sted = framme ? neste : posisjon && posisjon.noyaktighet <= 50 ? stedetHer(posisjon, alle) : undefined;
+    const fil = await hentBilde(true);
+    if (!fil) return;
+    const id = await lagreTurbilde(tur.id, sted?.site_id ?? null, fil);
+    setVisListe(false);
+    void synkNa();
+    meld({
+      tekst: sted ? `Bilde lagret: ${sted.name}` : "Bilde lagret uten sted",
+      undertekst: tilkoblet ? undefined : "Lagret på telefonen, sendes når du har dekning",
+      tone: tilkoblet ? "ok" : "venter",
+      plass: "topp",
+      valg: { tekst: "Angre", gjor: () => void slettTurbilde(id).then(synkNa) },
+    });
+  }
+
   const markorFarge = (s: Stopp) =>
     s.status === "ferdig" ? c.ok : s.status === "hoppet_over" ? c.muted : s.status === "besokt" ? c.action : c.surface;
 
@@ -537,6 +563,13 @@ export default function TurPagar() {
               <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Kjør hit</Text>
             </Pressable>
           )}
+          {/* Framme trengs ikke «Kjør hit», så kameraet får plassen. Ellers ligger det under «Bytt og mer». */}
+          {(!neste || framme) && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Ta bilde" onPress={() => void taBilde()} style={[styles.kjor, graa]}>
+              <Ikon navn="kamera" farge={c.text} str={24} />
+              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Bilde</Text>
+            </Pressable>
+          )}
         </View>
 
         {visListe && (
@@ -572,13 +605,19 @@ export default function TurPagar() {
 
         {visListe && (
           <View style={styles.knapperad}>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/steder")} style={[styles.halv, graa]}>
-              <Ikon navn="sok" farge={c.text} str={20} />
-              <Text style={[styles.halvTekst, { color: c.text }]}>Finn et sted</Text>
+            {neste && !framme && !kjorer && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Ta bilde" onPress={() => void taBilde()} style={[styles.del, graa]}>
+                <Ikon navn="kamera" farge={c.text} str={22} />
+                <Text style={[styles.delTekst, { color: c.text }]}>Ta bilde</Text>
+              </Pressable>
+            )}
+            <Pressable accessibilityRole="button" onPress={() => router.push("/steder")} style={[styles.del, graa]}>
+              <Ikon navn="sok" farge={c.text} str={22} />
+              <Text style={[styles.delTekst, { color: c.text }]}>Finn et sted</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={nyttStedHer} style={[styles.halv, graa]}>
-              <Ikon navn="pluss" farge={c.text} str={20} />
-              <Text style={[styles.halvTekst, { color: c.text }]}>Nytt sted her</Text>
+            <Pressable accessibilityRole="button" onPress={nyttStedHer} style={[styles.del, graa]}>
+              <Ikon navn="pluss" farge={c.text} str={22} />
+              <Text style={[styles.delTekst, { color: c.text }]}>Nytt sted her</Text>
             </Pressable>
           </View>
         )}
@@ -693,7 +732,8 @@ const styles = StyleSheet.create({
   listeRad: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12 },
   aktiviteter: { gap: 8 },
   knapperad: { flexDirection: "row", gap: 10 },
-  halv: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  del: { flex: 1, gap: 4, alignItems: "center", justifyContent: "center" },
+  delTekst: { fontSize: 15, fontWeight: "600" },
   halvTekst: { fontSize: 17, fontWeight: "600" },
   mer: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   skilt: { alignItems: "center", maxWidth: 220 },

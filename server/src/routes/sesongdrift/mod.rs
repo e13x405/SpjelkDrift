@@ -40,6 +40,7 @@ pub mod ruter;
 pub mod signering;
 pub(crate) mod sjekk;
 pub mod timeforslag;
+pub mod turbilder;
 pub mod turer;
 pub mod turrapport;
 pub mod vilkar;

@@ -5,11 +5,16 @@ import { Ikon } from "../../ikoner";
 import { api } from "../../lib/api";
 import { stederQuery } from "../../lib/drift";
 import { lagreFil } from "../../lib/nedlasting";
+import { klokke } from "../../lib/tekst";
 import type { Tur } from "../../lib/typer";
 import { Skjemaark } from "../../Skjemaark";
 import { SecondaryButton } from "../../ui";
+import { Miniatyr } from "../kjerne/Bilder";
+import { bildeSted } from "./TurBilder";
 
 const HELE = "hele";
+/** Samme grense som serveren. */
+const MAKS_BILDER = 20;
 
 interface Valg {
   id: string;
@@ -17,9 +22,10 @@ interface Valg {
   detalj: string;
 }
 
-async function lastNed(tur: Tur, valg: string, navn: string) {
+async function lastNed(tur: Tur, valg: string, navn: string, bilder: string[]) {
   const [type, id] = valg.split(":");
-  const query = type === "kunde" ? { customer_id: id } : type === "sted" ? { site_id: id } : {};
+  const hvem = type === "kunde" ? { customer_id: id } : type === "sted" ? { site_id: id } : {};
+  const query = { ...hvem, ...(bilder.length ? { photos: bilder.join(",") } : {}) };
   const { data, response } = await api.GET("/api/sesongdrift/turer/{id}/rapport", { params: { path: { id: tur.id }, query }, parseAs: "blob" });
   if (!response.ok || !data) throw new Error(`Kunne ikke lage rapporten (${response.status})`);
   const dag = new Date(tur.started_at).toLocaleDateString("sv-SE");
@@ -30,6 +36,7 @@ async function lastNed(tur: Tur, valg: string, navn: string) {
 export function TurrapportKnapp({ tur, sted }: { tur: Tur; sted?: string }) {
   const [apen, setApen] = useState(false);
   const [valgt, setValgt] = useState("");
+  const [utelatt, setUtelatt] = useState<string[]>([]);
   const steder = useQuery(stederQuery);
 
   const valg = useMemo(() => {
@@ -48,13 +55,24 @@ export function TurrapportKnapp({ tur, sted }: { tur: Tur; sted?: string }) {
     return ut;
   }, [tur, steder.data]);
 
+  // Bare bildene fra stedene i rapporten. Bilder tatt underveis hører ikke til noen kunde.
+  const aktuelle = useMemo(() => {
+    const [type, id] = valgt.split(":");
+    if (type === HELE) return tur.photos;
+    if (type === "sted") return tur.photos.filter((b) => b.site_id === id);
+    const kundens = new Set((steder.data ?? []).filter((s) => s.customer_id === id).map((s) => s.id));
+    return type === "kunde" ? tur.photos.filter((b) => b.site_id && kundens.has(b.site_id)) : [];
+  }, [tur.photos, valgt, steder.data]);
+  const med = aktuelle.filter((b) => !utelatt.includes(b.id)).map((b) => b.id);
+
   const pdf = useMutation({
-    mutationFn: () => lastNed(tur, valgt, valgt === HELE ? (tur.route_name ?? "hele-turen") : (valg.find((v) => v.id === valgt)?.navn ?? "tur")),
+    mutationFn: () => lastNed(tur, valgt, valgt === HELE ? (tur.route_name ?? "hele-turen") : (valg.find((v) => v.id === valgt)?.navn ?? "tur"), med),
     onSuccess: () => setApen(false),
   });
 
   function apne() {
     pdf.reset();
+    setUtelatt([]);
     setValgt(sted && tur.stops.some((s) => s.site_id === sted) ? `sted:${sted}` : "");
     setApen(true);
   }
@@ -73,7 +91,7 @@ export function TurrapportKnapp({ tur, sted }: { tur: Tur; sted?: string }) {
         lagreTekst="Last ned"
         ventetekst="Lager rapport …"
         onLagre={() => pdf.mutate()}
-        kanLagre={!!valgt}
+        kanLagre={!!valgt && med.length <= MAKS_BILDER}
         pending={pdf.isPending}
         feil={pdf.error?.message}
       >
@@ -91,6 +109,38 @@ export function TurrapportKnapp({ tur, sted }: { tur: Tur; sted?: string }) {
             ))}
           </div>
         </fieldset>
+        {aktuelle.length > 0 && (
+          <fieldset>
+            <legend className="text-sm font-semibold">Bilder i rapporten</legend>
+            <p className="mb-2 text-sm text-muted">
+              {med.length > MAKS_BILDER
+                ? `Velg høyst ${MAKS_BILDER} bilder. Du har valgt ${med.length}.`
+                : "Se over bildene. Ta bort de som viser personer eller bilskilt mottakeren ikke bør se."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {aktuelle.map((b) => {
+                const er = !utelatt.includes(b.id);
+                return (
+                  <label key={b.id} className="w-36 cursor-pointer overflow-hidden rounded-card bg-surface hover:bg-raised has-checked:bg-accent-bg">
+                    <Miniatyr id={b.id} className={"h-28 w-36 " + (er ? "" : "opacity-40")} />
+                    <span className="flex min-h-12 items-center gap-2 px-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={er}
+                        onChange={() => setUtelatt((u) => (er ? [...u, b.id] : u.filter((x) => x !== b.id)))}
+                        className="size-5 shrink-0 accent-link"
+                      />
+                      <span className="min-w-0 text-sm">
+                        <span className="block truncate">{bildeSted(tur, b)}</span>
+                        <span className="tall block text-muted">{klokke(b.taken_at)}</span>
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
       </Skjemaark>
     </>
   );

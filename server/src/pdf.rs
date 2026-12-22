@@ -660,36 +660,46 @@ impl Pdf {
     /// stående alene nederst på siden.
     /// Bilder (JPEG eller PNG) to og to i bredden. Filer som ikke kan leses hoppes over.
     pub fn photos(&mut self, files: &[(String, Vec<u8>)]) {
-        self.photo_grid(files, 2);
+        self.photo_grid(files, 2, &[]);
     }
 
     /// Små bilder, fire i bredden, f.eks. under hvert avvik.
     pub fn thumbnails(&mut self, files: &[(String, Vec<u8>)]) {
-        self.photo_grid(files, 4);
+        self.photo_grid(files, 4, &[]);
     }
 
-    fn photo_grid(&mut self, files: &[(String, Vec<u8>)], cols: usize) {
+    /// Bilder to og to i bredden, med en kort tekst under hvert.
+    pub fn captioned_photos(&mut self, files: &[(String, Vec<u8>)], captions: &[String]) {
+        self.photo_grid(files, 2, captions);
+    }
+
+    fn photo_grid(&mut self, files: &[(String, Vec<u8>)], cols: usize, captions: &[String]) {
         let gap = 10.0;
         let w = (CONTENT_W - gap * (cols as f32 - 1.0)) / cols as f32;
-        let images: Vec<Image> = files
+        let caption_h = if captions.is_empty() { 0.0 } else { 14.0 };
+        let images: Vec<(Image, Option<&String>)> = files
             .iter()
-            .filter_map(|(ct, data)| match ct.as_str() {
-                "image/jpeg" => Image::from_jpeg(data.clone().into(), true).ok(),
-                "image/png" => Image::from_png(data.clone().into(), true).ok(),
-                _ => None,
+            .enumerate()
+            .filter_map(|(i, (ct, data))| {
+                let img = match ct.as_str() {
+                    "image/jpeg" => Image::from_jpeg(data.clone().into(), true).ok(),
+                    "image/png" => Image::from_png(data.clone().into(), true).ok(),
+                    _ => None,
+                }?;
+                Some((img, captions.get(i)))
             })
             .collect();
         for pair in images.chunks(cols) {
             let h = pair
                 .iter()
-                .map(|img| {
+                .map(|(img, _)| {
                     let (iw, ih) = img.size();
                     (w * ih as f32 / iw.max(1) as f32).min(if cols > 2 { w * 0.9 } else { w * 1.4 })
                 })
                 .fold(0.0_f32, f32::max);
-            self.ensure(h + gap);
+            self.ensure(h + caption_h + gap);
             let y = self.y;
-            for (i, img) in pair.iter().enumerate() {
+            for (i, (img, caption)) in pair.iter().enumerate() {
                 let (iw, ih) = img.size();
                 // Behold forholdet mellom bredde og høyde innenfor boksen.
                 let scale = (w / iw.max(1) as f32).min(h / ih.max(1) as f32);
@@ -702,8 +712,18 @@ impl Pdf {
                     h: dh,
                     img: img.clone(),
                 });
+                if let Some(text) = caption {
+                    self.ops().push(Op::Text {
+                        x,
+                        y: y + dh + 11.0,
+                        weight: Weight::Regular,
+                        size: 9.0,
+                        color: color::MUTED,
+                        text: text.to_string(),
+                    });
+                }
             }
-            self.y += h + gap;
+            self.y += h + caption_h + gap;
         }
     }
 

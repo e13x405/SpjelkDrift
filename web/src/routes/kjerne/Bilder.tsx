@@ -47,17 +47,23 @@ export function Bilder({ ider, lastOpp }: { ider: string[]; lastOpp?: (fil: File
   );
 }
 
-function Bilde({ id }: { id: string }) {
+export function Bilde({ id, className = "size-24" }: { id: string; className?: string }) {
   const url = useQuery(bildeQuery(id));
   return (
     <a
       href={url.data}
       target="_blank"
       rel="noopener"
-      className="block size-24 overflow-hidden rounded-control border border-line bg-raised"
+      className={"block overflow-hidden rounded-control border border-line bg-raised " + className}
       aria-label="Åpne bildet"
     >
       {url.data && <img src={url.data} alt="" className="size-full object-cover" />}
     </a>
   );
+}
+
+/** Bare bildet, til steder der trykket gjør noe annet enn å åpne det. */
+export function Miniatyr({ id, className }: { id: string; className: string }) {
+  const url = useQuery(bildeQuery(id));
+  return <span className={"block overflow-hidden bg-raised " + className}>{url.data && <img src={url.data} alt="" className="size-full object-cover" />}</span>;
 }
