@@ -15,7 +15,7 @@ import { visMinutter } from "../../lib/live";
 import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
-import { aktivitetNavn, klokke, stedTypeNavn } from "../../lib/tekst";
+import { aktivitetNavn, grunnNavn, klokke, stedTypeNavn } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
@@ -40,7 +40,7 @@ function turSomCsv(t: Tur): string {
       i + 1,
       s.name,
       s.address,
-      stoppTekst[s.status],
+      stoppTekst[s.status] + (s.skip_reason ? `: ${grunnNavn[s.skip_reason]}` : ""),
       s.activities.map((a) => aktivitetNavn[a]).join(", "),
       tid(s.arrived_at),
       tid(s.left_at),
@@ -313,6 +313,7 @@ function Stopp({ tur }: { tur: Tur }) {
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             <Badge tone={stoppTone[s.status]}>{stoppTekst[s.status]}</Badge>
+            {s.skip_reason && <span className="text-xs text-muted">{grunnNavn[s.skip_reason]}</span>}
             {s.arrived_at && (
               <span className="tall text-xs text-muted">
                 {klokke(s.arrived_at)}

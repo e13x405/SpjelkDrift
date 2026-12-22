@@ -16,6 +16,7 @@ Gjelder både mennesker og AI-assistenter. Skriv kommentarer, commit-meldinger o
   `app_org_id()`, i samme migrasjon. Legg til en test som viser at en annen organisasjon ikke ser radene.
 - All skriving logges med `audit::record` i samme transaksjon.
 - Databasen endres bare med migrasjoner (`cargo sqlx migrate add`). Endre aldri en migrasjon som er sluppet.
+  Sjekk mot `main` før fletting at tidsstempelet er unikt, for flere PR-er går ofte parallelt.
 - Bruk `sqlx::query!`-makroene, og kjør `cargo sqlx prepare -- --all-targets` etterpå.
 - Nye endepunkter får `#[utoipa::path]` og registreres i `app::api_router`. Kjør `pnpm api:gen` etterpå.
 - Ny modul: legg den til i `modules.rs`, sperr håndtererne med `ctx.require_module(...)`.
@@ -33,5 +34,15 @@ Gjelder både mennesker og AI-assistenter. Skriv kommentarer, commit-meldinger o
 
 ## Før du sier at noe er ferdig
 
-`cd server && cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test`, og `pnpm typecheck`.
-Oppdater `CHANGELOG.md`.
+Kjør det som gjelder delen du endret. CI kjører alt på hver PR.
+
+| Endret | Kjør |
+|---|---|
+| `server/` | `cd server && cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test` |
+| `web/`, `mobile/` eller `packages/` | `pnpm typecheck`, og `pnpm build:web` når web er berørt |
+| API-et | begge radene over, etter `pnpm api:gen` |
+| `tokens.json` | begge radene over, etter `pnpm theme:gen` (`server/src/pdf.rs` har en kopi av fargene) |
+| Bare dokumentasjon | ingenting |
+
+Merkes endringen av brukerne, skriv et kort punkt øverst under «Ikke utgitt» i `CHANGELOG.md`. Filen er lang, så les
+bare toppen.
