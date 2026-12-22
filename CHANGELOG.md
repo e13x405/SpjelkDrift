@@ -13,6 +13,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Turlogg viser i listen hvor langt bilen kjørte uten GPS, og regner et hull fra 75 sekunder i stedet for 3 minutter.
 - Lange turer vises med hele sporet i Turlogg, ikke bare de første timene.
 
+### Live er tatt ut av menyen når bedriften bare har Sesong
+- Hjem viser det samme mens det brøytes. Siden er bare skjult, så gamle lenker til Live virker.
+
 ### Appen spør før et sted langt unna blir ferdig
 - Krysser du av et sted i listen mens bilen er et annet sted, spør appen «Ferdig likevel?». Da får ikke kunden feil
   beskjed av et feiltrykk. Har du vært på stedet, eller er GPS-en usikker, spør den ikke.
