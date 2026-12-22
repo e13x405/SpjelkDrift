@@ -35,6 +35,14 @@ pub struct Config {
     )]
     pub nvdb_url: String,
 
+    /// Vegobjektene i NVDB, for forslag til fartshumper og kummer på stedene.
+    #[arg(
+        long,
+        env = "NVDB_OBJEKT_URL",
+        default_value = "https://nvdbapiles.atlas.vegvesen.no/vegobjekter/api/v4/vegobjekter"
+    )]
+    pub nvdb_objekt_url: String,
+
     /// Bakgrunnskart i PDF-rapporter (Kartverkets åpne kartfliser), med {z}, {y} og {x}. Tom: uten bakgrunnskart.
     #[arg(
         long,
