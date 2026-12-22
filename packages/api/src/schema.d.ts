@@ -224,7 +224,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hent et bilde fra en oppgave eller et avvik brukeren ser. */
+        /** Hent et bilde fra en oppgave, et avvik eller en tur brukeren ser. */
         get: operations["bilder_get"];
         put?: never;
         post?: never;
@@ -2193,6 +2193,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/bilder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Slett et bilde fra en tur: sjåføren sine egne, ledelsen alle. Er det borte fra før, er det også greit, så
+         *     «Angre» i appen kan sendes uten å vite om bildet kom fram.
+         */
+        delete: operations["tur_delete_image"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/delinger/{id}": {
         parameters: {
             query?: never;
@@ -2493,6 +2513,23 @@ export interface paths {
         put?: never;
         /** Avslutt turen. Idempotent: en avsluttet tur forblir som den er. */
         post: operations["tur_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/turer/{id}/bilder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Legg et bilde på turen. Bare sjåføren selv. Går også etter at turen er avsluttet, når dekningen er tilbake. */
+        post: operations["tur_add_image"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6216,6 +6253,8 @@ export interface components {
             ended_at?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description Bildene sjåføren har tatt på turen, i tidsrekkefølge. */
+            photos: components["schemas"]["TripPhoto"][];
             /** Format: uuid */
             route_id?: string | null;
             route_name?: string | null;
@@ -6232,6 +6271,18 @@ export interface components {
          * @enum {string}
          */
         TripActivity: "broyting" | "stroing" | "hovling" | "bortkjoring" | "annet";
+        /** @description Et bilde fra turen. Selve bildet hentes med `/api/bilder/{id}`. */
+        TripPhoto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Stedet bilen sto på. Null når bildet er tatt underveis.
+             */
+            site_id?: string | null;
+            /** Format: date-time */
+            taken_at: string;
+        };
         TripSummary: {
             /**
              * Format: double
@@ -12787,6 +12838,44 @@ export interface operations {
             };
         };
     };
+    tur_delete_image: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     sesongdrift_route_share_revoke: {
         parameters: {
             query?: never;
@@ -13681,6 +13770,65 @@ export interface operations {
             };
         };
     };
+    tur_add_image: {
+        parameters: {
+            query: {
+                /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
+                id: string;
+                /** @description Stedet bilen sto på. Uten sted blir bildet bare med i den interne rapporten. */
+                site_id?: string;
+                /** @description Når bildet ble tatt, fra telefonen. */
+                at?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     hjelp_spor: {
         parameters: {
             query?: never;
@@ -13770,6 +13918,8 @@ export interface operations {
                 site_id?: string;
                 /** @description Bare denne kundens steder. */
                 customer_id?: string;
+                /** @description Bildene som skal være med, id-er med komma mellom. Uten denne er rapporten uten bilder. */
+                photos?: string;
             };
             header?: {
                 /** @description Organisasjonen. Settes av API-klienten. */

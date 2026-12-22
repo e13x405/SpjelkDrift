@@ -205,7 +205,7 @@ export async function slettNokkel(nokkel: string) {
 }
 
 // Kø for oppgaver og avvik: start, ferdig, avvik og bilder, sendt i rekkefølge når det er dekning.
-export type OppgaveKoRad = { seq: number; kind: "start" | "ferdig" | "avvik" | "lukk_avvik" | "hendelse" | "behov" | "ovelse" | "avlesning" | "service" | "ny_oppgave" | "time" | "utkall_svar" | "fravaer" | "bilde" | "kontroll" | "runde_ferdig" | "enhet_hendelse" | "ny_enhet"; ref: string; body: string; fil: string | null };
+export type OppgaveKoRad = { seq: number; kind: "start" | "ferdig" | "avvik" | "lukk_avvik" | "hendelse" | "behov" | "ovelse" | "avlesning" | "service" | "ny_oppgave" | "time" | "utkall_svar" | "fravaer" | "bilde" | "slett_turbilde" | "kontroll" | "runde_ferdig" | "enhet_hendelse" | "ny_enhet"; ref: string; body: string; fil: string | null };
 
 export async function leggIOppgaveKo(kind: OppgaveKoRad["kind"], ref: string, body: unknown, fil: string | null = null) {
   await (await db()).runAsync("INSERT INTO oppgave_ko (kind, ref, body, fil) VALUES (?, ?, ?, ?)", kind, ref, JSON.stringify(body), fil);
@@ -214,6 +214,15 @@ export async function leggIOppgaveKo(kind: OppgaveKoRad["kind"], ref: string, bo
 
 export async function oppgaveKo(): Promise<OppgaveKoRad[]> {
   return (await db()).getAllAsync<OppgaveKoRad>("SELECT * FROM oppgave_ko ORDER BY seq");
+}
+
+/** Tar et bilde ut av køen igjen, før det er sendt. Gir filen, så den kan slettes. */
+export async function angreBilde(bildeId: string): Promise<string | null> {
+  const d = await db();
+  const r = await d.getFirstAsync<{ fil: string | null }>("SELECT fil FROM oppgave_ko WHERE kind = 'bilde' AND ref = ?", bildeId);
+  await d.runAsync("DELETE FROM oppgave_ko WHERE kind = 'bilde' AND ref = ?", bildeId);
+  varsle();
+  return r?.fil ?? null;
 }
 
 export async function fjernFraOppgaveKo(seq: number) {
