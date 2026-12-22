@@ -14,6 +14,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   trykker «Vis». Bare ledere og de som kjører, ser den. Den er ikke med på kundesiden, i rapporter, i eksport eller i
   endringsloggen, og SpjelkDrift-support får den ikke. Ligger koder i notatet i dag, bør de flyttes hit.
 
+### Forslag til fartshumper og kummer fra Vegvesenet
+- «Hent forslag» på «Til sjåføren» viser fartshumper og kummer som er registrert på veiene ved stedet. Klikk på dem som
+  skal med, eller ta med alle av samme slag. Ingenting legges inn av seg selv.
+- Kummene er mest sluk, og dekningen varierer mye fra kommune til kommune. Parkeringsplasser og gårdsplasser må merkes
+  for hånd.
+
 ### Ta bilde på brøyteturen
 - «Bilde» på turskjermen når du er framme, ellers under «Bytt og mer». Ett trykk åpner kameraet. Bildet lagres på
   telefonen og sendes når det er dekning, med «Angre» rett etterpå.

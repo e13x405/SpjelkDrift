@@ -33,6 +33,8 @@ pub struct SitePoint {
     pub note: Option<String>,
     pub created_by: Option<Uuid>,
     pub created_by_name: Option<String>,
+    /// Id i Nasjonal vegdatabank når punktet er hentet derfra.
+    pub nvdb_id: Option<i64>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -44,6 +46,8 @@ pub struct SitePointInput {
     pub lon: f64,
     /// Kort forklaring, høyst 200 tegn.
     pub note: Option<String>,
+    /// Settes når punktet er et forslag fra Nasjonal vegdatabank.
+    pub nvdb_id: Option<i64>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -80,7 +84,7 @@ async fn site_exists(tx: &mut Tx, id: Uuid) -> AppResult<()> {
 async fn fetch_point(tx: &mut Tx, site_id: Uuid, id: Uuid) -> AppResult<SitePoint> {
     let r = sqlx::query!(
         r#"SELECT p.id, p.kind, ST_Y(p.position) AS "lat!", ST_X(p.position) AS "lon!", p.note, p.created_by,
-                  u.name AS "created_by_name?"
+                  p.nvdb_id, u.name AS "created_by_name?"
              FROM site_points p LEFT JOIN users u ON u.id = p.created_by
             WHERE p.id = $1 AND p.site_id = $2"#,
         id,
@@ -97,6 +101,7 @@ async fn fetch_point(tx: &mut Tx, site_id: Uuid, id: Uuid) -> AppResult<SitePoin
         note: r.note,
         created_by: r.created_by,
         created_by_name: r.created_by_name,
+        nvdb_id: r.nvdb_id,
     })
 }
 
@@ -127,9 +132,9 @@ pub async fn create(
     let mut tx = ctx.begin(&state.pool).await?;
     site_exists(&mut tx, site_id).await?;
     let new = sqlx::query!(
-        r#"INSERT INTO site_points (id, organization_id, site_id, kind, position, note, created_by)
-           VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326), $7, $8)
-           ON CONFLICT (id) DO NOTHING"#,
+        r#"INSERT INTO site_points (id, organization_id, site_id, kind, position, note, created_by, nvdb_id)
+           VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326), $7, $8, $9)
+           ON CONFLICT DO NOTHING"#,
         id,
         ctx.org_id,
         site_id,
@@ -138,11 +143,24 @@ pub async fn create(
         input.lat,
         note,
         ctx.user.id,
+        input.nvdb_id,
     )
     .execute(&mut *tx)
     .await?
     .rows_affected()
         > 0;
+    // To som godtar samme forslag samtidig, får det ene punktet.
+    let id = match (new, input.nvdb_id) {
+        (false, Some(n)) => sqlx::query_scalar!(
+            "SELECT id FROM site_points WHERE site_id = $1 AND nvdb_id = $2",
+            site_id,
+            n
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .unwrap_or(id),
+        _ => id,
+    };
     let point = fetch_point(&mut tx, site_id, id).await?;
     if new {
         audit::record(

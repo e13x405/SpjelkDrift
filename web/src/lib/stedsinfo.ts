@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { IkonNavn } from "../ikoner";
 import { api } from "./api";
 import { krev } from "./drift";
-import type { Body, Sted } from "./typer";
+import type { Body, Sted, Svar } from "./typer";
 
 export type StedPunkt = Sted["points"][number];
 export type PunktType = StedPunkt["kind"];
@@ -27,6 +27,18 @@ export const lagrePunkt = (stedId: string, id: string | null, body: PunktInn) =>
 
 export const slettPunkt = (stedId: string, id: string) =>
   krev(api.DELETE("/api/steder/{id}/punkter/{point_id}", { params: { path: { id: stedId, point_id: id } } }));
+
+export type PunktForslag = Svar<"/api/steder/{id}/punktforslag", "get">["points"][number];
+
+/** Fartshumper og kummer ved stedet fra Vegvesenets åpne data. Hentes bare når lederen ber om det. */
+export const punktforslagQuery = (stedId: string) =>
+  queryOptions({
+    queryKey: ["punktforslag", stedId],
+    queryFn: () => krev(api.GET("/api/steder/{id}/punktforslag", { params: { path: { id: stedId } } })),
+    enabled: false,
+    retry: false,
+    staleTime: Infinity,
+  });
 
 /** Bare for dem som kjører eller leder. Hentes for seg, så koden aldri ligger sammen med stedene. */
 export const portkoderQuery = queryOptions({

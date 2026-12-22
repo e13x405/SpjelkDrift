@@ -162,7 +162,7 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                   s.archived_at IS NOT NULL AS "archived!",
                   COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind,
                                        'lat', ST_Y(p.position), 'lon', ST_X(p.position), 'note', p.note,
-                                       'created_by', p.created_by, 'created_by_name', u.name) ORDER BY p.created_at)
+                                       'created_by', p.created_by, 'nvdb_id', p.nvdb_id, 'created_by_name', u.name) ORDER BY p.created_at)
                               FROM site_points p LEFT JOIN users u ON u.id = p.created_by
                              WHERE p.site_id = s.id), '[]') AS "points!: sqlx::types::Json<Vec<SitePoint>>"
              FROM sites s

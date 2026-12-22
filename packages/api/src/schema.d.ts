@@ -3134,6 +3134,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steder/{id}/punktforslag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fartshumper og kummer ved stedet, som ikke er merket fra før. */
+        get: operations["steder_point_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steder/{id}/rapport": {
         parameters: {
             query?: never;
@@ -5407,6 +5424,22 @@ export interface components {
         };
         /** @enum {string} */
         Platform: "ios" | "android";
+        PointSuggestion: {
+            /** @description Hva slags, når det er registrert, f.eks. «Kuppelrist, høy». */
+            detail?: string | null;
+            kind: components["schemas"]["SitePointKind"];
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            /** Format: int64 */
+            nvdb_id: number;
+        };
+        PointSuggestions: {
+            points: components["schemas"]["PointSuggestion"][];
+            /** @description Sant når stedet er så stort at vi stoppet å hente flere. */
+            truncated: boolean;
+        };
         PointsInput: {
             /** @description Maks 1000 per kall. */
             points: components["schemas"]["GpsPoint"][];
@@ -5994,6 +6027,11 @@ export interface components {
             /** Format: double */
             lon: number;
             note?: string | null;
+            /**
+             * Format: int64
+             * @description Id i Nasjonal vegdatabank når punktet er hentet derfra.
+             */
+            nvdb_id?: number | null;
         };
         SitePointInput: {
             /**
@@ -6008,6 +6046,11 @@ export interface components {
             lon: number;
             /** @description Kort forklaring, høyst 200 tegn. */
             note?: string | null;
+            /**
+             * Format: int64
+             * @description Settes når punktet er et forslag fra Nasjonal vegdatabank.
+             */
+            nvdb_id?: number | null;
         };
         /**
          * @description Det sjåføren trenger å vite om på et sted.
@@ -15763,6 +15806,62 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    steder_point_suggestions: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointSuggestions"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

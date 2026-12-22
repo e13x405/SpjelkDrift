@@ -269,6 +269,8 @@ export default function TurPagar() {
   const naer = !!neste && !!posisjon && tilSted(posisjon, neste) <= VIS_KODE_M;
   const portkode = neste && (naer || visListe) ? portkoder[neste.site_id] : undefined;
   const punkter = posisjon ? punkterRundt(posisjon, steder) : [];
+  // Punkter fra vegdatabanken skal krediteres der de vises (NLOD).
+  const kreditt = [kilde.kreditt, punkter.some((p) => p.nvdb_id) && "NVDB, Statens vegvesen (NLOD)"].filter(Boolean).join(" · ");
 
   if (!tur) return <Redirect href="/" />;
 
@@ -506,7 +508,7 @@ export default function TurPagar() {
 
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres eller noe merkes. */}
       {!nyttHer && !merkHer && <View onLayout={(e) => setArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
-        {kilde.kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>}
+        {!!kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kreditt}</Text>}
         {omrade && dekker && (
           <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
         )}

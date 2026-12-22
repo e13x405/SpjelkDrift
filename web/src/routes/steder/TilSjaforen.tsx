@@ -7,7 +7,7 @@ import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { stedLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { bekreft } from "../../lib/bekreft";
-import { lagrePortkode, lagrePunkt, portkoderQuery, punktType, punktTyper, slettPunkt, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
+import { lagrePortkode, lagrePunkt, portkoderQuery, punktforslagQuery, punktType, punktTyper, slettPunkt, type PunktForslag, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
 import type { Sted } from "../../lib/typer";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { stederSomGeoJson } from "./felles";
@@ -39,6 +39,19 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
     meta: { melding: "Punktet er slettet" },
     mutationFn: (id: string) => slettPunkt(sted.id, id),
     onSuccess: (_, id) => settPunkter((l) => l.filter((x) => x.id !== id)),
+  });
+
+  const hentet = useQuery(punktforslagQuery(sted.id));
+  // Det som alt er tatt med, står ikke lenger som forslag. Slettes punktet, kommer forslaget tilbake.
+  const forslag = (hentet.data?.points ?? []).filter((f) => !sted.points.some((p) => p.nvdb_id === f.nvdb_id));
+  const godta = useMutation({
+    mutationFn: async (liste: PunktForslag[]) => {
+      for (const f of liste) {
+        const p = await lagrePunkt(sted.id, null, { kind: f.kind, lat: f.lat, lon: f.lon, nvdb_id: f.nvdb_id });
+        settPunkter((l) => (l.some((x) => x.id === p.id) ? l : [...l, p]));
+      }
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: ["steder"] }),
   });
 
   useEffect(() => {
@@ -89,12 +102,66 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
                 </span>
               </Markor>
             ))}
+            {forslag.map((f) => (
+              <Markor key={f.nvdb_id} lon={f.lon} lat={f.lat} onKlikk={() => !godta.isPending && godta.mutate([f])}>
+                <span className="grid size-12 place-items-center" title={`Ta med: ${[punktType(f.kind).navn, f.detail].filter(Boolean).join(", ")}`}>
+                  <span className="grid size-8 place-items-center rounded-control border-2 border-dashed border-text bg-bg text-text">
+                    <Ikon navn={punktType(f.kind).ikon} />
+                  </span>
+                </span>
+              </Markor>
+            ))}
           </Kart>
         </div>
       </div>
 
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start xl:max-w-md">
         <Portkode key={sted.id} stedId={sted.id} />
+        <section className="rounded-card bg-surface p-4">
+          <h2 className="font-semibold">Forslag fra Vegvesenet</h2>
+          <ErrorText>{hentet.error?.message ?? godta.error?.message}</ErrorText>
+          {!hentet.data ? (
+            <>
+              <p className="mt-1 text-sm text-muted">Hent fartshumper og kummer som er registrert på veiene ved stedet.</p>
+              <SecondaryButton className="mt-3" onClick={() => void hentet.refetch()} disabled={hentet.isFetching}>
+                {hentet.isFetching ? "Henter …" : "Hent forslag"}
+              </SecondaryButton>
+            </>
+          ) : forslag.length === 0 ? (
+            <p className="mt-1 text-sm text-muted">{hentet.data.points.length > 0 ? "Alle forslagene er tatt med." : "Fant ingen nye fartshumper eller kummer her."}</p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-muted">Klikk på de stiplede punktene i kartet for å ta dem med. Kummene er mest sluk, og noen kan mangle.</p>
+              <ul className="mt-1">
+                {punktTyper.map((t) => {
+                  const liste = forslag.filter((f) => f.kind === t.verdi);
+                  if (liste.length === 0) return null;
+                  return (
+                    <li key={t.verdi} className="flex items-center gap-3">
+                      <Ikon navn={t.ikon} className="text-muted" />
+                      <span className="tall flex-1">
+                        {t.navn}: {liste.length}
+                      </span>
+                      <TextButton onClick={() => godta.mutate(liste)} disabled={godta.isPending}>
+                        Ta med alle
+                      </TextButton>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          {hentet.data?.truncated && <p className="mt-1 text-sm text-warn">Stedet er stort, så ikke alle forslagene ble hentet.</p>}
+          {(hentet.data || sted.points.some((p) => p.nvdb_id)) && (
+            <p className="mt-2 text-[13px] leading-5 text-muted">
+              Inneholder data under{" "}
+              <a href="https://data.norge.no/nlod/no" target="_blank" rel="noreferrer" className="underline">
+                Norsk lisens for offentlige data (NLOD)
+              </a>{" "}
+              tilgjengeliggjort av Statens vegvesen.
+            </p>
+          )}
+        </section>
         <section className="rounded-card bg-surface p-4">
           <h2 className="font-semibold">Merket i kartet</h2>
           <ErrorText>{lagre.error?.message ?? slett.error?.message}</ErrorText>
@@ -133,7 +200,9 @@ function Rad({ punkt, valgt, onVelg, onForklaring, onSlett }: { punkt: StedPunkt
         </span>
         <div className="min-w-0 flex-1">
           <div className={valgt ? "font-semibold" : "font-medium"}>{type.navn}</div>
-          {punkt.created_by_name && <div className="truncate text-sm text-muted">Lagt til av {punkt.created_by_name}</div>}
+          {(punkt.nvdb_id || punkt.created_by_name) && (
+            <div className="truncate text-sm text-muted">{punkt.nvdb_id ? "Fra Vegvesenet" : `Lagt til av ${punkt.created_by_name}`}</div>
+          )}
         </div>
         <button type="button" aria-label={`Slett ${type.navn}`} onClick={onSlett} className="grid size-12 place-items-center rounded-control text-muted hover:bg-raised">
           <Ikon navn="slett" />
