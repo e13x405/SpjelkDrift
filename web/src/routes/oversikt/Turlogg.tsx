@@ -19,7 +19,7 @@ import type { Tur, TurOppsummering } from "../../lib/typer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 import { TurBilder } from "./TurBilder";
-import { TurrapportKnapp } from "./TurrapportKnapp";
+import { Turrapport } from "./Turrapport";
 
 type Periode = "idag" | "uke" | "maned" | "sesong";
 const perioder: { verdi: Periode; navn: string }[] = [
@@ -222,6 +222,8 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
     mutationFn: () => avsluttTur(id, new Date().toISOString()),
     onSuccess: () => void qc.invalidateQueries(),
   });
+  // Stedet rapporten åpnes på, tom for ingen bestemt. Null: lukket.
+  const [rapport, setRapport] = useState<string | null>(null);
   const t = tur.data;
   const omfang = useMemo(
     () =>
@@ -271,7 +273,10 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
       )}
       {t.stops.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          <TurrapportKnapp tur={t} sted={sted} />
+          <SecondaryButton type="button" onClick={() => setRapport(sted)}>
+            <Ikon navn="dokument" />
+            Turrapport
+          </SecondaryButton>
           <SecondaryButton
             type="button"
             onClick={() =>
@@ -292,7 +297,8 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
       )}
       {spor.isFetched && !geometri && <p className="text-sm text-muted">Sporet finnes ikke lenger (GPS slettes etter 90 dager) eller ble aldri sendt inn.</p>}
       <TurBilder tur={t} />
-      <Stopp tur={t} />
+      {rapport !== null && <Turrapport tur={t} sted={rapport} lukk={() => setRapport(null)} />}
+      <Stopp tur={t} rapport={setRapport} />
     </div>
   );
 }
@@ -304,7 +310,7 @@ export const sjekkTekst = {
   gps_mangler: "Markert ferdig. GPS-en var borte en stund, så sporet kan ikke vise om bilen var her.",
 } as const;
 
-function Stopp({ tur }: { tur: Tur }) {
+function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) {
   if (tur.stops.length === 0) return <Empty>Turen hadde ingen steder.</Empty>;
   return (
     <ol className="divide-y divide-line overflow-hidden rounded-card">
@@ -330,6 +336,15 @@ function Stopp({ tur }: { tur: Tur }) {
               </span>
             )}
           </div>
+          <button
+            type="button"
+            aria-label={`Rapport for ${s.name}`}
+            title="Rapport til kunden"
+            onClick={() => rapport(s.site_id)}
+            className="-mr-2 grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised hover:text-text"
+          >
+            <Ikon navn="dokument" />
+          </button>
         </li>
       ))}
     </ol>

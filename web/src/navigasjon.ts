@@ -109,7 +109,8 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       navn: "Steder og kunder",
       ikon: "punkt",
       valg: har("sesongdrift")
-        ? [...valg("Kunder", [{ til: "/kunder", navn: "Kunder" }]), ...valg("Steder", [{ til: "/steder", navn: "Steder" }])]
+        ? // Én liste: kundene, med stedene sine under seg.
+          valg("Steder og kunder", [{ til: "/kunder", navn: "Steder og kunder" }], ["/steder"])
         : [],
     },
     {

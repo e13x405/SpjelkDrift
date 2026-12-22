@@ -126,14 +126,17 @@ async fn turrapport_for_kunde_sted_og_hele_turen(pool: PgPool) {
         empty["id"].as_str().unwrap(),
     );
     for q in [format!("?customer_id={cid}"), format!("?site_id={sid}"), String::new()] {
-        let before = count.load(Ordering::Relaxed);
         let (s, ct, cd, pdf) = get_bytes(&a, &format!("{base}{q}"), &admin, o).await;
         assert_eq!(s, StatusCode::OK, "{q}");
         assert_eq!(ct, "application/pdf");
         assert!(cd.contains("Turrapport"), "{cd}");
         assert!(pdf.starts_with(b"%PDF-"));
-        assert!(count.load(Ordering::Relaxed) > before, "kartet hentes");
     }
+    // Kartet hentes, men ikke de samme flisene om igjen.
+    let before = count.load(Ordering::Relaxed);
+    assert!(before > 0);
+    get_bytes(&a, &format!("{base}?customer_id={cid}"), &admin, o).await;
+    assert_eq!(count.load(Ordering::Relaxed), before);
 
     // Uten bakgrunnskart (tjeneren feiler, eller det er slått av) kommer rapporten likevel.
     let (broken, _) = tiles(StatusCode::INTERNAL_SERVER_ERROR).await;

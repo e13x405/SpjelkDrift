@@ -16,7 +16,7 @@ use axum::{
     response::IntoResponse,
 };
 use chrono::{DateTime, Duration, Utc};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::IntoParams;
 use uuid::Uuid;
@@ -79,6 +79,7 @@ impl TripReportQuery {
 }
 
 struct Photo {
+    id: Uuid,
     site_id: Option<Uuid>,
     taken_at: DateTime<Utc>,
     /// Klart for PDF-en. None når formatet ikke kan vises.
@@ -365,7 +366,7 @@ async fn load_photos(tx: &mut Tx, trip_id: Uuid, sites: &[Site], q: &TripReportQ
     let site_ids: Vec<Uuid> = sites.iter().map(|s| s.stop.site_id).collect();
     let whole = q.site_id.is_none() && q.customer_id.is_none();
     let rows = sqlx::query!(
-        r#"SELECT p.site_id, p.taken_at, f.data
+        r#"SELECT p.file_id, p.site_id, p.taken_at, f.data
              FROM trip_photos p
              JOIN files f ON f.id = p.file_id
             WHERE p.trip_id = $1 AND p.file_id = ANY($2)
@@ -382,6 +383,7 @@ async fn load_photos(tx: &mut Tx, trip_id: Uuid, sites: &[Site], q: &TripReportQ
     let photos = tokio::task::spawn_blocking(move || {
         rows.into_iter()
             .map(|r| Photo {
+                id: r.file_id,
                 site_id: r.site_id,
                 taken_at: r.taken_at,
                 jpeg: turbilder::for_report(&r.data),
@@ -394,37 +396,67 @@ async fn load_photos(tx: &mut Tx, trip_id: Uuid, sites: &[Site], q: &TripReportQ
 }
 
 /// Bildene, stedet for stedet i samme rekkefølge som tabellen, med klokkeslett under hvert.
-fn photo_section(pdf: &mut Pdf, data: &Data, clock: &Clock) {
+fn photo_section(pdf: &mut Pdf, data: &Data, clock: &Clock) -> Vec<PhotoSpot> {
     if data.photos.is_empty() {
-        return;
+        return Vec::new();
     }
+    // Overskriften skal stå på samme side som de første bildene.
+    pdf.ensure(250.0);
     pdf.heading("Bilder");
-    let groups = data
+    // I samme rekkefølge som stedene. Navnet står under hvert bilde.
+    let mut ids = Vec::new();
+    let mut files = Vec::new();
+    let mut captions = Vec::new();
+    let places = data
         .sites
         .iter()
         .map(|s| (Some(s.stop.site_id), s.stop.name.as_str()))
         .chain([(None, "Underveis")]);
-    for (site_id, name) in groups {
-        let (files, captions): (Vec<_>, Vec<_>) = data
-            .photos
-            .iter()
-            .filter(|p| p.site_id == site_id)
-            .filter_map(|p| {
-                let jpeg = p.jpeg.clone()?;
-                Some((
-                    ("image/jpeg".to_string(), jpeg),
-                    format!("{name}, {}", clock.at(p.taken_at)),
-                ))
-            })
-            .unzip();
-        pdf.captioned_photos(&files, &captions);
+    for (site_id, name) in places {
+        for p in data.photos.iter().filter(|p| p.site_id == site_id) {
+            let Some(jpeg) = &p.jpeg else { continue };
+            ids.push(p.id);
+            files.push(("image/jpeg".to_string(), jpeg.clone()));
+            captions.push(format!("{name}, {}", clock.at(p.taken_at)));
+        }
     }
+    let placed = pdf.captioned_photos(&files, &captions);
+    let spots = ids
+        .into_iter()
+        .zip(placed)
+        .filter_map(|(id, s)| {
+            let s = s?;
+            Some(PhotoSpot {
+                id,
+                page: s.page,
+                x: s.x,
+                y: s.y,
+                w: s.w,
+                h: s.h,
+            })
+        })
+        .collect();
     match data.photos.iter().filter(|p| p.jpeg.is_none()).count() {
         0 => {}
         1 => note(pdf, "Ett bilde har et format som ikke kan vises her."),
         n => note(pdf, &format!("{n} bilder har et format som ikke kan vises her.")),
     }
+    spots
 }
+
+/// Hvor hvert bilde ligger i PDF-en, så forhåndsvisningen kan la lederen ta det bort der det står.
+#[derive(Debug, Serialize)]
+struct PhotoSpot {
+    id: Uuid,
+    page: usize,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+/// Headeren med [`PhotoSpot`]-ene som JSON.
+const PHOTO_SPOTS: &str = "x-bilder";
 
 /// Tegner sporet i et utsnitt, med bakgrunnskart når Kartverket svarer.
 async fn drawing(
@@ -584,14 +616,14 @@ fn site_notes(site: &Site, passes: &[Pass], data: &Data, gaps: &[Pass], clock: &
     out
 }
 
-/// Bygger rapporten. Gir filnavnet (uten endelse) og dokumentet.
+/// Bygger rapporten. Gir filnavnet (uten endelse), dokumentet og hvor bildene ligger.
 async fn build(
     data: &Data,
     q: &TripReportQuery,
     tile_url: &str,
     org: &profil::OrgProfile,
     logo: Option<OrgLogo>,
-) -> (String, Pdf) {
+) -> (String, Pdf, Vec<PhotoSpot>) {
     let Data {
         trip,
         sites,
@@ -822,7 +854,7 @@ async fn build(
         }
     }
 
-    photo_section(&mut pdf, data, &clock);
+    let spots = photo_section(&mut pdf, data, &clock);
 
     pdf.heading("Slik leser du rapporten");
     let mut lines: Vec<&str> = Vec::new();
@@ -848,14 +880,16 @@ async fn build(
         note(&mut pdf, l);
         pdf.space(3.0);
     }
-    (format!("{title} {first_day}"), pdf)
+    (format!("{title} {first_day}"), pdf, spots)
 }
 
 /// Turrapport som PDF, for ett sted, én kunde eller hele turen. For ledelsen.
 #[utoipa::path(get, operation_id = "tur_report", path = "/api/sesongdrift/turer/{id}/rapport", tag = "sesongdrift",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
            ("id" = Uuid, Path), TripReportQuery),
-    responses((status = 200, content_type = "application/pdf", body = Vec<u8>), (status = 400, body = ErrorBody),
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>,
+               headers(("x-bilder" = String, description = "JSON-liste over hvor bildene ligger: id, page (fra 1), og x, y, w, h som andel av siden."))),
+              (status = 400, body = ErrorBody),
               (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
 pub async fn report(
     State(state): State<AppState>,
@@ -878,8 +912,9 @@ pub async fn report(
     let logo = profil::logo(&mut tx, ctx.org_id).await?;
     // Databasen slippes før kartet hentes.
     tx.commit().await?;
-    let (name, pdf) = build(&data, &q, &state.cfg.kart_flis_url, &org, logo).await;
-    Ok(pdf_response(&name, pdf.render()?))
+    let (name, pdf, spots) = build(&data, &q, &state.cfg.kart_flis_url, &org, logo).await;
+    let spots = serde_json::to_string(&spots).map_err(anyhow::Error::from)?;
+    Ok(([(PHOTO_SPOTS, spots)], pdf_response(&name, pdf.render()?)))
 }
 
 #[cfg(test)]
@@ -1102,7 +1137,14 @@ mod tests {
             let trip = turer::load(&mut tx, tur).await.unwrap().unwrap();
             let data = load(&mut tx, trip, &q).await.unwrap();
             let profile = profil::fetch(&mut tx, org.org_id).await.unwrap();
-            let (name, pdf) = build(&data, &q, "", &profile, None).await;
+            let (name, pdf, spots) = build(&data, &q, "", &profile, None).await;
+            // Bare bildene i rapporten har en plass, og den er innenfor siden.
+            assert_eq!(spots.len(), if site_id.or(customer_id).is_some() { 1 } else { 3 });
+            assert!(
+                spots
+                    .iter()
+                    .all(|s| s.page >= 1 && s.w > 0.0 && s.x + s.w <= 1.0 && s.y + s.h <= 1.0)
+            );
             format!("{name}\n{}", pdf.plain_text())
         };
         for t in [text(None, Some(lia)).await, text(Some(lia_sted), None).await] {

@@ -5921,6 +5921,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["SiteKind"];
+            /**
+             * Format: date-time
+             * @description Sist stedet ble brøytet: markert ferdig, eller bilen har vært innom og kjørt videre uten å hoppe over det.
+             */
+            last_done_at?: string | null;
             /** Format: double */
             lat: number;
             /**
@@ -14133,6 +14138,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description JSON-liste over hvor bildene ligger: id, page (fra 1), og x, y, w, h som andel av siden. */
+                    "x-bilder"?: string;
                     [name: string]: unknown;
                 };
                 content: {

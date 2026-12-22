@@ -12,8 +12,8 @@ export function useSnarvei(tast: string, handling: () => void, aktiv = true) {
     const ved = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== tast || e.metaKey || e.ctrlKey || e.altKey) return;
       const mal = e.target as HTMLElement;
-      if (mal.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
-      if (document.querySelector("[role=dialog]")) return;
+      if (mal.closest("input, textarea, select, [contenteditable=true], dialog, [role=dialog]")) return;
+      if (document.querySelector("dialog[open], [role=dialog]")) return;
       e.preventDefault();
       ref.current();
     };

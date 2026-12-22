@@ -23,7 +23,7 @@ import { TilpassHjem } from "./TilpassHjem";
 const DELER: HjemKort[] = [
   { id: "kjorer", navn: "Hvem kjører", app: "felles", storrelse: "stor" },
   { id: "siste-broyting", navn: "Siste brøyting", app: "felles", storrelse: "stor" },
-  { id: "uten-rute", navn: "Si fra om steder uten rute", app: "felles", storrelse: "stor", leder: true },
+  { id: "uten-rute", navn: "Si fra om steder uten rute og kunder uten avtale", app: "felles", storrelse: "stor", leder: true },
 ];
 /** Turer som slutter så nær hverandre, er samme brøyting. */
 const SAMME_VAKT_MS = 12 * 3600_000;
@@ -39,7 +39,7 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
 
   const ute = useMemo(() => sorterTurer((live.data ?? []).filter((t) => !erGlemt(t))), [live.data]);
   const glemte = useMemo(() => (live.data ?? []).filter(erGlemt), [live.data]);
-  const o = useOppgaver({ glemte, turer: logg.data ?? [], visUtenRute: !deler.skjult("uten-rute"), pa: leder });
+  const o = useOppgaver({ glemte, turer: logg.data ?? [], visMangler: !deler.skjult("uten-rute"), pa: leder });
 
   // Når noen starter eller avslutter, er turloggen ny også.
   const antall = live.data?.length;

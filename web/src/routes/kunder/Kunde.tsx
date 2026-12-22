@@ -4,11 +4,12 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Ikon } from "../../ikoner";
 import { useApper } from "../../lib/apper";
-import { avtalerQuery, kunderQuery, lagreKunde, leggIListe, stederQuery } from "../../lib/drift";
-import { linjeTekst, stedTypeNavn } from "../../lib/tekst";
-import type { Avtale, Kunde as KundeT } from "../../lib/typer";
+import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
+import { alleKunderQuery, avtalerQuery, kunderQuery, lagreKunde, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
+import { linjeTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
+import type { Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
 import { kundeRoute } from "../../router";
-import { Badge, Card, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
+import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton, Tom } from "../../ui";
 import { orgQuery } from "../../lib/queries";
 import { api } from "../../lib/api";
 import { lagreFil } from "../../lib/kjerne";
@@ -25,9 +26,12 @@ export function Kunde() {
   const { id } = kundeRoute.useParams();
   const kunder = useQuery(kunderQuery);
   const ny = id === "ny";
-  const kunde = ny ? null : kunder.data?.find((k) => k.id === id);
+  const aktiv = kunder.data?.find((k) => k.id === id);
+  // En arkivert kunde ligger ikke i den vanlige listen.
+  const arkiv = useQuery({ ...alleKunderQuery, enabled: !ny && kunder.isSuccess && !aktiv });
+  const kunde = ny ? null : (aktiv ?? arkiv.data?.find((k) => k.id === id));
   if (!ny && !kunde) {
-    return kunder.isPending ? null : <ErrorText>{kunder.error?.message ?? "Fant ikke kunden."}</ErrorText>;
+    return kunder.isPending || arkiv.isFetching ? <Laster /> : <ErrorText>{kunder.error?.message ?? arkiv.error?.message ?? "Fant ikke kunden."}</ErrorText>;
   }
   return <KundeSide key={id} kunde={kunde ?? null} />;
 }
@@ -40,7 +44,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const avtaler = useQuery(avtalerQuery);
   const [redigerer, setRedigerer] = useState<Avtale | "ny" | null>(null);
   const [type, setType] = useState<KundeT["kind"]>(kunde?.kind ?? "privat");
-  // Kjente kunder vises som et kort sammendrag; skjemaet åpnes med «Endre».
+  // Kjente kunder vises til å lese; skjemaet åpnes med «Endre kunden».
   const [endrer, setEndrer] = useState(!kunde);
 
   const lagre = useMutation({
@@ -48,7 +52,8 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
     mutationFn: (body: Parameters<typeof lagreKunde>[1]) => lagreKunde(kunde?.id ?? null, body),
     onSuccess: (lagret) => {
       leggIListe(queryClient, "kunder", lagret);
-      if (!kunde) navigate({ to: "/kunder/$id", params: { id: lagret.id } });
+      // En ny kunde går rett videre til det første stedet. «Avbryt» der fører til kunden.
+      if (!kunde) navigate({ to: "/steder/$id", params: { id: "ny" }, search: { kunde: lagret.id } });
       else setEndrer(false);
     },
   });
@@ -69,61 +74,88 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
     });
   }
 
-  const kundensSteder = kunde ? (steder.data ?? []).filter((s) => s.customer_id === kunde.id && !s.archived) : [];
+  const kundensSteder = kunde ? (steder.data ?? []).filter((s) => s.customer_id === kunde.id && !s.archived).sort((a, b) => a.name.localeCompare(b.name, "nb", { numeric: true })) : [];
   const kundensAvtaler = kunde ? (avtaler.data ?? []).filter((a) => a.customer_id === kunde.id && !a.archived) : [];
+
+  const avtalt = avtaltTekst(gjeldendeAvtaler(kundensAvtaler, kunde?.id ?? ""));
+  const tilListen = (
+    <Link to="/kunder" className="inline-flex min-h-12 items-center text-link hover:underline">
+      ‹ Steder og kunder
+    </Link>
+  );
+
+  if (!kunde || endrer)
+    return (
+      <div className="space-y-5">
+        <PageHeader over={tilListen} title={kunde ? `Endre ${kunde.name}` : "Ny kunde"} />
+      <form onSubmit={onSubmit} className="max-w-xl space-y-4 rounded-card bg-surface p-5">
+        <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
+        <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
+        <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
+        <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
+        <Field label="Fakturaadresse" name="address" defaultValue={kunde?.address ?? ""} />
+        <details open={!!kunde?.customer_number || !!kunde?.note}>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Kundenummer og notat</summary>
+          <div className="space-y-4 pt-2">
+            <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
+            <TextArea label="Notat" name="note" defaultValue={kunde?.note ?? ""} />
+          </div>
+        </details>
+        <ErrorText>{lagre.error?.message}</ErrorText>
+        <PrimaryButton type="submit" disabled={lagre.isPending}>
+          {kunde ? "Lagre kunde" : "Lagre og legg inn stedet"}
+        </PrimaryButton>
+        {kunde && (
+          <SecondaryButton
+            className="w-full"
+            disabled={lagre.isPending}
+            onClick={() =>
+              lagre.mutate({
+                name: kunde.name,
+                kind: kunde.kind,
+                customer_number: kunde.customer_number,
+                email: kunde.email,
+                phone: kunde.phone,
+                address: kunde.address,
+                note: kunde.note,
+                archived: !kunde.archived,
+              })
+            }
+          >
+            {kunde.archived ? "Hent fra arkivet" : "Arkiver kunden"}
+          </SecondaryButton>
+        )}
+        {kunde && (
+          <SecondaryButton className="w-full" onClick={() => setEndrer(false)}>
+            Avbryt
+          </SecondaryButton>
+        )}
+      </form>
+      </div>
+    );
 
   return (
     <div className="space-y-5">
-      <PageHeader over="Kunder og avtaler" title={kunde?.name ?? "Ny kunde"} />
-      <div className="flex flex-wrap items-start gap-5">
-        {kunde && !endrer ? (
-          <Opplysninger kunde={kunde} endre={() => setEndrer(true)} />
-        ) : (
-        <form onSubmit={onSubmit} className="min-w-0 flex-[1_1_320px] space-y-4 rounded-card bg-surface p-5 lg:max-w-md">
-          <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
-          <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
-          <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
-          <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
-          <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
-          <Field label="Fakturaadresse" name="address" defaultValue={kunde?.address ?? ""} />
-          <TextArea label="Notat" name="note" defaultValue={kunde?.note ?? ""} />
-          <ErrorText>{lagre.error?.message}</ErrorText>
-          <PrimaryButton type="submit" disabled={lagre.isPending}>
-            {kunde ? "Lagre kunde" : "Opprett kunde"}
-          </PrimaryButton>
-          {kunde && (
-            <SecondaryButton
-              className="w-full"
-              disabled={lagre.isPending}
-              onClick={() =>
-                lagre.mutate({
-                  name: kunde.name,
-                  kind: kunde.kind,
-                  customer_number: kunde.customer_number,
-                  email: kunde.email,
-                  phone: kunde.phone,
-                  address: kunde.address,
-                  note: kunde.note,
-                  archived: !kunde.archived,
-                })
-              }
-            >
-              {kunde.archived ? "Hent fra arkivet" : "Arkiver kunden"}
-            </SecondaryButton>
-          )}
-          {kunde && (
-            <SecondaryButton className="w-full" onClick={() => setEndrer(false)}>
-              Avbryt
-            </SecondaryButton>
-          )}
-        </form>
-        )}
-
-        {kunde && (
-          <div className="min-w-0 flex-[2_1_420px] space-y-5">
+      <PageHeader over={tilListen} title={kunde.name}>
+        <SecondaryButton onClick={() => setEndrer(true)}>Endre kunden</SecondaryButton>
+      </PageHeader>
+      {avtalt && (
+        <p>
+          <span className="text-muted">Avtalt:</span> {avtalt}
+        </p>
+      )}
+      <MedSidekolonne
+        side={
+          <>
+            <Opplysninger kunde={kunde} />
+            <KundeTilgang kunde={kunde} />
+          </>
+        }
+      >
+            <KundensSteder kunde={kunde} steder={kundensSteder} lastet={steder.isSuccess} />
             <Card>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">Prisavtaler</h2>
+                <h2 className="text-lg font-semibold">Avtale</h2>
                 {redigerer === null && (
                   <TextButton onClick={() => setRedigerer("ny")}>
                     <Ikon navn="pluss" />
@@ -171,41 +203,67 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
                 </ul>
               )}
             </Card>
-
-            <KundeTilgang kunde={kunde} />
-
-            <Card>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">Steder</h2>
-                <Link
-                  to="/steder/$id"
-                  params={{ id: "ny" }}
-                  search={{ kunde: kunde.id }}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised"
-                >
-                  <Ikon navn="pluss" />
-                  Nytt sted
-                </Link>
-              </div>
-              {kundensSteder.length === 0 ? (
-                <Empty>Ingen steder koblet til kunden ennå.</Empty>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {kundensSteder.map((s) => (
-                    <li key={s.id}>
-                      <Link to="/steder/$id" params={{ id: s.id }} className="flex min-h-12 items-center justify-between gap-3 py-2 hover:underline">
-                        <span className="font-semibold">{s.name}</span>
-                        <span className="text-sm text-muted">{stedTypeNavn(s.kind)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
-        )}
-      </div>
+      </MedSidekolonne>
     </div>
+  );
+}
+
+/** Stedene til kunden, med rute og når de sist ble brøytet. */
+function KundensSteder({ kunde, steder, lastet }: { kunde: KundeT; steder: Sted[]; lastet: boolean }) {
+  const ruter = useQuery(ruterQuery);
+  const rute = (id: string) => (ruter.data ?? []).filter((r) => !r.archived && r.site_ids.includes(id)).map((r) => r.name);
+  if (lastet && steder.length === 0)
+    return (
+      <Tom
+        ikon="punkt"
+        tittel="Hvor skal det brøytes?"
+        handling={
+          <Link to="/steder/$id" params={{ id: "ny" }} search={{ kunde: kunde.id }} className={hovedKnappKlasse}>
+            <Ikon navn="pluss" />
+            Legg inn stedet
+          </Link>
+        }
+      >
+        Søk opp adressen eller trykk i kartet. Kunden kan ha så mange steder du vil.
+      </Tom>
+    );
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">{steder.length === 1 ? "Stedet" : `${steder.length} steder`}</h2>
+        <Link
+          to="/steder/$id"
+          params={{ id: "ny" }}
+          search={{ kunde: kunde.id }}
+          className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised"
+        >
+          <Ikon navn="pluss" />
+          Nytt sted
+        </Link>
+      </div>
+      {steder.length > 0 && <p className="text-right text-[13px] text-muted">Sist brøytet</p>}
+      <ul className="divide-y divide-line">
+        {steder.map((s) => {
+          const mine = rute(s.id);
+          return (
+            <li key={s.id}>
+              <Link to="/steder/$id" params={{ id: s.id }} className="flex min-h-14 items-center justify-between gap-3 py-2 hover:bg-raised">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{s.name}</span>
+                  <span className="block truncate text-sm text-muted">
+                    {stedTypeNavn(s.kind)}
+                    {ruter.isSuccess && (mine.length > 0 ? ` · Rute ${mine.join(", ")}` : <span className="text-warn"> · Ikke på rute</span>)}
+                  </span>
+                </span>
+                <span className={"tall shrink-0 text-sm " + (s.last_done_at ? "" : "text-muted")}>
+                  {s.last_done_at ? sistTekst(s.last_done_at).replace(/^i/, "I") : "Ikke ennå"}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 
@@ -265,7 +323,7 @@ function periode(a: Avtale) {
 const sisteAvtale = (avtaler: Avtale[]) =>
   avtaler.reduce<Avtale | undefined>((siste, a) => (!siste || (a.valid_from ?? "") >= (siste.valid_from ?? "") ? a : siste), undefined);
 
-function Opplysninger({ kunde, endre }: { kunde: KundeT; endre: () => void }) {
+function Opplysninger({ kunde }: { kunde: KundeT }) {
   // Kundenummeret trengs bare til fakturagrunnlaget, så uten Penger er det ikke noe å mase om.
   const { penger } = useApper();
   const rader: [string, ReactNode][] = [
@@ -276,11 +334,8 @@ function Opplysninger({ kunde, endre }: { kunde: KundeT; endre: () => void }) {
     ["Adresse", kunde.address],
   ];
   return (
-    <section className="min-w-0 flex-[1_1_320px] rounded-card bg-surface p-5 lg:max-w-md">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Opplysninger</h2>
-        <TextButton onClick={endre}>Endre</TextButton>
-      </div>
+    <section className="rounded-card bg-surface p-5">
+      <h2 className="mb-2 text-lg font-semibold">Kontakt</h2>
       {kunde.archived && <p className="mb-2 rounded-control bg-warn-bg px-3 py-2 text-sm text-warn">Kunden er arkivert.</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         {rader

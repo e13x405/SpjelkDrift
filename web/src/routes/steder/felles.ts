@@ -8,11 +8,11 @@ export function stedGeometri(s: Sted): Geometry | null {
   return null;
 }
 
-export function stederSomGeoJson(steder: Sted[], valgt?: string | null): FeatureCollection {
+export function stederSomGeoJson(steder: Sted[], valgt?: ReadonlySet<string>): FeatureCollection {
   const features: Feature[] = [];
   for (const s of steder) {
     const geometry = stedGeometri(s);
-    if (geometry) features.push({ type: "Feature", id: s.id, properties: { id: s.id, valgt: s.id === valgt }, geometry });
+    if (geometry) features.push({ type: "Feature", id: s.id, properties: { id: s.id, valgt: !!valgt?.has(s.id) }, geometry });
   }
   return { type: "FeatureCollection", features };
 }

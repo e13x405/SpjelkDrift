@@ -4,7 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonNavn } from "../../ikoner";
 import { bekreft } from "../../lib/bekreft";
-import { avklarStopp, avsluttTur, ruterDatoQuery, stederQuery, turQuery } from "../../lib/drift";
+import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
+import { avklarStopp, avsluttTur, avtalerQuery, kunderQuery, ruterDatoQuery, stederQuery, turQuery } from "../../lib/drift";
 import { klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { LiveTur, Rute, Sted, Tur, TurOppsummering } from "../../lib/typer";
@@ -32,13 +33,17 @@ export interface Oppgaver {
   utenSjafor: Rute[];
   sjekk: Stopp[];
   utenRute: Sted[];
+  /** Kunder uten avtale som gjelder nå. */
+  utenAvtale: number;
 }
 
-/** Samler det som bør ordnes. `utenRute` kan slås av i «Tilpass». */
-export function useOppgaver({ glemte, turer, visUtenRute, pa }: { glemte: LiveTur[]; turer: TurOppsummering[]; visUtenRute: boolean; pa: boolean }): Oppgaver {
+/** Samler det som bør ordnes. Steder uten rute og kunder uten avtale kan slås av i «Tilpass». */
+export function useOppgaver({ glemte, turer, visMangler, pa }: { glemte: LiveTur[]; turer: TurOppsummering[]; visMangler: boolean; pa: boolean }): Oppgaver {
   const ruter = useQuery({ ...ruterDatoQuery(isoDato(new Date())), enabled: pa });
   const steder = useQuery({ ...stederQuery, enabled: pa });
   const utkall = useQuery({ ...utkallQuery(isoDato(plussDager(new Date(), -1))), enabled: pa });
+  const kunder = useQuery({ ...kunderQuery, enabled: pa && visMangler });
+  const avtaler = useQuery({ ...avtalerQuery, enabled: pa && visMangler });
   // Hvilke steder det gjelder står bare i selve turen.
   const detaljer = useQueries({ queries: turer.filter((t) => t.to_check > 0).map((t) => ({ ...turQuery(t.id), enabled: pa })) });
 
@@ -51,12 +56,14 @@ export function useOppgaver({ glemte, turer, visUtenRute, pa }: { glemte: LiveTu
     utenSjafor: aktive.filter((r) => !r.assignment.user_id && !r.assignment_for_date?.user_id),
     sjekk: detaljer.flatMap(({ data: tur }) => (tur ? tur.stops.filter((s) => s.check && s.check !== "gps_mangler").map((stopp) => ({ tur, stopp })) : [])),
     // Uten ruter er det ruta som mangler, ikke stedene.
-    utenRute: visUtenRute && ruter.isSuccess && aktive.length > 0 ? (steder.data ?? []).filter((s) => !s.archived && !paRute.has(s.id)) : [],
+    utenRute: visMangler && ruter.isSuccess && aktive.length > 0 ? (steder.data ?? []).filter((s) => !s.archived && !paRute.has(s.id)) : [],
+    // Bruker de ikke avtaler i det hele tatt, er det ikke noe som mangler.
+    utenAvtale: visMangler && avtaler.data?.length ? (kunder.data ?? []).filter((k) => !k.archived && !avtaltTekst(gjeldendeAvtaler(avtaler.data, k.id))).length : 0,
   };
   return {
     ...ut,
-    klar: ruter.isFetched && steder.isFetched && utkall.isFetched && detaljer.every((d) => d.isFetched),
-    antall: ut.glemte.length + ut.ubesvart.length + ut.utenSjafor.length + ut.sjekk.length + (ut.utenRute.length > 0 ? 1 : 0),
+    klar: ruter.isFetched && steder.isFetched && utkall.isFetched && (!visMangler || (kunder.isFetched && avtaler.isFetched)) && detaljer.every((d) => d.isFetched),
+    antall: ut.glemte.length + ut.ubesvart.length + ut.utenSjafor.length + ut.sjekk.length + (ut.utenRute.length > 0 ? 1 : 0) + (ut.utenAvtale > 0 ? 1 : 0),
   };
 }
 
@@ -72,6 +79,7 @@ export function OppgaveListe({ o, bareHaster = false }: { o: Oppgaver; bareHaste
           ...o.utenSjafor.map((r) => <UtenSjaforRad key={r.id} r={r} />),
           ...o.sjekk.map((s) => <SjekkRad key={s.tur.id + s.stopp.site_id} {...s} />),
           ...(o.utenRute.length > 0 ? [<UtenRuteRad key="uten-rute" steder={o.utenRute} />] : []),
+          ...(o.utenAvtale > 0 ? [<UtenAvtaleRad key="uten-avtale" antall={o.utenAvtale} />] : []),
         ]),
   ];
   if (rader.length === 0) return null;
@@ -110,6 +118,16 @@ function Rad({ ikon, tittel, under, feil, children }: { ikon: IkonNavn; tittel: 
         )}
       </div>
     </li>
+  );
+}
+
+function UtenAvtaleRad({ antall }: { antall: number }) {
+  return (
+    <Rad ikon="signer" tittel={`${antall} ${antall === 1 ? "kunde" : "kunder"} mangler avtale`} under="Ingen avtale som gjelder nå">
+      <Link to="/kunder" search={{ vis: "uten-avtale" }} className="inline-flex h-12 items-center rounded-control border border-line bg-bg px-5 font-medium hover:bg-raised">
+        Se kundene
+      </Link>
+    </Rad>
   );
 }
 
@@ -166,7 +184,7 @@ function SjekkRad({ tur, stopp }: Stopp) {
     },
   });
   const ikkeKjort = async () => {
-    const ok = await bekreft({ tekst: `Ble ikke ${stopp.name} kjørt?`, detalj: "Stedet står da som ikke kjørt i turrapporten, og det blir ikke med i fakturagrunnlaget.", ja: "Ikke kjørt", farlig: false });
+    const ok = await bekreft({ tekst: `Ble ikke ${stopp.name} kjørt?`, detalj: "Stedet står da som ikke kjørt i turloggen og i rapporten til kunden.", ja: "Ikke kjørt", farlig: false });
     if (ok) avklar.mutate(false);
   };
   return (
@@ -221,7 +239,13 @@ function UtenRuteRad({ steder }: { steder: Sted[] }) {
             </div>
           </li>
         ))}
-      {apen && steder.length > VIS_STEDER && <li className="px-4 py-3 text-sm text-muted">De neste kommer etter hvert som du velger rute.</li>}
+      {apen && steder.length > VIS_STEDER && (
+        <li>
+          <Link to="/kunder" search={{ vis: "uten-rute" }} className="flex min-h-14 items-center px-4 font-medium text-link hover:bg-raised">
+            Se alle {steder.length}
+          </Link>
+        </li>
+      )}
     </>
   );
 }
