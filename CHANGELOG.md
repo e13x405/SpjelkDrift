@@ -12,6 +12,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   ikke foran bilen. På tur uten rute virker det på alle områdene som er tegnet.
 - Turlogg viser i listen hvor langt bilen kjørte uten GPS, og regner et hull fra 75 sekunder i stedet for 3 minutter.
 - Lange turer vises med hele sporet i Turlogg, ikke bare de første timene.
+### Appen spør før et sted langt unna blir ferdig
+- Krysser du av et sted i listen mens bilen er et annet sted, spør appen «Ferdig likevel?». Da får ikke kunden feil
+  beskjed av et feiltrykk. Har du vært på stedet, eller er GPS-en usikker, spør den ikke.
 
 ### Lettere for sjåføren å se infoen om stedet
 - Merkene i kartet er små og runde, rett på punktet, med et eget symbol for hver type. De synes på alle kartene, også i

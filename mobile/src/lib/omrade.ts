@@ -43,16 +43,28 @@ function tilLinje(px: number, py: number, ax: number, ay: number, bx: number, by
   return Math.hypot(px - ax - k * dx, py - ay - k * dy);
 }
 
-/** Meter til kanten av området, 0 når punktet er inne på det. */
-export function tilOmrade(p: Punkt, flater: Ringer[]): number {
-  if (iFlater(p, flater)) return 0;
+/** Meter til den nærmeste av linjene. */
+function tilKant(p: Punkt, linjer: number[][][]): number {
   const kx = M_PER_GRAD * Math.cos(p.lat * RAD);
   let best = Infinity;
-  for (const f of flater)
-    for (const r of f)
-      for (let i = 1; i < r.length; i++)
-        best = Math.min(best, tilLinje(0, 0, (r[i - 1][0] - p.lon) * kx, (r[i - 1][1] - p.lat) * M_PER_GRAD, (r[i][0] - p.lon) * kx, (r[i][1] - p.lat) * M_PER_GRAD));
+  for (const r of linjer)
+    for (let i = 1; i < r.length; i++)
+      best = Math.min(best, tilLinje(0, 0, (r[i - 1][0] - p.lon) * kx, (r[i - 1][1] - p.lat) * M_PER_GRAD, (r[i][0] - p.lon) * kx, (r[i][1] - p.lat) * M_PER_GRAD));
   return best;
+}
+
+/** Meter til kanten av området, 0 når punktet er inne på det. */
+export function tilOmrade(p: Punkt, flater: Ringer[]): number {
+  return iFlater(p, flater) ? 0 : tilKant(p, flater.flat());
+}
+
+/** Meter til det som er tegnet for stedet, vei eller område. Null når det bare er et punkt. */
+export function tilTegning(p: Punkt, geometri: unknown): number | null {
+  const flater = flaterFra(geometri);
+  if (flater.length > 0) return tilOmrade(p, flater);
+  const g = geometri as { type?: string; coordinates?: unknown } | null | undefined;
+  const linjer = g?.type === "LineString" ? [g.coordinates as number[][]] : g?.type === "MultiLineString" ? (g.coordinates as number[][][]) : [];
+  return linjer.length > 0 ? tilKant(p, linjer) : null;
 }
 
 /** Områdene på turen. Stedets egen tegning går foran et område som er tegnet i ruta. */
