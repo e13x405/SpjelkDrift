@@ -11,12 +11,10 @@ export function Skjemaark({
   tittel,
   beskrivelse,
   lagreTekst = "Lagre",
-  ventetekst = "Lagrer …",
   onLagre,
   kanLagre = true,
   pending = false,
   feil,
-  utenKnapper = false,
   children,
 }: {
   apen: boolean;
@@ -25,14 +23,10 @@ export function Skjemaark({
   /** Én linje under tittelen, for eksempel hva som forhåndsutfylles. */
   beskrivelse?: ReactNode;
   lagreTekst?: string;
-  /** Teksten på knappen mens det jobbes. */
-  ventetekst?: string;
   onLagre: () => void;
   kanLagre?: boolean;
   pending?: boolean;
   feil?: string | null;
-  /** Skjuler Lagre og Avbryt, for et steg der et trykk på en rad går rett videre. */
-  utenKnapper?: boolean;
   children: ReactNode;
 }) {
   const ark = useRef<HTMLDivElement>(null);
@@ -80,19 +74,17 @@ export function Skjemaark({
             </button>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>
-          {!utenKnapper && (
-            <div className="space-y-3 border-t border-line px-5 pt-4 pb-[max(env(safe-area-inset-bottom),20px)]">
-              <ErrorText>{feil}</ErrorText>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <SecondaryButton className="h-14" onClick={onLukk}>
-                  Avbryt
-                </SecondaryButton>
-                <PrimaryButton type="submit" className="sm:w-auto sm:px-8" disabled={!kanLagre || pending}>
-                  {pending ? ventetekst : lagreTekst}
-                </PrimaryButton>
-              </div>
+          <div className="space-y-3 border-t border-line px-5 pt-4 pb-[max(env(safe-area-inset-bottom),20px)]">
+            <ErrorText>{feil}</ErrorText>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <SecondaryButton className="h-14" onClick={onLukk}>
+                Avbryt
+              </SecondaryButton>
+              <PrimaryButton type="submit" className="sm:w-auto sm:px-8" disabled={!kanLagre || pending}>
+                {pending ? "Lagrer …" : lagreTekst}
+              </PrimaryButton>
             </div>
-          )}
+          </div>
         </form>
       </div>
     </div>

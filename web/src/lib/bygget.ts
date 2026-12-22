@@ -4,6 +4,7 @@ import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
 import { lagreFil } from "./kjerne";
+import { apnePdf, tegnSide } from "./pdf";
 import { nyId } from "./uuid";
 
 export type Bygget = Schemas["Bygget"];
@@ -117,21 +118,11 @@ export function tilPiksel(t: Tegning, x: number, y: number): [number, number] {
 /** Gjør en PDF (første side) eller et bilde om til et bilde vi kan lagre, med størrelsen i piksler. */
 export async function bildeFraFil(fil: File): Promise<{ bilde: Blob; bredde: number; hoyde: number }> {
   if (fil.type === "application/pdf" || fil.name.toLowerCase().endsWith(".pdf")) {
-    const pdfjs = await import("pdfjs-dist");
-    const { default: worker } = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-    pdfjs.GlobalWorkerOptions.workerSrc = worker;
-    const dok = await pdfjs.getDocument({ data: await fil.arrayBuffer() }).promise;
+    const dok = await apnePdf(fil);
     const side = await dok.getPage(1);
     const v1 = side.getViewport({ scale: 1 });
     // Skarp nok til å zoome, men under 10 MB.
-    const vp = side.getViewport({ scale: Math.min(4, 2400 / Math.max(v1.width, v1.height)) });
-    const lerret = document.createElement("canvas");
-    lerret.width = Math.round(vp.width);
-    lerret.height = Math.round(vp.height);
-    const g = lerret.getContext("2d")!;
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, lerret.width, lerret.height);
-    await side.render({ canvas: lerret, canvasContext: g, viewport: vp }).promise;
+    const lerret = await tegnSide(side, Math.min(4, 2400 / Math.max(v1.width, v1.height)));
     const bilde = await new Promise<Blob>((ok, feil) => lerret.toBlob((b) => (b ? ok(b) : feil(new Error("Kunne ikke lage bilde"))), "image/png"));
     return { bilde, bredde: lerret.width, hoyde: lerret.height };
   }

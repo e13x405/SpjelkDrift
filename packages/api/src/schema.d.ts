@@ -13953,6 +13953,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description JSON-liste over hvor bildene ligger: id, page (fra 1), og x, y, w, h som andel av siden. */
+                    "x-bilder"?: string;
                     [name: string]: unknown;
                 };
                 content: {

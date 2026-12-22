@@ -288,6 +288,16 @@ pub struct Label {
     pub code: String,
 }
 
+/// Hvor noe havnet i dokumentet: siden (fra 1), og plassen som andel av sidens bredde og høyde.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spot {
+    pub page: usize,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
 /// En kolonne i en tabell.
 pub struct Column<'a> {
     pub title: &'a str,
@@ -669,15 +679,17 @@ impl Pdf {
     }
 
     /// Bilder to og to i bredden, med en kort tekst under hvert.
-    pub fn captioned_photos(&mut self, files: &[(String, Vec<u8>)], captions: &[String]) {
-        self.photo_grid(files, 2, captions);
+    pub fn captioned_photos(&mut self, files: &[(String, Vec<u8>)], captions: &[String]) -> Vec<Option<Spot>> {
+        self.photo_grid(files, 2, captions)
     }
 
-    fn photo_grid(&mut self, files: &[(String, Vec<u8>)], cols: usize, captions: &[String]) {
+    /// Gir plassen til hver fil, eller None for dem som ikke kan leses.
+    fn photo_grid(&mut self, files: &[(String, Vec<u8>)], cols: usize, captions: &[String]) -> Vec<Option<Spot>> {
+        let mut spots = vec![None; files.len()];
         let gap = 10.0;
         let w = (CONTENT_W - gap * (cols as f32 - 1.0)) / cols as f32;
         let caption_h = if captions.is_empty() { 0.0 } else { 14.0 };
-        let images: Vec<(Image, Option<&String>)> = files
+        let images: Vec<(usize, Image, Option<&String>)> = files
             .iter()
             .enumerate()
             .filter_map(|(i, (ct, data))| {
@@ -686,25 +698,33 @@ impl Pdf {
                     "image/png" => Image::from_png(data.clone().into(), true).ok(),
                     _ => None,
                 }?;
-                Some((img, captions.get(i)))
+                Some((i, img, captions.get(i)))
             })
             .collect();
         for pair in images.chunks(cols) {
             let h = pair
                 .iter()
-                .map(|(img, _)| {
+                .map(|(_, img, _)| {
                     let (iw, ih) = img.size();
                     (w * ih as f32 / iw.max(1) as f32).min(if cols > 2 { w * 0.9 } else { w * 1.4 })
                 })
                 .fold(0.0_f32, f32::max);
             self.ensure(h + caption_h + gap);
             let y = self.y;
-            for (i, (img, caption)) in pair.iter().enumerate() {
+            let page = self.pages.len();
+            for (i, (file, img, caption)) in pair.iter().enumerate() {
                 let (iw, ih) = img.size();
                 // Behold forholdet mellom bredde og høyde innenfor boksen.
                 let scale = (w / iw.max(1) as f32).min(h / ih.max(1) as f32);
                 let (dw, dh) = (iw as f32 * scale, ih as f32 * scale);
                 let x = MARGIN + i as f32 * (w + gap);
+                spots[*file] = Some(Spot {
+                    page,
+                    x: x / PAGE_W,
+                    y: y / PAGE_H,
+                    w: dw / PAGE_W,
+                    h: dh / PAGE_H,
+                });
                 self.ops().push(Op::Image {
                     x,
                     y,
@@ -725,6 +745,7 @@ impl Pdf {
             }
             self.y += h + caption_h + gap;
         }
+        spots
     }
 
     /// Felles mal: alle dokumenter har Miami-blå stripe øverst, SpjelkDrift-logoen øverst til høyre og

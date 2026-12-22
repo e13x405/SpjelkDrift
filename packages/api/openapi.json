@@ -12306,6 +12306,14 @@
         "responses": {
           "200": {
             "description": "",
+            "headers": {
+              "x-bilder": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "JSON-liste over hvor bildene ligger: id, page (fra 1), og x, y, w, h som andel av siden."
+              }
+            },
             "content": {
               "application/pdf": {
                 "schema": {
