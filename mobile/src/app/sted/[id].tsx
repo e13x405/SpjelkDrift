@@ -40,7 +40,9 @@ export default function Sted() {
   const [paagar, setPaagar] = useState<runde.LokalRunde | null>(null);
   const sted = steder.find((s) => s.id === id);
   const kode = portkoder[id];
-  const merket = punkterPaa(sted);
+  // Kartet viser også fartshumpene fra Vegvesenet. Listen har det noen har lagt inn eller sett over.
+  const merket = punkterPaa(sted).filter((p) => p.confirmed !== false);
+  const paaKartet = punkterPaa(sted).filter((p) => p.confirmed !== false || p.kind !== "kum");
   const nokkel = `sted_objekter_${id}`;
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function Sted() {
         {sted && (
           <View style={[kort, { padding: 0, overflow: "hidden" }]}>
             <View>
-              <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} merket={merket} foto={foto} />
+              <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} merket={paaKartet} foto={foto} />
               {HAR_SATELLITT && (
                 <View style={[styles.velger, { backgroundColor: c.surface, borderRadius: radius.control }]}>
                   {(["kart", "satellitt"] as const).map((k) => {

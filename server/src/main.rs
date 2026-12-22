@@ -7,7 +7,7 @@ use spjelkdrift_server::{
     config::Config,
     db, jobs, openapi,
     orgs::{self, NewOrg},
-    router,
+    router, vegdata,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -131,6 +131,7 @@ async fn main() -> anyhow::Result<()> {
             spjelkdrift_server::epost::init(cfg.epost());
             if cfg.run_worker {
                 tokio::spawn(jobs::run_worker(pool.clone(), cfg.varsel()));
+                tokio::spawn(vegdata::run(pool.clone(), cfg.nvdb_objekt_url.clone()));
             }
             let bind = cfg.bind;
             let app = router(AppState {

@@ -120,7 +120,7 @@ async fn suggest(tx: &mut Tx, trip: &TripRow) -> AppResult<Vec<TimeLine>> {
     let site_ids: Vec<Uuid> = spans.iter().filter_map(|s| s.0).collect();
 
     let sites: HashMap<Uuid, (String, Option<String>)> = sqlx::query!(
-        r#"SELECT s.id, s.name, c.name AS "customer_name?"
+        r#"SELECT s.id AS "id!", s.name AS "name!", c.name AS "customer_name?"
              FROM sites s LEFT JOIN customers c ON c.id = s.customer_id
             WHERE s.id = ANY($1)"#,
         &site_ids,

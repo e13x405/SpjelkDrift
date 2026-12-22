@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO site_points (organization_id, site_id, kind, position, note, nvdb_id, confirmed)\n           SELECT s.organization_id, s.id, n.kind, p.g, n.note, n.id, false\n             FROM unnest($2::int8[], $3::text[], $4::float8[], $5::float8[], $6::text[]) AS n(id, kind, lat, lon, note)\n             JOIN sites s ON s.id = $1\n            CROSS JOIN LATERAL (SELECT ST_SetSRID(ST_MakePoint(n.lon, n.lat), 4326) AS g) p\n            WHERE ST_DWithin(COALESCE(s.shape, s.position)::geography, p.g::geography, $7)\n              AND NOT EXISTS (SELECT 1 FROM site_points x\n                               WHERE x.site_id = s.id AND x.nvdb_id IS NULL AND x.kind = n.kind\n                                 AND ST_DWithin(x.position::geography, p.g::geography, $8))\n           ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8Array",
+        "TextArray",
+        "Float8Array",
+        "Float8Array",
+        "TextArray",
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3af087cde44f7ee645c94c627b0a26793c2d27f4b666a284f8e797e99ca4d3af"
+}

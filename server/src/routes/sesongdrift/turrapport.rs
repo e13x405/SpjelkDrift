@@ -284,7 +284,7 @@ async fn load(tx: &mut Tx, trip: TripRow, q: &TripReportQuery) -> AppResult<Data
     let stops = turer::stops(tx, trip.id, trip.route_id).await?;
     let ids: Vec<Uuid> = stops.iter().map(|s| s.site_id).collect();
     let mut extra: HashMap<Uuid, _> = sqlx::query!(
-        r#"SELECT s.id, s.customer_id, c.name AS "customer?", ST_AsGeoJSON(s.shape, 6)::jsonb AS shape, v.status_at AS "status_at?"
+        r#"SELECT s.id AS "id!", s.customer_id, c.name AS "customer?", ST_AsGeoJSON(s.shape, 6)::jsonb AS shape, v.status_at AS "status_at?"
              FROM sites s
              LEFT JOIN customers c ON c.id = s.customer_id
              LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1

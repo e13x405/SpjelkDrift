@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { stedLag } from "../../kart/lag";
+import { StedMerker } from "../../kart/StedMerker";
 import { useApper, useByggtillegg } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { avtalerQuery, ruterQuery } from "../../lib/drift";
@@ -166,7 +167,9 @@ function Stedskart({ sted }: { sted: Sted }) {
     <div className="flex h-[26rem] flex-col">
       <Kart className="flex-1" avgrens={omfang} sok={false}>
         <GeoJsonLag id="sted" data={data} lag={stedLag("sted")} />
+        <StedMerker punkter={sted.points} />
       </Kart>
+      {sted.points.some((p) => p.nvdb_id) && <p className="mt-1 px-1 text-[13px] text-muted">Kummer og fartshumper: NVDB, Statens vegvesen (NLOD)</p>}
     </div>
   );
 }

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE sites SET nvdb_next_at = now() + interval '90 days' WHERE id = $1 AND nvdb_next_at = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3cac4d82a72ebb77cc5bd4176ba4a6bb3e0b04d1be20851663dd062ef7e46dff"
+}

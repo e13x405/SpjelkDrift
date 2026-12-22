@@ -35,7 +35,7 @@ pub struct Config {
     )]
     pub nvdb_url: String,
 
-    /// Vegobjektene i NVDB, for forslag til fartshumper og kummer på stedene.
+    /// Vegobjektene i NVDB, for fartshumper og kummer på stedene. Tom: hentes ikke.
     #[arg(
         long,
         env = "NVDB_OBJEKT_URL",

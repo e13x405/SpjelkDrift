@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "../components/AvsluttOversikt";
@@ -20,6 +20,7 @@ import { RuteTegning } from "../components/RuteTegning";
 import { MerkPunkt } from "../components/MerkPunkt";
 import { NyttSted } from "../components/NyttSted";
 import { Skuff } from "../components/Skuff";
+import { StedInfo } from "../components/StedInfo";
 import { StedPunkter } from "../components/StedPunkter";
 import { AktivitetArk, AKTIVITETSIKON, Snarveier, STATUSTEKST, StederArk, type Snarvei } from "../components/TurArk";
 import { Ikon, type IkonNavn } from "../components/Ikon";
@@ -29,7 +30,7 @@ import { erExpoGo } from "../lib/gps";
 import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
 import { meld } from "../lib/melding";
 import { hvaErFeil, useTilgang } from "../lib/posisjonstilgang";
-import { HAR_SATELLITT, useKartvalg, type Kartlag } from "../lib/kartvalg";
+import { HAR_SATELLITT, useKartvalg, useVisMerker, type Kartlag } from "../lib/kartvalg";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
 import { lagOmrader, omradeKamera } from "../lib/omrade";
@@ -40,7 +41,7 @@ import { useVei } from "../lib/useVei";
 import { langs, veiKamera } from "../lib/vei";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
-import { forklaringer, naermesteSted, punkterRundt, punktType, VIS_KODE_M, type PunktType } from "../lib/stedsinfo";
+import { naermesteSted, punkterRundt, punktType, VIS_KODE_M, type PunktType } from "../lib/stedsinfo";
 import { paaFoto, useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
@@ -107,6 +108,7 @@ export default function TurPagar() {
   const lag = valgtLag && KARTLAG[valgtLag] ? valgtLag : scheme === "dark" && KARTLAG.apple ? "apple" : "kart";
   const kilde = KARTLAG[lag] ?? KARTLAG.kart!;
   const foto = !!kilde.foto;
+  const [visMerker, setVisMerker] = useVisMerker();
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
   // Det som er åpent i arket: snarveiene, aktivitetene eller stedene.
@@ -286,12 +288,11 @@ export default function TurPagar() {
 
   /** I fart, på vei til neste sted: bare det viktigste. */
   const enkel = kjorer && !framme && !omrade && !apnet && !!neste;
-  // Notatet, forklaringene og portkoden vises der jobben gjøres. Koden litt før, for porten kan stå et stykke unna.
+  // Det sjåføren må vite om stedet, vises der jobben gjøres. Litt før også, for porten kan stå et stykke unna.
   const nesteSted = neste ? steder.find((s) => s.id === neste.site_id) : undefined;
-  const merknad = [nesteSted?.note, forklaringer(nesteSted)].filter(Boolean).join(" · ");
   const naer = !!neste && !!posisjon && tilSted(posisjon, neste) <= VIS_KODE_M;
   const portkode = neste && naer ? portkoder[neste.site_id] : undefined;
-  const punkter = posisjon ? punkterRundt(posisjon, steder) : [];
+  const punkter = posisjon && visMerker ? punkterRundt(posisjon, steder, kjorer) : [];
   // Punkter fra vegdatabanken skal krediteres der de vises (NLOD).
   const kreditt = [kilde.kreditt, punkter.some((p) => p.nvdb_id) && "NVDB, Statens vegvesen (NLOD)"].filter(Boolean).join(" · ");
 
@@ -563,6 +564,16 @@ export default function TurPagar() {
               {lag === k && <Ikon navn="hake" farge={c.link} str={18} />}
             </Pressable>
           ))}
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: visMerker }}
+            accessibilityLabel="Vis merker i kartet"
+            onPress={() => setVisMerker(!visMerker)}
+            style={[styles.lagvalg, styles.merkevalg, { minHeight: size.glove, borderTopColor: c.line }]}
+          >
+            <Text style={{ color: c.text, fontSize: 16 }}>Vis merker</Text>
+            <Switch value={visMerker} onValueChange={setVisMerker} trackColor={{ true: c.action, false: c.line }} />
+          </Pressable>
         </View>
       )}
 
@@ -665,6 +676,8 @@ export default function TurPagar() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.avstand, { color: c.text }]}>{avstandNeste != null ? visAvstand(avstandNeste) : "Neste"}</Text>
               <Text style={{ color: c.text, fontSize: 22, fontWeight: "600" }} numberOfLines={1}>{neste.name}</Text>
+              {/* Porten kommer før stedet, så koden må synes mens bilen ruller fram. */}
+              {!!portkode && <Text style={[styles.kode, { color: c.text }]} numberOfLines={1}>Portkode {portkode}</Text>}
             </View>
           </Pressable>
         ) : ark === "aktivitet" ? (
@@ -708,7 +721,7 @@ export default function TurPagar() {
                   </Text>
                   <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={paaStedet ? 2 : 1}>{neste?.name ?? "GPS registrerer turen"}</Text>
                   {!!portkode && (
-                    <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", paddingHorizontal: 2, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+                    <Text style={[styles.kode, { color: c.text }]} numberOfLines={1}>
                       Portkode {portkode}
                     </Text>
                   )}
@@ -719,9 +732,7 @@ export default function TurPagar() {
             }
             fast={
               <View style={{ gap: 12, paddingTop: 12 }}>
-                {!!merknad && (framme || ark === "mer") && (
-                  <Text style={{ color: c.text, fontSize: 16, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
-                )}
+                {(naer || paaStedet || ark === "mer") && <StedInfo key={neste?.site_id} sted={nesteSted} alt={ark === "mer"} />}
                 <View style={styles.knapperad}>
                   <Pressable
                     accessibilityRole="button"
@@ -788,8 +799,9 @@ const styles = StyleSheet.create({
   tid: { fontSize: 24, fontWeight: "700", fontVariant: ["tabular-nums"] },
   merker: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
-  lagmeny: { position: "absolute", width: 180, padding: 8, gap: 4 },
+  lagmeny: { position: "absolute", width: 200, padding: 8, gap: 4 },
   lagvalg: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10 },
+  merkevalg: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
   ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   kreditering: { position: "absolute", top: -26, left: 8, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
@@ -812,6 +824,7 @@ const styles = StyleSheet.create({
   iFart: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 20, paddingBottom: 6 },
   pil: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },
   avstand: { fontSize: 44, fontWeight: "700", letterSpacing: -1.2, fontVariant: ["tabular-nums"] },
+  kode: { fontSize: 20, paddingHorizontal: 2, fontWeight: "700", fontVariant: ["tabular-nums"] },
   hovedknapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   hovedTekst: { fontSize: 21, fontWeight: "600" },
   stedPrikk: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
