@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE trips SET helps_trip_id = $2\n                WHERE id = $1 AND EXISTS (SELECT 1 FROM trip_helpers h\n                       WHERE h.trip_id = $2 AND h.user_id = $3 AND h.status = 'godtatt')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8fa8ae05c7e45ac2c6065b1667daa1df73652b3a7d3f75d4a991d85f355c3af1"
+}

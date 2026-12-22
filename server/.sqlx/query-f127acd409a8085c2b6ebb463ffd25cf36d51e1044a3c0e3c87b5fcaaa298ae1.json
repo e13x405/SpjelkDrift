@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO trip_helpers (organization_id, trip_id, user_id) VALUES ($1, $2, $3)\n           ON CONFLICT (trip_id, user_id) DO UPDATE SET status = 'venter', created_at = now()\n             WHERE trip_helpers.status = 'avslatt'\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f127acd409a8085c2b6ebb463ffd25cf36d51e1044a3c0e3c87b5fcaaa298ae1"
+}

@@ -10,6 +10,8 @@ export type Stopp = Schemas["Stop"] & { valgt?: boolean };
 export type StoppStatus = Schemas["StopStatus"];
 export type Tur = Schemas["Trip"];
 export type NyttSted = Schemas["NewStopInput"];
+export type Hjelp = Schemas["Help"];
+export type Kollega = Schemas["Colleague"];
 export type Punkt = Schemas["GpsPoint"];
 export type Markering = Schemas["VisitMark"];
 export type Aktivitet = Schemas["TripActivity"];
@@ -87,6 +89,18 @@ export const sesongdrift = {
     hent(({ signal, header }) =>
       api.POST("/api/sesongdrift/turer/{id}/aktivitet", { params: { header, path: { id } }, body: { activity, at }, signal }),
     ),
+  hjelp: () => hent(({ signal, header }) => api.GET("/api/sesongdrift/hjelp", { params: { header }, signal })),
+  sporOmAHjelpe: (id: string) =>
+    hent(async ({ signal, header }) => {
+      const svar = await api.POST("/api/sesongdrift/turer/{id}/hjelp", { params: { header, path: { id } }, signal });
+      return { ...svar, data: svar.response.ok };
+    }),
+  svarPaHjelp: (id: string, accept: boolean) =>
+    hent(async ({ signal, header }) => {
+      const svar = await api.PUT("/api/sesongdrift/hjelp/{id}", { params: { header, path: { id } }, body: { accept }, signal });
+      return { ...svar, data: svar.response.ok };
+    }),
+  aktivTur: () => hent(({ signal, header }) => api.GET("/api/sesongdrift/turer/aktiv", { params: { header }, signal })),
   nyttSted: (id: string, sted: NyttSted) =>
     hent(({ signal, header }) =>
       api.POST("/api/sesongdrift/turer/{id}/steder", { params: { header, path: { id } }, body: sted, signal }),

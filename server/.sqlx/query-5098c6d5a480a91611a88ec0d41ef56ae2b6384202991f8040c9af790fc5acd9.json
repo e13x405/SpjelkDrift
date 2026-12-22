@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT h.id, u.name AS user_name\n             FROM trip_helpers h\n             JOIN trips t ON t.id = h.trip_id\n             JOIN users u ON u.id = h.user_id\n            WHERE t.user_id = $1 AND t.ended_at IS NULL AND h.status = 'venter'\n            ORDER BY h.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "user_name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "5098c6d5a480a91611a88ec0d41ef56ae2b6384202991f8040c9af790fc5acd9"
+}

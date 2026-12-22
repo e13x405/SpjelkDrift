@@ -44,6 +44,8 @@ pub struct Stop {
     pub arrived_at: Option<DateTime<Utc>>,
     /// Siste gang GPS så bilen på stedet.
     pub left_at: Option<DateTime<Utc>>,
+    /// Kollegaen på samme rute som har markert stedet, når du ikke har gjort det selv.
+    pub colleague: Option<String>,
     /// Det sjåføren gjorde på stedet (aktiviteten som gjaldt mens bilen var der). Tom før besøket.
     pub activities: Vec<TripActivity>,
 }
@@ -110,10 +112,23 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
         r#"SELECT s.id, s.name, s.kind, s.address,
                   ST_Y(s.position) AS "lat!", ST_X(s.position) AS "lon!",
                   v.arrived_at AS "arrived_at?", v.left_at AS "left_at?", v.status AS "status?",
-                  v.status_at AS "status_at?"
+                  v.status_at AS "status_at?",
+                  k.status AS "k_status?", k.name AS "k_name?"
              FROM sites s
              LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
              LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
+             -- Det kolleger på samme rute har markert.
+             LEFT JOIN LATERAL (
+                  SELECT o.status, u.name
+                    FROM trips meg
+                    JOIN trips g ON g.id <> meg.id
+                                AND (g.id = meg.helps_trip_id OR g.helps_trip_id = COALESCE(meg.helps_trip_id, meg.id))
+                    JOIN site_visits o ON o.trip_id = g.id AND o.site_id = s.id AND o.status IS NOT NULL
+                    JOIN users u ON u.id = g.user_id
+                   WHERE meg.id = $1
+                   ORDER BY (o.status = 'ferdig') DESC, o.status_at DESC
+                   LIMIT 1
+             ) k ON true
             WHERE rs.site_id IS NOT NULL OR v.site_id IS NOT NULL
             ORDER BY rs.position NULLS LAST, v.arrived_at NULLS LAST, s.name"#,
         trip_id,
@@ -132,7 +147,9 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                 (_, _, Some("ferdig"), Some(t)) => super::aktivitet::at(&spans, t).into_iter().collect(),
                 _ => Vec::new(),
             };
-            let status = match r.status.as_deref().map(VisitMark::from_db).transpose()? {
+            let colleague = r.status.is_none().then_some(r.k_name).flatten();
+            let mark = r.status.as_deref().or(r.k_status.as_deref());
+            let status = match mark.map(VisitMark::from_db).transpose()? {
                 Some(VisitMark::Ferdig) => StopStatus::Ferdig,
                 Some(VisitMark::HoppetOver) => StopStatus::HoppetOver,
                 None if r.arrived_at.is_some() => StopStatus::Besokt,
@@ -149,6 +166,7 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                 arrived_at: r.arrived_at,
                 left_at: r.left_at,
                 activities,
+                colleague,
             })
         })
         .collect()
@@ -182,6 +200,9 @@ pub struct StartTrip {
     /// Hva sjåføren begynner med. Standard: brøyting.
     #[serde(default)]
     pub activity: Option<TripActivity>,
+    /// Turen til kollegaen du hjelper. Krever at kollegaen har sagt ja.
+    #[serde(default)]
+    pub helps: Option<Uuid>,
 }
 
 /// Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
@@ -245,6 +266,19 @@ pub async fn start(
     if inserted == 0 {
         // Id-en finnes, men ikke i denne organisasjonen.
         return Err(AppError::Conflict("Tur-id-en er allerede i bruk".into()));
+    }
+    // Uten et ja blir det en vanlig tur. Å avvise ville kastet hele turen fra køen på telefonen.
+    if let Some(helps) = input.helps {
+        sqlx::query!(
+            r#"UPDATE trips SET helps_trip_id = $2
+                WHERE id = $1 AND EXISTS (SELECT 1 FROM trip_helpers h
+                       WHERE h.trip_id = $2 AND h.user_id = $3 AND h.status = 'godtatt')"#,
+            input.id,
+            helps,
+            ctx.user.id,
+        )
+        .execute(&mut *tx)
+        .await?;
     }
     let activity = input.activity.unwrap_or(TripActivity::Broyting);
     sqlx::query!(
