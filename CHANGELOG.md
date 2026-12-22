@@ -4,6 +4,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Live er tatt ut av menyen når bedriften bare har Sesong
+- Hjem viser det samme mens det brøytes. Siden er bare skjult, så gamle lenker til Live virker.
+
 ### Lettere for sjåføren å se infoen om stedet
 - Merkene i kartet er små og runde, rett på punktet, med et eget symbol for hver type. De synes på alle kartene, også i
   mørk modus. Trykk på et merke for å se hva det er.

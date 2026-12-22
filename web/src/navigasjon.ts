@@ -15,7 +15,7 @@ export interface Valg {
   navn: string;
   /** Sidene valget dekker. Den første er der valget åpner. */
   sider: Side[];
-  /** Andre adresser som hører til valget uten å vises som egen side, f.eks. /utkall under Live. */
+  /** Andre adresser som hører til valget uten å vises som egen side, f.eks. /steder under Steder og kunder. */
   ogsa?: string[];
 }
 
@@ -40,6 +40,9 @@ export const KJOPTE_APPER: Record<string, string> = { broyting: "sesongdrift", b
 export function apper({ moduler, rolle, admin }: Tilgang): App[] {
   const har = (m: string) => moduler.includes(m);
   const leder = admin || rolle === "driftsleder";
+  // Live er midlertidig skjult når bedriften bare har Sesong, for da viser Hjem det samme mens det brøytes. Siden
+  // ligger fortsatt på /live. Sett `visLive` til true for å få den tilbake i menyen.
+  const visLive = har("bygg") || har("penger") || har("mannskap");
   const hvis = <T>(betingelse: boolean, ting: T): T[] => (betingelse ? [ting] : []);
   const valg = (navn: string, sider: Side[], ogsa?: string[]): Valg[] => (sider.length > 0 ? [{ navn, sider, ogsa }] : []);
 
@@ -48,7 +51,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       id: "hjem",
       navn: "Hjem",
       ikon: "oversikt",
-      valg: valg("I dag", [{ til: "/", navn: "I dag", exact: true }]),
+      valg: valg("I dag", [{ til: "/", navn: "I dag", exact: true }], visLive ? [] : ["/live", "/utkall"]),
     },
     {
       id: "broyting",
@@ -56,7 +59,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       ikon: "sno",
       valg: har("sesongdrift")
         ? [
-            ...valg("Live", [{ til: "/live", navn: "Live" }], ["/utkall"]),
+            ...valg("Live", visLive ? [{ til: "/live", navn: "Live" }] : [], ["/utkall"]),
             ...valg("Ruter", [{ til: "/ruter", navn: "Ruter" }]),
             ...valg("Turlogg", [{ til: "/turlogg", navn: "Turlogg" }]),
           ]
