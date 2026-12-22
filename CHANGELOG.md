@@ -7,6 +7,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Live er tatt ut av menyen når bedriften bare har Sesong
 - Hjem viser det samme mens det brøytes. Siden er bare skjult, så gamle lenker til Live virker.
 
+### Appen spør før et sted langt unna blir ferdig
+- Krysser du av et sted i listen mens bilen er et annet sted, spør appen «Ferdig likevel?». Da får ikke kunden feil
+  beskjed av et feiltrykk. Har du vært på stedet, eller er GPS-en usikker, spør den ikke.
+
 ### Lettere for sjåføren å se infoen om stedet
 - Merkene i kartet er små og runde, rett på punktet, med et eget symbol for hver type. De synes på alle kartene, også i
   mørk modus. Trykk på et merke for å se hva det er.
