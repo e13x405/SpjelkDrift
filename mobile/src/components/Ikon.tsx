@@ -1,11 +1,11 @@
-// Strekikoner fra designet (24×24, strek 2). Fargen sendes inn fra temaet.
+// Strekikoner fra designet (24×24, tynn strek som symbolene i iOS). Fargen sendes inn fra temaet.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "plog" | "stro" | "hovel";
+export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "opp";
 
 /** `fylt` brukes på den valgte fanen (hjem og person). */
 export function Ikon({ navn, farge, str = 22, fylt }: { navn: IkonNavn; farge: string; str?: number; fylt?: boolean }) {
-  const p = { stroke: farge, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: fylt ? farge : "none" };
+  const p = { stroke: farge, strokeWidth: 1.75, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: fylt ? farge : "none" };
   return (
     <Svg width={str} height={str} viewBox="0 0 24 24">
       {navn === "lag" && (
@@ -47,14 +47,7 @@ export function Ikon({ navn, farge, str = 22, fylt }: { navn: IkonNavn; farge: s
       {navn === "mer" && <Path d="M5 12h.01M12 12h.01M19 12h.01" {...p} strokeWidth={3.5} />}
       {navn === "kryss" && <Path d="M6 6l12 12M18 6L6 18" {...p} />}
       {navn === "ned" && <Path d="M6 9l6 6 6-6" {...p} />}
-      {navn === "plog" && <Path d="M8 4c-5 4-5 12 0 16M8 7h5M8 17h5M13 5h7v14h-7z" {...p} />}
-      {navn === "stro" && (
-        <>
-          <Path d="M5 4h14l-4 7H9z" {...p} />
-          <Path d="M12 15h.01M7 16h.01M17 16h.01M9.5 20h.01M14.5 20h.01" {...p} strokeWidth={2.8} />
-        </>
-      )}
-      {navn === "hovel" && <Path d="M3 20h18M5 15L17 5M14 3l6 5" {...p} />}
+      {navn === "opp" && <Path d="M6 15l6-6 6 6" {...p} />}
       {navn === "stopp" && <Rect x={6} y={6} width={12} height={12} rx={2} {...p} />}
       {navn === "hake" && <Path d="M5 12l5 5 9-10" {...p} />}
       {navn === "neste" && <Path d="M9 5l7 7-7 7" {...p} />}

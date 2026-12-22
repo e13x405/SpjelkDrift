@@ -13,10 +13,14 @@ const FRAMME_M = { punkt: 80, omrade: 25 };
 const VIDERE_M = { punkt: 130, omrade: 75 };
 /** Kortere opphold enn dette er forbikjøring. */
 const MIN_OPPHOLD_MS = 60_000;
+/** Så lenge må bilen ha vært på et punkt før appen tør å si «ferdig» selv. På et tegnet område holder MIN_OPPHOLD_MS. */
+const SIKKER_MS = 3 * 60_000;
 /** Lengste tid mellom to målinger som teller. Målinger når bilen står, forkastes, så det kan gå litt tid. */
 const MAKS_STEG_MS = 5 * 60_000;
 
 export type Opphold = Map<string, { ms: number; sist: number }>;
+
+export type Forlatt<T> = { sted: T; at: number; sikker: boolean };
 
 const slag = (s: Sted) => (s.flater ? "omrade" : "punkt");
 
@@ -34,11 +38,12 @@ export function stedetHer<T extends Sted>(pos: Punkt, steder: T[]): T | undefine
 
 /**
  * Teller tiden på stedet bilen står på, og gir stedene den nettopp har kjørt fra uten at de er ferdige.
- * `at` er sist bilen var der, så tiden på stedet blir riktig selv om sjåføren svarer senere.
+ * `at` er sist bilen var der, så tiden på stedet blir riktig selv om sjåføren svarer senere. `sikker` betyr at bilen
+ * var der så lenge at det ikke bare var en stopp i nærheten.
  */
-export function forlatt<T extends Sted>(opphold: Opphold, pos: Punkt & { t: number }, gjenstar: T[]): { sted: T; at: number }[] {
+export function forlatt<T extends Sted>(opphold: Opphold, pos: Punkt & { t: number }, gjenstar: T[]): Forlatt<T>[] {
   const her = stedetHer(pos, gjenstar);
-  const ut: { sted: T; at: number }[] = [];
+  const ut: Forlatt<T>[] = [];
   for (const sted of gjenstar) {
     const o = opphold.get(sted.site_id);
     if (sted === her) {
@@ -46,7 +51,7 @@ export function forlatt<T extends Sted>(opphold: Opphold, pos: Punkt & { t: numb
       opphold.set(sted.site_id, { ms: (o?.ms ?? 0) + steg, sist: pos.t });
     } else if (o && tilSted(pos, sted) > VIDERE_M[slag(sted)]) {
       opphold.delete(sted.site_id);
-      if (o.ms >= MIN_OPPHOLD_MS) ut.push({ sted, at: o.sist });
+      if (o.ms >= MIN_OPPHOLD_MS) ut.push({ sted, at: o.sist, sikker: !!sted.flater || o.ms >= SIKKER_MS });
     }
   }
   return ut;

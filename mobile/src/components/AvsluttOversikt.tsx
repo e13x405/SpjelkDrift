@@ -1,5 +1,6 @@
 // Vises når sjåføren vil avslutte turen og noen steder ikke er markert, så ingen blir glemt i stillhet.
 // Den hindrer aldri sjåføren i å avslutte, og den bruker bare det som ligger på telefonen, så den virker uten dekning.
+import { Knapp } from "./Knapp";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Markering, Stopp } from "../lib/sesongdrift";
@@ -25,7 +26,7 @@ export function AvsluttOversikt({ steder, onMarker, onFortsett, onAvslutt }: Pro
   const { c, radius, size } = useTheme();
   const inn = useSafeAreaInsets();
   const igjen = steder.filter((s) => s.status === "venter" || s.status === "besokt").length;
-  const knapp = { borderRadius: radius.control, minHeight: size.gloveButton };
+  const knapp = { borderRadius: radius.control, minHeight: size.primaryButton };
 
   return (
     <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, paddingTop: inn.top + 20, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
@@ -58,7 +59,7 @@ export function AvsluttOversikt({ steder, onMarker, onFortsett, onAvslutt }: Pro
                     style={[styles.valg, { borderRadius: radius.control, minHeight: size.glove, backgroundColor: valgt ? c.accentBg : c.raised }]}
                   >
                     {valgt && <Ikon navn="hake" farge={c.text} str={18} />}
-                    <Text style={{ color: c.text, fontSize: 17, fontWeight: valgt ? "700" : "500" }}>{v.navn}</Text>
+                    <Text style={{ color: c.text, fontSize: 17, fontWeight: valgt ? "600" : "400" }}>{v.navn}</Text>
                   </Pressable>
                 );
               })}
@@ -68,15 +69,9 @@ export function AvsluttOversikt({ steder, onMarker, onFortsett, onAvslutt }: Pro
       </ScrollView>
 
       <View style={styles.bunn}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onAvslutt}
-          style={({ pressed }) => [styles.knapp, knapp, { backgroundColor: c.action, opacity: pressed ? 0.9 : 1 }]}
-        >
-          <Text style={{ color: c.onAction, fontSize: 21, fontWeight: "600" }}>Avslutt turen</Text>
-        </Pressable>
+        <Knapp tekst="Avslutt turen" onPress={onAvslutt} />
         <Pressable accessibilityRole="button" onPress={onFortsett} style={[styles.knapp, knapp, { backgroundColor: c.raised }]}>
-          <Text style={{ color: c.text, fontSize: 19, fontWeight: "600" }}>Fortsett turen</Text>
+          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Fortsett turen</Text>
         </Pressable>
       </View>
     </View>
@@ -85,7 +80,7 @@ export function AvsluttOversikt({ steder, onMarker, onFortsett, onAvslutt }: Pro
 
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 20, gap: 4, paddingBottom: 14 },
-  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.5 },
+  tittel: { fontSize: 26, fontWeight: "600", letterSpacing: -0.5 },
   liste: { paddingHorizontal: 16, gap: 10, paddingBottom: 12 },
   kort: { padding: 14, gap: 12 },
   rad: { flexDirection: "row", gap: 10 },

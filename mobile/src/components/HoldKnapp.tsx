@@ -49,13 +49,14 @@ export function HoldKnapp({ tekst, holdTekst = "Hold inne …", ikon, onFerdig, 
       accessibilityRole="button"
       accessibilityLabel={tekst}
       accessibilityHint={`Hold inne i ${Math.round(varighetMs / 100) / 10} sekunder`}
+      hitSlop={{ top: 6, bottom: 6 }}
       onPressIn={begynn}
       onPressOut={slipp}
       style={[
         styles.knapp,
         {
           borderRadius: radius.control,
-          minHeight: hoved ? size.gloveButton : size.glove,
+          minHeight: size.primaryButton,
           backgroundColor: hoved ? c.action : c.raised,
         },
       ]}
@@ -68,8 +69,8 @@ export function HoldKnapp({ tekst, holdTekst = "Hold inne …", ikon, onFerdig, 
         ]}
       />
       <View style={styles.innhold} pointerEvents="none">
-        {ikon && <Ikon navn={ikon} farge={tekstFarge} str={22} />}
-        <Text style={{ color: tekstFarge, fontSize: hoved ? 19 : 17, fontWeight: "600" }}>{tekst}</Text>
+        {ikon && <Ikon navn={ikon} farge={tekstFarge} str={18} />}
+        <Text style={{ color: tekstFarge, fontSize: 17, fontWeight: "600" }}>{tekst}</Text>
       </View>
       <Text pointerEvents="none" style={{ color: hoved ? c.onAction : c.muted, fontSize: 13 }}>{holdTekst}</Text>
     </Pressable>
@@ -77,6 +78,6 @@ export function HoldKnapp({ tekst, holdTekst = "Hold inne …", ikon, onFerdig, 
 }
 
 const styles = StyleSheet.create({
-  knapp: { overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 8 },
-  innhold: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
+  knapp: { overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 7 },
+  innhold: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

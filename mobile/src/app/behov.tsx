@@ -2,6 +2,7 @@
 // avvik, som er noe som er galt nå. Sted, kort tekst, hvor mye det haster og et valgfritt anslag. Virker uten
 // dekning; lederen godkjenner, utsetter eller avslår i Plan på web.
 import * as Haptics from "expo-haptics";
+import { Knapp } from "../components/Knapp";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -153,14 +154,7 @@ export default function MeldBehov() {
 
       <View style={[styles.bunn, { borderColor: c.line }]}>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
-        <Pressable
-          accessibilityRole="button"
-          onPress={send}
-          disabled={sender}
-          style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton + 4, opacity: sender ? 0.5 : 1 }]}
-        >
-          <Text style={[styles.knappTekst, { color: c.onAction }]}>{sender ? "Lagrer …" : "Send"}</Text>
-        </Pressable>
+        <Knapp tekst={sender ? "Lagrer …" : "Send"} onPress={send} opptatt={sender} />
       </View>
     </SafeAreaView>
   );
@@ -176,6 +170,4 @@ const styles = StyleSheet.create({
   mellom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14 },
   bunn: { padding: 16, gap: 8 },
   merknad: { padding: 10, fontSize: 15 },
-  knapp: { alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 18, fontWeight: "600" },
 });

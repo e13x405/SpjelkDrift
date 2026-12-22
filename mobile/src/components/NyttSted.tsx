@@ -1,4 +1,5 @@
 // «Nytt sted her»: sjåføren lagrer stedet bilen står på. Kortet ligger øverst, så tastaturet ikke dekker det.
+import { Knapp } from "./Knapp";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,14 +99,7 @@ export function NyttSted({ her, ruteNavn, steder, onLagre, onAvbryt }: {
           <Switch accessibilityLabel={`Legg til i ${ruteNavn}`} value={iRuta} onValueChange={setIRuta} trackColor={{ true: c.action }} />
         </View>
       )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void lagre()}
-        disabled={lagrer}
-        style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton }]}
-      >
-        <Text style={{ color: c.onAction, fontSize: 19, fontWeight: "600" }}>Lagre stedet</Text>
-      </Pressable>
+      <Knapp tekst="Lagre stedet" onPress={() => void lagre()} opptatt={lagrer} />
       <Pressable accessibilityRole="button" onPress={onAvbryt} style={[styles.knapp, { minHeight: size.touchTarget }]}>
         <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Avbryt</Text>
       </Pressable>

@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Marker } from "react-native-maps";
 import Svg, { Circle, Path } from "react-native-svg";
 import { meter, type KartPosisjon } from "../lib/kartposisjon";
-import { useTheme } from "../lib/theme";
+import { paaFoto, useTheme } from "../lib/theme";
 
 /** Så lenge glir pilen fra forrige punkt til det nye. Litt under intervallet på ett sekund. */
 export const GLI_MS = 900;
 
 export function BilMarkor({ pos, retning }: { pos: KartPosisjon; retning: number | null }) {
-  const { c } = useTheme();
+  const { flis } = useTheme();
   const [vist, setVist] = useState({ lat: pos.lat, lon: pos.lon });
   const naa = useRef(vist);
 
@@ -46,12 +46,13 @@ export function BilMarkor({ pos, retning }: { pos: KartPosisjon; retning: number
       zIndex={10}
     >
       {harRetning ? (
-        <Svg width={34} height={34} viewBox="0 0 34 34">
-          <Path d="M17 3 L28 29 L17 22.5 L6 29 Z" fill={c.action} stroke={c.onAction} strokeWidth={2.5} strokeLinejoin="round" />
+        <Svg width={40} height={40} viewBox="0 0 40 40">
+          <Circle cx={20} cy={20} r={19} fill={paaFoto.kant} stroke={flis.bla} strokeWidth={0.75} />
+          <Path d="M20 7.5 L29 29 L20 24.5 L11 29 Z" fill={flis.bla} strokeLinejoin="round" />
         </Svg>
       ) : (
         <Svg width={24} height={24} viewBox="0 0 24 24">
-          <Circle cx={12} cy={12} r={9.5} fill={c.action} stroke={c.onAction} strokeWidth={3} />
+          <Circle cx={12} cy={12} r={9.5} fill={flis.bla} stroke={paaFoto.kant} strokeWidth={3} />
         </Svg>
       )}
     </Marker>

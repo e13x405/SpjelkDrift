@@ -1,17 +1,10 @@
-// Valgene på turen, ett emne om gangen i bunnarket: snarveiene, aktiviteten og stedene. Kartet synes over hele tiden.
+// Delene i bunnarket på turen: bytte av aktivitet med ett trykk, og stedene når arket dras opp. Det er ingen meny.
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { AKTIVITETER, GRUNNER, type Aktivitet, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
-import { Ikon, type IkonNavn } from "./Ikon";
+import { Ikon } from "./Ikon";
+import { Segment } from "./Segment";
 import { Skuff } from "./Skuff";
-
-export const AKTIVITETSIKON: Record<Aktivitet, IkonNavn> = {
-  broyting: "plog",
-  stroing: "stro",
-  hovling: "hovel",
-  bortkjoring: "maskin",
-  annet: "mer",
-};
 
 export const STATUSTEKST: Record<Stopp["status"], string> = {
   venter: "Venter",
@@ -20,32 +13,26 @@ export const STATUSTEKST: Record<Stopp["status"], string> = {
   hoppet_over: "Hoppet over",
 };
 
-export type Snarvei = { ikon: IkonNavn; navn: string; etikett: string; gjor: () => void };
+/** De to vanligste ligger framme, så byttet er ett trykk. Resten ligger bak det siste feltet, som viser navnet når en av dem er valgt. */
+const VANLIGE: Aktivitet[] = ["broyting", "stroing"];
 
-/** Høyst fire store knapper på rad, med ikon og ett kort ord. */
-export function Snarveier({ valg }: { valg: Snarvei[] }) {
-  const { c, radius, size } = useTheme();
+export function AktivitetRad({ valgt, onVelg, onAndre }: { valgt: Aktivitet; onVelg: (a: Aktivitet) => void; onAndre: () => void }) {
+  const annen = VANLIGE.includes(valgt) ? undefined : AKTIVITETER.find((a) => a.verdi === valgt);
   return (
-    <View style={styles.snarveier}>
-      {valg.map((v) => (
-        <Pressable
-          key={v.navn}
-          accessibilityRole="button"
-          accessibilityLabel={v.etikett}
-          onPress={v.gjor}
-          style={({ pressed }) => [styles.snarvei, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.gloveButton + 8, opacity: pressed ? 0.7 : 1 }]}
-        >
-          <Ikon navn={v.ikon} farge={c.text} str={28} />
-          <Text style={{ color: c.text, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>{v.navn}</Text>
-        </Pressable>
-      ))}
-    </View>
+    <Segment<Aktivitet | "andre">
+      valg={[
+        ...AKTIVITETER.filter((a) => VANLIGE.includes(a.verdi)).map((a) => ({ ...a, etikett: `Aktivitet: ${a.navn}` })),
+        { verdi: "andre", navn: annen?.navn ?? "Annet …", etikett: "Andre aktiviteter" },
+      ]}
+      valgt={annen ? "andre" : valgt}
+      onVelg={(v) => (v === "andre" ? onAndre() : v !== valgt && onVelg(v))}
+    />
   );
 }
 
 /** Overskrift med lukkeknapp. Arket kan også dras ned. */
 function Tittel({ tekst, under, onLukk }: { tekst: string; under?: string; onLukk: () => void }) {
-  const { c, size } = useTheme();
+  const { c } = useTheme();
   return (
     <View style={styles.tittelRad}>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -56,9 +43,10 @@ function Tittel({ tekst, under, onLukk }: { tekst: string; under?: string; onLuk
         accessibilityRole="button"
         accessibilityLabel="Lukk"
         onPress={onLukk}
-        style={[styles.lukk, { width: size.touchTarget, height: size.touchTarget, borderRadius: size.touchTarget / 2, backgroundColor: c.raised }]}
+        hitSlop={12}
+        style={[styles.lukk, { backgroundColor: c.raised }]}
       >
-        <Ikon navn="kryss" farge={c.text} str={22} />
+        <Ikon navn="kryss" farge={c.muted} str={16} />
       </Pressable>
     </View>
   );
@@ -75,11 +63,10 @@ export function AktivitetArk({ valgt, onVelg, onLukk }: { valgt: Aktivitet; onVe
             accessibilityRole="radio"
             accessibilityState={{ selected: a.verdi === valgt }}
             onPress={() => onVelg(a.verdi)}
-            style={({ pressed }) => [styles.aktivitet, { minHeight: size.glove, opacity: pressed ? 0.6 : 1 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
+            style={({ pressed }) => [styles.aktivitet, { minHeight: size.primaryButton, opacity: pressed ? 0.6 : 1 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
           >
-            <Ikon navn={AKTIVITETSIKON[a.verdi]} farge={c.text} str={28} />
-            <Text style={{ flex: 1, color: c.text, fontSize: 20, fontWeight: a.verdi === valgt ? "700" : "500" }}>{a.navn}</Text>
-            {a.verdi === valgt && <Ikon navn="hake" farge={c.link} str={26} />}
+            <Text style={{ flex: 1, color: c.text, fontSize: 17, fontWeight: a.verdi === valgt ? "600" : "400" }}>{a.navn}</Text>
+            {a.verdi === valgt && <Ikon navn="hake" farge={c.link} str={20} />}
           </Pressable>
         ))}
       </View>
@@ -89,81 +76,85 @@ export function AktivitetArk({ valgt, onVelg, onLukk }: { valgt: Aktivitet; onVe
 
 type StederProps = {
   stops: Stopp[];
-  under: string;
   nesteId?: string;
   portkoder: Record<string, string>;
   /** Høyeste høyde på listen, så kartet fortsatt synes. */
   maksHoyde: number;
   onVelg: (s: Stopp) => void;
+  onFerdig: (s: Stopp) => void;
   onHoppOver: (s: Stopp) => void;
   onAngre: (s: Stopp) => void;
-  onFinn: () => void;
-  onNytt: () => void;
-  onLukk: () => void;
+  onSok: () => void;
 };
 
-export function StederArk({ stops, under, nesteId, portkoder, maksHoyde, onVelg, onHoppOver, onAngre, onFinn, onNytt, onLukk }: StederProps) {
+/** Søk og stedene på turen. Ringen til venstre krysser av, og et trykk på navnet viser veien dit. */
+export function Steder({ stops, nesteId, portkoder, maksHoyde, onVelg, onFerdig, onHoppOver, onAngre, onSok }: StederProps) {
   const { c, radius, size } = useTheme();
   return (
-    <Skuff apen onApen={onLukk} topp={<Tittel tekst="Steder" under={under} onLukk={onLukk} />}>
-      <ScrollView style={[styles.gruppe, { maxHeight: maksHoyde, backgroundColor: c.raised, borderRadius: radius.card }]}>
-        {stops.map((s, i) => {
-          const gjort = s.status === "ferdig" || s.status === "hoppet_over";
-          const erNeste = s.site_id === nesteId;
-          return (
-            <View key={s.site_id} style={[styles.sted, { minHeight: size.glove }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
-              <Ikon navn={s.status === "ferdig" ? "hake" : s.status === "hoppet_over" ? "hopp" : erNeste ? "kjor" : "sirkel"} farge={s.status === "ferdig" ? c.ok : erNeste ? c.link : c.muted} str={24} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={gjort ? s.name : `Kjør til ${s.name}`}
-                disabled={gjort}
-                onPress={() => onVelg(s)}
-                style={{ flex: 1, minWidth: 0, minHeight: size.glove, justifyContent: "center" }}
-              >
-                <Text style={{ color: gjort ? c.muted : c.text, fontSize: 18, fontWeight: "600" }} numberOfLines={1}>{s.name}</Text>
-                <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>
-                  {erNeste ? "Neste" : STATUSTEKST[s.status]}
-                  {s.colleague ? ` av ${s.colleague}` : ""}
-                  {s.skip_reason ? ` · ${GRUNNER.find((g) => g.verdi === s.skip_reason)?.navn}` : ""}
-                  {!gjort && portkoder[s.site_id] ? ` · Portkode ${portkoder[s.site_id]}` : ""}
-                </Text>
-              </Pressable>
-              {/* Det kollegaen har markert, kan bare hen angre. */}
-              {!s.colleague && (
+    <View style={{ gap: 10 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Søk etter et sted" onPress={onSok} style={[styles.sok, { minHeight: size.touchTarget, borderRadius: radius.control, backgroundColor: c.raised }]}>
+        <Ikon navn="sok" farge={c.muted} str={20} />
+        <Text style={{ color: c.muted, fontSize: 17 }}>Søk etter et sted</Text>
+      </Pressable>
+      {stops.length > 0 && (
+        <ScrollView style={[styles.gruppe, { maxHeight: maksHoyde, backgroundColor: c.raised, borderRadius: radius.card }]}>
+          {stops.map((s, i) => {
+            const gjort = s.status === "ferdig" || s.status === "hoppet_over";
+            const erNeste = s.site_id === nesteId;
+            return (
+              <View key={s.site_id} style={[styles.sted, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
+                {/* Det kollegaen har markert, kan bare hen angre. */}
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: s.status === "ferdig", disabled: !!s.colleague }}
+                  accessibilityLabel={gjort ? `Angre ${s.name}` : `Ferdig med ${s.name}`}
+                  disabled={!!s.colleague}
+                  onPress={() => (gjort ? onAngre(s) : onFerdig(s))}
+                  style={[styles.ring, { width: size.touchTarget + 8, minHeight: size.glove }]}
+                >
+                  <View style={[styles.sirkel, { borderColor: s.status === "ferdig" ? c.ok : c.muted, backgroundColor: s.status === "ferdig" ? c.ok : "transparent" }]}>
+                    {s.status === "ferdig" && <Ikon navn="hake" farge={c.surface} str={14} />}
+                    {s.status === "hoppet_over" && <Ikon navn="hopp" farge={c.muted} str={13} />}
+                  </View>
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${gjort ? "Angre" : "Hopp over"} ${s.name}`}
-                  onPress={() => (gjort ? onAngre(s) : onHoppOver(s))}
-                  style={[styles.sideknapp, { minHeight: size.glove }]}
+                  accessibilityLabel={gjort ? s.name : `Kjør til ${s.name}`}
+                  disabled={gjort}
+                  onPress={() => onVelg(s)}
+                  style={{ flex: 1, minWidth: 0, minHeight: size.glove, justifyContent: "center" }}
                 >
-                  <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{gjort ? "Angre" : "Hopp over"}</Text>
+                  <Text style={{ color: gjort ? c.muted : c.text, fontSize: 17, fontWeight: "500" }} numberOfLines={1}>{s.name}</Text>
+                  <Text style={{ color: erNeste ? c.link : c.muted, fontSize: 14 }} numberOfLines={1}>
+                    {erNeste ? "Neste" : STATUSTEKST[s.status]}
+                    {s.colleague ? ` av ${s.colleague}` : ""}
+                    {s.skip_reason ? ` · ${GRUNNER.find((g) => g.verdi === s.skip_reason)?.navn}` : ""}
+                    {!gjort && portkoder[s.site_id] ? ` · Portkode ${portkoder[s.site_id]}` : ""}
+                  </Text>
                 </Pressable>
-              )}
-            </View>
-          );
-        })}
-      </ScrollView>
-      <View style={[styles.snarveier, { marginTop: 10 }]}>
-        {([["sok", "Finn annet sted", onFinn], ["pluss", "Nytt sted her", onNytt]] as const).map(([ikon, navn, gjor]) => (
-          <Pressable key={navn} accessibilityRole="button" onPress={gjor} style={[styles.bunnknapp, { minHeight: size.primaryButton, borderRadius: radius.control, backgroundColor: c.raised }]}>
-            <Ikon navn={ikon} farge={c.text} str={20} />
-            <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{navn}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </Skuff>
+                {!gjort && (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Hopp over ${s.name}`} onPress={() => onHoppOver(s)} style={[styles.sideknapp, { minHeight: size.glove }]}>
+                    <Text style={{ color: c.link, fontSize: 15 }}>Hopp over</Text>
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  snarveier: { flexDirection: "row", gap: 10 },
-  snarvei: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6 },
   tittelRad: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 12 },
-  tittel: { fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },
-  lukk: { alignItems: "center", justifyContent: "center" },
+  tittel: { fontSize: 22, fontWeight: "600", letterSpacing: -0.4 },
+  lukk: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   gruppe: { overflow: "hidden" },
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 16 },
-  sted: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
+  sted: { flexDirection: "row", alignItems: "center" },
+  ring: { alignItems: "center", justifyContent: "center" },
+  sirkel: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  sok: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 },
   sideknapp: { justifyContent: "center", paddingHorizontal: 14 },
-  bunnknapp: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

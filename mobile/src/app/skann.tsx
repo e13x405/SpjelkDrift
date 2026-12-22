@@ -1,5 +1,6 @@
 // Skann QR-etiketten på et objekt (brannslukker, sluk, lekeplass) og gå rett til det.
 // Etiketten har lenken {web}/o/{kort-id} (eldre etiketter har hele uuid-en). Bare id-en brukes, så det virker også uten dekning.
+import { Knapp } from "../components/Knapp";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -48,13 +49,7 @@ export default function Skann() {
       ) : (
         <View style={{ padding: 16, gap: 12 }}>
           <Text style={{ color: c.text, fontSize: 17 }}>SpjelkDrift trenger kameraet for å lese QR-etiketten.</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void spor()}
-            style={[styles.knapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.primaryButton }]}
-          >
-            <Text style={{ color: c.onAction, fontSize: 18, fontWeight: "600" }}>Gi tilgang til kameraet</Text>
-          </Pressable>
+          <Knapp tekst="Gi tilgang til kameraet" onPress={() => void spor()} />
           {!tillatelse.canAskAgain && (
             <Text style={{ color: c.muted, fontSize: 15 }}>Har du sagt nei før, slår du det på i Innstillinger for SpjelkDrift.</Text>
           )}
@@ -72,5 +67,4 @@ const styles = StyleSheet.create({
   topp: { paddingHorizontal: 16, paddingTop: 4, gap: 2 },
   tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   kamera: { flex: 1, margin: 16, overflow: "hidden", borderWidth: 1 },
-  knapp: { alignItems: "center", justifyContent: "center" },
 });

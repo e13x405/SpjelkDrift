@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
+import { Segment } from "../components/Segment";
 import { Tilbake } from "../components/Tilbake";
 import { Tom } from "../components/Liste";
 
@@ -89,19 +90,11 @@ export default function Steder() {
             <Ikon navn="sok" farge={c.muted} str={20} />
           </View>
         </View>
-        <View style={[styles.velger, { backgroundColor: c.raised, borderRadius: radius.control }]}>
-          {([false, true] as const).map((k) => (
-            <Pressable
-              key={String(k)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: somKart === k }}
-              onPress={() => setSomKart(k)}
-              style={[styles.valg, { borderRadius: radius.control - 3, minHeight: size.touchTarget }, somKart === k && { backgroundColor: c.surface }]}
-            >
-              <Text style={{ color: c.text, fontSize: 16, fontWeight: somKart === k ? "600" : "400" }}>{k ? "Kart" : "Liste"}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segment
+          valg={[{ verdi: "liste", navn: "Liste" }, { verdi: "kart", navn: "Kart" }]}
+          valgt={somKart ? "kart" : "liste"}
+          onVelg={(v) => setSomKart(v === "kart")}
+        />
       </View>
       {somKart ? (
         <View style={{ flex: 1 }}>
