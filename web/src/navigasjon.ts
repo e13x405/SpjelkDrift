@@ -62,6 +62,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
             ...valg("Live", visLive ? [{ til: "/live", navn: "Live" }] : [], ["/utkall"]),
             ...valg("Ruter", [{ til: "/ruter", navn: "Ruter" }]),
             ...valg("Turlogg", [{ til: "/turlogg", navn: "Turlogg" }]),
+            ...valg("Å fakturere", leder ? [{ til: "/a-fakturere", navn: "Å fakturere" }] : []),
           ]
         : [],
     },

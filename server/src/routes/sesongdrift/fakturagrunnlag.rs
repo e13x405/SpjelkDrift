@@ -621,6 +621,8 @@ fn missing_prices(input: &Input, counted: &[&Visit], out: &mut Outcome) {
         out.issues.push(issue);
     }
 
+    same_start(input, &mut out.issues);
+
     let mut jobs: BTreeMap<(String, Uuid), i64> = BTreeMap::new();
     for j in input.jobs.iter().filter(|j| j.date >= input.from && j.date <= input.to) {
         let covered = input.agreements.iter().any(|a| {
@@ -642,6 +644,31 @@ fn missing_prices(input: &Input, counted: &[&Visit], out: &mut Outcome) {
             Some(site),
             text,
         ));
+    }
+}
+
+/// Mangler flere steder hos samme kunde en avtale, begynner prisen samme dag for alle. Ellers ville den første
+/// prisen laget en avtale som startet for sent for den neste.
+fn same_start(input: &Input, issues: &mut [InvoiceIssue]) {
+    let starts: Vec<(Option<Uuid>, Option<NaiveDate>)> = issues
+        .iter()
+        .filter(|i| i.kind == InvoiceIssueKind::ManglerPris)
+        .map(|i| (i.customer_id, i.from))
+        .collect();
+    for i in issues.iter_mut().filter(|i| i.kind == InvoiceIssueKind::ManglerPris) {
+        let first = starts.iter().filter(|s| s.0 == i.customer_id).filter_map(|s| s.1).min();
+        let (Some(first), Some(own)) = (first, i.from) else {
+            continue;
+        };
+        // Bare når kunden ikke har noen avtale i mellomtiden.
+        let any = input.agreements.iter().any(|a| {
+            Some(a.customer_id) == i.customer_id
+                && a.valid_from.is_none_or(|d| d <= own)
+                && a.valid_to.is_none_or(|d| d >= first)
+        });
+        if !any {
+            i.from = Some(first);
+        }
     }
 }
 
@@ -1443,6 +1470,17 @@ mod tests {
         assert_eq!(slag(&o), vec![InvoiceIssueKind::ManglerPris]);
         // Bare turen i perioden telles, men prisen har manglet siden 12. desember.
         assert_eq!((o.issues[0].visits, o.issues[0].from), (1, Some(d(12, 12))));
+    }
+
+    #[test]
+    fn to_steder_uten_avtale_faar_pris_fra_samme_dag() {
+        let mut c = Case::new(Some(d(11, 1)), Some(d(11, 30)), vec![line(PriceKind::PerTur, 50_000)]);
+        let to = Uuid::new_v4();
+        c.sites.insert(to, ("Lia garasje".into(), Some(c.kunde)));
+        c.tur(c.sted, d(12, 5), &[Broyting]);
+        c.tur(to, d(12, 9), &[Broyting]);
+        let o = c.regn(d(12, 1), d(12, 31));
+        assert_eq!(o.issues.iter().map(|i| i.from).collect::<Vec<_>>(), vec![Some(d(12, 5)); 2]);
     }
 
     #[test]

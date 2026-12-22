@@ -146,6 +146,8 @@ const kunderRoute = createRoute({
 });
 const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/$id", component: lazyRouteComponent(() => import("./routes/kunder/Kunde"), "Kunde") });
 
+// Hva hver kunde skal betale etter snøfallet. Hører til Sesong og trenger ikke appen Penger.
+const aFakturereRoute = createRoute({ getParentRoute: () => appRoute, path: "/a-fakturere", component: lazyRouteComponent(() => import("./routes/faktura/AFakturere"), "AFakturere") });
 const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: lazyRouteComponent(() => import("./routes/faktura/Fakturagrunnlag"), "Fakturagrunnlag") });
 
 // Kjernen: oppgaver, avvik, objekter og sjekklister.
@@ -289,6 +291,7 @@ const routeTree = rootRoute.addChildren([
     ruteRoute,
     kunderRoute,
     kundeRoute,
+    aFakturereRoute,
     fakturaRoute,
   ]),
 ]);
