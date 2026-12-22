@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
-import { ruterQuery, stederQuery } from "../../lib/drift";
+import { liveQuery, ruterDatoQuery, stederQuery } from "../../lib/drift";
 import { brukereQuery } from "../../lib/kjerne";
+import { erGlemt } from "../../lib/live";
 import { orgQuery } from "../../lib/queries";
 import { sendUtkall, svarUtkall, utkallQuery, type Utkall as UtkallT, type UtkallSvar } from "../../lib/utkall";
 import { appRoute } from "../../router";
-import { Badge, Empty, ErrorText, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { Badge, ErrorText, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
 import { nyId } from "../../lib/uuid";
 
@@ -24,33 +25,52 @@ export function Utkall() {
   const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
   const [fra] = useState(enUkeSiden);
   const liste = useQuery(utkallQuery(fra));
+  const nylig = liste.data?.filter((u) => Date.now() - new Date(u.created_at).getTime() < NYLIG_MS).flatMap((u) => u.answers.map((a) => a.user_id));
   const { id: valgtId } = useSearch({ strict: false }) as { id?: string };
 
   return (
     <div className="max-w-4xl space-y-5">
-      <PageHeader title="Utkall" />
-      <p className="max-w-2xl text-muted">Kall ut sjåførene når det må brøytes eller strøs. Hver får et varsel på telefonen og svarer om de drar. Svarene dukker opp her etter hvert.</p>
-      {leder && <NyttUtkall />}
+      <PageHeader title={leder ? "Kall ut sjåfører" : "Utkall"} />
+      {leder && (nylig || liste.isError) && <NyttUtkall nylig={nylig ?? []} />}
       <ErrorText>{liste.error?.message}</ErrorText>
       {liste.isPending && <Laster />}
-      {liste.isSuccess && liste.data.length === 0 && <Empty>Ingen utkall den siste uka.</Empty>}
+      {!!liste.data?.length && <h2 className="px-4 text-sm font-semibold text-muted">Siste uke</h2>}
       {liste.data?.map((u) => <UtkallKort key={u.id} u={u} megId={me.user.id} valgt={u.id === valgtId} />)}
     </div>
   );
 }
 
-function NyttUtkall() {
+/** Så lenge regnes de som alt er kalt ut. */
+const NYLIG_MS = 12 * 3600_000;
+
+/**
+ * Skjemaet er ferdig utfylt med det vanligste: brøyting nå, til dem som har en rute i dag. De som alt er ute eller
+ * nettopp er kalt ut, er ikke valgt, så ingen får to varsler om det samme.
+ */
+function NyttUtkall({ nylig }: { nylig: string[] }) {
   const qc = useQueryClient();
   const brukere = useQuery(brukereQuery);
-  const ruter = useQuery(ruterQuery);
+  const ruter = useQuery(ruterDatoQuery(new Date().toLocaleDateString("sv-SE")));
+  const live = useQuery(liveQuery);
   const steder = useQuery(stederQuery);
-  const [melding, setMelding] = useState("");
+  const [melding, setMelding] = useState(forslag[0]);
   const [rute, setRute] = useState("");
   const [sted, setSted] = useState("");
-  const [valgte, setValgte] = useState<Set<string>>(new Set());
+  // null til lederen har valgt selv. Da gjelder forslaget.
+  const [egne, setValgte] = useState<Set<string> | null>(null);
   const [id, setId] = useState(() => nyId());
   // Bare de som er ute i felt kan kalles ut.
   const sjaforer = useMemo(() => (brukere.data ?? []).filter((b) => b.role === "feltarbeider" || b.role === "driftsleder" || b.role === "administrator"), [brukere.data]);
+  const ruterTil = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const r of ruter.data ?? []) {
+      const hvem = (r.assignment_for_date ?? r.assignment).user_id;
+      if (hvem && !r.archived) m.set(hvem, [...(m.get(hvem) ?? []), r.name]);
+    }
+    return m;
+  }, [ruter.data]);
+  const ute = new Set((live.data ?? []).filter((t) => !erGlemt(t)).map((t) => t.user_id));
+  const valgte = egne ?? new Set(sjaforer.filter((b) => ruterTil.has(b.id) && !ute.has(b.id) && !nylig.includes(b.id)).map((b) => b.id));
   const send = useMutation({
     meta: { melding: "Utkallet er sendt" },
     mutationFn: () => sendUtkall({ id, message: melding.trim(), user_ids: [...valgte], route_id: rute || null, site_ids: sted ? [sted] : [] }),
@@ -62,10 +82,9 @@ function NyttUtkall() {
     },
   });
   const veksle = (bid: string) =>
-    setValgte((v) => {
-      const n = new Set(v);
-      if (n.has(bid)) n.delete(bid);
-      else n.add(bid);
+    setValgte(() => {
+      const n = new Set(valgte);
+      if (!n.delete(bid)) n.add(bid);
       return n;
     });
   const onSubmit = (e: FormEvent) => {
@@ -76,7 +95,6 @@ function NyttUtkall() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-surface p-5">
-      <h2 className="text-xl font-semibold">Nytt utkall</h2>
       <div className="flex flex-wrap gap-2">
         {forslag.map((f) => (
           <button key={f} type="button" onClick={() => setMelding(f)} className={"min-h-12 rounded-control border px-4 " + (melding === f ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}>
@@ -84,14 +102,17 @@ function NyttUtkall() {
           </button>
         ))}
       </div>
-      <TextArea label="Melding" rows={2} value={melding} onChange={(e) => setMelding(e.target.value)} required placeholder="For eksempel: Brøyting nå, start med rute 1" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Velger etikett="Rute (valgfritt)" tomValg="Ingen rute" plassholder="Søk rute" valg={(ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name }))} verdi={rute} onVelg={setRute} />
+      <TextArea label="Melding" rows={1} value={melding} onChange={(e) => setMelding(e.target.value)} required placeholder="For eksempel: Brøyting nå, start med rute 1" />
+      <details>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Gjelder det én rute eller ett sted?</summary>
+      <div className="grid gap-4 pt-2 sm:grid-cols-2">
+        <Velger etikett="Rute (valgfritt)" tomValg="Ingen rute" plassholder="Søk rute" valg={(ruter.data ?? []).filter((r) => !r.archived).map((r) => ({ id: r.id, navn: r.name }))} verdi={rute} onVelg={setRute} />
         <Velger etikett="Sted (valgfritt)" husk="sted" tomValg="Intet sted" plassholder="Søk sted" valg={(steder.data ?? []).filter((s) => !s.archived).map((s) => ({ id: s.id, navn: s.name, detalj: s.customer_name ?? undefined }))} verdi={sted} onVelg={setSted} />
       </div>
+      </details>
       <fieldset>
         <legend className="mb-1 flex w-full items-center justify-between text-sm text-muted">
-          <span>Hvem skal kalles ut ({valgte.size})</span>
+          <span>Hvem</span>
           {sjaforer.length > 1 && (
             <TextButton onClick={() => setValgte(alleValgt ? new Set() : new Set(sjaforer.map((b) => b.id)))}>{alleValgt ? "Ingen" : "Velg alle"}</TextButton>
           )}
@@ -107,9 +128,10 @@ function NyttUtkall() {
                 role="checkbox"
                 aria-checked={pa}
                 onClick={() => veksle(b.id)}
-                className={"min-h-12 rounded-control border px-4 " + (pa ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
+                className={"min-h-12 rounded-control border px-4 py-2 text-left " + (pa ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
               >
                 {b.name}
+                {(ute.has(b.id) || ruterTil.has(b.id)) && <span className="block text-sm font-normal text-muted">{ute.has(b.id) ? "Ute nå" : ruterTil.get(b.id)!.join(", ")}</span>}
               </button>
             );
           })}
@@ -119,7 +141,7 @@ function NyttUtkall() {
       <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={send.isPending || !melding.trim() || valgte.size === 0}>
         <span className="inline-flex items-center gap-2">
           <Ikon navn="bjelle" />
-          {send.isPending ? "Sender …" : valgte.size ? `Kall ut ${valgte.size}` : "Kall ut"}
+          {send.isPending ? "Sender …" : valgte.size ? `Kall ut ${valgte.size} ${valgte.size === 1 ? "sjåfør" : "sjåfører"}` : "Kall ut"}
         </span>
       </PrimaryButton>
     </form>

@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Kall ut sjåfører med ett trykk
+- Meldingen og sjåførene er fylt ut når du åpner siden: de som har en rute i dag, men ikke de som alt er ute eller
+  nettopp er kalt ut. Du ser hvem som har hvilken rute, og kan endre alt før du sender.
+- Notatet til sjåføren skrives under «Til sjåføren» på stedet, sammen med portkoden og merkene i kartet.
+- Kortere tekster på web. Kalenderen for oppgaver vises bare når bedriften har Bygg.
+
 ### Turlogg: svar på «Bør sjekkes» i turen
 - Er GPS-en og sjåføren uenige om et sted, svarer du «Ja, kjørt» eller «Nei» rett på stedet, også for eldre turer.
 - «Bør sjekkes» øverst viser bare turene som mangler svar.

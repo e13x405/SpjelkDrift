@@ -1,6 +1,7 @@
 // Min konto: profil, sikkerhet (passord og tofaktor), oppgaver i kalenderen og sletting av kontoen.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { useApper } from "../lib/apper";
 import { api, orgStore } from "../lib/api";
 import { krev } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
@@ -19,7 +20,7 @@ const deler: Del[] = [
   { id: "profil", navn: "Profil", hjelp: "Hvem du er og hvor du er med" },
   { id: "sikkerhet", navn: "Sikkerhet", hjelp: "Passord og tofaktor" },
   { id: "kalender", navn: "Kalender", hjelp: "Oppgavene dine i kalenderen" },
-  { id: "hurtiglenker", navn: "Hurtiglenker", hjelp: "Snarveiene på I dag" },
+  { id: "hurtiglenker", navn: "Hurtiglenker", hjelp: "Snarveier på Hjem" },
   { id: "konto", navn: "Konto", hjelp: "Slett kontoen din" },
 ];
 
@@ -37,7 +38,9 @@ function initialer(navn: string) {
 export function Konto() {
   const { me } = appRoute.useRouteContext();
   const visKalender = me.organizations.some((o) => o.role !== "kunde");
-  const synlige = deler.filter((d) => (d.id !== "kalender" && d.id !== "hurtiglenker") || visKalender);
+  // Kalenderen viser oppgaver, og de hører til Bygg.
+  const { bygg } = useApper();
+  const synlige = deler.filter((d) => (d.id !== "kalender" || (visKalender && bygg)) && (d.id !== "hurtiglenker" || visKalender));
   const [valgt, velg] = useDel(synlige);
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -49,7 +52,7 @@ export function Konto() {
   }
   return (
     <div className="space-y-6">
-      <PageHeader over="Innstillinger" title="Min konto">
+      <PageHeader title="Min konto">
         <SecondaryButton onClick={loggUt}>
           <Ikon navn="loggut" />
           Logg ut

@@ -59,7 +59,7 @@ export function Brukere() {
 
   return (
     <div className="space-y-5">
-      <PageHeader over="Mannskap" title="Folk">
+      <PageHeader title="Folk">
         {!inviterer && (
           <PrimaryButton className="sm:w-auto" onClick={() => setInviterer(true)}>
             <span className="inline-flex items-center gap-2">

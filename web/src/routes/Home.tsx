@@ -16,9 +16,6 @@ import { LiveKort, NattKort, OppfolgingKort, SisteNattKort } from "./oversikt/Se
 import { TilpassHjem } from "./oversikt/TilpassHjem";
 import { Verdi } from "./oversikt/Verdi";
 
-const iDag = () =>
-  new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
-
 export function Home() {
   const { me, orgId } = appRoute.useRouteContext();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
@@ -34,7 +31,7 @@ export function Home() {
 
   return (
     <div className="max-w-[120rem] space-y-5">
-      <PageHeader over={`${iDag()} · hei, ${me.user.name.split(" ")[0]}`} title="I dag">
+      <PageHeader title="I dag">
         {orgId && kort.alle.length > 0 && (
           <button type="button" onClick={() => setTilpass((v) => !v)} className="flex h-12 items-center rounded-control bg-surface px-4 font-semibold hover:bg-raised">
             Tilpass

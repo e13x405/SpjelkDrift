@@ -71,7 +71,7 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
   return (
     <div className={"flex flex-col gap-5 " + (broytes ? "h-full" : "")}>
       <div aria-live="polite">
-        <PageHeader title={tittel} over={<Oppdatert tid={broytes ? live.dataUpdatedAt : 0} />}>
+        <PageHeader title={tittel} over={broytes && <Oppdatert tid={live.dataUpdatedAt} />}>
           {leder &&
             (ny ? (
               <Link to="/ruter/$id" params={{ id: "ny" }} className={hovedKnappKlasse}>

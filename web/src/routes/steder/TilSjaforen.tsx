@@ -7,9 +7,10 @@ import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart
 import { stedLag } from "../../kart/lag";
 import { PunktIkon, PunktPrikk, StedMerker } from "../../kart/StedMerker";
 import { bekreft } from "../../lib/bekreft";
+import { lagreSted, leggIListe } from "../../lib/drift";
 import { lagrePortkode, lagrePunkt, portkoderQuery, punktTekst, punktType, punktTyper, slettPunkt, visSkjulte, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
 import type { Sted } from "../../lib/typer";
-import { ErrorText, SecondaryButton, TextButton } from "../../ui";
+import { ErrorText, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { stederSomGeoJson } from "./felles";
 
 export function TilSjaforen({ sted }: { sted: Sted }) {
@@ -107,6 +108,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
       </div>
 
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start xl:max-w-md">
+        <Notat key={`notat-${sted.id}`} sted={sted} />
         <Portkode key={sted.id} stedId={sted.id} />
         <section className="rounded-card bg-surface p-4">
           <h2 className="font-semibold">Merket i kartet</h2>
@@ -167,7 +169,6 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
             </p>
           )}
         </section>
-        <p className="px-1 text-sm text-muted">Notatet til sjåføren ligger under Oversikt. Skriv portkoden her og ikke i notatet, for notatet er med i eksport.</p>
       </div>
     </div>
   );
@@ -227,6 +228,42 @@ function PunktKort({ punkt, opptatt, onLagre, onSlett, onLukk }: { punkt: StedPu
           </SecondaryButton>
         )}
       </div>
+    </section>
+  );
+}
+
+/** Notatet lagres når man går ut av feltet. */
+function Notat({ sted }: { sted: Sted }) {
+  const qc = useQueryClient();
+  const [tekst, setTekst] = useState(sted.note ?? "");
+  const lagre = useMutation({
+    meta: { melding: "Notatet er lagret" },
+    mutationFn: (note: string) =>
+      lagreSted(sted.id, {
+        name: sted.name,
+        kind: sted.kind,
+        address: sted.address,
+        customer_id: sted.customer_id,
+        radius_m: sted.radius_m,
+        note: note || null,
+        plan_minutes: sted.plan_minutes,
+        geometry: sted.geometry,
+        lat: sted.lat,
+        lon: sted.lon,
+        archived: sted.archived,
+      }),
+    onSuccess: (s) => leggIListe(qc, "steder", s),
+  });
+  return (
+    <section className="rounded-card bg-surface p-4">
+      <TextArea
+        label="Notat"
+        value={tekst}
+        placeholder="F.eks. start ved inngangen, og hold rampen fri"
+        onChange={(e) => setTekst(e.target.value)}
+        onBlur={() => tekst.trim() !== (sted.note ?? "") && lagre.mutate(tekst.trim())}
+      />
+      <ErrorText>{lagre.error?.message}</ErrorText>
     </section>
   );
 }
