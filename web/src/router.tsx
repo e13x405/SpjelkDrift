@@ -114,9 +114,9 @@ const stedEditorRoute = createRoute({
   path: "/steder/$id",
   component: lazyRouteComponent(() => import("./routes/steder/StedEditor"), "StedEditor"),
   // ?kunde=… fyller inn kunden når stedet lages fra kundesiden.
-  validateSearch: (s: Record<string, unknown>): { kunde?: string; fane?: "oversikt" | "aktivitet" | "dokumenter" } => ({
+  validateSearch: (s: Record<string, unknown>): { kunde?: string; fane?: "oversikt" | "sjafor" | "aktivitet" | "dokumenter" } => ({
     ...(typeof s.kunde === "string" ? { kunde: s.kunde } : {}),
-    ...(s.fane === "oversikt" || s.fane === "aktivitet" || s.fane === "dokumenter" ? { fane: s.fane } : {}),
+    ...(s.fane === "oversikt" || s.fane === "sjafor" || s.fane === "aktivitet" || s.fane === "dokumenter" ? { fane: s.fane } : {}),
   }),
 });
 // Bygget på et sted: etasjer, utstyr og kontroller.

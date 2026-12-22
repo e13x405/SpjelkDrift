@@ -21,6 +21,7 @@ import { stedGeometri, stederSomGeoJson } from "./felles";
 import { BrannvernPanel } from "./BrannvernPanel";
 import { ByggetPanel } from "./ByggetPanel";
 import { StedFaner } from "./StedFaner";
+import { TilSjaforen } from "./TilSjaforen";
 import { Dokumenter } from "./Dokumenter";
 import { Rapport } from "./Rapport";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
@@ -72,7 +73,7 @@ function nesteSteg(v: Verktoy, antall: number): string | null {
   return antall === 0 ? null : "Punktet er satt. Klikk et annet sted i kartet for å flytte det.";
 }
 
-function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?: string; fraSok?: "oversikt" | "aktivitet" | "dokumenter"; andre: Sted[] }) {
+function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?: string; fraSok?: "oversikt" | "sjafor" | "aktivitet" | "dokumenter"; andre: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
@@ -411,6 +412,7 @@ function Skjema({ sted, kundeId, fraSok, andre }: { sted: Sted | null; kundeId?:
         </div>
       </div>
 
+      {sted && fane === "sjafor" && <TilSjaforen sted={sted} />}
       {sted && fane === "aktivitet" && (
         <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
           <div className="space-y-4 rounded-card bg-surface p-4">
