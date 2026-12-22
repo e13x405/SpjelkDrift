@@ -37,24 +37,11 @@ export const settPris = (body: NyPris) => krev(api.POST("/api/sesongdrift/a-fakt
 export async function settStartdato(qc: QueryClient, avtaleId: string, valid_from: string) {
   const a = (await qc.fetchQuery({ ...avtalerQuery, staleTime: 0 })).find((x) => x.id === avtaleId);
   if (!a) throw new Error("Fant ikke avtalen. Last siden på nytt.");
-  return lagreAvtale(a.id, { customer_id: a.customer_id, name: a.name, valid_from, valid_to: a.valid_to, lines: a.lines, terms: a.terms, archived: a.archived });
+  return lagreAvtale(a.id, { ...a, valid_from });
 }
 
-/** Koble stedet til en kunde. Resten av stedet er uendret. */
-export const settKunde = (s: Sted, customer_id: string) =>
-  lagreSted(s.id, {
-    name: s.name,
-    kind: s.kind,
-    address: s.address,
-    customer_id,
-    radius_m: s.radius_m,
-    note: s.note,
-    plan_minutes: s.plan_minutes,
-    geometry: s.geometry,
-    lat: s.lat,
-    lon: s.lon,
-    archived: s.archived,
-  });
+/** Koble stedet til en kunde. Hele stedet sendes tilbake, så ingenting annet på det går tapt. */
+export const settKunde = (s: Sted, customer_id: string) => lagreSted(s.id, { ...s, customer_id });
 
 /** Det som gjør at summen ikke er riktig ennå. To priser på samme sted kan være meningen, så det er bare et notat. */
 export const maSvares = (m: Mangel) => m.kind !== "to_priser";
