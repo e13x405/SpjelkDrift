@@ -199,10 +199,12 @@ export default function Kunde() {
                   </View>
                 ))
               : <Text style={{ color: c.muted, fontSize: 15 }}>{side.sites[0].name}</Text>}
-            <View style={[styles.rad, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.line, paddingTop: 10, marginTop: 4, alignItems: "center", minHeight: size.touchTarget }]}>
-              <Text style={{ color: c.text, fontSize: 16, flex: 1 }}>Varsle meg når det er brøytet</Text>
-              <Switch value={side.notify_visits} onValueChange={settVarsel} accessibilityLabel="Varsle meg når det er brøytet" />
-            </View>
+            {side.visit_messages && (
+              <View style={[styles.rad, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.line, paddingTop: 10, marginTop: 4, alignItems: "center", minHeight: size.touchTarget }]}>
+                <Text style={{ color: c.text, fontSize: 16, flex: 1 }}>Gi meg beskjed når stedet er ferdig</Text>
+                <Switch value={side.notify_visits} onValueChange={settVarsel} accessibilityLabel="Gi meg beskjed når stedet er ferdig" />
+              </View>
+            )}
           </View>
         )}
 

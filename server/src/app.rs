@@ -238,6 +238,12 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::kunderapport::report))
         .routes(routes!(routes::sesongdrift::kunderapport::customer_report))
         .routes(routes!(routes::sesongdrift::turrapport::report))
+        .routes(routes!(routes::sesongdrift::kundevarsel::public_page))
+        .routes(routes!(routes::sesongdrift::kundevarsel::public_report))
+        .routes(routes!(
+            routes::sesongdrift::kundevarsel::settings,
+            routes::sesongdrift::kundevarsel::set
+        ))
         .routes(routes!(routes::sesongdrift::turbilder::add))
         .routes(routes!(routes::sesongdrift::turbilder::delete))
         .routes(routes!(

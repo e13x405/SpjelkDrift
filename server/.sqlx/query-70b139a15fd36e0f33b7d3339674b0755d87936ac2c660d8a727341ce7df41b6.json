@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM organizations o\n                            JOIN organization_modules m ON m.organization_id = o.id\n                           WHERE o.id = $1 AND o.visit_messages AND m.module = 'sesongdrift' AND m.enabled) AS \"on!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "on!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "70b139a15fd36e0f33b7d3339674b0755d87936ac2c660d8a727341ce7df41b6"
+}

@@ -323,6 +323,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/delt/tur/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Siden kunden åpner fra meldingen, uten innlogging. Lenken er det eneste som gir tilgang. */
+        get: operations["delt_tur"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delt/tur/{token}/rapport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Turrapporten bak lenken i meldingen, som PDF. Den samme rapporten lederen kan sende, uten bilder. */
+        get: operations["delt_tur_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dokumenter/utloper": {
         parameters: {
             query?: never;
@@ -2315,6 +2349,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/kundemelding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Om kundene får melding når stedet er ferdig, og hvordan den ser ut. */
+        get: operations["kundemelding_get"];
+        /** Slå meldingen til kundene av eller på for hele bedriften. Bare administrator. */
+        put: operations["kundemelding_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/live": {
         parameters: {
             query?: never;
@@ -2648,7 +2700,7 @@ export interface paths {
         get?: never;
         /**
          * Lederen svarer på «Bør sjekkes» for et sted på en avsluttet tur. Svaret gjelder i turlogg, rapporter og
-         *     fakturagrunnlag. Kunden får ikke varsel om det i etterkant.
+         *     fakturagrunnlag. Kunden får ikke melding om et ja i ettertid, men en rettelse hvis vi har sagt at det var ferdig.
          */
         put: operations["tur_resolve_stop"];
         post?: never;
@@ -3892,13 +3944,15 @@ export interface components {
             fire: components["schemas"]["CustomerFire"][];
             /** @description Vedlikeholdsplanen for stedene (tom når modulen vedlikehold er av). */
             maintenance: components["schemas"]["CustomerMaintenance"][];
-            /** @description Varsel (push og e-post) når stedene er brøytet. */
+            /** @description Melding (push og e-post) når stedene er ferdige. */
             notify_visits: boolean;
             /** @description Forespørsler og meldinger, nyeste først (høyst 30). */
             requests: components["schemas"]["CustomerRequest"][];
             /** @description Kontrollrapporter for utstyret i byggene, nyeste først. Lastes ned fra /api/kundeside/runder/{id}/rapport. */
             rounds: components["schemas"]["CustomerRound"][];
             sites: components["schemas"]["CustomerSite"][];
+            /** @description Om bedriften sender slike meldinger. Er den av, har ikke kundens valg noe å si. */
+            visit_messages: boolean;
             /** @description Siste besøk, nyeste først (høyst 30). */
             visits: components["schemas"]["CustomerVisit"][];
             /** @description Utført arbeid og kontroller på stedene, nyeste først (høyst 30). Uten navn på hvem som gjorde det. */
@@ -6581,6 +6635,27 @@ export interface components {
          * @enum {string}
          */
         VisitMark: "ferdig" | "hoppet_over";
+        VisitMessageExample: {
+            body: string;
+            page: components["schemas"]["VisitPage"];
+            subject: string;
+        };
+        VisitMessageInput: {
+            enabled: boolean;
+        };
+        VisitMessageSettings: {
+            /**
+             * Format: int64
+             * @description Så mange kunder har meldingen på.
+             */
+            customers: number;
+            /** @description Om serveren kan sende e-post. Uten den går meldingen bare som push til kundens brukere. */
+            email_enabled: boolean;
+            /** @description Om bedriften sender melding til kundene i det hele tatt. */
+            enabled: boolean;
+            /** @description Slik ser meldingen og siden ut. Laget med oppdiktede steder. */
+            example: components["schemas"]["VisitMessageExample"];
+        };
         /**
          * @description Kalles når en oppgave er utført. Var det en forespørsel fra kunden (ekstra tur, melding), får kundens
          *     brukere en e-post om at den er utført. Uten e-post satt opp på serveren skjer ingenting.
@@ -6588,6 +6663,30 @@ export interface components {
         VisitNoticeInput: {
             notify_visits: boolean;
         };
+        /** @description Siden kunden åpner fra meldingen. Den viser alltid det som gjelder nå, også når noe er rettet. */
+        VisitPage: {
+            customer_name: string;
+            /** @description Turen pågår fortsatt, så flere steder kan bli ferdige. */
+            ongoing: boolean;
+            org_email?: string | null;
+            org_name: string;
+            org_phone?: string | null;
+            sites: components["schemas"]["VisitPageSite"][];
+            /** Format: date-time */
+            started_at: string;
+        };
+        VisitPageSite: {
+            address?: string | null;
+            /**
+             * Format: date-time
+             * @description Når sjåføren meldte stedet ferdig.
+             */
+            done_at?: string | null;
+            name: string;
+            status: components["schemas"]["VisitPageStatus"];
+        };
+        /** @enum {string} */
+        VisitPageStatus: "ferdig" | "sjekkes" | "hoppet_over" | "ikke_ferdig";
         /** @enum {string} */
         WageKind: "normal" | "overtid50" | "overtid100" | "tillegg";
         WageType: {
@@ -7406,6 +7505,64 @@ export interface operations {
         };
     };
     delt_rode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delt_tur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitPage"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delt_tur_report: {
         parameters: {
             query?: never;
             header?: never;
@@ -13301,6 +13458,70 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundemelding_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitMessageSettings"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    kundemelding_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitMessageInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitMessageSettings"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
