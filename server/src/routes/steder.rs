@@ -20,6 +20,7 @@ use crate::{
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
     kinds::{SiteKind, clean, required_name},
+    routes::stedsinfo::SitePoint,
 };
 
 #[derive(Serialize, ToSchema)]
@@ -48,6 +49,8 @@ pub struct Site {
     /// Antall besøk typisk tid bygger på (høyst 10).
     pub visits_counted: i64,
     pub archived: bool,
+    /// Kummer, fartshumper, kanter og hvor snøen skal.
+    pub points: Vec<SitePoint>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -156,7 +159,12 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                   s.radius_m, s.customer_id, c.name AS "customer_name?", s.note, s.plan_minutes,
                   CASE WHEN t.n >= 2 THEN GREATEST(1, round(t.median / 60.0))::int END AS typical_minutes,
                   t.n AS "visits_counted!",
-                  s.archived_at IS NOT NULL AS "archived!"
+                  s.archived_at IS NOT NULL AS "archived!",
+                  COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind,
+                                       'lat', ST_Y(p.position), 'lon', ST_X(p.position), 'note', p.note,
+                                       'created_by', p.created_by, 'nvdb_id', p.nvdb_id, 'created_by_name', u.name) ORDER BY p.created_at)
+                              FROM site_points p LEFT JOIN users u ON u.id = p.created_by
+                             WHERE p.site_id = s.id), '[]') AS "points!: sqlx::types::Json<Vec<SitePoint>>"
              FROM sites s
              LEFT JOIN customers c ON c.id = s.customer_id
              LEFT JOIN LATERAL (
@@ -197,6 +205,7 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                 typical_minutes: r.typical_minutes,
                 visits_counted: r.visits_counted,
                 archived: r.archived,
+                points: r.points.0,
             })
         })
         .collect()

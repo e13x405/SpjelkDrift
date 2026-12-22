@@ -10,25 +10,35 @@ export function Markor({
   lat,
   children,
   onKlikk,
+  onFlytt,
 }: {
   lon: number;
   lat: number;
   children: ReactNode;
   onKlikk?: () => void;
+  /** Gjør at markøren kan dras. Kalles når den slippes. */
+  onFlytt?: (lon: number, lat: number) => void;
 }) {
   const kart = useKart();
   const el = useRef<HTMLDivElement>(document.createElement("div"));
   const markor = useRef<maplibregl.Marker | null>(null);
+  const flytt = useRef(onFlytt);
+  flytt.current = onFlytt;
+  const kanDras = !!onFlytt;
 
   useEffect(() => {
     if (!kart) return;
-    const m = new maplibregl.Marker({ element: el.current, anchor: "center" }).setLngLat([lon, lat]).addTo(kart);
+    const m = new maplibregl.Marker({ element: el.current, anchor: "center", draggable: kanDras }).setLngLat([lon, lat]).addTo(kart);
+    m.on("dragend", () => {
+      const p = m.getLngLat();
+      flytt.current?.(p.lng, p.lat);
+    });
     markor.current = m;
     return () => {
       m.remove();
     };
     // Posisjonen oppdateres i effekten under.
-  }, [kart]);
+  }, [kart, kanDras]);
 
   useEffect(() => {
     markor.current?.setLngLat([lon, lat]);
@@ -38,8 +48,13 @@ export function Markor({
     const e = el.current;
     if (!onKlikk) return;
     e.style.cursor = "pointer";
-    e.addEventListener("click", onKlikk);
-    return () => e.removeEventListener("click", onKlikk);
+    const klikk = (ev: Event) => {
+      // Ellers får kartet under klikket også.
+      ev.stopPropagation();
+      onKlikk();
+    };
+    e.addEventListener("click", klikk);
+    return () => e.removeEventListener("click", klikk);
   }, [onKlikk]);
 
   return createPortal(children, el.current);

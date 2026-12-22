@@ -75,6 +75,11 @@ async function sendOp(op: lager.KoRad) {
       await sesongdrift.avsluttTur(op.trip_id, body.ended_at);
     } else if (op.kind === "nytt_sted") {
       await sesongdrift.nyttSted(op.trip_id, body);
+    } else if (op.kind === "punkt") {
+      const { site_id, ...punkt } = body;
+      await sesongdrift.nyttPunkt(site_id, punkt);
+    } else if (op.kind === "slett_punkt") {
+      await sesongdrift.slettPunkt(body.site_id, body.id);
     } else if (op.kind === "status") {
       await sesongdrift.settStatus(op.trip_id, body.site_id, body.status, body.at, body.reason);
     } else if (op.kind === "aktivitet") {
@@ -93,7 +98,9 @@ async function sendOp(op: lager.KoRad) {
               ? "Bytte av aktivitet"
               : op.kind === "nytt_sted"
                 ? `Det nye stedet «${body.name}»`
-              : "Status på et stopp";
+                : op.kind === "punkt" || op.kind === "slett_punkt"
+                  ? "Merking på et sted"
+                  : "Status på et stopp";
       await lager.leggTilAvvist(hva, e.message);
       return;
     }
