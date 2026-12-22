@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turskjermen: laget for å brukes i fart
+- Når bilen kjører, vises bare avstand, retning og navnet på neste sted, i stor skrift. Alt annet kommer tilbake når
+  bilen stopper eller er framme. Trykk på arket for å åpne det underveis.
+- Har du vært på et sted og kjørt videre uten å trykke «Ferdig», spør appen. Tiden settes til da du forlot stedet.
+- Kartet viser mer av veien framover, og mer jo fortere det går. Det går tilbake til bilen av seg selv.
+- Telefonen dunker når du er framme, og skjermen slukker ikke under turen.
+- Mørkt kart på iPhone i mørk modus.
+
 ### Appen: nytt utseende
 - Lys grå bunn med hvite kort, store titler, fargede ikoner og rolige knapper uten rammer. Svart bunn i mørk modus.
 - «Nå» viser ruta di på kartet, og hvert sted har et kart øverst.
