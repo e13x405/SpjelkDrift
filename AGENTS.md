@@ -41,6 +41,7 @@ Kjør det som gjelder delen du endret. CI kjører alt på hver PR.
 | `server/` | `cd server && cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test` |
 | `web/`, `mobile/` eller `packages/` | `pnpm typecheck`, og `pnpm build:web` når web er berørt |
 | API-et | begge radene over, etter `pnpm api:gen` |
+| `tokens.json` | begge radene over, etter `pnpm theme:gen` (`server/src/pdf.rs` har en kopi av fargene) |
 | Bare dokumentasjon | ingenting |
 
 Merkes endringen av brukerne, skriv et kort punkt øverst under «Ikke utgitt» i `CHANGELOG.md`. Filen er lang, så les
