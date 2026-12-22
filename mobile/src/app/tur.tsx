@@ -64,10 +64,10 @@ if (FLYFOTO_URL) {
     foto: true,
   };
 }
-// Kartverkets kart er lyst og blender i en mørk bil. iPhone har et mørkt kart innebygd.
-if (Platform.OS === "ios") KARTLAG.natt = { navn: "Mørkt", maksZoom: 19 };
+// Kartverkets kart er lyst og blender i en mørk bil. Apples eget kart er lyst eller mørkt som telefonen.
+if (Platform.OS === "ios") KARTLAG.apple = { navn: "Apple Maps", maksZoom: 19 };
 // Få valg: med satellitt trengs ikke gråtonene.
-const kartlagListe = (["kart", "satellitt", "flyfoto", HAR_SATELLITT ? "natt" : "graatone"] as Kartlag[]).filter((k) => KARTLAG[k]);
+const kartlagListe = (["kart", HAR_SATELLITT ? "apple" : "graatone", "satellitt", "flyfoto"] as Kartlag[]).filter((k) => KARTLAG[k]);
 
 const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDelta: 8 };
 
@@ -103,8 +103,8 @@ export default function TurPagar() {
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
   const [valgtLag, setLag] = useKartvalg();
-  // «Kart» følger lys og mørk modus.
-  const lag = valgtLag === "kart" && scheme === "dark" && KARTLAG.natt ? "natt" : KARTLAG[valgtLag] ? valgtLag : "kart";
+  // Til sjåføren velger selv, følger kartet lys og mørk modus.
+  const lag = valgtLag && KARTLAG[valgtLag] ? valgtLag : scheme === "dark" && KARTLAG.apple ? "apple" : "kart";
   const kilde = KARTLAG[lag] ?? KARTLAG.kart!;
   const foto = !!kilde.foto;
   const [visLag, setVisLag] = useState(false);
@@ -545,23 +545,22 @@ export default function TurPagar() {
       {visLag && (
         <View style={[styles.lagmeny, flate, { top: inn.top + 8, right: 12 + size.glove + 10, borderRadius: radius.card }]}>
           <Text style={[styles.overskrift, { color: c.muted }]}>Velg kart</Text>
-          {/* I mørk modus er «Kart» allerede mørkt. */}
-          {kartlagListe.filter((k) => k !== "natt" || scheme === "light").map((k) => (
+          {kartlagListe.map((k) => (
             <Pressable
               key={k}
               accessibilityRole="radio"
-              accessibilityState={{ selected: valgtLag === k }}
+              accessibilityState={{ selected: lag === k }}
               onPress={() => {
                 setLag(k);
                 setVisLag(false);
               }}
-              style={[styles.lagvalg, { borderRadius: 12, minHeight: size.touchTarget }, valgtLag === k && { backgroundColor: c.accentBg }]}
+              style={[styles.lagvalg, { borderRadius: 12, minHeight: size.touchTarget }, lag === k && { backgroundColor: c.accentBg }]}
             >
               <View style={{ flex: 1 }}>
-                <Text style={{ color: c.text, fontSize: 16, fontWeight: valgtLag === k ? "600" : "400" }}>{KARTLAG[k]?.navn}</Text>
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: lag === k ? "600" : "400" }}>{KARTLAG[k]?.navn}</Text>
                 {KARTLAG[k]?.foto && !tilkoblet && <Text style={{ color: c.muted, fontSize: 13 }}>Kan mangle uten dekning</Text>}
               </View>
-              {valgtLag === k && <Ikon navn="hake" farge={c.link} str={18} />}
+              {lag === k && <Ikon navn="hake" farge={c.link} str={18} />}
             </Pressable>
           ))}
         </View>

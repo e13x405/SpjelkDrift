@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { lesNokkel, skrivMellomlager } from "./lager";
 
-export type Kartlag = "kart" | "satellitt" | "graatone" | "flyfoto" | "natt";
+export type Kartlag = "kart" | "satellitt" | "graatone" | "flyfoto" | "apple";
 
 /** Apples flyfoto følger med iPhone. Android har det ikke uten en nøkkel fra Google. */
 export const HAR_SATELLITT = Platform.OS === "ios";
@@ -12,8 +12,9 @@ const NOKKEL = "kartlag";
 let valgt: Kartlag | null = null;
 const lyttere = new Set<(k: Kartlag) => void>();
 
-export function useKartvalg(): [Kartlag, (k: Kartlag) => void] {
-  const [lag, setLag] = useState<Kartlag>(valgt ?? "kart");
+/** Null til sjåføren har valgt selv. */
+export function useKartvalg(): [Kartlag | null, (k: Kartlag) => void] {
+  const [lag, setLag] = useState<Kartlag | null>(valgt);
   useEffect(() => {
     lyttere.add(setLag);
     if (valgt) setLag(valgt);
