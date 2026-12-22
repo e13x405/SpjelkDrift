@@ -4,6 +4,7 @@ import type { Schemas } from "@spjelkdrift/api";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { lesNokkel, skrivMellomlager } from "./lager";
+import { hentProfilbilder } from "./profilbilder";
 import { abonner, lesTilstand, settTilstand } from "./megLager";
 import { api, useSession } from "./session";
 
@@ -27,6 +28,7 @@ export function useMeg() {
       })
       .catch(() => {});
     if (!orgId) return;
+    void hentProfilbilder();
     api
       .GET("/api/org", { params: { header: { "x-org-id": orgId } } })
       .then(({ data }) => {
@@ -41,6 +43,9 @@ export function useMeg() {
     void lesNokkel<Schemas["MeResponse"]>("meg").then((m) => m && !lesTilstand().me && settTilstand({ me: m }));
     void lesNokkel<Schemas["OrgResponse"]>("org").then(
       (o) => o && o.id === orgId && lesTilstand().org?.id !== orgId && settTilstand({ org: o }),
+    );
+    void lesNokkel<Record<string, string>>("profilbilder").then(
+      (b) => b && Object.keys(lesTilstand().bilder).length === 0 && settTilstand({ bilder: b }),
     );
     hent();
     const sub = AppState.addEventListener("change", (s) => s === "active" && hent());

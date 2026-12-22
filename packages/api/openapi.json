@@ -8833,6 +8833,279 @@
         }
       }
     },
+    "/api/org/profilbilder": {
+      "get": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Hvem i bedriften som har profilbilde. Kunder får bare sitt eget.",
+        "operationId": "profilbilder_list",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfilePhoto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/org/profilbilder/{user_id}": {
+      "get": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Hent profilbildet til en i bedriften.",
+        "operationId": "profilbilder_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "description": "Versjonen fra listen. Med den kan bildet huskes av klienten.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Legg inn eller bytt profilbilde (JPEG eller PNG som rå body). Ditt eget, eller som leder for en i bedriften.\nMidten av bildet brukes.",
+        "operationId": "profilbilder_put",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePhoto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Fjern profilbildet. Da vises initialene igjen.",
+        "operationId": "profilbilder_delete",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/org/support": {
       "get": {
         "tags": [
@@ -17540,6 +17813,7 @@
         "type": "object",
         "required": [
           "trip_id",
+          "user_id",
           "user_name",
           "route_id",
           "route_name",
@@ -17571,6 +17845,10 @@
             "format": "int64"
           },
           "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -22799,6 +23077,24 @@
           "per_time",
           "per_jobb"
         ]
+      },
+      "ProfilePhoto": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "version"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Ny hver gang bildet byttes. Sendes som `v` når bildet hentes."
+          }
+        }
       },
       "PublicInvitation": {
         "type": "object",

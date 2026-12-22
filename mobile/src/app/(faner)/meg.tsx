@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { IkonNavn } from "../../components/Ikon";
 import { Gruppe, GruppeTittel, IkonFlis, Rad } from "../../components/Liste";
+import { Profilbilde } from "../../components/Profilbilde";
 import { biometriNavn, biometriPa, lasOpp, settBiometri } from "../../lib/biometri";
 import { stoppGps } from "../../lib/gps";
 import { tomAlt } from "../../lib/lager";
@@ -85,13 +86,9 @@ export default function Meg() {
         {/* Navnet øverst åpner kontoen, som i Innstillinger på iPhone. */}
         <Gruppe>
           <Rad
-            ikon={
-              <View style={[styles.avatar, { backgroundColor: c.accentBg }]}>
-                <Text style={{ color: c.link, fontSize: 22, fontWeight: "600" }}>{initialer(me?.user.name)}</Text>
-              </View>
-            }
+            ikon={<Profilbilde brukerId={me?.user.id} navn={me?.user.name} str={60} />}
             tittel={me?.user.name ?? " "}
-            under={[org?.name, modul("bygg") ? "Konto, passord og kalender" : "Konto og passord"].filter(Boolean).join("\n")}
+            under={[org?.name, modul("bygg") ? "Bilde, passord og kalender" : "Bilde og passord"].filter(Boolean).join("\n")}
             onPress={() => router.push("/konto")}
           />
         </Gruppe>
@@ -139,14 +136,7 @@ export default function Meg() {
   );
 }
 
-function initialer(navn?: string) {
-  if (!navn) return "";
-  const deler = navn.trim().split(/\s+/);
-  return ((deler[0]?.[0] ?? "") + (deler.length > 1 ? deler[deler.length - 1][0] : "")).toUpperCase();
-}
-
 const styles = StyleSheet.create({
-  avatar: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   innhold: { padding: 16, paddingTop: 8, gap: 2 },
   tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8, paddingHorizontal: 4, marginBottom: 12 },
   loggUt: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },

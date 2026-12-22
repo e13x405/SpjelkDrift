@@ -2,6 +2,7 @@
 // serveren. Andre innlogginger (web, andre telefoner) logges ut, denne beholdes.
 import * as Haptics from "expo-haptics";
 import { Knapp } from "../components/Knapp";
+import { MittProfilbilde } from "../components/Profilbilde";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -27,7 +28,7 @@ export default function Konto() {
   const { signOut } = useSession();
   const [sletter, setSletter] = useState(false);
   const [visSlett, setVisSlett] = useState(false);
-  const { modul } = useMeg();
+  const { me, org, modul } = useMeg();
   const [slettPassord, setSlettPassord] = useState("");
   const [slettFeil, setSlettFeil] = useState<string | null>(null);
 
@@ -135,6 +136,7 @@ export default function Konto() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
         <Tilbake />
+        {me && org && <MittProfilbilde brukerId={me.user.id} navn={me.user.name} />}
         {modul("bygg") && !utenKalender && (
           <>
         <Text style={[styles.tittel, { color: c.text }]}>Oppgaver i kalenderen</Text>

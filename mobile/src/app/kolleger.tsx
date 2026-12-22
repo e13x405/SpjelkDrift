@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AktivitetValg } from "../components/AktivitetValg";
 import { Knapp } from "../components/Knapp";
 import { Tom } from "../components/Liste";
+import { Profilbilde } from "../components/Profilbilde";
 import { Tilbake } from "../components/Tilbake";
 import { klarTilStart } from "../lib/posisjonstilgang";
 import { sesongdrift, type Kollega } from "../lib/sesongdrift";
@@ -64,10 +65,15 @@ export default function Kolleger() {
         {!tur && kolleger?.some((k) => k.request === "godtatt") && <AktivitetValg />}
         {kolleger?.map((k) => (
           <View key={k.trip_id} style={[styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }]}>
-            <Text style={{ color: c.text, fontSize: 19, fontWeight: "600" }}>{k.user_name}</Text>
-            <Text style={{ color: c.muted, fontSize: 15 }}>
-              {k.route_name} · {k.remaining} av {k.total} igjen
-            </Text>
+            <View style={styles.hvem}>
+              <Profilbilde brukerId={k.user_id} navn={k.user_name} str={44} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: c.text, fontSize: 19, fontWeight: "600" }}>{k.user_name}</Text>
+                <Text style={{ color: c.muted, fontSize: 15 }}>
+                  {k.route_name} · {k.remaining} av {k.total} igjen
+                </Text>
+              </View>
+            </View>
             {!tur &&
               (k.request === "godtatt" ? (
                 <Knapp tekst="Start å hjelpe" ikon="spill" onPress={() => void hjelp(k)} opptatt={opptatt} />
@@ -90,4 +96,5 @@ const styles = StyleSheet.create({
   innhold: { padding: 16, gap: 10 },
   tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   kort: { padding: 16, gap: 8 },
+  hvem: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

@@ -21,6 +21,7 @@ use crate::{
 #[derive(Serialize, ToSchema)]
 pub struct Colleague {
     pub trip_id: Uuid,
+    pub user_id: Uuid,
     pub user_name: String,
     pub route_id: Uuid,
     pub route_name: String,
@@ -55,7 +56,7 @@ pub async fn overview(State(state): State<AppState>, ctx: OrgContext) -> AppResu
     let mut tx = ctx.begin(&state.pool).await?;
     let colleagues = sqlx::query_as!(
         Colleague,
-        r#"SELECT t.id AS trip_id, u.name AS user_name, r.id AS route_id, r.name AS route_name,
+        r#"SELECT t.id AS trip_id, t.user_id, u.name AS user_name, r.id AS route_id, r.name AS route_name,
                   (SELECT count(*) FROM route_sites rs WHERE rs.route_id = r.id
                       AND NOT EXISTS (SELECT 1 FROM site_visits v JOIN trips g ON g.id = v.trip_id
                                        WHERE v.site_id = rs.site_id AND (g.id = t.id OR g.helps_trip_id = t.id)

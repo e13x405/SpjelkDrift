@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Profilbilde
+- Legg inn et bilde av deg selv under «Min konto» på web, eller trykk på navnet ditt under «Meg» i appen. En leder kan
+  gjøre det for andre under Folk.
+- Bildet vises i stedet for initialene i Folk, på sjåførene i listen på Hjem når det brøytes, og i «Hjelp en kollega». Kunder ser ikke bildene.
+
 ### Mer plass til ruten på «Nå»
 - Hilsenen og datoen er borte. Under ruten står stedene i rekkefølge, med når de sist ble brøytet. Søk
   etter et sted ligger øverst, ved siden av varslene.
