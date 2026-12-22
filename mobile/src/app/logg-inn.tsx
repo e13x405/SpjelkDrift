@@ -64,8 +64,8 @@ export default function Login() {
           <Logo hoyde={44} />
         </View>
         <View style={{ gap: 4 }}>
-          <Text style={[styles.tittel, { color: c.text }]}>Velkommen</Text>
-          <Text style={{ color: c.muted, fontSize: 16 }}>Logg inn med e-posten og passordet du fikk av lederen din.</Text>
+          <Text style={[styles.tittel, { color: c.text }]}>Logg inn</Text>
+          <Text style={{ color: c.muted, fontSize: 16 }}>Bruk e-posten og passordet du fikk av lederen din.</Text>
         </View>
         <View style={styles.felt}>
           <Text style={[styles.etikett, { color: c.muted }]}>E-post eller brukernavn</Text>

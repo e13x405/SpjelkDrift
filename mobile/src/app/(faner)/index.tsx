@@ -1,7 +1,7 @@
-// Fanen «Nå»: det neste du skal gjøre, og én stor knapp. Utkall svares rett på kortet, ruten man kjørte sist
+// Fanen «Nå»: ruten med kart, og én stor knapp. Ingen hilsen eller snarveier som tar plass fra ruten; søket er øverst,
+// og resten ligger under «Meg». Utkall svares rett på kortet, ruten man kjørte sist
 // er valgt (bytt med ett trykk), og dagens oppgaver står under. «Meld» er alltid en rolig knapp nederst.
 // Uten brøyting (modulen av, eller en rolle som ikke kjører) er oppgavene hovedhandlingen i stedet.
-// Timer, maskiner, steder, skann og konto ligger under «Meg».
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";
 import { Redirect, router, useFocusEffect } from "expo-router";
@@ -32,7 +32,7 @@ export default function Na() {
   const { orgId, setOrg } = useSession();
   const { c, radius, size } = useTheme();
   const { klar, tur, ruter, steder, ventende, tilkoblet, start, oppfrisk } = useTur();
-  const { me, org, hent, rolle, modul, kanKjore, kanKalleUt } = useMeg();
+  const { me, org, hent, rolle, modul, kanKjore } = useMeg();
   const harBygg = modul("bygg");
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [visRuter, setVisRuter] = useState(false);
@@ -191,6 +191,8 @@ export default function Na() {
   const valgtFinnes = valgtRute === null || ruter.some((r) => r.id === valgtRute);
   const rute = valgtFinnes ? ruter.find((r) => r.id === valgtRute) : undefined;
 
+  const stederIRuten = (rute?.site_ids ?? []).map((id) => steder.find((s) => s.id === id)).filter((s) => s !== undefined);
+
   async function startTur() {
     if (!(await klarTilStart())) return;
     setStarter(true);
@@ -215,18 +217,25 @@ export default function Na() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.dato, { color: c.muted }]}>{idag()}</Text>
-          <Text style={[styles.tittel, { color: c.text }]}>{me ? `Hei, ${me.user.name.split(" ")[0]}` : " "}</Text>
-          {(me?.organizations.length ?? 0) > 1 ? (
+          {(me?.organizations.length ?? 0) > 1 && (
             <Pressable accessibilityRole="button" onPress={byttBedrift} style={{ minHeight: 48, justifyContent: "center" }}>
               <Text style={{ color: c.muted, fontSize: 15 }}>
                 {org?.name ?? " "} · <Text style={{ color: c.link }}>Bytt</Text>
               </Text>
             </Pressable>
-          ) : (
-            <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
           )}
+          {tilkoblet && <DekningMerke />}
         </View>
+        {kanKjore && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Finn et sted"
+            onPress={() => router.push("/steder")}
+            style={[styles.bjelle, { width: size.touchTarget, height: size.touchTarget, borderRadius: size.touchTarget / 2, backgroundColor: c.surface }]}
+          >
+            <Ikon navn="sok" farge={c.text} str={24} />
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={uleste > 0 ? `Varsler, ${uleste} nye` : "Varsler"}
@@ -243,7 +252,7 @@ export default function Na() {
       </View>
 
       <ScrollView contentContainerStyle={styles.innhold}>
-        {tilkoblet ? <DekningMerke /> : <NettBanner />}
+        <NettBanner />
         {skalKjore && <PosisjonVarsel tilgang={tilgang} />}
 
         {ubesvarteUtkall.map((u) => (
@@ -359,14 +368,18 @@ export default function Na() {
                     </Pressable>
                   );
                 })}
+              {/* Rett under ruten, for dette er ruten: stedene i den rekkefølgen de kjøres. */}
+              {!visRuter &&
+                stederIRuten.map((s, i) => (
+                  <Rad
+                    key={s.id}
+                    ikon={<Text style={[styles.nummer, { color: c.muted }]}>{i + 1}</Text>}
+                    tittel={s.name}
+                    under={s.last_done_at ? `Sist brøytet ${naar(s.last_done_at)}` : undefined}
+                    onPress={() => router.push({ pathname: "/sted/[id]", params: { id: s.id } })}
+                  />
+                ))}
             </Gruppe>
-            <View style={{ marginTop: 16 }}>
-              <Gruppe>
-                <Rad ikon={<IkonFlis navn="sok" />} tittel="Finn et sted" onPress={() => router.push("/steder")} />
-                <Rad ikon={<IkonFlis navn="person" />} tittel="Hjelp en kollega" onPress={() => router.push("/kolleger")} />
-                {kanKalleUt ? <Rad ikon={<IkonFlis navn="megafon" />} tittel="Kall ut sjåfører" onPress={() => router.push("/ny-utkall")} /> : null}
-              </Gruppe>
-            </View>
           </>
         )}
 
@@ -442,29 +455,31 @@ const POSISJON_VIST = "posisjon_vist";
 
 const antallSteder = (r: Schemas["Route"]) => (r.site_ids.length === 1 ? "1 sted" : `${r.site_ids.length} steder`);
 
-/** «Tirsdag 15. desember», som øverst i Apples egne apper. */
-function idag() {
-  const t = new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
 const styles = StyleSheet.create({
-  topp: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
+  topp: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 20, paddingRight: 16, paddingTop: 8 },
   bjelle: { alignItems: "center", justifyContent: "center" },
   prikk: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   innhold: { padding: 16, paddingTop: 12, gap: 8 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
-  dato: { fontSize: 15, fontWeight: "600" },
   kort: { borderWidth: 1, padding: 16, gap: 4 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   rutekort: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
   bytt: { borderRadius: 18, height: 36, paddingHorizontal: 16, justifyContent: "center" },
   rutenavn: { fontSize: 24, fontWeight: "700", letterSpacing: -0.5 },
+  nummer: { width: 24, fontSize: 17, textAlign: "center", fontVariant: ["tabular-nums"] },
   valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 12, gap: 12 },
   sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });
+
+/** «i dag kl. 05.12», «i går kl. 22.40» eller «14. des.». */
+function naar(iso: string): string {
+  const t = new Date(iso);
+  const dag = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dager = Math.round((dag(new Date()) - dag(t)) / 86_400_000);
+  if (dager > 1) return t.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
+  return `${dager === 1 ? "i går" : "i dag"} kl. ${t.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}`;
+}
 
 /** «· din rute · Volvo L60» eller «· sist kjørt», til linjen under rutenavnet. */
 function ruteMerke(r: Schemas["Route"], din: boolean, sistRute: string | null): string {

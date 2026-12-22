@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Mer plass til ruten på «Nå»
+- Hilsenen og datoen er borte. Under ruten står stedene i rekkefølge, med når de sist ble brøytet. Søk
+  etter et sted ligger øverst, ved siden av varslene.
+- «Hjelp en kollega» og «Kall ut sjåfører» er flyttet til «Meg».
+
 ### Bedre GPS på turen
 - Sporet skal gå videre når skjermen låses eller du bytter app. Før kunne iPhone stoppe appen etter et minutt eller to.
 - Punkter går ikke lenger tapt når appen lagrer mens den sender.
