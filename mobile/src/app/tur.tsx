@@ -17,6 +17,7 @@ import { OmradeTegning } from "../components/OmradeTegning";
 import { RuteTegning } from "../components/RuteTegning";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
+import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
 import { erExpoGo } from "../lib/gps";
 import { meld } from "../lib/melding";
 import { kjorHit } from "../lib/veibeskrivelse";
@@ -105,6 +106,8 @@ export default function TurPagar() {
   const [na, setNa] = useState(Date.now());
   const { height: skjermHoyde, width: skjermBredde } = useWindowDimensions();
   const [arkHoyde, setArkHoyde] = useState(0);
+  // Feltet øverst vokser når dekningen er borte, så kartet må vite hvor høyt det er.
+  const [kortHoyde, setKortHoyde] = useState(70);
   const kjorer = useKjorer(posisjon);
   // Sjåføren (eller passasjeren) kan åpne hele arket i fart. Det gjelder til bilen stopper.
   const [apnet, setApnet] = useState(false);
@@ -130,14 +133,19 @@ export default function TurPagar() {
   const [mPerPunkt, setMPerPunkt] = useState(0.5);
   // GPS-status. Kartet flytter ikke prikken av små utslag når bilen står, så «mistet» gjelder
   // bare når bilen var i fart sist og det har gått over et minutt.
-  const gpsAdvarsel = !posisjon
-    ? "Venter på GPS-signal …"
+  const gps: GpsStatus = !posisjon
+    ? "soker"
     : (posisjon.fart ?? 0) >= 2 && na - posisjon.t > 60_000
-      ? "Mistet GPS-signal. Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
-      : posisjon.noyaktighet > 500
-        ? "Posisjonen er grov. Slå på «Nøyaktig posisjon» for SpjelkDrift i Innstillinger."
-      : posisjon.noyaktighet > 50
-        ? "Svakt GPS-signal, posisjonen kan være unøyaktig"
+      ? "borte"
+      : posisjon.noyaktighet > 25
+        ? "svak"
+        : "god";
+  // Merket sier hvordan det står til. Teksten vises bare når sjåføren kan gjøre noe med det.
+  const gpsAdvarsel =
+    gps === "borte"
+      ? "Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
+      : posisjon && posisjon.noyaktighet > 500
+        ? "Slå på «Nøyaktig posisjon» for SpjelkDrift i Innstillinger."
         : null;
 
   // Klokka på kortet.
@@ -217,7 +225,7 @@ export default function TurPagar() {
     // som pilen, så de holder følge.
     if (retning != null) sisteRetning.current = retning;
     if (!folg || !posisjon) return;
-    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 70, ark: arkHoyde };
+    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde };
     const k = omrade
       ? omradeKamera(omrade.flater, posisjon, skjerm)
       : oversikt && linje
@@ -226,7 +234,7 @@ export default function TurPagar() {
     setMPerPunkt(k.mPerPunkt);
     const { mPerPunkt: _, ...mot } = k;
     kart.current?.animateCamera(mot, { duration: GLI_MS });
-  }, [folg, posisjon, retning, kjorer, omrade, oversikt, linje, arkHoyde, skjermHoyde, skjermBredde]);
+  }, [folg, posisjon, retning, kjorer, omrade, oversikt, linje, arkHoyde, kortHoyde, skjermHoyde, skjermBredde]);
 
   // Et lite dunk når bilen er framme, så sjåføren slipper å følge med på skjermen.
   useEffect(() => {
@@ -370,17 +378,17 @@ export default function TurPagar() {
 
       {/* Øverst: tid og hvor mange steder som er ferdige. Til høyre: kartlag og følg bilen. */}
       <View style={[styles.topp, { top: inn.top + 8 }]} pointerEvents="box-none">
-        <View style={[styles.statuskort, flate, { borderRadius: radius.card }]}>
+        <View onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
           <View style={styles.tidRad}>
-            <View style={[styles.prikk, { backgroundColor: tilkoblet ? c.action : c.warn }]} />
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
             {stops.length > 0 && <Text style={{ color: c.text, fontSize: 17, fontWeight: "500" }}>{ferdige} av {stops.length}</Text>}
           </View>
-          {(!tilkoblet || ventende > 50) && (
-            <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>
-              {tilkoblet ? `Sender … ${ventende} igjen` : `Ingen dekning · lagres og sendes når du har dekning${ventende > 0 ? ` (${ventende})` : ""}`}
-            </Text>
-          )}
+          <View style={styles.merker}>
+            <DekningMerke />
+            <GpsMerke status={gps} />
+          </View>
+          {!tilkoblet && <Text style={{ color: c.text, fontSize: 15 }}>Alt lagres på telefonen</Text>}
+          {tilkoblet && ventende > 50 && <Text style={{ color: c.muted, fontSize: 14 }}>Sender … {ventende} igjen</Text>}
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
           {modus === "forgrunn" &&
             (erExpoGo ? (
@@ -656,6 +664,7 @@ const styles = StyleSheet.create({
   tidRad: { flexDirection: "row", alignItems: "center", gap: 8 },
   prikk: { width: 10, height: 10, borderRadius: 5 },
   tid: { fontSize: 24, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  merker: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
   lagmeny: { position: "absolute", width: 180, padding: 8, gap: 4 },
   lagvalg: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10 },
