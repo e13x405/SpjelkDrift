@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO site_visits (organization_id, trip_id, site_id, status, status_at, skip_reason)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           ON CONFLICT (trip_id, site_id) DO UPDATE\n              SET status = EXCLUDED.status, status_at = EXCLUDED.status_at, skip_reason = EXCLUDED.skip_reason",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7a5d80b7f399f5b24b53d3df74751e1ebba62f82a7aa00edd8c57d2c56527974"
+}
