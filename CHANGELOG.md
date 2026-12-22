@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turskjermen: kartet først, og tydelig hvor du skal
+- Veien til neste sted er tegnet i blått langs veinettet, og stedet har et skilt med navn. Avstanden er langs veien.
+  Uten dekning vises en stiplet, rett linje.
+- Før du kjører, viser kartet hele veien fram. Når du kjører, følger det bilen.
+- Feltet nederst er omtrent halvparten så høyt. Aktivitet, stedslisten, «Finn et sted», «Nytt sted her» og
+  «Avslutt turen» ligger bak knappen til venstre for «Ferdig».
+- Sjåfører kan hente vei fra serveren (`/api/kart/snap`), ikke bare driftsledere.
+
 ### Turskjermen: hjelp inne på parkeringsplasser
 - Kjører du inn på et område som er tegnet på stedet eller i ruta, viser kartet hele plassen med øyene og står i ro.
   Det blir grønt omtrent der du har kjørt. Kantene er myke og kartet viser hvor mye GPS-en kan bomme, for telefonen

@@ -1,5 +1,6 @@
-// «Tur pågår»: kart i fullskjerm med ruten, stedene og bilen. Én hovedhandling: «Ferdig med stedet».
-// Over hovedknappen velger sjåføren hva hen gjør (brøyting, strøing …) med ett trykk.
+// «Tur pågår»: kart i fullskjerm med veien til neste sted. Én hovedhandling: «Ferdig».
+// Arket nederst er lite, så kartet får plassen. Bytte av aktivitet, stedslisten og «Avslutt turen» ligger i arket
+// når det åpnes med knappen til venstre for hovedknappen.
 // Inne på et tegnet område (parkeringsplass) står kartet i ro og viser omtrent hvor bilen har kjørt.
 // I fart vises bare det som kan leses på et øyekast: hvor langt det er, hvilken vei, og navnet på stedet.
 import * as Haptics from "expo-haptics";
@@ -24,6 +25,8 @@ import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } 
 import { lagOmrader, omradeKamera } from "../lib/omrade";
 import { useKjorer } from "../lib/useKjorer";
 import { useOmrade } from "../lib/useOmrade";
+import { useVei } from "../lib/useVei";
+import { langs, veiKamera } from "../lib/vei";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
@@ -61,6 +64,8 @@ const DEKKER = ["broyting", "stroing", "hovling"];
 function visAvstand(m: number) {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
+
+const tilKart = (p: { lat: number; lon: number }) => ({ latitude: p.lat, longitude: p.lon });
 
 function visVarighet(fraIso: string) {
   const min = Math.max(0, Math.round((Date.now() - Date.parse(fraIso)) / 60_000));
@@ -164,21 +169,6 @@ export default function TurPagar() {
     return av;
   }, [tur?.id]);
 
-  const sisteRetning = useRef(0);
-  useEffect(() => {
-    // Som i Apple Maps: kartet følger bilen og snur seg etter kjøreretningen. Kameraet glir like lenge
-    // som pilen, så de holder følge.
-    if (retning != null) sisteRetning.current = retning;
-    if (!folg || !posisjon) return;
-    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 110, ark: arkHoyde };
-    const k = omrade
-      ? omradeKamera(omrade.flater, posisjon, skjerm)
-      : kamera(posisjon, sisteRetning.current, kjorer ? (posisjon.fart ?? 0) : 0, skjerm);
-    setMPerPunkt(k.mPerPunkt);
-    const { mPerPunkt: _, ...mot } = k;
-    kart.current?.animateCamera(mot, { duration: GLI_MS });
-  }, [folg, posisjon, retning, kjorer, omrade, arkHoyde, skjermHoyde, skjermBredde]);
-
   // Er kartet flyttet, går det tilbake til bilen av seg selv under kjøring.
   useEffect(() => {
     if (folg || !(kjorer || omrade)) return;
@@ -202,13 +192,41 @@ export default function TurPagar() {
   if (hjelper) gjenstar.reverse();
   const her = posisjon ? stedetHer(posisjon, gjenstar) : undefined;
   const neste = gjenstar.find((s) => s.site_id === valgtSted) ?? her ?? gjenstar[0] ?? null;
-  const avstandNeste = useMemo(
-    () => (neste && posisjon ? tilSted(posisjon, neste) : null),
-    [neste, posisjon],
-  );
   const framme = !!neste && !!posisjon && erFramme(posisjon, neste);
+  const vei = useVei(posisjon, framme ? null : neste);
+  /** Veien som tegnes. Uten veitjenesten eller dekning er det en rett, stiplet linje. */
+  const linje = useMemo(
+    () => (!neste || !posisjon || framme ? null : (vei?.vei ?? [{ lat: posisjon.lat, lon: posisjon.lon }, { lat: neste.lat, lon: neste.lon }])),
+    [vei, posisjon, neste?.site_id, framme],
+  );
+  // Langs veien når vi har den, ellers i luftlinje.
+  const avstandNeste = vei?.m ?? (neste && posisjon ? tilSted(posisjon, neste) : null);
   /** Bilen er inne på området til stedet arket viser. */
   const paaOmradet = !!omrade && !!neste && omrade.siteId === neste.site_id;
+
+  // Før sjåføren har kjørt i vei mot stedet, viser kartet hele veien dit. Etterpå følger det bilen.
+  const [paaVei, setPaaVei] = useState<string | null>(null);
+  useEffect(() => {
+    if (kjorer && neste) setPaaVei(neste.site_id);
+  }, [kjorer, neste?.site_id]);
+  const oversikt = !!linje && paaVei !== neste?.site_id;
+
+  const sisteRetning = useRef(0);
+  useEffect(() => {
+    // Som i Apple Maps: kartet følger bilen og snur seg etter kjøreretningen. Kameraet glir like lenge
+    // som pilen, så de holder følge.
+    if (retning != null) sisteRetning.current = retning;
+    if (!folg || !posisjon) return;
+    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 70, ark: arkHoyde };
+    const k = omrade
+      ? omradeKamera(omrade.flater, posisjon, skjerm)
+      : oversikt && linje
+        ? veiKamera(linje, skjerm)
+        : kamera(posisjon, sisteRetning.current, kjorer ? (posisjon.fart ?? 0) : 0, skjerm);
+    setMPerPunkt(k.mPerPunkt);
+    const { mPerPunkt: _, ...mot } = k;
+    kart.current?.animateCamera(mot, { duration: GLI_MS });
+  }, [folg, posisjon, retning, kjorer, omrade, oversikt, linje, arkHoyde, skjermHoyde, skjermBredde]);
 
   // Et lite dunk når bilen er framme, så sjåføren slipper å følge med på skjermen.
   useEffect(() => {
@@ -235,7 +253,7 @@ export default function TurPagar() {
 
   if (!tur) return <Redirect href="/" />;
 
-  /** «Ferdig med stedet» med Angre i beskjeden, så et feiltrykk med hansker lett rettes. */
+  /** «Ferdig» med Angre i beskjeden, så et feiltrykk med hansker lett rettes. */
   function ferdigMedSted(s: Stopp, at?: number) {
     void settStatus(s.site_id, "ferdig", at);
     if (at == null || valgtSted === s.site_id) setValgtSted(null);
@@ -248,6 +266,7 @@ export default function TurPagar() {
     });
   }
   const igjen = stops.length - ferdige;
+  const aktivitetNavn = AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn ?? "Mer";
 
   /** Kort oppsummering etter turen, så sjåføren ser at den er lagret. */
   async function avsluttTuren() {
@@ -274,6 +293,12 @@ export default function TurPagar() {
       <Ikon navn={navn} farge={aktiv ? c.link : c.text} />
     </Pressable>
   );
+
+  function nyttStedHer() {
+    if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
+    setVisListe(false);
+    setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
+  }
 
   const markorFarge = (s: Stopp) =>
     s.status === "ferdig" ? c.ok : s.status === "hoppet_over" ? c.muted : s.status === "besokt" ? c.action : c.surface;
@@ -304,12 +329,28 @@ export default function TurPagar() {
         {kilde.url && (
           <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         )}
-        <RuteTegning veier={omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning} />
+        <RuteTegning dempet={!!linje} veier={omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning} />
         {omrade && <OmradeTegning omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
-        {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
-        {stops.map((s) => (
+        {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
+        {/* Veien til neste sted er det tydeligste på kartet. */}
+        {linje && !omrade && (
+          <>
+            {vei && <Polyline coordinates={linje.map(tilKart)} strokeColor={c.onAction} strokeWidth={12} lineCap="round" lineJoin="round" zIndex={3} />}
+            <Polyline coordinates={linje.map(tilKart)} strokeColor={c.action} strokeWidth={vei ? 8 : 5} lineDashPattern={vei ? undefined : [10, 10]} lineCap="round" lineJoin="round" zIndex={4} />
+          </>
+        )}
+        {neste && linje && !omrade && (
+          <Marker key={`neste-${neste.site_id}-${scheme}`} coordinate={{ latitude: neste.lat, longitude: neste.lon }} anchor={{ x: 0.5, y: 1 }} centerOffset={{ x: 0, y: -31 }} tracksViewChanges={false} zIndex={8}>
+            <View style={styles.skilt}>
+              <Text style={[styles.skiltTekst, { color: c.onAction, backgroundColor: c.action, borderColor: c.onAction }]} numberOfLines={1}>{neste.name}</Text>
+              <View style={[styles.skiltPinne, { backgroundColor: c.onAction }]} />
+              <View style={[styles.skiltFot, { backgroundColor: c.action, borderColor: c.onAction }]} />
+            </View>
+          </Marker>
+        )}
+        {stops.filter((s) => s.site_id !== neste?.site_id || !linje || !!omrade).map((s) => (
           <Marker
-            key={`${s.site_id}-${s.status}-${s === neste}`}
+            key={`${s.site_id}-${s.status}`}
             coordinate={{ latitude: s.lat, longitude: s.lon }}
             title={s.name}
             description={STATUSTEKST[s.status]}
@@ -319,8 +360,7 @@ export default function TurPagar() {
             <View
               style={[
                 styles.stedPrikk,
-                { backgroundColor: markorFarge(s), borderColor: s === neste ? c.action : c.bg },
-                s === neste && styles.stedPrikkNeste,
+                { backgroundColor: markorFarge(s), borderColor: s.status === "venter" ? c.muted : c.bg },
               ]}
             />
           </Marker>
@@ -328,23 +368,14 @@ export default function TurPagar() {
         {posisjon && <BilMarkor pos={posisjon} retning={retning} />}
       </MapView>
 
-      {/* Øverst: tid, rute og framdrift. Til høyre: kartlag og følg bilen. */}
+      {/* Øverst: tid og hvor mange steder som er ferdige. Til høyre: kartlag og følg bilen. */}
       <View style={[styles.topp, { top: inn.top + 8 }]} pointerEvents="box-none">
         <View style={[styles.statuskort, flate, { borderRadius: radius.card }]}>
           <View style={styles.tidRad}>
             <View style={[styles.prikk, { backgroundColor: tilkoblet ? c.action : c.warn }]} />
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
+            {stops.length > 0 && <Text style={{ color: c.text, fontSize: 17, fontWeight: "500" }}>{ferdige} av {stops.length}</Text>}
           </View>
-          <Text style={{ color: c.muted, fontSize: 13 }}>
-            {hjelper ? `Hjelper ${hjelper.navn} · ` : ""}
-            {tur.route_name ?? "Uten rute"}
-            {stops.length > 0 ? ` · ${ferdige} av ${stops.length} ferdig` : ""}
-          </Text>
-          {stops.length > 0 && (
-            <View style={[styles.framdrift, { backgroundColor: c.raised }]}>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: c.ok, width: `${Math.round((100 * ferdige) / stops.length)}%` }} />
-            </View>
-          )}
           {(!tilkoblet || ventende > 50) && (
             <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>
               {tilkoblet ? `Sender … ${ventende} igjen` : `Ingen dekning · lagres og sendes når du har dekning${ventende > 0 ? ` (${ventende})` : ""}`}
@@ -365,12 +396,6 @@ export default function TurPagar() {
           {!enkel && ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
           {!folg && ikonknapp("folg", "Følg bilen", () => setFolg(true))}
-          {!enkel && !paaOmradet && ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
-          {!enkel && !paaOmradet && ikonknapp("pluss", "Nytt sted her", () => {
-            if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
-            setVisLag(false);
-            setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
-          }, !!nyttHer)}
         </View>}
       </View>
 
@@ -449,7 +474,7 @@ export default function TurPagar() {
             style={styles.iFart}
           >
             {posisjon && (
-              <View style={[styles.pil, { backgroundColor: c.accentBg, transform: [{ rotate: `${Math.round(peiling(posisjon, neste) - sisteRetning.current)}deg` }] }]}>
+              <View style={[styles.pil, { backgroundColor: c.accentBg, transform: [{ rotate: `${Math.round(peiling(posisjon, vei ? langs(vei.vei, 60) : neste) - sisteRetning.current)}deg` }] }]}>
                 <Ikon navn="kjor" farge={c.link} str={38} fylt />
               </View>
             )}
@@ -462,23 +487,22 @@ export default function TurPagar() {
           <>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={visListe ? "Skjul stedene" : "Vis alle steder"}
+          accessibilityLabel={visListe ? "Lukk" : "Vis mer"}
           onPress={() => setVisListe((v) => !v)}
           style={styles.handtak}
-          disabled={stops.length === 0}
         >
           <View style={[styles.handtakStrek, { backgroundColor: c.line }]} />
         </Pressable>
 
         <View style={styles.nesteRad}>
-          <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => setVisListe((v) => !v)} disabled={stops.length === 0}>
+          <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => setVisListe((v) => !v)}>
             {neste ? (
               <>
                 <Text style={[styles.overskrift, { color: c.link }]}>
                   {framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
                 </Text>
                 <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={1}>{neste.name}</Text>
-                {!!merknad && (
+                {!!merknad && (framme || visListe) && (
                   <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
                 )}
               </>
@@ -502,7 +526,12 @@ export default function TurPagar() {
           )}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aktiviteter}>
+        {visListe && (
+          <Text style={{ color: c.muted, fontSize: 15, paddingHorizontal: 2 }}>
+            {hjelper ? `Hjelper ${hjelper.navn} · ` : ""}{tur.route_name ?? "Uten rute"}
+          </Text>
+        )}
+        {visListe && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aktiviteter}>
           {AKTIVITETER.map((a) => {
             const valgt = a.verdi === aktivitet;
             return (
@@ -511,7 +540,10 @@ export default function TurPagar() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: valgt }}
                 accessibilityLabel={`Aktivitet: ${a.navn}`}
-                onPress={() => void velgAktivitet(a.verdi)}
+                onPress={() => {
+                  void velgAktivitet(a.verdi);
+                  setVisListe(false);
+                }}
                 style={[
                   styles.aktivitet,
                   graa,
@@ -523,10 +555,23 @@ export default function TurPagar() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </ScrollView>}
+
+        {visListe && (
+          <View style={styles.knapperad}>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/steder")} style={[styles.halv, graa]}>
+              <Ikon navn="sok" farge={c.text} str={20} />
+              <Text style={[styles.halvTekst, { color: c.text }]}>Finn et sted</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={nyttStedHer} style={[styles.halv, graa]}>
+              <Ikon navn="pluss" farge={c.text} str={20} />
+              <Text style={[styles.halvTekst, { color: c.text }]}>Nytt sted her</Text>
+            </Pressable>
+          </View>
+        )}
 
         {visListe && stops.length > 0 && (
-          <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 6 }}>
+          <ScrollView style={{ maxHeight: 200 }} contentContainerStyle={{ gap: 6 }}>
             {stops.map((s) => {
               const gjort = s.status === "ferdig" || s.status === "hoppet_over";
               return (
@@ -544,7 +589,7 @@ export default function TurPagar() {
                   >
                     <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{s.name}</Text>
                     <Text style={{ color: c.muted, fontSize: 13 }}>
-                      {s === neste ? "Nå" : STATUSTEKST[s.status]}
+                      {s.site_id === neste?.site_id ? "Nå" : STATUSTEKST[s.status]}
                       {s.colleague ? ` av ${s.colleague}` : ""}
                     </Text>
                   </Pressable>
@@ -564,24 +609,39 @@ export default function TurPagar() {
           </ScrollView>
         )}
 
-        {neste ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => ferdigMedSted(neste)}
-              style={({ pressed }) => [styles.hovedknapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton, opacity: pressed ? 0.9 : 1 }]}
-            >
-              <Ikon navn="hake" farge={c.onAction} str={24} />
-              <Text style={[styles.hovedTekst, { color: c.onAction }]}>Ferdig med stedet</Text>
-            </Pressable>
-            <HoldKnapp
-              tekst="Avslutt turen"
-              holdTekst={igjen > 0 ? `Hold inne · ${igjen} ${igjen === 1 ? "sted" : "steder"} er ikke ferdig` : "Hold inne"}
-              onFerdig={() => void avsluttTuren()}
-            />
-          </>
-        ) : (
-          <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avsluttTuren()} />
+        <View style={styles.knapperad}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={visListe ? "Lukk" : `${aktivitetNavn}. Bytt aktivitet, se stedene eller avslutt turen`}
+            accessibilityState={{ expanded: visListe }}
+            onPress={() => setVisListe((v) => !v)}
+            style={[styles.mer, graa, { minHeight: size.gloveButton }]}
+          >
+            <Text style={[styles.halvTekst, { color: c.text }]} numberOfLines={1}>{visListe ? "Lukk" : aktivitetNavn}</Text>
+            {!visListe && <Text style={{ color: c.muted, fontSize: 13 }}>Bytt og mer</Text>}
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            {neste ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ferdig med stedet"
+                onPress={() => ferdigMedSted(neste)}
+                style={({ pressed }) => [styles.hovedknapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton, opacity: pressed ? 0.9 : 1 }]}
+              >
+                <Ikon navn="hake" farge={c.onAction} str={24} />
+                <Text style={[styles.hovedTekst, { color: c.onAction }]}>Ferdig</Text>
+              </Pressable>
+            ) : (
+              <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avsluttTuren()} />
+            )}
+          </View>
+        </View>
+        {visListe && neste && (
+          <HoldKnapp
+            tekst="Avslutt turen"
+            holdTekst={igjen > 0 ? `Hold inne · ${igjen} ${igjen === 1 ? "sted" : "steder"} er ikke ferdig` : "Hold inne"}
+            onFerdig={() => void avsluttTuren()}
+          />
         )}
           </>
         )}
@@ -595,13 +655,12 @@ const styles = StyleSheet.create({
   statuskort: { paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
   tidRad: { flexDirection: "row", alignItems: "center", gap: 8 },
   prikk: { width: 10, height: 10, borderRadius: 5 },
-  framdrift: { height: 6, borderRadius: 3, marginTop: 6, overflow: "hidden", minWidth: 160 },
   tid: { fontSize: 24, fontWeight: "700", fontVariant: ["tabular-nums"] },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
   lagmeny: { position: "absolute", width: 180, padding: 8, gap: 4 },
   lagvalg: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10 },
   overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
-  ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   kreditering: { position: "absolute", top: -26, left: 8, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
   omtrentlig: { position: "absolute", top: -36, right: 12, fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
   handtak: { alignSelf: "center", paddingTop: 10, paddingHorizontal: 24, paddingBottom: 2 },
@@ -610,6 +669,14 @@ const styles = StyleSheet.create({
   stedNavn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.5 },
   listeRad: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12 },
   aktiviteter: { gap: 8 },
+  knapperad: { flexDirection: "row", gap: 10 },
+  halv: { flex: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  halvTekst: { fontSize: 17, fontWeight: "600" },
+  mer: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  skilt: { alignItems: "center", maxWidth: 220 },
+  skiltTekst: { fontSize: 17, fontWeight: "700", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 2, overflow: "hidden" },
+  skiltPinne: { width: 3, height: 10 },
+  skiltFot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
   kjor: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
   sporsmal: { paddingTop: 20, gap: 10 },
@@ -620,5 +687,4 @@ const styles = StyleSheet.create({
   hovedknapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   hovedTekst: { fontSize: 21, fontWeight: "600" },
   stedPrikk: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
-  stedPrikkNeste: { width: 24, height: 24, borderRadius: 12, borderWidth: 4 },
 });
