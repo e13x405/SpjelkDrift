@@ -6,6 +6,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Færre trykk etter turen og i listene
 - Er flere steder ikke markert når du avslutter, kan du svare «Ferdig med de 3 der bilen var» med ett trykk.
+- Er en kollega fortsatt ute, sender «Tilby Ola hjelp» spørsmålet med en gang.
 - Portkoden vises rett på stedet, uten å trykke «Vis» først.
 - Varsler, «Kall ut» og svar på utkall er rolige lister, og nye varsler har en blå prikk.
 

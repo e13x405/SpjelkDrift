@@ -1,6 +1,6 @@
 // Hjelp en kollega: hvem som er ute, hvor mye som er igjen, og ett trykk for å spørre. Krever dekning.
-import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AktivitetValg } from "../components/AktivitetValg";
@@ -20,6 +20,9 @@ export default function Kolleger() {
   const [kolleger, setKolleger] = useState<Kollega[] | null>(null);
   const [feil, setFeil] = useState<string | null>(null);
   const [opptatt, setOpptatt] = useState(false);
+  /** Turen sjåføren alt har trykket «Tilby hjelp» for på kartet. */
+  const { tilby } = useLocalSearchParams<{ tilby?: string }>();
+  const tilbudt = useRef(false);
 
   const les = useCallback(async () => {
     try {
@@ -43,6 +46,14 @@ export default function Kolleger() {
     await les();
     setOpptatt(false);
   }
+
+  // Hjelpen er alt tilbudt på kartet, så spørsmålet sendes uten et trykk til.
+  useEffect(() => {
+    const k = kolleger?.find((x) => x.trip_id === tilby);
+    if (!k || tilbudt.current) return;
+    tilbudt.current = true;
+    if (!k.request && !tur) void spor(k);
+  }, [kolleger, tilby]);
 
   async function hjelp(k: Kollega) {
     const rute = ruter.find((r) => r.id === k.route_id);

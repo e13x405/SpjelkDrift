@@ -408,6 +408,8 @@ export function Kartskjerm() {
     const uten = gjenstar.filter((s) => !hjelper || s.status === "besokt");
     if (uten.length === 0) return void avsluttTuren();
     lukk();
+    // «Ferdig: …» fra siste sted skal ikke ligge oppå listen.
+    lukkMelding();
     setUmarkerte(uten.map((s) => s.site_id));
   }
 
