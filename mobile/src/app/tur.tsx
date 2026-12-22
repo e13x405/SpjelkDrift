@@ -1,9 +1,11 @@
 // «Tur pågår»: kart i fullskjerm med ruten, stedene og bilen. Én hovedhandling: «Ferdig med stedet».
 // Over hovedknappen velger sjåføren hva hen gjør (brøyting, strøing …) med ett trykk.
+// I fart vises bare det som kan leses på et øyekast: hvor langt det er, hvilken vei, og navnet på stedet.
+import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
@@ -16,14 +18,17 @@ import { erExpoGo } from "../lib/gps";
 import { meld } from "../lib/melding";
 import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
+import { forlatt, FRAMME_M, kamera, peiling, stedetHer, type Opphold } from "../lib/kjoring";
+import { useKjorer } from "../lib/useKjorer";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 
 // Kartverkets åpne WMTS-cache (gratis, krever kreditering «© Kartverket»).
-type Kartlag = "topo" | "graatone" | "flyfoto";
-type Lagkilde = { navn: string; url: string; kreditt: string; maksZoom: number };
+type Kartlag = "topo" | "graatone" | "flyfoto" | "natt";
+/** Uten url er det kartet som følger med telefonen. */
+type Lagkilde = { navn: string; url?: string; kreditt?: string; maksZoom: number };
 const KARTLAG: Partial<Record<Kartlag, Lagkilde>> = {
   topo: { navn: "Kart", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png", kreditt: "© Kartverket", maksZoom: 18 },
   graatone: { navn: "Gråtone", url: "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png", kreditt: "© Kartverket", maksZoom: 18 },
@@ -38,6 +43,8 @@ if (FLYFOTO_URL) {
     maksZoom: Number(process.env.EXPO_PUBLIC_FLYFOTO_MAKS_ZOOM ?? 19),
   };
 }
+// Kartverkets kart er lyst og blender i en mørk bil. iPhone har et mørkt kart innebygd.
+if (Platform.OS === "ios") KARTLAG.natt = { navn: "Mørkt", maksZoom: 19 };
 const kartlagListe = Object.keys(KARTLAG) as Kartlag[];
 
 const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDelta: 8 };
@@ -54,9 +61,6 @@ function avstandM(a: { lat: number; lon: number }, b: { lat: number; lon: number
 function visAvstand(m: number) {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
-
-/** Så nært regnes bilen for å være framme på stedet. */
-const FRAMME_M = 80;
 
 function visVarighet(fraIso: string) {
   const min = Math.max(0, Math.round((Date.now() - Date.parse(fraIso)) / 60_000));
@@ -84,7 +88,9 @@ export default function TurPagar() {
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
-  const [lag, setLag] = useState<Kartlag>("topo");
+  // Til sjåføren velger selv, følger kartet lys og mørk modus.
+  const [valgtLag, setLag] = useState<Kartlag | null>(null);
+  const lag = valgtLag ?? (scheme === "dark" && KARTLAG.natt ? "natt" : "topo");
   const kilde = KARTLAG[lag] ?? KARTLAG.topo!;
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
@@ -92,6 +98,14 @@ export default function TurPagar() {
   // Hvor bilen sto da sjåføren trykket «Nytt sted», så punktet ikke flytter seg mens navnet skrives.
   const [nyttHer, setNyttHer] = useState<{ lat: number; lon: number } | null>(null);
   const [na, setNa] = useState(Date.now());
+  const { height: skjermHoyde } = useWindowDimensions();
+  const [arkHoyde, setArkHoyde] = useState(0);
+  const kjorer = useKjorer(posisjon);
+  // Sjåføren (eller passasjeren) kan åpne hele arket i fart. Det gjelder til bilen stopper.
+  const [apnet, setApnet] = useState(false);
+  // Steder bilen har kjørt fra uten at de er markert ferdig.
+  const opphold = useRef<Opphold>(new Map());
+  const [forlatte, setForlatte] = useState<{ sted: Stopp; at: number }[]>([]);
   // Veier og områder som er tegnet i ruten, fra mellomlageret så de vises uten dekning også.
   const [ruteTegning, setRuteTegning] = useState<Rute["roads"]>([]);
   const ruteId = tur?.route_id ?? null;
@@ -120,12 +134,11 @@ export default function TurPagar() {
     return () => clearInterval(id);
   }, []);
 
-  // Expo Go har ikke bakgrunns-GPS, så skjermen må holdes på.
+  // Telefonen står i holder, så skjermen holdes på så lenge turen vises.
   useEffect(() => {
-    if (modus !== "forgrunn") return;
     void activateKeepAwakeAsync("tur");
     return () => void deactivateKeepAwake("tur");
-  }, [modus]);
+  }, []);
 
   // Sporet leses fra telefonen, høyst hvert 5. sekund.
   useEffect(() => {
@@ -144,15 +157,30 @@ export default function TurPagar() {
     return av;
   }, [tur?.id]);
 
+  const sisteRetning = useRef(0);
   useEffect(() => {
     // Som i Apple Maps: kartet følger bilen og snur seg etter kjøreretningen. Kameraet glir like lenge
     // som pilen, så de holder følge.
+    if (retning != null) sisteRetning.current = retning;
     if (!folg || !posisjon) return;
     kart.current?.animateCamera(
-      { center: { latitude: posisjon.lat, longitude: posisjon.lon }, zoom: 16, ...(retning != null ? { heading: retning } : {}) },
+      kamera(posisjon, sisteRetning.current, kjorer ? (posisjon.fart ?? 0) : 0, { hoyde: skjermHoyde, topp: inn.top + 110, ark: arkHoyde }),
       { duration: GLI_MS },
     );
-  }, [folg, posisjon, retning]);
+  }, [folg, posisjon, retning, kjorer, arkHoyde, skjermHoyde]);
+
+  // Er kartet flyttet, går det tilbake til bilen av seg selv under kjøring.
+  useEffect(() => {
+    if (folg || !kjorer) return;
+    const id = setTimeout(() => setFolg(true), 12_000);
+    return () => clearTimeout(id);
+  }, [folg, kjorer]);
+
+  useEffect(() => {
+    if (!kjorer) return setApnet(false);
+    setVisListe(false);
+    setVisLag(false);
+  }, [kjorer]);
 
   const stops = tur?.stops ?? [];
   const ferdige = stops.filter((s) => s.status === "ferdig" || s.status === "hoppet_over").length;
@@ -160,27 +188,43 @@ export default function TurPagar() {
   // Hjelperen tar ruta bakfra, så de to møtes på midten og ikke kjører til samme sted.
   const gjenstar = stops.filter((s) => s.status === "venter" || s.status === "besokt");
   if (hjelper) gjenstar.reverse();
-  const her = posisjon
-    ? gjenstar
-        .map((s) => ({ s, m: avstandM(posisjon, s) }))
-        .filter((x) => x.m <= FRAMME_M)
-        .sort((a, b) => a.m - b.m)[0]?.s
-    : undefined;
+  const her = posisjon ? stedetHer(posisjon, gjenstar) : undefined;
   const neste = gjenstar.find((s) => s.site_id === valgtSted) ?? her ?? gjenstar[0] ?? null;
   const avstandNeste = useMemo(
     () => (neste && posisjon ? avstandM(posisjon, neste) : null),
     [neste, posisjon],
   );
   const framme = avstandNeste != null && avstandNeste <= FRAMME_M;
+
+  // Et lite dunk når bilen er framme, så sjåføren slipper å følge med på skjermen.
+  useEffect(() => {
+    if (framme) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  }, [framme, neste?.site_id]);
+
+  // Har bilen vært på et sted og kjørt videre, spør vi om det er ferdig, så det ikke glemmes.
+  useEffect(() => {
+    if (!posisjon || posisjon.noyaktighet > 50) return;
+    const nye = forlatt(opphold.current, posisjon, gjenstar);
+    if (nye.length > 0) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    setForlatte((f) => {
+      const igjen = f.filter((x) => x.sted.site_id !== her?.site_id && !nye.some((n) => n.sted.site_id === x.sted.site_id));
+      return nye.length === 0 && igjen.length === f.length ? f : [...igjen, ...nye];
+    });
+  }, [posisjon]);
+  const sporOm = forlatte.find((f) => gjenstar.some((s) => s.site_id === f.sted.site_id));
+  const glemSporsmal = (id: string) => setForlatte((f) => f.filter((x) => x.sted.site_id !== id));
+
+  /** I fart, på vei til neste sted: bare det viktigste. */
+  const enkel = kjorer && !framme && !apnet && !!neste;
   // Portkode og «pass opp for …» står på stedet, og skal vises der jobben gjøres.
   const merknad = neste ? steder.find((s) => s.id === neste.site_id)?.note : null;
 
   if (!tur) return <Redirect href="/" />;
 
   /** «Ferdig med stedet» med Angre i beskjeden, så et feiltrykk med hansker lett rettes. */
-  function ferdigMedSted(s: Stopp) {
-    void settStatus(s.site_id, "ferdig");
-    setValgtSted(null);
+  function ferdigMedSted(s: Stopp, at?: number) {
+    void settStatus(s.site_id, "ferdig", at);
+    if (at == null || valgtSted === s.site_id) setValgtSted(null);
     meld({
       tekst: `Ferdig: ${s.name}`,
       undertekst: tilkoblet ? undefined : "Lagret på telefonen, sendes når du har dekning",
@@ -242,7 +286,9 @@ export default function TurPagar() {
         onPanDrag={() => setFolg(false)}
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
-        <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
+        {kilde.url && (
+          <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
+        )}
         <RuteTegning veier={ruteTegning} />
         {sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
         {stops.map((s) => (
@@ -299,17 +345,17 @@ export default function TurPagar() {
             ))}
         </View>
         {/* Én samlet stripe, som i Apple Kart. */}
-        <View style={[flate, { borderRadius: radius.card, overflow: "hidden" }]}>
-          {ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
+        {(!enkel || !folg) && <View style={[flate, { borderRadius: radius.card, overflow: "hidden" }]}>
+          {!enkel && ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
           {!folg && ikonknapp("folg", "Følg bilen", () => setFolg(true))}
-          {ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
-          {ikonknapp("pluss", "Nytt sted her", () => {
+          {!enkel && ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
+          {!enkel && ikonknapp("pluss", "Nytt sted her", () => {
             if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
             setVisLag(false);
             setNyttHer({ lat: posisjon.lat, lon: posisjon.lon });
           }, !!nyttHer)}
-        </View>
+        </View>}
       </View>
 
       {visLag && (
@@ -355,8 +401,46 @@ export default function TurPagar() {
       )}
 
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres. */}
-      {!nyttHer && <View style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
-        <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>
+      {!nyttHer && <View onLayout={(e) => setArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
+        {kilde.kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>}
+        {sporOm ? (
+          <View style={styles.sporsmal}>
+            <Text style={[styles.overskrift, { color: c.muted }]}>Du har kjørt videre</Text>
+            <Text style={[styles.stedNavn, { color: c.text, marginBottom: 6 }]} numberOfLines={2}>Ferdig med {sporOm.sted.name}?</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                glemSporsmal(sporOm.sted.site_id);
+                ferdigMedSted(sporOm.sted, sporOm.at);
+              }}
+              style={({ pressed }) => [styles.hovedknapp, { backgroundColor: c.action, borderRadius: radius.control, minHeight: size.gloveButton, opacity: pressed ? 0.9 : 1 }]}
+            >
+              <Ikon navn="hake" farge={c.onAction} str={24} />
+              <Text style={[styles.hovedTekst, { color: c.onAction }]}>Ja, ferdig</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => glemSporsmal(sporOm.sted.site_id)} style={[styles.hovedknapp, graa]}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Nei, jeg skal tilbake</Text>
+            </Pressable>
+          </View>
+        ) : enkel && neste ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Neste: ${neste.name}${avstandNeste != null ? `, ${visAvstand(avstandNeste)}` : ""}. Vis mer`}
+            onPress={() => setApnet(true)}
+            style={styles.iFart}
+          >
+            {posisjon && (
+              <View style={[styles.pil, { backgroundColor: c.accentBg, transform: [{ rotate: `${Math.round(peiling(posisjon, neste) - sisteRetning.current)}deg` }] }]}>
+                <Ikon navn="kjor" farge={c.link} str={38} fylt />
+              </View>
+            )}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.avstand, { color: c.text }]}>{avstandNeste != null ? visAvstand(avstandNeste) : "Neste"}</Text>
+              <Text style={{ color: c.text, fontSize: 22, fontWeight: "600" }} numberOfLines={1}>{neste.name}</Text>
+            </View>
+          </Pressable>
+        ) : (
+          <>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={visListe ? "Skjul stedene" : "Vis alle steder"}
@@ -480,6 +564,8 @@ export default function TurPagar() {
         ) : (
           <HoldKnapp variant="hoved" ikon="stopp" tekst="Avslutt turen" holdTekst="Hold inne for å avslutte" onFerdig={() => void avsluttTuren()} />
         )}
+          </>
+        )}
       </View>}
     </View>
   );
@@ -506,6 +592,10 @@ const styles = StyleSheet.create({
   aktiviteter: { gap: 8 },
   aktivitet: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
   kjor: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
+  sporsmal: { paddingTop: 20, gap: 10 },
+  iFart: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 20, paddingBottom: 6 },
+  pil: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },
+  avstand: { fontSize: 44, fontWeight: "700", letterSpacing: -1.2, fontVariant: ["tabular-nums"] },
   liteKnapp: { justifyContent: "center", paddingHorizontal: 14 },
   hovedknapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   hovedTekst: { fontSize: 21, fontWeight: "600" },

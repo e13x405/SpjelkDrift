@@ -35,7 +35,8 @@ type TurTilstand = {
   /** Gjør et hvilket som helst sted til neste på turen som pågår. */
   taSted: (sted: Sted) => Promise<void>;
   avslutt: () => Promise<void>;
-  settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null) => Promise<void>;
+  /** `at` er når det skjedde, hvis det ikke er nå. */
+  settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null, at?: number) => Promise<void>;
   oppfrisk: () => Promise<void>;
   /** Lagrer et sted der sjåføren står, også uten dekning. */
   nyttSted: (sted: { name: string; address: string | null; lat: number; lon: number; add_to_route: boolean }) => Promise<void>;
@@ -211,9 +212,9 @@ export function TurProvider({ children }: { children: ReactNode }) {
         await lager.settStopp(tur.id, [...tur.stops, stopp]);
         void synkNa();
       },
-      async settStatus(siteId, status) {
+      async settStatus(siteId, status, at) {
         if (!tur) return;
-        const naa = new Date().toISOString();
+        const naa = new Date(at ?? Date.now()).toISOString();
         const stops = tur.stops.map((s): Stopp =>
           s.site_id === siteId ? { ...s, status: status ?? "venter", left_at: status ? naa : s.left_at } : s,
         );
