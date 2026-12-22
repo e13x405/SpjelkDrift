@@ -12,10 +12,12 @@ import { klarTilStart } from "../lib/posisjonstilgang";
 import { sesongdrift, type Kollega } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
+import { useMeg } from "../lib/useMeg";
 
 export default function Kolleger() {
   const { c, radius } = useTheme();
   const { tur, ruter, start } = useTur();
+  const { turskjerm } = useMeg();
   const [kolleger, setKolleger] = useState<Kollega[] | null>(null);
   const [feil, setFeil] = useState<string | null>(null);
   const [opptatt, setOpptatt] = useState(false);
@@ -51,7 +53,7 @@ export default function Kolleger() {
     const melding = await start(rute, undefined, { tripId: k.trip_id, navn: k.user_name.split(" ")[0] });
     setOpptatt(false);
     if (melding) setFeil(melding);
-    else router.dismissTo("/tur");
+    else router.dismissTo(turskjerm);
   }
 
   return (

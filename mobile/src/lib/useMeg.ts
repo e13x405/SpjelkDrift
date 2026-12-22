@@ -57,6 +57,11 @@ export function useMeg() {
   const modul = (m: string) => !!org?.modules.find((x) => x.module === m)?.enabled;
   const leder = rolle === "administrator" || rolle === "driftsleder";
   const sesong = org?.modules.find((m) => m.module === "sesongdrift");
+  // Til organisasjon og rolle er hentet, vises tur-knappen (offline-start skal virke).
+  const kanKjore =
+    !(sesong && !sesong.enabled) &&
+    (!rolle || rolle === "administrator" || rolle === "driftsleder" || rolle === "feltarbeider" || rolle === "leverandor");
+  const ettKart = kanKjore && !modul("bygg");
   return {
     me,
     org,
@@ -65,10 +70,11 @@ export function useMeg() {
     rolle,
     leder,
     modul,
-    // Til organisasjon og rolle er hentet, vises tur-knappen (offline-start skal virke).
-    kanKjore:
-      !(sesong && !sesong.enabled) &&
-      (!rolle || rolle === "administrator" || rolle === "driftsleder" || rolle === "feltarbeider" || rolle === "leverandor"),
+    kanKjore,
+    /** Bedriften har bare Brøyting: kartet er hele appen, uten faner og uten egen turskjerm. */
+    ettKart,
+    /** Skjermen turen vises på. */
+    turskjerm: ettKart ? ("/" as const) : ("/tur" as const),
     kanKalleUt: !!sesong?.enabled && leder,
   };
 }

@@ -7,12 +7,16 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Profilbilde
 - Legg inn et bilde av deg selv under «Min konto» på web, eller trykk på navnet ditt under «Meg» i appen. En leder kan
   gjøre det for andre under Folk.
-- Bildet vises i stedet for initialene i Folk, på sjåførene i listen på Hjem når det brøytes, og i «Hjelp en kollega». Kunder ser ikke bildene.
+- Bildet vises der initialene sto: ved ruten på kartet i appen, i Folk, i listen over sjåfører på Hjem når det brøytes,
+  og i «Hjelp en kollega». Kunder ser ikke bildene av de ansatte.
 
-### Mer plass til ruten på «Nå»
-- Hilsenen og datoen er borte. Under ruten står stedene i rekkefølge, med når de sist ble brøytet. Søk
-  etter et sted ligger øverst, ved siden av varslene.
-- «Hjelp en kollega» og «Kall ut sjåfører» er flyttet til «Meg».
+### Ett kart før, under og etter turen
+- Bedrifter med bare Brøyting får kartet som forside. Det viser hele ruten, og arket nederst har «Start tur». Når du
+  starter, zoomer det samme kartet inn på bilen. Når du avslutter, zoomer det ut igjen.
+- Bytt rute, eller velg strøing i stedet for brøyting, rett over «Start tur». Dra arket opp for å se stedene i rekkefølge,
+  med når de sist ble brøytet.
+- Et utkall kommer opp i arket med ruten på kartet, og du svarer der. Etter turen ser du hvem som fortsatt er ute.
+- Fanene er borte. «Meg» åpnes med initialene dine, og der ligger «Hjelp en kollega» og «Kall ut sjåfører».
 
 ### Bedre GPS på turen
 - Sporet skal gå videre når skjermen låses eller du bytter app. Før kunne iPhone stoppe appen etter et minutt eller to.
