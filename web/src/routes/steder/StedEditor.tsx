@@ -1,23 +1,24 @@
 // Nytt eller endret sted: tegn vei (følger veien), område eller punkt, og fyll inn detaljene.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type { Geometry } from "geojson";
+import type { FeatureCollection, Geometry } from "geojson";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Ikon, type IkonNavn } from "../../ikoner";
-import { Adressesok } from "../../kart/Adressesok";
+import { Adressesok, finnAdresse } from "../../kart/Adressesok";
 import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
 import { stedLag, tegneLag } from "../../kart/lag";
 import { useTegning, type Verktoy } from "../../kart/tegning";
 import { useApper } from "../../lib/apper";
 import { bekreft } from "../../lib/bekreft";
 import { useUlagret } from "../../lib/ulagret";
-import { alleStederQuery, kunderQuery, lagreKunde, lagreSted, leggIListe, stederQuery } from "../../lib/drift";
+import { alleStederQuery, kunderQuery, lagreKunde, lagreSted, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
 import { stedTyper, visMinutter } from "../../lib/tekst";
-import type { Sted, StedType } from "../../lib/typer";
+import type { Kunde, Sted, StedType } from "../../lib/typer";
 import { stedEditorRoute } from "../../router";
 import { ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
 import { huskValg, Valgknapper, Velger } from "../../Velger";
+import { useLeggPaRute } from "../kunder/leggPaRute";
 import { stedGeometri, stederSomGeoJson } from "./felles";
 import { StedVisning } from "./StedVisning";
 
@@ -33,6 +34,8 @@ function StedSide({ id }: { id: string }) {
   const navigate = useNavigate();
   const ny = id === "ny";
   const [endrer, setEndrer] = useState(ny);
+  // «Lagre og legg til neste» gir et tomt skjema, med samme rute som sist.
+  const [neste, setNeste] = useState({ nr: 0, rute: "" });
   const steder = useQuery(stederQuery);
   const aktivt = steder.data?.find((s) => s.id === id);
   // Et arkivert sted ligger ikke i den vanlige listen.
@@ -54,7 +57,7 @@ function StedSide({ id }: { id: string }) {
     return <ErrorText>{steder.error?.message ?? arkiv.error?.message ?? "Fant ikke stedet."}</ErrorText>;
   }
   if (sted && !endrer) return <StedVisning sted={sted} fane={fane ?? "oversikt"} endre={() => setEndrer(true)} />;
-  return <Skjema sted={sted ?? null} kundeId={kunde} ferdig={() => setEndrer(false)} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
+  return <Skjema key={neste.nr} sted={sted ?? null} kundeId={kunde} startRute={neste.rute} ferdig={() => setEndrer(false)} nesteSted={(rute) => setNeste((n) => ({ nr: n.nr + 1, rute }))} andre={(steder.data ?? []).filter((s) => s.id !== id && !s.archived)} />;
 }
 
 const verktoyFraType = (k: StedType): Verktoy =>
@@ -71,6 +74,9 @@ const verktoyListe: { id: Verktoy; navn: string; ikon: IkonNavn; hjelp: string }
   { id: "punkt", navn: "Punkt", ikon: "punkt", hjelp: "Klikk der stedet er, for eksempel en innkjørsel." },
 ];
 
+/** Det som er vanligst å brøyte hos kunden. Kan byttes med ett trykk. */
+const typeForKunde: Record<Kunde["kind"], StedType> = { privat: "privat", bedrift: "parkering", offentlig: "vei" };
+
 /** Hva neste klikk gjør, ut fra hvor langt man har kommet. */
 function nesteSteg(v: Verktoy, antall: number): string | null {
   if (v === "vei") {
@@ -85,7 +91,7 @@ function nesteSteg(v: Verktoy, antall: number): string | null {
   return antall === 0 ? null : "Punktet er satt. Klikk et annet sted i kartet for å flytte det.";
 }
 
-function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?: string; ferdig: () => void; andre: Sted[] }) {
+function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: Sted | null; kundeId?: string; startRute: string; ferdig: () => void; nesteSted: (rute: string) => void; andre: Sted[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
@@ -93,19 +99,44 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
   const tegning = useTegning(start);
 
   // Privatkunder bor som regel der det skal brøytes, så navn og adresse fylles inn fra kunden.
-  const [bor] = useState(() => (sted ? undefined : kunder.data?.find((k) => k.id === kundeId && k.kind === "privat" && k.address)));
+  const [fraKunde] = useState(() => (sted ? undefined : kunder.data?.find((k) => k.id === kundeId)));
+  const [bor] = useState(() => (fraKunde?.kind === "privat" && fraKunde.address && !andre.some((s) => s.customer_id === fraKunde.id) ? fraKunde : undefined));
   const [navn, setNavn] = useState(sted?.name ?? bor?.name ?? "");
-  const [type, setType] = useState<StedType>(sted?.kind ?? "privat");
+  const [type, setType] = useState<StedType>(sted?.kind ?? (fraKunde ? typeForKunde[fraKunde.kind] : "privat"));
   const [adresse, setAdresse] = useState(sted?.address ?? bor?.address ?? "");
   const [kunde, setKunde] = useState(sted?.customer_id ?? kundeId ?? "");
   const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
   const [notat, setNotat] = useState(sted?.note ?? "");
   const [tid, setTid] = useState(sted?.plan_minutes ? String(sted.plan_minutes) : "");
-  const bilde = JSON.stringify([navn, type, adresse, kunde, radius, notat, tid, tegning.geometri]);
+  // Adressen er nok til å plassere stedet. Tegner man i kartet, er det tegningen som gjelder.
+  const [adressepunkt, setAdressepunkt] = useState<[number, number] | null>(null);
+  const geometri: Geometry | null = tegning.tom && adressepunkt ? { type: "Point", coordinates: adressepunkt } : tegning.geometri;
+  const ruter = useQuery(ruterQuery);
+  const legg = useLeggPaRute();
+  const [rute, setRute] = useState(startRute);
+  const ruteValg = useMemo(
+    () => (ruter.data ?? []).filter((r) => !r.archived).map((r) => ({ id: r.id, navn: r.name, detalj: [r.assignment.user_name, `${r.site_ids.length} steder`].filter(Boolean).join(" · ") })),
+    [ruter.data],
+  );
+  const bilde = JSON.stringify([navn, type, adresse, kunde, rute, radius, notat, tid, tegning.geometri]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
   const [leggTilNeste, setLeggTilNeste] = useState(false);
   const [flyTil, setFlyTil] = useState<[number, number] | null>(null);
+
+  useEffect(() => {
+    if (!bor?.address) return;
+    const avbryt = new AbortController();
+    finnAdresse(bor.address, avbryt.signal).then(
+      (t) => {
+        if (!t) return;
+        setAdressepunkt([t.lon, t.lat]);
+        setFlyTil([t.lon, t.lat]);
+      },
+      () => {},
+    );
+    return () => avbryt.abort();
+  }, [bor]);
 
   // Ctrl/Cmd+Z angrer siste klikk når man ikke skriver i et felt.
   useEffect(() => {
@@ -156,7 +187,7 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
   const lagre = useMutation({
     meta: { melding: "Stedet er lagret" },
     mutationFn: () => {
-      const g = tegning.geometri as Geometry;
+      const g = geometri as Geometry;
       const punkt = g.type === "Point" ? g.coordinates : null;
       return lagreSted(sted?.id ?? null, {
         name: navn.trim(),
@@ -174,8 +205,11 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
     onSuccess: (lagret) => {
       leggIListe(queryClient, "steder", lagret);
       ulagret.slipp();
-      // «Lagre og legg til neste» beholder kunden, så flere steder hos samme kunde går raskt.
-      if (leggTilNeste && !sted) navigate({ to: "/steder/$id", params: { id: "ny" }, search: lagret.customer_id ? { kunde: lagret.customer_id } : {} });
+      // Stedet er lagret uansett. Går det galt med ruta, står det «Ikke på rute» på kunden.
+      if (rute && !sted) legg.mutate({ ruteId: rute, stedId: lagret.id });
+      // «Lagre og legg til neste» beholder kunden og ruta, så flere steder hos samme kunde går raskt.
+      if (leggTilNeste && !sted)
+        void navigate({ to: "/steder/$id", params: { id: "ny" }, search: lagret.customer_id ? { kunde: lagret.customer_id } : {} }).then(() => nesteSted(rute));
       // Et nytt sted fører tilbake til kunden det hører til, og et endret sted til visningen.
       else if (sted) ferdig();
       else if (lagret.customer_id) navigate({ to: "/kunder/$id", params: { id: lagret.customer_id } });
@@ -212,7 +246,14 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
     if (kanLagre) lagre.mutate();
   }
 
-  const kanLagre = navn.trim().length > 0 && !!tegning.geometri && !tegning.venter;
+  const visning = useMemo<FeatureCollection>(
+    () =>
+      tegning.tom && adressepunkt
+        ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { del: "form" }, geometry: { type: "Point", coordinates: adressepunkt } }] }
+        : tegning.visning,
+    [tegning.tom, tegning.visning, adressepunkt],
+  );
+  const kanLagre = navn.trim().length > 0 && !!geometri && !tegning.venter;
   const aktivt = verktoyListe.find((v) => v.id === tegning.verktoy)!;
 
   async function avbryt() {
@@ -287,7 +328,9 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
             <p className="w-full px-2 pb-1 text-[13px] leading-5 text-muted" aria-live="polite">
               {tegning.verktoy === "vei" && tegning.venter
                 ? "Finner veien …"
-                : (nesteSteg(tegning.verktoy, tegning.antall) ?? aktivt.hjelp)}
+                : (tegning.tom && adressepunkt
+                  ? "Stedet er satt på adressen. Klikk i kartet for å flytte det, eller velg Område og tegn rundt plassen."
+                  : (nesteSteg(tegning.verktoy, tegning.antall) ?? aktivt.hjelp))}
             </p>
             {tegning.verktoy === "vei" && tegning.folgVeien && tegning.snapperIkke && (
               <p className="w-full rounded-control bg-warn-bg px-3 py-2 text-[13px] leading-5 text-warn">
@@ -298,15 +341,29 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
           <div className="flex h-[calc(100vh-17rem)] min-h-[400px] flex-col">
             <Kart className="flex-1" avgrens={omfang} markor="crosshair">
               <GeoJsonLag id="andre" data={andreGeo} lag={stedLag("andre")} />
-              <GeoJsonLag id="tegning" data={tegning.visning} lag={tegneLag()} />
+              <GeoJsonLag id="tegning" data={visning} lag={tegneLag()} />
               <Klikk onKlikk={(p) => tegning.klikk(p)} />
               <FlyTil mal={flyTil} />
             </Kart>
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card bg-surface p-4 xl:max-w-md">
-          <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required autoFocus={!sted} />
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card bg-surface p-4 max-md:order-first xl:max-w-md">
+          <Adressesok
+            autoFocus={!sted}
+            verdi={adresse}
+            onEndre={(t) => {
+              setAdresse(t);
+              setAdressepunkt(null);
+            }}
+            onVelg={(t) => {
+              // Uten navn blir adressen navnet («Storgata 1»), som kan endres etterpå.
+              if (!navn.trim()) setNavn(t.tekst.split(",")[0]);
+              setFlyTil([t.lon, t.lat]);
+              setAdressepunkt([t.lon, t.lat]);
+            }}
+          />
+          <Field label="Navn" value={navn} onChange={(e) => setNavn(e.target.value)} required />
           <Valgknapper
             etikett="Type"
             valg={stedTyper}
@@ -329,16 +386,7 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
             onNy={(tekst) => nyKunde.mutate(tekst)}
           />
           <ErrorText>{nyKunde.error?.message}</ErrorText>
-          <Adressesok
-            verdi={adresse}
-            onEndre={setAdresse}
-            onVelg={(t) => {
-              // Uten navn blir adressen navnet («Storgata 1»), som kan endres etterpå.
-              if (!navn.trim()) setNavn(t.tekst.split(",")[0]);
-              setFlyTil([t.lon, t.lat]);
-              if (tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
-            }}
-          />
+          {!sted && ruteValg.length > 0 && <Velger etikett="Rute" husk="rute" tomValg="Velg senere" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={setRute} />}
           <details className="group" open={!!sted?.note || !!sted?.plan_minutes}>
             <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">
               Notat og flere valg
@@ -374,7 +422,7 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
             </div>
           </details>
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
-          {!tegning.geometri && <p className="text-sm text-muted">Tegn stedet i kartet før du lagrer.</p>}
+          {!geometri && <p className="text-sm text-muted">Velg adressen fra listen, eller klikk i kartet der stedet er.</p>}
           <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending} onClick={() => setLeggTilNeste(false)}>
             <span className="inline-flex items-center gap-2">
               <Ikon navn="lagre" />

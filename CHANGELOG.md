@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ny kunde og nytt sted på web går raskere
+- Velg adressen, så står stedet i kartet med en gang. Det trengs ikke noe klikk i kartet, men du kan fortsatt flytte
+  punktet eller tegne veien eller plassen.
+- Har en privatkunde adresse, er stedet ferdig utfylt når du kommer til det.
+- Velg ruta mens du lager stedet. «Lagre og legg til neste» gir et tomt skjema med samme kunde og rute.
+
 ### Mer plass til ruten på «Nå»
 - Hilsenen og datoen er borte. Under ruten står stedene i rekkefølge, med når de sist ble brøytet. Søk
   etter et sted ligger øverst, ved siden av varslene.
