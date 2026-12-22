@@ -20,6 +20,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Kummene er mest sluk, og dekningen varierer mye fra kommune til kommune. Parkeringsplasser og gårdsplasser må merkes
   for hånd.
 
+### Steder og kunder: bare det som hører til appene dere har
+- Uten Bygg er «Utstyr», «Bygget», avviksrapporten og prisen «Per jobb» borte fra steder og kunder. Rapporten for stedet
+  handler da bare om brøytingen.
+- Uten Penger er tekstene om fakturagrunnlag og manglende kundenummer borte.
+
 ### Når GPS-en og sjåføren ikke er enige
 - Appen: er noen steder ikke markert når turen avsluttes, vises de i en liste med «Ferdig» og «Hoppet over», så ingen
   blir glemt. Du kan alltid avslutte uten å svare, og det virker uten dekning.

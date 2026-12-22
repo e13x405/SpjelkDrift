@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { Ikon } from "../../ikoner";
+import { useApper } from "../../lib/apper";
 import { forslagQuery, lagreMal, malerQuery } from "../../lib/avtaler";
 import { lagreAvtale, leggIListe } from "../../lib/drift";
 import { VilkarHjelp } from "../Vilkarsmaler";
@@ -56,6 +57,7 @@ export function AvtaleEditor({
   forrige?: Avtale;
   ferdig: () => void;
 }) {
+  const { bygg } = useApper();
   const queryClient = useQueryClient();
   const [navn, setNavn] = useState(avtale?.name ?? `Vinter ${new Date().getFullYear()}/${(new Date().getFullYear() + 1) % 100}`);
   // Fastpris faktureres i perioden der avtalen starter, så en ny avtale starter i dag.
@@ -119,10 +121,11 @@ export function AvtaleEditor({
       <div className="space-y-3">
         {linjer.map((l, i) => (
           <fieldset key={i} className="rounded-control border border-line p-3">
+            {/* «Per jobb» teller utførte oppgaver, som hører til appen Bygg. */}
             <legend className="px-1 text-sm text-muted">Pris {i + 1}</legend>
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-[1_1_140px]">
-                <Valgknapper etikett="Type" valg={linjeTyper} verdi={l.kind} onVelg={(kind) => endre(i, { kind })} />
+                <Valgknapper etikett="Type" valg={linjeTyper.filter((t) => t.verdi !== "per_jobb" || bygg || l.kind === "per_jobb")} verdi={l.kind} onVelg={(kind) => endre(i, { kind })} />
               </div>
               <div className="flex-[1_1_140px]">
                 <Field

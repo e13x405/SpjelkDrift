@@ -17,6 +17,7 @@ use crate::{
     auth::OrgContext,
     error::{AppError, AppResult, ErrorBody},
     kinds::IntervalUnit,
+    modules::Module,
     pdf::{CONTENT_W, Column, Pdf, Weight, color},
     routes::{filer::disposition, profil},
 };
@@ -167,7 +168,11 @@ pub async fn site_report(
     .flatten()
     .collect();
     pdf.letterhead(logo, &org.name, &info);
-    let overskrift = if visits.is_empty() {
+    // Avvik, kontroller, objekter og dokumenter hører til appen Bygg. Uten den handler rapporten bare om brøytingen.
+    let bygg = ctx.has_module(Module::Bygg);
+    let overskrift = if !bygg {
+        "Brøyting og strøing"
+    } else if visits.is_empty() {
         "Egenkontroll og vedlikehold"
     } else {
         "Drift, egenkontroll og vedlikehold"
@@ -179,23 +184,30 @@ pub async fn site_report(
     }
     facts.push(("Periode", format!("{} – {}", dato(fra), dato(til))));
     let open = deviations.iter().filter(|d| d.status == "apen").count();
-    facts.push((
-        "Sammendrag",
-        format!(
-            "{}{} utførte kontroller og oppgaver, {} åpne avvik, {} objekter, {} faste kontroller",
-            if visits.is_empty() {
-                String::new()
-            } else {
-                format!("{} besøk med brøytebil, ", visits.len())
-            },
-            tasks.len(),
-            open,
-            objects.len(),
-            plans.len()
-        ),
-    ));
+    if bygg {
+        facts.push((
+            "Sammendrag",
+            format!(
+                "{}{} utførte kontroller og oppgaver, {} åpne avvik, {} objekter, {} faste kontroller",
+                if visits.is_empty() {
+                    String::new()
+                } else {
+                    format!("{} besøk med brøytebil, ", visits.len())
+                },
+                tasks.len(),
+                open,
+                objects.len(),
+                plans.len()
+            ),
+        ));
+    } else {
+        facts.push(("Sammendrag", format!("{} besøk med brøytebil", visits.len())));
+    }
     pdf.facts(&facts);
 
+    if visits.is_empty() && !bygg {
+        pdf.text("Ingen besøk i perioden.", Weight::Regular, 10.0, color::MUTED);
+    }
     if !visits.is_empty() {
         pdf.heading("Brøyting og strøing");
         let oslo = |t: chrono::DateTime<Utc>| t.with_timezone(&chrono::FixedOffset::east_opt(3600).expect("gyldig"));
@@ -235,175 +247,177 @@ pub async fn site_report(
         );
     }
 
-    pdf.heading("Åpne og lukkede avvik");
-    if deviations.is_empty() {
-        pdf.text("Ingen avvik i perioden.", Weight::Regular, 10.0, color::MUTED);
-    } else {
-        let rows: Vec<Vec<String>> = deviations
-            .iter()
-            .map(|d| {
-                let alvor = match d.severity.as_str() {
-                    "hoy" => "høy",
-                    s => s,
-                };
-                let status = match (&d.closed_at, &d.closing_note) {
-                    (Some(c), Some(n)) => format!("Lukket {}: {n}", dato(c.date_naive())),
-                    (Some(c), None) => format!("Lukket {}", dato(c.date_naive())),
-                    _ => "Åpent".to_string(),
-                };
-                vec![
-                    dato(d.reported_at.date_naive()),
-                    d.title.clone(),
-                    alvor.to_string(),
-                    status,
-                ]
-            })
-            .collect();
-        pdf.table(
-            &[
-                col("Meldt", 0.14),
-                col("Avvik", 0.40),
-                col("Alvor", 0.11),
-                col("Status", 0.35),
-            ],
-            &rows,
-        );
-    }
+    if bygg {
+        pdf.heading("Åpne og lukkede avvik");
+        if deviations.is_empty() {
+            pdf.text("Ingen avvik i perioden.", Weight::Regular, 10.0, color::MUTED);
+        } else {
+            let rows: Vec<Vec<String>> = deviations
+                .iter()
+                .map(|d| {
+                    let alvor = match d.severity.as_str() {
+                        "hoy" => "høy",
+                        s => s,
+                    };
+                    let status = match (&d.closed_at, &d.closing_note) {
+                        (Some(c), Some(n)) => format!("Lukket {}: {n}", dato(c.date_naive())),
+                        (Some(c), None) => format!("Lukket {}", dato(c.date_naive())),
+                        _ => "Åpent".to_string(),
+                    };
+                    vec![
+                        dato(d.reported_at.date_naive()),
+                        d.title.clone(),
+                        alvor.to_string(),
+                        status,
+                    ]
+                })
+                .collect();
+            pdf.table(
+                &[
+                    col("Meldt", 0.14),
+                    col("Avvik", 0.40),
+                    col("Alvor", 0.11),
+                    col("Status", 0.35),
+                ],
+                &rows,
+            );
+        }
 
-    pdf.heading("Utførte kontroller og oppgaver");
-    if tasks.is_empty() {
-        pdf.text(
-            "Ingen utførte oppgaver i perioden.",
-            Weight::Regular,
-            10.0,
-            color::MUTED,
-        );
-    } else {
-        let rows: Vec<Vec<String>> = tasks
-            .iter()
-            .map(|t| {
-                vec![
-                    dato(t.completed_at.date_naive()),
-                    t.title.clone(),
-                    t.object_name.clone().unwrap_or_default(),
-                    t.done_by.clone().unwrap_or_default(),
-                    if t.not_ok == 0 {
-                        "Alt OK".into()
-                    } else {
-                        format!("{} avvik", t.not_ok)
-                    },
-                ]
-            })
-            .collect();
-        pdf.table(
-            &[
-                col("Dato", 0.14),
-                col("Oppgave", 0.34),
-                col("Objekt", 0.20),
-                col("Utført av", 0.18),
-                col("Resultat", 0.14),
-            ],
-            &rows,
-        );
-    }
+        pdf.heading("Utførte kontroller og oppgaver");
+        if tasks.is_empty() {
+            pdf.text(
+                "Ingen utførte oppgaver i perioden.",
+                Weight::Regular,
+                10.0,
+                color::MUTED,
+            );
+        } else {
+            let rows: Vec<Vec<String>> = tasks
+                .iter()
+                .map(|t| {
+                    vec![
+                        dato(t.completed_at.date_naive()),
+                        t.title.clone(),
+                        t.object_name.clone().unwrap_or_default(),
+                        t.done_by.clone().unwrap_or_default(),
+                        if t.not_ok == 0 {
+                            "Alt OK".into()
+                        } else {
+                            format!("{} avvik", t.not_ok)
+                        },
+                    ]
+                })
+                .collect();
+            pdf.table(
+                &[
+                    col("Dato", 0.14),
+                    col("Oppgave", 0.34),
+                    col("Objekt", 0.20),
+                    col("Utført av", 0.18),
+                    col("Resultat", 0.14),
+                ],
+                &rows,
+            );
+        }
 
-    pdf.heading("Faste kontroller");
-    if plans.is_empty() {
-        pdf.text(
-            "Ingen faste kontroller er satt opp.",
-            Weight::Regular,
-            10.0,
-            color::MUTED,
-        );
-    } else {
-        let rows: Vec<Vec<String>> = plans
-            .iter()
-            .map(|p| {
-                vec![
-                    p.title.clone(),
-                    p.object_name.clone().unwrap_or_default(),
-                    intervall(&p.interval_unit, p.interval_count),
-                    dato(p.next_due),
-                ]
-            })
-            .collect();
-        pdf.table(
-            &[
-                col("Kontroll", 0.40),
-                col("Objekt", 0.24),
-                col("Hvor ofte", 0.20),
-                col("Neste", 0.16),
-            ],
-            &rows,
-        );
-    }
+        pdf.heading("Faste kontroller");
+        if plans.is_empty() {
+            pdf.text(
+                "Ingen faste kontroller er satt opp.",
+                Weight::Regular,
+                10.0,
+                color::MUTED,
+            );
+        } else {
+            let rows: Vec<Vec<String>> = plans
+                .iter()
+                .map(|p| {
+                    vec![
+                        p.title.clone(),
+                        p.object_name.clone().unwrap_or_default(),
+                        intervall(&p.interval_unit, p.interval_count),
+                        dato(p.next_due),
+                    ]
+                })
+                .collect();
+            pdf.table(
+                &[
+                    col("Kontroll", 0.40),
+                    col("Objekt", 0.24),
+                    col("Hvor ofte", 0.20),
+                    col("Neste", 0.16),
+                ],
+                &rows,
+            );
+        }
 
-    pdf.heading("Objekter");
-    if objects.is_empty() {
-        pdf.text(
-            "Ingen objekter er registrert på stedet.",
-            Weight::Regular,
-            10.0,
-            color::MUTED,
-        );
-    } else {
-        let rows: Vec<Vec<String>> = objects
-            .iter()
-            .map(|o| {
-                vec![
-                    o.name.clone(),
-                    o.category.clone().unwrap_or_default(),
-                    o.location.clone().unwrap_or_default(),
-                    o.last_done.map(|d| dato(d.date_naive())).unwrap_or_else(|| "–".into()),
-                ]
-            })
-            .collect();
-        pdf.table(
-            &[
-                col("Objekt", 0.30),
-                col("Kategori", 0.20),
-                col("Plassering", 0.30),
-                col("Sist utført", 0.20),
-            ],
-            &rows,
-        );
-    }
+        pdf.heading("Objekter");
+        if objects.is_empty() {
+            pdf.text(
+                "Ingen objekter er registrert på stedet.",
+                Weight::Regular,
+                10.0,
+                color::MUTED,
+            );
+        } else {
+            let rows: Vec<Vec<String>> = objects
+                .iter()
+                .map(|o| {
+                    vec![
+                        o.name.clone(),
+                        o.category.clone().unwrap_or_default(),
+                        o.location.clone().unwrap_or_default(),
+                        o.last_done.map(|d| dato(d.date_naive())).unwrap_or_else(|| "–".into()),
+                    ]
+                })
+                .collect();
+            pdf.table(
+                &[
+                    col("Objekt", 0.30),
+                    col("Kategori", 0.20),
+                    col("Plassering", 0.30),
+                    col("Sist utført", 0.20),
+                ],
+                &rows,
+            );
+        }
 
-    pdf.heading("Dokumenter");
-    if documents.is_empty() {
-        pdf.text(
-            "Ingen dokumenter er lastet opp for stedet.",
-            Weight::Regular,
-            10.0,
-            color::MUTED,
-        );
-    } else {
-        let today = Utc::now().date_naive();
-        let rows: Vec<Vec<String>> = documents
-            .iter()
-            .map(|d| {
-                let gyldig = match d.valid_until {
-                    Some(v) if v < today => format!("{} (utløpt)", dato(v)),
-                    Some(v) => dato(v),
-                    None => "–".into(),
-                };
-                vec![
-                    d.title.clone(),
-                    d.category.clone().unwrap_or_default(),
-                    d.object_name.clone().unwrap_or_default(),
-                    gyldig,
-                ]
-            })
-            .collect();
-        pdf.table(
-            &[
-                col("Dokument", 0.35),
-                col("Kategori", 0.20),
-                col("Objekt", 0.25),
-                col("Gyldig til", 0.20),
-            ],
-            &rows,
-        );
+        pdf.heading("Dokumenter");
+        if documents.is_empty() {
+            pdf.text(
+                "Ingen dokumenter er lastet opp for stedet.",
+                Weight::Regular,
+                10.0,
+                color::MUTED,
+            );
+        } else {
+            let today = Utc::now().date_naive();
+            let rows: Vec<Vec<String>> = documents
+                .iter()
+                .map(|d| {
+                    let gyldig = match d.valid_until {
+                        Some(v) if v < today => format!("{} (utløpt)", dato(v)),
+                        Some(v) => dato(v),
+                        None => "–".into(),
+                    };
+                    vec![
+                        d.title.clone(),
+                        d.category.clone().unwrap_or_default(),
+                        d.object_name.clone().unwrap_or_default(),
+                        gyldig,
+                    ]
+                })
+                .collect();
+            pdf.table(
+                &[
+                    col("Dokument", 0.35),
+                    col("Kategori", 0.20),
+                    col("Objekt", 0.25),
+                    col("Gyldig til", 0.20),
+                ],
+                &rows,
+            );
+        }
     }
 
     let data = pdf.render()?;

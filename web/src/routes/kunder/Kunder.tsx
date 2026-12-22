@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
+import { useApper } from "../../lib/apper";
 import { avtalerQuery, kunderQuery, stederQuery } from "../../lib/drift";
 import { linjeTekst } from "../../lib/tekst";
 import { Empty, ErrorText, hovedKnappKlasse, Laster, PageHeader, SecondaryButton, Tom } from "../../ui";
@@ -14,6 +15,7 @@ import { useSnarvei } from "../../lib/snarvei";
 export function Kunder() {
   const tilNy = useNavigate();
   useSnarvei("n", () => tilNy({ to: "/kunder/$id", params: { id: "ny" } }));
+  const { penger } = useApper();
   const kunder = useQuery(kunderQuery);
   const avtaler = useQuery(avtalerQuery);
   const steder = useQuery(stederQuery);
@@ -93,7 +95,9 @@ export function Kunder() {
             </SecondaryButton>
           }
         >
-          Kunden er den som betaler: kommune, borettslag eller bedrift. Knytt steder og en prisavtale til kunden, så får du fakturagrunnlag av turene.
+          Kunden er den som betaler: kommune, borettslag eller bedrift. {penger
+            ? "Knytt steder og en prisavtale til kunden, så får du fakturagrunnlag av turene."
+            : "Knytt steder og en prisavtale til kunden, så ser du hva som er avtalt og når det sist ble brøytet."}
         </Tom>
         {importerer && <KundeImport lukk={() => setImporterer(false)} />}
       </div>
