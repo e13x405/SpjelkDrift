@@ -2,7 +2,7 @@
 import { Fragment } from "react";
 import { Polygon, Polyline } from "react-native-maps";
 import type { Rute } from "../lib/sesongdrift";
-import { useTheme } from "../lib/theme";
+import { paaFoto, useTheme } from "../lib/theme";
 
 export type LatLon = { latitude: number; longitude: number };
 const punkt = (p: number[]): LatLon => ({ latitude: p[1], longitude: p[0] });
@@ -24,16 +24,18 @@ export function tegningspunkter(veier: Rute["roads"]): LatLon[] {
 }
 
 /** `dempet` når en annen linje på kartet er viktigere, som veien til neste sted. */
-export function RuteTegning({ veier, dempet }: { veier: Rute["roads"]; dempet?: boolean }) {
+export function RuteTegning({ veier, dempet, foto }: { veier: Rute["roads"]; dempet?: boolean; foto?: boolean }) {
   const { c } = useTheme();
-  const svak = dempet ? "66" : "";
+  // Mørkegrønt og grått forsvinner i skog og asfalt på flyfoto.
+  const [ok, vei] = foto ? [paaFoto.ok, paaFoto.kant] : [c.ok, c.muted];
+  const svak = dempet ? (foto ? "99" : "66") : "";
   return veier.map((v, i) => {
     const g = v.geometry as Geometri;
     const jobb = v.kind === "jobb";
     if (g.type === "Polygon") {
       const [ytre, ...hull] = g.coordinates as number[][][];
       return (
-        <Polygon key={i} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={c.ok + "40"} strokeColor={c.ok + svak} strokeWidth={3} />
+        <Polygon key={i} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={ok + (foto ? "26" : "40")} strokeColor={ok + svak} strokeWidth={3} />
       );
     }
     return (
@@ -42,7 +44,7 @@ export function RuteTegning({ veier, dempet }: { veier: Rute["roads"]; dempet?: 
           <Polyline
             key={j}
             coordinates={l.map(punkt)}
-            strokeColor={(jobb ? c.ok : c.muted) + svak}
+            strokeColor={(jobb ? ok : vei) + svak}
             strokeWidth={jobb ? 5 : 3}
             lineDashPattern={jobb ? undefined : [6, 6]}
             lineCap="round"
