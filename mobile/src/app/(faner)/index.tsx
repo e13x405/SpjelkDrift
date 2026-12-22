@@ -1,13 +1,13 @@
-// Fanen «Nå»: det neste du skal gjøre, og én stor knapp. Utkall svares rett på kortet, ruten man kjørte sist
+// Fanen «Nå»: ruten med kart, og én stor knapp. Ingen hilsen eller snarveier som tar plass fra ruten; søket er øverst,
+// og resten ligger under «Meg». Utkall svares rett på kortet, ruten man kjørte sist
 // er valgt (bytt med ett trykk), og dagens oppgaver står under. «Meld» er alltid en rolig knapp nederst.
 // Uten brøyting (modulen av, eller en rolle som ikke kjører) er oppgavene hovedhandlingen i stedet.
-// Timer, maskiner, steder, skann og konto ligger under «Meg».
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";
 import { Redirect, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RuteKart } from "../../components/RuteKart";
 import { DekningMerke, NettBanner } from "../../components/NettBanner";
@@ -32,7 +32,9 @@ export default function Na() {
   const { orgId, setOrg } = useSession();
   const { c, radius, size } = useTheme();
   const { klar, tur, ruter, steder, ventende, tilkoblet, start, oppfrisk } = useTur();
-  const { me, org, hent, rolle, modul, kanKjore, kanKalleUt } = useMeg();
+  const { me, org, hent, rolle, modul, kanKjore } = useMeg();
+  // Kartet får plassen som er igjen på skjermen når ruten, valgene og knappen har fått sitt.
+  const { height: skjermHoyde } = useWindowDimensions();
   const harBygg = modul("bygg");
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [visRuter, setVisRuter] = useState(false);
@@ -215,18 +217,25 @@ export default function Na() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.dato, { color: c.muted }]}>{idag()}</Text>
-          <Text style={[styles.tittel, { color: c.text }]}>{me ? `Hei, ${me.user.name.split(" ")[0]}` : " "}</Text>
-          {(me?.organizations.length ?? 0) > 1 ? (
+          {(me?.organizations.length ?? 0) > 1 && (
             <Pressable accessibilityRole="button" onPress={byttBedrift} style={{ minHeight: 48, justifyContent: "center" }}>
               <Text style={{ color: c.muted, fontSize: 15 }}>
                 {org?.name ?? " "} · <Text style={{ color: c.link }}>Bytt</Text>
               </Text>
             </Pressable>
-          ) : (
-            <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
           )}
+          {tilkoblet && <DekningMerke />}
         </View>
+        {kanKjore && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Finn et sted"
+            onPress={() => router.push("/steder")}
+            style={[styles.bjelle, { width: size.touchTarget, height: size.touchTarget, borderRadius: size.touchTarget / 2, backgroundColor: c.surface }]}
+          >
+            <Ikon navn="sok" farge={c.text} str={24} />
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={uleste > 0 ? `Varsler, ${uleste} nye` : "Varsler"}
@@ -243,7 +252,7 @@ export default function Na() {
       </View>
 
       <ScrollView contentContainerStyle={styles.innhold}>
-        {tilkoblet ? <DekningMerke /> : <NettBanner />}
+        <NettBanner />
         {skalKjore && <PosisjonVarsel tilgang={tilgang} />}
 
         {ubesvarteUtkall.map((u) => (
@@ -297,7 +306,7 @@ export default function Na() {
         {kanKjore && (
           <>
             <Gruppe>
-              {rute && !visRuter ? <RuteKart id={rute.id} siteIds={rute.site_ids} veier={rute.roads} steder={steder} /> : null}
+              {rute && !visRuter ? <RuteKart id={rute.id} siteIds={rute.site_ids} veier={rute.roads} steder={steder} hoyde={harBygg ? undefined : Math.min(Math.max(skjermHoyde - (tilkoblet ? 530 : 630), 190), 360)} /> : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Rute: ${rute?.name ?? "Uten rute"}. Bytt rute`}
@@ -360,13 +369,6 @@ export default function Na() {
                   );
                 })}
             </Gruppe>
-            <View style={{ marginTop: 16 }}>
-              <Gruppe>
-                <Rad ikon={<IkonFlis navn="sok" />} tittel="Finn et sted" onPress={() => router.push("/steder")} />
-                <Rad ikon={<IkonFlis navn="person" />} tittel="Hjelp en kollega" onPress={() => router.push("/kolleger")} />
-                {kanKalleUt ? <Rad ikon={<IkonFlis navn="megafon" />} tittel="Kall ut sjåfører" onPress={() => router.push("/ny-utkall")} /> : null}
-              </Gruppe>
-            </View>
           </>
         )}
 
@@ -442,19 +444,11 @@ const POSISJON_VIST = "posisjon_vist";
 
 const antallSteder = (r: Schemas["Route"]) => (r.site_ids.length === 1 ? "1 sted" : `${r.site_ids.length} steder`);
 
-/** «Tirsdag 15. desember», som øverst i Apples egne apper. */
-function idag() {
-  const t = new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
 const styles = StyleSheet.create({
-  topp: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
+  topp: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 20, paddingRight: 16, paddingTop: 8 },
   bjelle: { alignItems: "center", justifyContent: "center" },
   prikk: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   innhold: { padding: 16, paddingTop: 12, gap: 8 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
-  dato: { fontSize: 15, fontWeight: "600" },
   kort: { borderWidth: 1, padding: 16, gap: 4 },
   sok: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   rutekort: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },

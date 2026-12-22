@@ -1,4 +1,4 @@
-// Fanen «Meg»: timer, verktøy som trengs av og til (steder, maskiner, skann, brannøvelse), ledervalg og konto.
+// Fanen «Meg»: hjelp til og utkall av kolleger, timer, verktøy som trengs av og til (steder, maskiner, skann, brannøvelse), ledervalg og konto.
 // Det som ikke gjelder rollen eller bedriftens moduler, vises ikke.
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
@@ -20,7 +20,7 @@ type Valg = { til: Href; navn: string; under?: string; ikon: IkonNavn };
 export default function Meg() {
   const { signOut } = useSession();
   const { c, size } = useTheme();
-  const { me, org, rolle, leder, modul, kanKjore } = useMeg();
+  const { me, org, rolle, leder, modul, kanKjore, kanKalleUt } = useMeg();
   const { maskiner } = useMaskiner();
   const maskinerMedVarsel = maskiner.filter((m) => m.service_status !== "ok" || m.eu_status !== "ok").length;
   // Punkter fra forrige tur som ikke er sendt, går tapt ved utlogging.
@@ -49,6 +49,13 @@ export default function Meg() {
 
   const grupper: { tittel: string; valg: Valg[] }[] = [
     {
+      tittel: "Brøyting",
+      valg: [
+        ...(kanKjore ? [{ til: "/kolleger" as Href, navn: "Hjelp en kollega", ikon: "person" as const }] : []),
+        ...(kanKjore && kanKalleUt ? [{ til: "/ny-utkall" as Href, navn: "Kall ut sjåfører", ikon: "megafon" as const }] : []),
+      ],
+    },
+    {
       tittel: "Timer",
       valg: modul("timer") && modul("penger")
         ? [
@@ -60,7 +67,7 @@ export default function Meg() {
     {
       tittel: "Verktøy",
       valg: [
-        // Sjåfører har «Finn et sted» på Nå, så her trengs stedene bare for dem som ikke kjører.
+        // Sjåfører har søket øverst på Nå, så her trengs stedene bare for dem som ikke kjører.
         ...(rolle !== "leser" && !kanKjore ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: modul("bygg") ? "Adresse, objekter og avvik uten tur" : "Adresse og kart" }] : []),
         ...(maskiner.length > 0 && modul("mannskap")
           ? [{ til: "/maskiner" as Href, navn: "Maskiner", ikon: "maskin" as const, under: maskinerMedVarsel ? `${maskinerMedVarsel} trenger oppfølging` : undefined }]
