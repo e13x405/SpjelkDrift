@@ -5897,6 +5897,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["SiteKind"];
+            /**
+             * Format: date-time
+             * @description Sist stedet ble brøytet: markert ferdig, eller bilen har vært innom og kjørt videre uten å hoppe over det.
+             */
+            last_done_at?: string | null;
             /** Format: double */
             lat: number;
             /**

@@ -38,6 +38,16 @@ export const kunderQuery = queryOptions({
   queryFn: () => krev(api.GET("/api/kunder")),
 });
 
+/** Også arkiverte kunder og steder, til arkivet. */
+export const alleKunderQuery = queryOptions({
+  queryKey: ["kunder", "alle"],
+  queryFn: () => krev(api.GET("/api/kunder", { params: { query: { arkiverte: true } } })),
+});
+export const alleStederQuery = queryOptions({
+  queryKey: ["steder", "alle"],
+  queryFn: () => krev(api.GET("/api/steder", { params: { query: { arkiverte: true } } })),
+});
+
 export const ruterQuery = queryOptions({
   queryKey: ["ruter"],
   queryFn: () => krev(api.GET("/api/sesongdrift/ruter")),

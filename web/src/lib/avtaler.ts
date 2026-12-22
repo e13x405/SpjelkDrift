@@ -2,6 +2,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "./api";
 import { krev } from "./drift";
+import { linjeTekst } from "./tekst";
+import type { Avtale } from "./typer";
 import type { Schemas } from "@spjelkdrift/api";
 
 export type Profil = Schemas["OrgProfile"];
@@ -99,3 +101,19 @@ export const offentligPdfUrl = (token: string) => `/api/signering/${encodeURICom
 export const partNavn = (party: string) => (party === "kunde" ? "Kunden" : "Bedriften");
 
 export const tidspunkt = (iso: string) => new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
+
+const idag = () => new Date().toLocaleDateString("sv-SE");
+
+/** Kundens avtaler som gjelder i dag (startet, ikke gått ut og ikke arkivert). */
+export const gjeldendeAvtaler = (avtaler: Avtale[], kundeId: string): Avtale[] => {
+  const d = idag();
+  return avtaler.filter((a) => a.customer_id === kundeId && !a.archived && (!a.valid_from || a.valid_from <= d) && (!a.valid_to || a.valid_to >= d));
+};
+
+/** Hva som er avtalt, på én linje. For ett sted: bare prisene som gjelder der. */
+export const avtaltTekst = (avtaler: Avtale[], stedId?: string): string | null =>
+  avtaler
+    .flatMap((a) => a.lines)
+    .filter((l) => !stedId || !l.site_id || l.site_id === stedId)
+    .map(linjeTekst)
+    .join(" + ") || null;

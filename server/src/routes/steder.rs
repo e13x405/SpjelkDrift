@@ -8,6 +8,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
@@ -48,6 +49,8 @@ pub struct Site {
     pub typical_minutes: Option<i32>,
     /// Antall besøk typisk tid bygger på (høyst 10).
     pub visits_counted: i64,
+    /// Sist stedet ble brøytet: markert ferdig, eller bilen har vært innom og kjørt videre uten å hoppe over det.
+    pub last_done_at: Option<DateTime<Utc>>,
     pub archived: bool,
     /// Kummer, fartshumper, kanter og hvor snøen skal.
     pub points: Vec<SitePoint>,
@@ -159,6 +162,9 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                   s.radius_m, s.customer_id, c.name AS "customer_name?", s.note, s.plan_minutes,
                   CASE WHEN t.n >= 2 THEN GREATEST(1, round(t.median / 60.0))::int END AS typical_minutes,
                   t.n AS "visits_counted!",
+                  (SELECT max(COALESCE(v.status_at, v.left_at)) FROM site_visits v
+                    WHERE v.site_id = s.id AND v.status IS DISTINCT FROM 'hoppet_over'
+                      AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)) AS last_done_at,
                   s.archived_at IS NOT NULL AS "archived!",
                   COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind,
                                        'lat', ST_Y(p.position), 'lon', ST_X(p.position), 'note', p.note,
@@ -204,6 +210,7 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                 plan_minutes: r.plan_minutes,
                 typical_minutes: r.typical_minutes,
                 visits_counted: r.visits_counted,
+                last_done_at: r.last_done_at,
                 archived: r.archived,
                 points: r.points.0,
             })

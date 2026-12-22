@@ -22,3 +22,12 @@ export function useApper(): Apper {
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
   return appeneFra(org.data?.modules);
 }
+
+/** Modulene som gir egne paneler på stedet, og som hører til appen Bygg. */
+export function useByggtillegg() {
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const har = (m: string) => appeneFra(org.data?.modules).bygg && !!org.data?.modules.some((x) => x.module === m && x.enabled);
+  const t = { brannvern: har("brannvern"), vedlikehold: har("vedlikehold"), feilmelding: har("feilmelding") };
+  return { ...t, noen: t.brannvern || t.vedlikehold || t.feilmelding };
+}

@@ -24120,6 +24120,14 @@
           "kind": {
             "$ref": "#/components/schemas/SiteKind"
           },
+          "last_done_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Sist stedet ble brøytet: markert ferdig, eller bilen har vært innom og kjørt videre uten å hoppe over det."
+          },
           "lat": {
             "type": "number",
             "format": "double"

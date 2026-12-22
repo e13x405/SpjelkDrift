@@ -76,8 +76,8 @@ export function OppfolgingKort() {
   const glemte = (live.data ?? []).filter((t) => new Date(t.started_at).getTime() < grense);
   const utenKunde = (steder.data ?? []).filter((s) => !s.customer_id).length;
   const rader = [
-    ...glemte.map((t) => ({ til: "/turlogg", tekst: `Glemt tur: ${t.user_name.split(" ")[0]} på ${t.route_name ?? "tur uten rute"}`, handling: "Avslutt" })),
-    ...(utenKunde > 0 ? [{ til: "/steder", tekst: `${utenKunde} ${utenKunde === 1 ? "sted" : "steder"} uten kunde`, handling: "Koble" }] : []),
+    ...glemte.map((t) => ({ til: "/turlogg", search: undefined, tekst: `Glemt tur: ${t.user_name.split(" ")[0]} på ${t.route_name ?? "tur uten rute"}`, handling: "Avslutt" })),
+    ...(utenKunde > 0 ? [{ til: "/kunder", search: { vis: "uten-kunde" as const }, tekst: `${utenKunde} ${utenKunde === 1 ? "sted" : "steder"} uten kunde`, handling: "Koble" }] : []),
   ];
   return (
     <Kort tittel="Må ryddes">
@@ -88,7 +88,7 @@ export function OppfolgingKort() {
           {rader.map((r) => (
             <li key={r.tekst} className="flex min-h-12 items-center justify-between gap-3 border-t border-line first:border-t-0">
               <span>{r.tekst}</span>
-              <Link to={r.til} className="shrink-0 text-link hover:underline">
+              <Link to={r.til} search={r.search} className="shrink-0 text-link hover:underline">
                 {r.handling} ›
               </Link>
             </li>

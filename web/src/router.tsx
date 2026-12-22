@@ -108,7 +108,14 @@ const tilBedrift = (hash: string) => () => {
 const moduleSettingsRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/moduler", beforeLoad: tilBedrift("funksjoner") });
 
 // Sesongdrift: steder, ruter, kunder og avtaler. «ny» som id betyr nytt.
-const stederRoute = createRoute({ getParentRoute: () => appRoute, path: "/steder", component: lazyRouteComponent(() => import("./routes/steder/Steder"), "Steder") });
+// Steder og kunder er én liste. Den gamle adressen virker fortsatt.
+const stederRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/steder",
+  beforeLoad: () => {
+    throw redirect({ to: "/kunder" });
+  },
+});
 const stedEditorRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/steder/$id",
@@ -129,7 +136,14 @@ const byggetRoute = createRoute({
 const kontrollRoute = createRoute({ getParentRoute: () => appRoute, path: "/kontroll", component: lazyRouteComponent(() => import("./routes/kjerne/Kontroll"), "Kontroll"), validateSearch: (s: Record<string, unknown>): { vis?: "rapporter" } => (s.vis === "rapporter" ? { vis: "rapporter" } : {}) });
 const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter") });
 const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
-const kunderRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder", component: lazyRouteComponent(() => import("./routes/kunder/Kunder"), "Kunder") });
+const kunderRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/kunder",
+  component: lazyRouteComponent(() => import("./routes/kunder/Kunder"), "Kunder"),
+  // ?vis=… viser bare det som mangler noe, f.eks. fra kortet «Må ryddes» på Hjem.
+  validateSearch: (s: Record<string, unknown>): { vis?: "uten-rute" | "uten-avtale" | "uten-kunde" | "arkiv" } =>
+    s.vis === "uten-rute" || s.vis === "uten-avtale" || s.vis === "uten-kunde" || s.vis === "arkiv" ? { vis: s.vis } : {},
+});
 const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/$id", component: lazyRouteComponent(() => import("./routes/kunder/Kunde"), "Kunde") });
 
 const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: lazyRouteComponent(() => import("./routes/faktura/Fakturagrunnlag"), "Fakturagrunnlag") });
@@ -289,4 +303,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute };
+export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute };

@@ -15,7 +15,7 @@ export function SisteTurer({ stedId }: { stedId: string }) {
   const turer = useQuery(turloggQuery(sesongStart(), iso(new Date()), { sted: stedId }));
   const liste = turer.data ?? [];
   return (
-    <div className="space-y-2 rounded-control border border-line p-3">
+    <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-3">
         <div className="font-semibold">Siste turer</div>
         {liste.length > 0 && <span className="tall text-sm text-muted">{liste.length} denne sesongen</span>}

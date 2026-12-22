@@ -18,10 +18,27 @@ export function stedMal(s: Sted): string | null {
   return null;
 }
 
+const kortDag = (d: Date) =>
+  d.toLocaleDateString("nb-NO", { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+
+/** Når noe sist skjedde: «i dag 04:32», «i går 04:32», ellers datoen (med klokkeslett om man ber om det). */
+export function sistTekst(iso: string, medKlokke = false): string {
+  const d = new Date(iso);
+  const dag = (forskyv: number) => {
+    const x = new Date();
+    x.setDate(x.getDate() - forskyv);
+    return x.toDateString() === d.toDateString();
+  };
+  if (dag(0)) return `i dag ${klokke(iso)}`;
+  if (dag(1)) return `i går ${klokke(iso)}`;
+  return medKlokke ? `${kortDag(d)} ${klokke(iso)}` : kortDag(d);
+}
+
 const kr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 2 });
 /** «45 min» eller «2 t 10 min». */
 export const visMinutter = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ""}`);
 
+const helKr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 });
 export const visKroner = (ore: number) => kr.format(ore / 100);
 
 export const linjeTyper: { verdi: Avtalelinje["kind"]; navn: string }[] = [
@@ -54,7 +71,8 @@ export function linjeTekst(l: Avtalelinje): string {
 }
 
 function linjeTekstUtenAktivitet(l: Avtalelinje): string {
-  const belop = visKroner(l.amount_ore);
+  // Avtaler er nesten alltid i hele kroner, og da er «,00» bare støy.
+  const belop = l.amount_ore % 100 === 0 ? helKr.format(l.amount_ore / 100) : visKroner(l.amount_ore);
   switch (l.kind) {
     case "fastpris":
       return `Fastpris ${belop}`;
