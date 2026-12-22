@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turlogg: svar på «Bør sjekkes» i turen
+- Er GPS-en og sjåføren uenige om et sted, svarer du «Ja, kjørt» eller «Nei» rett på stedet, også for eldre turer.
+- «Bør sjekkes» øverst viser bare turene som mangler svar.
+
 ### Ruter på web: sjåføren rett i listen
 - Du ser og bytter sjåfør i listen over ruter, for i dag, i morgen eller fast. Ruter uten sjåfør vises i rødt.
 - Ny rute: trykk på stedene i kartet i den rekkefølgen de skal kjøres. Hvert trykk legger til ett sted.

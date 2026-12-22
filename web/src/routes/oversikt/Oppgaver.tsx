@@ -3,9 +3,8 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonNavn } from "../../ikoner";
-import { bekreft } from "../../lib/bekreft";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
-import { avklarStopp, avsluttTur, avtalerQuery, kunderQuery, ruterDatoQuery, stederQuery, turQuery } from "../../lib/drift";
+import { avsluttTur, avtalerQuery, kunderQuery, ruterDatoQuery, stederQuery, turQuery } from "../../lib/drift";
 import { klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { LiveTur, Rute, Sted, Tur, TurOppsummering } from "../../lib/typer";
@@ -13,6 +12,7 @@ import { utkallQuery, type Utkall } from "../../lib/utkall";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
 import { useLeggPaRute } from "../kunder/leggPaRute";
+import { useAvklar } from "./Avklar";
 import { useSettSjafor, useSjaforer } from "./RuteRad";
 import { sjekkTekst } from "./Turlogg";
 
@@ -174,23 +174,11 @@ function UtenSjaforRad({ r }: { r: Rute }) {
 }
 
 function SjekkRad({ tur, stopp }: Stopp) {
-  const qc = useQueryClient();
-  const avklar = useMutation({
-    meta: { melding: "Takk, det er lagret på turen" },
-    mutationFn: (done: boolean) => avklarStopp(tur.id, stopp.site_id, done),
-    onSuccess: (ny) => {
-      qc.setQueryData(turQuery(tur.id).queryKey, ny);
-      return qc.invalidateQueries({ queryKey: ["turlogg"] });
-    },
-  });
-  const ikkeKjort = async () => {
-    const ok = await bekreft({ tekst: `Ble ikke ${stopp.name} kjørt?`, detalj: "Stedet står da som ikke kjørt i turloggen og i rapporten til kunden.", ja: "Ikke kjørt", farlig: false });
-    if (ok) avklar.mutate(false);
-  };
+  const { feil, knapper } = useAvklar(tur.id, stopp);
   return (
     <Rad
       ikon="punkt"
-      feil={avklar.error?.message}
+      feil={feil}
       tittel={`Ble ${stopp.name} kjørt?`}
       under={
         <>
@@ -201,12 +189,7 @@ function SjekkRad({ tur, stopp }: Stopp) {
         </>
       }
     >
-      <SecondaryButton disabled={avklar.isPending} onClick={() => avklar.mutate(true)}>
-        Ja, kjørt
-      </SecondaryButton>
-      <SecondaryButton disabled={avklar.isPending} onClick={() => void ikkeKjort()}>
-        Nei
-      </SecondaryButton>
+      {knapper}
     </Rad>
   );
 }
