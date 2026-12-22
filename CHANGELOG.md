@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turlogg: turrapport som PDF
+- «Turrapport (PDF)» på en tur viser når bilen var på stedet, hva som ble gjort, og sporet på kart. Den er til å sende
+  når en kunde spør om det ble brøytet.
+- Velg én kunde eller ett sted. Da er verken andre steder, resten av sporet, rutenavnet eller føreren med.
+  «Hele turen» er til internt bruk.
+- Rapporten viser hvor mye GPS-en vanligvis bommer, og sier fra når posisjonen manglet. To besøk samme natt står som
+  to tider, ikke som ett langt.
+
 ### Live: se med ett blikk hvem som er ute, hva som gjenstår og hva som er forsinket
 - Tre tall øverst: ute nå, steder som gjenstår og turer som er forsinket. De som trenger deg, står øverst i lista.
 - «Forsinket» er regnet mot hvor lang tid ruta vanligvis tar: medianen av de siste turene, med samme aktivitet. En tur

@@ -19,6 +19,7 @@ import { aktivitetNavn, klokke, stedTypeNavn } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
+import { TurrapportKnapp } from "./TurrapportKnapp";
 
 type Periode = "idag" | "uke" | "maned" | "sesong";
 const perioder: { verdi: Periode; navn: string }[] = [
@@ -195,7 +196,7 @@ export function Turlogg() {
         </div>
         {valgtId && (
           <div ref={detaljRef} className="min-w-0 flex-[1_1_420px] rounded-card bg-surface p-5 lg:max-w-2xl">
-            <TurDetalj key={valgtId} id={valgtId} lukk={() => setValgt(null)} />
+            <TurDetalj key={valgtId} id={valgtId} sted={sted} lukk={() => setValgt(null)} />
           </div>
         )}
       </div>
@@ -206,7 +207,7 @@ export function Turlogg() {
 const stoppTone = { ferdig: "ok", besokt: "ok", hoppet_over: "warn", venter: "neutral" } as const;
 const stoppTekst = { ferdig: "Ferdig", besokt: "Besøkt", hoppet_over: "Hoppet over", venter: "Ikke besøkt" } as const;
 
-function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
+function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => void }) {
   const tur = useQuery(turQuery(id));
   const spor = useQuery(heltSporQuery(id));
   const geometri = spor.data?.geometry as Geometry | null | undefined;
@@ -269,14 +270,17 @@ function TurDetalj({ id, lukk }: { id: string; lukk: () => void }) {
         </p>
       )}
       {t.stops.length > 0 && (
-        <SecondaryButton
-          type="button"
-          onClick={() =>
-            lagreFil(new Blob([turSomCsv(t)], { type: "text/csv;charset=utf-8" }), `tur-${iso(new Date(t.started_at))}-${t.user_name}.csv`.replaceAll(" ", "-"))
-          }
-        >
-          Last ned som regneark (CSV)
-        </SecondaryButton>
+        <div className="flex flex-wrap gap-2">
+          <TurrapportKnapp tur={t} sted={sted} />
+          <SecondaryButton
+            type="button"
+            onClick={() =>
+              lagreFil(new Blob([turSomCsv(t)], { type: "text/csv;charset=utf-8" }), `tur-${iso(new Date(t.started_at))}-${t.user_name}.csv`.replaceAll(" ", "-"))
+            }
+          >
+            Last ned som regneark (CSV)
+          </SecondaryButton>
+        </div>
       )}
       {!t.ended_at && (
         <div className="flex items-center justify-between gap-3 rounded-card bg-warn-bg p-4">

@@ -15,7 +15,7 @@ use krilla::{
     metadata::Metadata,
     num::NormalizedF32,
     page::PageSettings,
-    paint::{Fill, FillRule},
+    paint::{Fill, FillRule, LineCap, LineJoin, Stroke, StrokeDash},
     pdf::PdfDocument,
     surface::Surface,
     text::{Font, TextDirection},
@@ -178,6 +178,43 @@ enum Op {
         r: f32,
         color: &'static str,
     },
+    /// Streker gjennom punktene, tegnet som én flate så de ikke blir mørkere der de krysser.
+    Lines {
+        lines: Vec<Vec<(f32, f32)>>,
+        width: f32,
+        color: &'static str,
+        opacity: f32,
+        dashed: bool,
+    },
+    /// Innhold som klippes til firkanten.
+    Clip {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        ops: Vec<Op>,
+    },
+}
+
+/// Et kart til en rapport. Alle plasser er andeler av kartets bredde og høyde (0–1).
+#[derive(Default)]
+pub struct MapDrawing {
+    /// Kartfliser som PNG: x, y, bredde, høyde og bildet. Tom: grå bunn.
+    pub tiles: Vec<([f32; 4], Vec<u8>)>,
+    /// Kreditering av bakgrunnskartet, nede til høyre.
+    pub credit: &'static str,
+    /// Omrisset av stedene.
+    pub outlines: Vec<Vec<(f32, f32)>>,
+    /// Sporet, ett ledd per sammenhengende strekning. Ett punkt alene blir en prikk.
+    pub track: Vec<Vec<(f32, f32)>>,
+    /// Bredden på usikkerhetsbåndet rundt sporet, som andel av kartets bredde.
+    pub band: Option<f32>,
+    /// Hull i sporet, stiplet.
+    pub gaps: Vec<Vec<(f32, f32)>>,
+    /// Merker med nummer eller uten tekst.
+    pub markers: Vec<(f32, f32, String)>,
+    /// Hvor mange meter kartet er bredt, til målestokken.
+    pub width_m: f32,
 }
 
 /// En prikk på en tegning, som andel av tegningens bredde og høyde (0–1).
@@ -292,6 +329,23 @@ impl Pdf {
             org_logo: None,
             branded: true,
         }
+    }
+
+    /// All tekst i dokumentet, for tester av hva som er med og ikke.
+    #[cfg(test)]
+    pub fn plain_text(&self) -> String {
+        fn collect(ops: &[Op], out: &mut Vec<String>) {
+            for op in ops {
+                match op {
+                    Op::Text { text, .. } => out.push(text.clone()),
+                    Op::Clip { ops, .. } => collect(ops, out),
+                    _ => {}
+                }
+            }
+        }
+        let mut out = vec![self.title.clone(), self.footer.clone()];
+        self.pages.iter().for_each(|p| collect(p, &mut out));
+        out.join(" ")
     }
 
     fn ops(&mut self) -> &mut Vec<Op> {
@@ -805,6 +859,150 @@ impl Pdf {
         self.y += h + 8.0;
     }
 
+    /// Kart i full bredde med spor, hull, merker og målestokk.
+    pub fn map(&mut self, h: f32, map: &MapDrawing) {
+        self.ensure(h + 8.0);
+        let (x0, y0, w) = (MARGIN, self.y, CONTENT_W);
+        let place = |lines: &[Vec<(f32, f32)>]| -> Vec<Vec<(f32, f32)>> {
+            lines
+                .iter()
+                .map(|l| l.iter().map(|(x, y)| (x0 + x * w, y0 + y * h)).collect())
+                .collect()
+        };
+        let mut ops = vec![Op::Rect {
+            x: x0,
+            y: y0,
+            w,
+            h,
+            color: color::SURFACE,
+        }];
+        let tiles: Option<Vec<Op>> = map
+            .tiles
+            .iter()
+            .map(|([tx, ty, tw, th], png)| {
+                Some(Op::Image {
+                    x: x0 + tx * w,
+                    y: y0 + ty * h,
+                    // Litt overlapp, ellers viser PDF-lesere tynne striper mellom flisene.
+                    w: tw * w + 0.3,
+                    h: th * h + 0.3,
+                    img: Image::from_png(png.clone().into(), true).ok()?,
+                })
+            })
+            .collect();
+        let has_tiles = tiles.as_ref().is_some_and(|t| !t.is_empty());
+        ops.extend(tiles.unwrap_or_default());
+        // Kartet dempes, så sporet er det man ser først.
+        ops.push(Op::Lines {
+            lines: vec![vec![(x0, y0 + h / 2.0), (x0 + w, y0 + h / 2.0)]],
+            width: h,
+            color: color::BG,
+            opacity: 0.45,
+            dashed: false,
+        });
+        let line = |lines: Vec<Vec<(f32, f32)>>, width, color, opacity, dashed| Op::Lines {
+            lines,
+            width,
+            color,
+            opacity,
+            dashed,
+        };
+        let track = place(&map.track);
+        if let Some(band) = map.band {
+            ops.push(line(track.clone(), (band * w).max(4.0), color::ACTION, 0.25, false));
+        }
+        ops.push(line(place(&map.gaps), 1.4, color::CRIT, 1.0, true));
+        for p in track.iter().filter(|l| l.len() == 1).map(|l| l[0]) {
+            ops.push(Op::Dot {
+                x: p.0,
+                y: p.1,
+                r: 2.2,
+                color: color::LINK,
+            });
+        }
+        ops.push(line(track, 1.6, color::LINK, 1.0, false));
+        // Øverst, ellers forsvinner en vei under sporet som følger den.
+        ops.push(line(place(&map.outlines), 1.0, color::TEXT, 1.0, false));
+        for (fx, fy, label) in &map.markers {
+            let (x, y) = (x0 + fx * w, y0 + fy * h);
+            let r = if label.is_empty() { 4.0 } else { 7.0 };
+            for (r, color) in [(r + 1.2, color::BG), (r, color::TEXT)] {
+                ops.push(Op::Dot { x, y, r, color });
+            }
+            ops.push(Op::Text {
+                x: x - text_width(label, Weight::Bold, 7.5) / 2.0,
+                y: y + 2.7,
+                weight: Weight::Bold,
+                size: 7.5,
+                color: color::BG,
+                text: label.clone(),
+            });
+        }
+        // Målestokk: en rund lengde på høyst 90 punkter.
+        let max_m = 90.0 * map.width_m / w;
+        let ten = 10f32.powf(max_m.max(1.0).log10().floor());
+        let m = [5.0, 2.0, 1.0]
+            .map(|f| f * ten)
+            .into_iter()
+            .find(|m| *m <= max_m)
+            .unwrap_or(ten);
+        let bar = m * w / map.width_m;
+        let label = if m >= 1000.0 {
+            format!("{} km", m / 1000.0)
+        } else {
+            format!("{m} m")
+        };
+        let (bx, by) = (x0 + 8.0, y0 + h - 20.0);
+        ops.push(Op::Rect {
+            x: bx - 4.0,
+            y: by - 2.0,
+            w: bar.max(text_width(&label, Weight::Regular, 7.0)) + 8.0,
+            h: 18.0,
+            color: color::BG,
+        });
+        ops.push(Op::Text {
+            x: bx,
+            y: by + 6.5,
+            weight: Weight::Regular,
+            size: 7.0,
+            color: color::TEXT,
+            text: label,
+        });
+        ops.push(Op::Rect {
+            x: bx,
+            y: by + 10.0,
+            w: bar,
+            h: 1.5,
+            color: color::TEXT,
+        });
+        if has_tiles {
+            let cw = text_width(map.credit, Weight::Regular, 7.0);
+            ops.push(Op::Rect {
+                x: x0 + w - cw - 8.0,
+                y: y0 + h - 12.0,
+                w: cw + 8.0,
+                h: 12.0,
+                color: color::BG,
+            });
+            ops.push(Op::Text {
+                x: x0 + w - cw - 4.0,
+                y: y0 + h - 3.5,
+                weight: Weight::Regular,
+                size: 7.0,
+                color: color::MUTED,
+                text: map.credit.into(),
+            });
+        }
+        self.ops().push(Op::Clip {
+            x: x0,
+            y: y0,
+            w,
+            h,
+            ops,
+        });
+        self.y += h + 8.0;
+    }
+
     /// Neste innhold begynner på en ny side.
     pub fn page_break(&mut self) {
         if !self.ops().is_empty() {
@@ -1166,6 +1364,57 @@ fn draw(
             let Some(sz) = Size::from_wh(*w, *h) else { return };
             s.push_transform(&krilla::geom::Transform::from_translate(*x, *y));
             s.draw_image(img.clone(), sz);
+            s.pop();
+        }
+        Op::Lines {
+            lines,
+            width,
+            color,
+            opacity,
+            dashed,
+        } => {
+            let mut pb = PathBuilder::new();
+            for l in lines {
+                for (i, (x, y)) in l.iter().enumerate() {
+                    if i == 0 {
+                        pb.move_to(*x, *y);
+                        // Ett punkt alene blir en prikk, fordi strekendene er runde.
+                        if l.len() == 1 {
+                            pb.line_to(*x + 0.01, *y);
+                        }
+                    } else {
+                        pb.line_to(*x, *y);
+                    }
+                }
+            }
+            if let Some(path) = pb.finish() {
+                s.set_fill(None);
+                s.set_stroke(Some(Stroke {
+                    paint: rgb(color).into(),
+                    width: *width,
+                    miter_limit: 4.0,
+                    line_cap: LineCap::Round,
+                    line_join: LineJoin::Round,
+                    opacity: NormalizedF32::new(*opacity).unwrap_or(NormalizedF32::ONE),
+                    dash: dashed.then(|| StrokeDash {
+                        array: vec![3.0, 4.0],
+                        offset: 0.0,
+                    }),
+                }));
+                s.draw_path(&path);
+                s.set_stroke(None);
+            }
+        }
+        Op::Clip { x, y, w, h, ops } => {
+            let mut pb = PathBuilder::new();
+            if let Some(r) = Rect::from_xywh(*x, *y, *w, *h) {
+                pb.push_rect(r);
+            }
+            let Some(path) = pb.finish() else { return };
+            s.push_clip_path(&path, &FillRule::NonZero);
+            for op in ops {
+                draw(s, fonts, logo, icon, org_logo, op);
+            }
             s.pop();
         }
     }

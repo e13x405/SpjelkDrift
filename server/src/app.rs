@@ -231,6 +231,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::roderapport::report))
         .routes(routes!(routes::sesongdrift::kunderapport::report))
         .routes(routes!(routes::sesongdrift::kunderapport::customer_report))
+        .routes(routes!(routes::sesongdrift::turrapport::report))
         .routes(routes!(
             routes::sesongdrift::roderapport::list_shares,
             routes::sesongdrift::roderapport::create_share

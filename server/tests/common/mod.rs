@@ -28,7 +28,8 @@ struct TestCli {
 }
 
 pub fn app(pool: PgPool) -> Router {
-    let cfg = TestCli::parse_from(["test", "--cookie-secure", "false"]).cfg;
+    // Testene skal ikke hente kartfliser fra nettet.
+    let cfg = TestCli::parse_from(["test", "--cookie-secure", "false", "--kart-flis-url", ""]).cfg;
     router(AppState {
         pool,
         cfg: Arc::new(cfg),

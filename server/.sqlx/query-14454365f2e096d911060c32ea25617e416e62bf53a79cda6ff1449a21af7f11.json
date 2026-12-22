@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.customer_id, c.name AS \"customer?\", ST_AsGeoJSON(s.shape, 6)::jsonb AS shape, v.status_at AS \"status_at?\"\n             FROM sites s\n             LEFT JOIN customers c ON c.id = s.customer_id\n             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1\n            WHERE s.id = ANY($2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "customer?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "shape",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 4,
+        "name": "status_at?",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      null,
+      true
+    ]
+  },
+  "hash": "14454365f2e096d911060c32ea25617e416e62bf53a79cda6ff1449a21af7f11"
+}
