@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Steder og kunder: bare det som hører til appene dere har
+- Uten Bygg er «Utstyr», «Bygget», avviksrapporten og prisen «Per jobb» borte fra steder og kunder. Rapporten for stedet
+  handler da bare om brøytingen.
+- Uten Penger er tekstene om fakturagrunnlag og manglende kundenummer borte.
+
 ### Si hvorfor et sted ble hoppet over
 - Når sjåføren hopper over et sted, er det lagret med en gang. Deretter kan hen velge en grunn med ett trykk: «Bil i
   veien», «Låst port», «Allerede ryddet» eller «Ikke behov». Spørsmålet er frivillig og går bort av seg selv.

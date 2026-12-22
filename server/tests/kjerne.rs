@@ -624,10 +624,15 @@ async fn ferdige_maler_og_rapport_per_sted(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::OK, "{ferdig}");
 
+    // Uten appen Bygg er avvik, kontroller, objekter og dokumenter ikke med i rapporten.
     let sid = sted["id"].as_str().unwrap();
+    let (s, _, _, uten) = get_bytes(&app, &format!("/api/steder/{sid}/rapport"), &admin, o).await;
+    assert_eq!(s, StatusCode::OK);
+    common::enable(&pool, o, &["bygg"]).await;
     let (s, _, _, pdf) = get_bytes(&app, &format!("/api/steder/{sid}/rapport"), &admin, o).await;
     assert_eq!(s, StatusCode::OK);
     assert!(pdf.starts_with(b"%PDF-"));
+    assert!(uten.len() < pdf.len());
     if let Ok(sti) = std::env::var("RAPPORT_PDF") {
         std::fs::write(sti, &pdf).unwrap();
     }

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag } from "../../kart/lag";
+import { useApper } from "../../lib/apper";
 import { lagreRute, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
 import { passer } from "../../Velger";
 import { stedMal, stedTypeNavn, stedTyper } from "../../lib/tekst";
@@ -16,6 +17,7 @@ import { StedImport } from "./StedImport";
 export function Steder() {
   const tilNy = useNavigate();
   useSnarvei("n", () => tilNy({ to: "/steder/$id", params: { id: "ny" } }));
+  const { bygg } = useApper();
   const steder = useQuery(stederQuery);
   const navigate = useNavigate();
   const [sok, setSok] = useState("");
@@ -80,7 +82,9 @@ export function Steder() {
             </SecondaryButton>
           }
         >
-          Et sted er en parkeringsplass, en vei, en bygning eller et område dere vedlikeholder. Trykk på kartet for å plassere det. Oppgaver, turer og kontroller knyttes til steder.
+          {bygg
+            ? "Et sted er en parkeringsplass, en vei, en bygning eller et område dere vedlikeholder. Trykk på kartet for å plassere det. Oppgaver, turer og kontroller knyttes til steder."
+            : "Et sted er en innkjørsel, en vei eller en parkeringsplass dere brøyter. Søk opp adressen eller trykk i kartet. Etterpå kan stedet legges på en rute."}
         </Tom>
         {importerer && <StedImport ferdig={() => setImporterer(false)} />}
       </div>
@@ -180,15 +184,17 @@ export function Steder() {
                         ))}
                     </select>
                 )}
-                <Link
-                  to="/steder/$id/bygget"
-                  params={{ id: s.id }}
-                  aria-label={`Utstyr på ${s.name}`}
-                  className="mr-2 inline-flex min-h-12 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-link hover:bg-surface"
-                >
-                  <Ikon navn="bygg" />
-                  Utstyr
-                </Link>
+                {bygg && (
+                  <Link
+                    to="/steder/$id/bygget"
+                    params={{ id: s.id }}
+                    aria-label={`Utstyr på ${s.name}`}
+                    className="mr-2 inline-flex min-h-12 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-link hover:bg-surface"
+                  >
+                    <Ikon navn="bygg" />
+                    Utstyr
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
