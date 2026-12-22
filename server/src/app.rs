@@ -76,7 +76,7 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::stedsinfo::create))
         .routes(routes!(routes::stedsinfo::update, routes::stedsinfo::delete))
         .routes(routes!(routes::stedsinfo::codes))
-        .routes(routes!(routes::punktforslag::suggestions))
+        .routes(routes!(routes::stedsinfo::unhide))
         .routes(routes!(routes::stedsinfo::set_code))
         .routes(routes!(routes::kart::snap))
         .routes(routes!(routes::kart::roads_in_area))

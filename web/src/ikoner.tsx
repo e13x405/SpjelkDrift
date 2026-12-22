@@ -69,14 +69,6 @@ const stier = {
   bjelle: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
   bygg: <path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2" />,
   sno: <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" />,
-  kum: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8 9.5h8M7.5 12h9M8 14.5h8" />
-    </>
-  ),
-  fartshump: <path d="M2 18h3c2.5-9 11.5-9 14 0h3" />,
-  kant: <path d="M3 8h9v8h9" />,
   kort: <path d="M3 6h18v13H3zM3 10h18M7 15h3" />,
   loggut: <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9" />,
 };

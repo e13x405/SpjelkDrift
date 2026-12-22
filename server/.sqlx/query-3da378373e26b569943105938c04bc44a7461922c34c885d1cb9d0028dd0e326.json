@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ST_XMin(b.g) AS \"west!\", ST_YMin(b.g) AS \"south!\", ST_XMax(b.g) AS \"east!\", ST_YMax(b.g) AS \"north!\",\n                  b.margin AS \"margin!\", b.nvdb_next_at AS \"due!\"\n             FROM (SELECT m.margin, s.nvdb_next_at,\n                          ST_Buffer(COALESCE(s.shape, s.position)::geography, m.margin)::geometry AS g\n                     FROM sites s,\n                          LATERAL (SELECT CASE WHEN s.shape IS NULL OR GeometryType(s.shape) = 'POINT'\n                                               THEN $2::float8 ELSE $3::float8 END AS margin) m\n                    WHERE s.id = $1) b",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "west!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 1,
+        "name": "south!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 2,
+        "name": "east!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 3,
+        "name": "north!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 4,
+        "name": "margin!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 5,
+        "name": "due!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "3da378373e26b569943105938c04bc44a7461922c34c885d1cb9d0028dd0e326"
+}

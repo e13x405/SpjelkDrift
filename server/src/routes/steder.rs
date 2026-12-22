@@ -54,6 +54,8 @@ pub struct Site {
     pub archived: bool,
     /// Kummer, fartshumper, kanter og hvor snøen skal.
     pub points: Vec<SitePoint>,
+    /// Punkter fra vegdatabanken som lederen har skjult.
+    pub hidden_points: i64,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -168,9 +170,10 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                   s.archived_at IS NOT NULL AS "archived!",
                   COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind,
                                        'lat', ST_Y(p.position), 'lon', ST_X(p.position), 'note', p.note,
-                                       'created_by', p.created_by, 'nvdb_id', p.nvdb_id, 'created_by_name', u.name) ORDER BY p.created_at)
+                                       'created_by', p.created_by, 'nvdb_id', p.nvdb_id, 'confirmed', p.confirmed, 'created_by_name', u.name) ORDER BY p.created_at)
                               FROM site_points p LEFT JOIN users u ON u.id = p.created_by
-                             WHERE p.site_id = s.id), '[]') AS "points!: sqlx::types::Json<Vec<SitePoint>>"
+                             WHERE p.site_id = s.id AND NOT p.hidden), '[]') AS "points!: sqlx::types::Json<Vec<SitePoint>>",
+                  (SELECT count(*) FROM site_points p WHERE p.site_id = s.id AND p.hidden) AS "hidden_points!"
              FROM sites s
              LEFT JOIN customers c ON c.id = s.customer_id
              LEFT JOIN LATERAL (
@@ -213,9 +216,20 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                 last_done_at: r.last_done_at,
                 archived: r.archived,
                 points: r.points.0,
+                hidden_points: r.hidden_points,
             })
         })
         .collect()
+}
+
+/// Punktene har sine egne linjer i endringsloggen, og det kan være mange av dem.
+fn without_points(site: &Site) -> Value {
+    let mut v = serde_json::to_value(site).unwrap_or_default();
+    if let Some(o) = v.as_object_mut() {
+        o.remove("points");
+        o.remove("hidden_points");
+    }
+    v
 }
 
 async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Site> {
@@ -328,7 +342,13 @@ pub async fn update(
     let after = fetch_one(&mut tx, id).await?;
     audit::record(
         &mut tx,
-        ctx.audit("site.update", "site", id, Some(&before), Some(&after)),
+        ctx.audit(
+            "site.update",
+            "site",
+            id,
+            Some(&without_points(&before)),
+            Some(&without_points(&after)),
+        ),
     )
     .await?;
     tx.commit().await?;
