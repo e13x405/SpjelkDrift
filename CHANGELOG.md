@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruter på web: sjåføren rett i listen
+- Du ser og bytter sjåfør i listen over ruter, for i dag, i morgen eller fast. Ruter uten sjåfør vises i rødt.
+- Ny rute: trykk på stedene i kartet i den rekkefølgen de skal kjøres. Hvert trykk legger til ett sted.
+- Fast sjåfør velges sammen med stedene, ikke under «Detaljer». Der ligger brøyterapporten for ruta.
+
 ### Ny kunde og nytt sted på web går raskere
 - Velg adressen, så står stedet i kartet med en gang. Det trengs ikke noe klikk i kartet, men du kan fortsatt flytte
   punktet eller tegne veien eller plassen.
