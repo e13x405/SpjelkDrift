@@ -2,7 +2,7 @@
 // selv og kan ha ett valg, f.eks. «Angre». Brukes fra alle skjermer uten at hver skjerm må vise noe selv.
 import { useEffect, useState } from "react";
 
-export type Melding = { id: number; tekst: string; undertekst?: string; tone: "ok" | "venter"; plass?: "topp" | "bunn"; valg?: { tekst: string; gjor: () => void }; varighetMs?: number };
+export type Melding = { id: number; tekst: string; undertekst?: string; tone: "ok" | "venter"; plass?: "topp" | "bunn"; valg?: { tekst: string; gjor: () => void } };
 
 let neste = 1;
 let na: Melding | null = null;
@@ -18,7 +18,7 @@ function sett(m: Melding | null) {
 export function meld(m: Omit<Melding, "id" | "tone"> & { tone?: Melding["tone"] }) {
   if (timer) clearTimeout(timer);
   sett({ tone: "ok", ...m, id: neste++ });
-  timer = setTimeout(() => sett(null), m.varighetMs ?? (m.valg ? 7_000 : 4_000));
+  timer = setTimeout(() => sett(null), m.valg ? 7_000 : 4_000);
 }
 
 export function lukkMelding() {

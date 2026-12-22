@@ -30,7 +30,7 @@ Gjelder både mennesker og AI-assistenter. Skriv kommentarer, commit-meldinger o
 - Appen har egne verdier under `mobil` i tokens.json (iOS-grå bunn, hvite kort, fargede ikonfliser). Hent dem med
   `useTheme()`. Flatene skilles med farge, ikke rammer: kort er `surface`, rolige knapper er `raised`.
 - Knapper i appen lages med `Knapp` og valg på samme linje med `Segment`, ikke for hånd. Ser knappen lav ut, gi den
-  `hitSlop`. Turskjermen skal ikke ha en meny: kan appen gjøre det selv, skal den det.
+  `hitSlop`. Turskjermen skal ikke ha en meny: kan appen foreslå det selv, skal den det.
 - API-kall går gjennom `@spjelkdrift/api`. Ikke skriv typer for API-et for hånd.
 - Mobil: se `mobile/AGENTS.md` for Expo-regler. Bruk `npx expo install` for nye pakker.
 

@@ -1,5 +1,5 @@
 // «Tur pågår»: kart i fullskjerm med veien til neste sted. Én hovedhandling: «Ferdig».
-// Det er ingen meny. Appen krysser av stedene selv når bilen kjører videre, aktiviteten byttes med ett trykk, og
+// Det er ingen meny. Appen spør selv når bilen kjører fra et sted, aktiviteten byttes med ett trykk, og
 // kamera og pluss ligger på kartet. Arket nederst er lavt; dratt opp viser det søk, stedene og «Avslutt turen».
 // Inne på et tegnet område (parkeringsplass) står kartet i ro og viser omtrent hvor bilen har kjørt.
 // I fart vises bare det som kan leses på et øyekast: hvor langt det er, hvilken vei, og navnet på stedet.
@@ -74,8 +74,6 @@ const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDel
 
 /** Så bredt tegnes sporet på området (m), før usikkerheten i GPS-en. */
 const SPORBREDDE_M = 3;
-/** Så lenge kan sjåføren si «Ikke ferdig» før et sted appen har krysset av, lagres. */
-const ANGRE_MS = 12_000;
 /** Aktivitetene som skal dekke hele området. */
 const DEKKER = ["broyting", "stroing", "hovling"];
 
@@ -139,9 +137,6 @@ export default function TurPagar() {
   // Steder bilen har kjørt fra uten at de er markert ferdig.
   const opphold = useRef<Opphold>(new Map());
   const [forlatte, setForlatte] = useState<{ sted: Stopp; at: number }[]>([]);
-  // Stedene appen har krysset av selv. De lagres først når sjåføren har hatt tid til å si nei, for kunden kan få varsel.
-  const [selvFerdige, setSelvFerdige] = useState<string[]>([]);
-  const selvVent = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; lagre: () => Promise<void>; bort: () => void }>());
   // Veier og områder som er tegnet i ruten, fra mellomlageret så de vises uten dekning også.
   const [ruteTegning, setRuteTegning] = useState<Rute["roads"]>([]);
   const ruteId = tur?.route_id ?? null;
@@ -216,7 +211,7 @@ export default function TurPagar() {
   }, [kjorer]);
 
   const stops = tur?.stops ?? [];
-  const erGjort = (s: Stopp) => s.status === "ferdig" || s.status === "hoppet_over" || selvFerdige.includes(s.site_id);
+  const erGjort = (s: Stopp) => s.status === "ferdig" || s.status === "hoppet_over";
   const ferdige = stops.filter(erGjort).length;
   // Stedet knappen gjelder: det sjåføren har valgt, ellers det bilen står på, ellers neste i ruta.
   // Hjelperen tar ruta bakfra, så de to møtes på midten og ikke kjører til samme sted.
@@ -269,43 +264,12 @@ export default function TurPagar() {
     if (framme) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   }, [framme, neste?.site_id]);
 
-  /** Krysser av stedet bilen har kjørt fra. Sjåføren trenger bare å gjøre noe hvis det er feil. */
-  function ferdigAvSegSelv(s: Stopp, at: number) {
-    const id = s.site_id;
-    const bort = () => {
-      clearTimeout(selvVent.current.get(id)?.timer);
-      selvVent.current.delete(id);
-      setSelvFerdige((l) => l.filter((x) => x !== id));
-    };
-    const lagre = async () => {
-      if (!selvVent.current.has(id)) return;
-      clearTimeout(selvVent.current.get(id)?.timer);
-      selvVent.current.delete(id);
-      await settStatusRef.current(id, "ferdig", at).catch(bort);
-    };
-    selvVent.current.set(id, { timer: setTimeout(() => void lagre(), ANGRE_MS), lagre, bort });
-    setSelvFerdige((l) => [...l, id]);
-    if (valgtSted === id) setValgtSted(null);
-    meld({ tekst: `Ferdig: ${s.name}`, undertekst: "Fordi du kjørte videre", plass: "topp", varighetMs: ANGRE_MS, valg: { tekst: "Ikke ferdig", gjor: bort } });
-  }
-  const settStatusRef = useRef(settStatus);
-  settStatusRef.current = settStatus;
-  const lagreSelvFerdige = () => Promise.all([...selvVent.current.values()].map((v) => v.lagre()));
-  // Når avkrysningen er lagret på turen, trengs den ikke her lenger.
-  useEffect(() => {
-    setSelvFerdige((l) => (l.length === 0 ? l : l.filter((id) => selvVent.current.has(id) || !stops.some((s) => s.site_id === id && s.status === "ferdig"))));
-  }, [tur?.stops]);
-  // Lukkes skjermen før tiden er ute, lagres det med en gang.
-  useEffect(() => () => void lagreSelvFerdige(), []);
-
-  // Har bilen vært på et sted og kjørt videre, krysses det av. Er vi usikre, spør vi, så det ikke glemmes.
+  // Har bilen vært på et sted og kjørt videre, spør vi om det er ferdig, så det ikke glemmes.
+  // Appen krysser aldri av selv: GPS-en foreslår, og sjåføren bestemmer.
   useEffect(() => {
     if (!posisjon || posisjon.noyaktighet > 50) return;
-    const alle = forlatt(opphold.current, posisjon, gjenstar);
-    const trygt = (f: { sikker: boolean }) => f.sikker && dekker;
-    for (const f of alle.filter(trygt)) ferdigAvSegSelv(f.sted, f.at);
-    const nye = alle.filter((f) => !trygt(f));
-    if (alle.length > 0) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    const nye = forlatt(opphold.current, posisjon, gjenstar);
+    if (nye.length > 0) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     setForlatte((f) => {
       const igjen = f.filter((x) => x.sted.site_id !== her?.site_id && !nye.some((n) => n.sted.site_id === x.sted.site_id));
       return nye.length === 0 && igjen.length === f.length ? f : [...igjen, ...nye];
@@ -370,7 +334,6 @@ export default function TurPagar() {
   /** Kort oppsummering etter turen, så sjåføren ser at den er lagret. */
   async function avsluttTuren() {
     if (!tur) return;
-    await lagreSelvFerdige();
     const oppsummering = [visVarighet(tur.started_at), stops.length > 0 ? `${ferdige} av ${stops.length} steder` : ""].filter(Boolean).join(" · ");
     await avslutt();
     meld({
@@ -751,18 +714,14 @@ export default function TurPagar() {
             <View style={{ paddingTop: neste ? 0 : 12, gap: 16 }}>
               <Steder
                 // Det som gjenstår står øverst.
-                stops={[...stops.filter((s) => !erGjort(s)), ...stops.filter(erGjort).map((s): Stopp => (selvFerdige.includes(s.site_id) ? { ...s, status: "ferdig" } : s))]}
+                stops={[...stops.filter((s) => !erGjort(s)), ...stops.filter(erGjort)]}
                 nesteId={neste?.site_id}
                 portkoder={portkoder}
                 maksHoyde={skjermHoyde * 0.36}
                 onVelg={kjorTil}
                 onFerdig={ferdigMedSted}
                 onHoppOver={hoppOver}
-                onAngre={(s) => {
-                  const venter = selvVent.current.get(s.site_id);
-                  if (venter) venter.bort();
-                  else void settStatus(s.site_id, null);
-                }}
+                onAngre={(s) => void settStatus(s.site_id, null)}
                 onSok={() => {
                   lukk();
                   router.push("/steder");

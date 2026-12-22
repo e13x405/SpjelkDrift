@@ -12,8 +12,6 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - I Live kan du sette sjåfør på rutene som ikke er startet.
 
 ### Turskjermen har ingen meny lenger
-- Appen krysser av stedet selv når du har brøytet der og kjører videre. Er det feil, trykker du «Ikke ferdig» innen
-  12 sekunder. Var bilen der kort, spør appen som før.
 - Aktiviteten byttes med ett trykk: «Brøyting», «Strøing» eller «Annet …». Kamera og pluss ligger på kartet. Pluss er til
   kum, kant, hinder, snøplass og nytt sted.
 - Trykk på et sted i kartet for å kjøre dit. Dra arket opp for søk, stedene og «Avslutt turen». Kartet synes hele tiden.
