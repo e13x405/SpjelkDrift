@@ -70,7 +70,7 @@ export default function Skann() {
 
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 16, paddingTop: 4, gap: 2 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   kamera: { flex: 1, margin: 16, overflow: "hidden", borderWidth: 1 },
   knapp: { alignItems: "center", justifyContent: "center" },
 });

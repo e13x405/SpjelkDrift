@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DraDit } from "../../components/DraDit";
+import { RuteKart } from "../../components/RuteKart";
 import { Ikon } from "../../components/Ikon";
 import * as lager from "../../lib/lager";
 import { hent } from "../../lib/sesongdrift";
@@ -27,7 +28,7 @@ export default function Sted() {
   const { steder } = useTur();
   const { oppgaver } = useOppgaver();
   // Oppgaver, objekter, kontroll og avvik hører til appen Bygg. Med bare Sesong er stedet adresse, merknad og vei dit.
-  const { org, modul } = useMeg();
+  const { org, modul, kanKjore } = useMeg();
   const harBygg = !!org && modul("bygg");
   const [objekter, setObjekter] = useState<Objekt[] | null>(null);
   const [bygget, setBygget] = useState<runde.Bygget | null>(null);
@@ -69,13 +70,15 @@ export default function Sted() {
         <Text style={[styles.tittel, { color: c.text }]}>{sted?.name ?? "Sted"}</Text>
         {!sted && <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke stedet på telefonen. Prøv igjen med dekning.</Text>}
         {sted && (
-          <View style={kort}>
-            {!!sted.customer_name && <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{sted.customer_name}</Text>}
+          <View style={[kort, { padding: 0, overflow: "hidden" }]}>
+            <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} />
+            {(!!sted.customer_name || !!sted.address || !!sted.note) && <View style={{ padding: 16, gap: 2 }}>
+            {!!sted.customer_name && sted.customer_name !== sted.name && <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{sted.customer_name}</Text>}
             {!!sted.address && <Text style={{ color: c.text, fontSize: 16 }}>{sted.address}</Text>}
             {!!sted.note && <Text style={{ color: c.text, fontSize: 16, marginTop: 6 }}>{sted.note}</Text>}
+            </View>}
           </View>
         )}
-        {sted && <DraDit sted={sted} />}
 
         {harBygg && <Text style={[styles.overskrift, { color: c.muted, marginTop: 12 }]}>Åpne oppgaver</Text>}
         {harBygg && apne.length === 0 && <Text style={{ color: c.muted, fontSize: 16 }}>Ingen åpne oppgaver her.</Text>}
@@ -125,8 +128,10 @@ export default function Sted() {
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line, gap: 8 }]}>
+        {sted && <DraDit sted={sted} />}
+        {/* Én hovedknapp: turen for dem som kjører, ellers veien dit. */}
         {!!sted && (
-          <Knapp tekst="Kjør hit" ikon="kjor" variant={bygget && bygget.total > 0 ? "sekundar" : "hoved"} onPress={() => kjorHit(sted)} />
+          <Knapp tekst="Kjør hit" ikon="kjor" variant={kanKjore || (bygget && bygget.total > 0) ? "sekundar" : "hoved"} onPress={() => kjorHit(sted)} />
         )}
         {!!bygget && bygget.total > 0 && (
           <Knapp
@@ -138,7 +143,7 @@ export default function Sted() {
         {harBygg && <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })}
-          style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+          style={[styles.sekundar, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }]}
         >
           <Ikon navn="avvik" farge={c.text} str={20} />
           <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld avvik her</Text>
@@ -150,10 +155,10 @@ export default function Sted() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   overskrift: { fontSize: 14, fontWeight: "500" },
-  kort: { borderWidth: 1, padding: 14, gap: 2, marginTop: 8 },
-  rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
-  bunn: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth },
-  sekundar: { borderWidth: 1, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  kort: { padding: 16, gap: 2, marginTop: 8 },
+  rad: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  bunn: { padding: 16 },
+  sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

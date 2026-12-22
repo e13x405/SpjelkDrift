@@ -121,7 +121,7 @@ export default function GodkjennTimer() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4, paddingBottom: 32 },
   tilbake: { minHeight: 48, justifyContent: "center" },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   hode: { flexDirection: "row", alignItems: "center", gap: 12 },
   knapp: { minHeight: 48, paddingHorizontal: 16, justifyContent: "center" },
   rad: { borderWidth: 1, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },

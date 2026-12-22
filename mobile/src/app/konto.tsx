@@ -1,4 +1,4 @@
-// Kontoen min: oppgaver i kalenderen på telefonen, og bytt passord. Krever dekning: passordet sjekkes på
+// Kontoen min: bytt passord, slett konto, og (med appen Bygg) oppgaver i kalenderen på telefonen. Krever dekning: passordet sjekkes på
 // serveren. Andre innlogginger (web, andre telefoner) logges ut, denne beholdes.
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -9,6 +9,7 @@ import { tomAlt } from "../lib/lager";
 import { api, baseUrl, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { Tilbake } from "../components/Tilbake";
+import { useMeg } from "../lib/useMeg";
 
 const MIN = 8;
 
@@ -24,6 +25,8 @@ export default function Konto() {
   const [utenKalender, setUtenKalender] = useState(false);
   const { signOut } = useSession();
   const [sletter, setSletter] = useState(false);
+  const [visSlett, setVisSlett] = useState(false);
+  const { modul } = useMeg();
   const [slettPassord, setSlettPassord] = useState("");
   const [slettFeil, setSlettFeil] = useState<string | null>(null);
 
@@ -124,14 +127,14 @@ export default function Konto() {
 
   const felt = [
     styles.felt,
-    { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget },
+    { color: c.text, borderColor: c.surface, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget },
   ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
         <Tilbake />
-        {!utenKalender && (
+        {modul("bygg") && !utenKalender && (
           <>
         <Text style={[styles.tittel, { color: c.text }]}>Oppgaver i kalenderen</Text>
         <Text style={{ color: c.muted, fontSize: 15 }}>
@@ -166,7 +169,7 @@ export default function Konto() {
           </>
         )}
 
-        <Text style={[styles.tittel, { color: c.text, marginTop: utenKalender ? 0 : 16 }]}>Bytt passord</Text>
+        <Text style={[styles.tittel, { color: c.text, marginTop: modul("bygg") && !utenKalender ? 16 : 0 }]}>Bytt passord</Text>
         <Text style={{ color: c.muted, fontSize: 15 }}>
           Du blir logget ut andre steder, for eksempel på web og andre telefoner. Her er du fortsatt logget inn.
         </Text>
@@ -207,31 +210,39 @@ export default function Konto() {
           </Text>
         )}
 
-        <Text style={[styles.tittel, { color: c.text, marginTop: 24 }]}>Slett kontoen</Text>
-        <Text style={{ color: c.muted, fontSize: 15 }}>
-          Fjerner navn, e-post og passord og tar deg ut av alle bedrifter. Timer og oppgaver du har registrert blir stående hos bedriften.
-        </Text>
-        <TextInput
-          value={slettPassord}
-          onChangeText={setSlettPassord}
-          placeholder="Passordet ditt"
-          placeholderTextColor={c.muted}
-          secureTextEntry
-          autoComplete="current-password"
-          textContentType="password"
-          style={felt}
-        />
-        {slettFeil && (
-          <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{slettFeil}</Text>
+        {!visSlett ? (
+          <Pressable accessibilityRole="button" onPress={() => setVisSlett(true)} style={{ minHeight: size.touchTarget, justifyContent: "center", marginTop: 16 }}>
+            <Text style={{ color: c.crit, fontSize: 16 }}>Slett kontoen …</Text>
+          </Pressable>
+        ) : (
+          <>
+          <Text style={[styles.tittel, { color: c.text, marginTop: 24 }]}>Slett kontoen</Text>
+          <Text style={{ color: c.muted, fontSize: 15 }}>
+            Fjerner navn, e-post og passord og tar deg ut av alle bedrifter. Det du har registrert blir stående hos bedriften.
+          </Text>
+          <TextInput
+            value={slettPassord}
+            onChangeText={setSlettPassord}
+            placeholder="Passordet ditt"
+            placeholderTextColor={c.muted}
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+            style={felt}
+          />
+          {slettFeil && (
+            <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{slettFeil}</Text>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={slettKonto}
+            disabled={sletter}
+            style={{ minHeight: size.touchTarget, justifyContent: "center" }}
+          >
+            <Text style={{ color: c.crit, fontSize: 16, fontWeight: "600" }}>{sletter ? "Sletter …" : "Slett kontoen min"}</Text>
+          </Pressable>
+          </>
         )}
-        <Pressable
-          accessibilityRole="button"
-          onPress={slettKonto}
-          disabled={sletter}
-          style={{ minHeight: size.touchTarget, justifyContent: "center" }}
-        >
-          <Text style={{ color: c.crit, fontSize: 16, fontWeight: "600" }}>{sletter ? "Sletter …" : "Slett kontoen min"}</Text>
-        </Pressable>
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line }]}>
@@ -251,10 +262,10 @@ export default function Konto() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
   merknad: { padding: 12, fontSize: 15 },
-  bunn: { padding: 16, paddingBottom: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  bunn: { padding: 16, paddingBottom: 8, gap: 8 },
   sekundar: { borderWidth: 1, paddingHorizontal: 16, justifyContent: "center" },
   knapp: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
   knappTekst: { fontSize: 19, fontWeight: "600" },

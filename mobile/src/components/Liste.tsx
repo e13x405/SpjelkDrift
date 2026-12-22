@@ -9,14 +9,32 @@ import { useTheme } from "../lib/theme";
 import { frist } from "../lib/useOppgaver";
 import { Ikon, type IkonNavn } from "./Ikon";
 
-/** Liten flis med ikon foran en rad. Tonen sier noe om status: vanlig, viktig (passert frist) eller ok. */
+type Flisfarge = "bla" | "gronn" | "oransje" | "rod" | "lilla" | "gra";
+
+// Samme ting har samme farge overalt, som i Innstillinger på iPhone.
+const FARGE: Partial<Record<IkonNavn, Flisfarge>> = {
+  person: "gronn",
+  hake: "gronn",
+  spill: "gronn",
+  klokke: "oransje",
+  megafon: "oransje",
+  sted: "rod",
+  flamme: "rod",
+  avvik: "rod",
+  kalender: "rod",
+  maskin: "lilla",
+  qr: "gra",
+  "lås": "gra",
+  sirkel: "gra",
+};
+
+/** Farget flis med hvitt ikon foran en rad. «viktig» (passert frist) er alltid rød, «rolig» er grå. */
 export function IkonFlis({ navn, tone = "vanlig" }: { navn: IkonNavn; tone?: "vanlig" | "viktig" | "ok" | "rolig" }) {
-  const { c } = useTheme();
-  const [bg, fg] =
-    tone === "viktig" ? [c.critBg, c.crit] : tone === "ok" ? [c.okBg, c.ok] : tone === "rolig" ? [c.raised, c.muted] : [c.bg, c.text];
+  const { flis, radius } = useTheme();
+  const farge: Flisfarge = tone === "viktig" ? "rod" : tone === "ok" ? "gronn" : tone === "rolig" ? "gra" : (FARGE[navn] ?? "bla");
   return (
-    <View style={[styles.flis, { backgroundColor: bg }]}>
-      <Ikon navn={navn} farge={fg} str={20} />
+    <View style={[styles.flis, { backgroundColor: flis[farge], borderRadius: radius.tile }]}>
+      <Ikon navn={navn} farge={flis.ikon} str={20} />
     </View>
   );
 }
@@ -132,16 +150,16 @@ export function OppgaveRad({ o }: { o: Schemas["Task"] }) {
 }
 
 const styles = StyleSheet.create({
-  tittelRad: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28, marginTop: 12, marginBottom: 4, paddingHorizontal: 4 },
-  tittel: { fontSize: 14, fontWeight: "500" },
+  tittelRad: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28, marginTop: 16, marginBottom: 6, paddingHorizontal: 16 },
+  tittel: { fontSize: 15, fontWeight: "600" },
   gruppe: { overflow: "hidden" },
   skille: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   tom: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 24 },
   rad: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  radTittel: { fontSize: 17, fontWeight: "600" },
+  radTittel: { fontSize: 17, fontWeight: "500" },
   under: { fontSize: 15 },
   hoyre: { fontSize: 16 },
-  flis: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  flis: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
 });
 
 /** Når en liste er tom: et rolig ikon og én setning, i stedet for en grå linje tekst. */

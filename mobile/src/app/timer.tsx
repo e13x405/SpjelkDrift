@@ -150,7 +150,7 @@ export default function MineTimer() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
   tilbake: { minHeight: 48, justifyContent: "center" },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   forKnapp: { minHeight: 48, borderWidth: 1, justifyContent: "center", alignItems: "center", marginTop: 8 },
   ukevalg: { flexDirection: "row", alignItems: "center", marginTop: 12 },
   pil: { minHeight: 48, minWidth: 64, justifyContent: "center", alignItems: "center" },

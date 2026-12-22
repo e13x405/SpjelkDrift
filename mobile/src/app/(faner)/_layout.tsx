@@ -11,20 +11,20 @@ const ikon =
 
 function IkonFarget({ navn, aktiv }: { navn: IkonNavn; aktiv: boolean }) {
   const { c } = useTheme();
-  return <Ikon navn={navn} farge={aktiv ? c.text : c.muted} str={24} />;
+  return <Ikon navn={navn} farge={aktiv ? c.link : c.muted} str={25} fylt={aktiv && navn !== "liste"} />;
 }
 
 export default function Faner() {
   const { c } = useTheme();
-  const { org, modul } = useMeg();
-  // Oppgaver hører til appen Bygg. Uten den (bare Brøyting) skjules fanen, men ikke før bedriften er lest.
-  const skjulOppgaver = !!org && !modul("bygg");
+  const { modul } = useMeg();
+  // Oppgaver hører til appen Bygg. Uten den (bare Brøyting) finnes ikke fanen.
+  const skjulOppgaver = !modul("bygg");
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },
-        tabBarActiveTintColor: c.text,
+        tabBarActiveTintColor: c.link,
         tabBarInactiveTintColor: c.muted,
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, minHeight: 60 },
         tabBarLabelStyle: { fontSize: 13, fontWeight: "600" },

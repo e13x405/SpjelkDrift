@@ -72,7 +72,7 @@ export function NyttSted({ her, ruteNavn, steder, onLagre, onAvbryt }: {
   }
 
   return (
-    <View style={[styles.kort, { top: inn.top + 8, backgroundColor: c.bg, borderColor: c.line }]}>
+    <View style={[styles.kort, { top: inn.top + 8, backgroundColor: c.surface, borderColor: c.line }]}>
       <Text style={[styles.tittel, { color: c.text }]}>Nytt sted her</Text>
       <TextInput
         accessibilityLabel="Navn på stedet"
@@ -87,7 +87,7 @@ export function NyttSted({ her, ruteNavn, steder, onLagre, onAvbryt }: {
         returnKeyType="done"
         onSubmitEditing={() => void lagre()}
         maxLength={200}
-        style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.control, minHeight: size.glove }]}
+        style={[styles.felt, { color: c.text, backgroundColor: c.raised, borderColor: c.raised, borderRadius: radius.control, minHeight: size.glove }]}
       />
       {fraFor && (
         <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>«{fraFor.name}» ligger allerede her.</Text>

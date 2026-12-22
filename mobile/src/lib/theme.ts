@@ -1,8 +1,14 @@
-import { colors, radius, size } from "@spjelkdrift/theme";
+import { colors, mobil, size } from "@spjelkdrift/theme";
 import { useColorScheme } from "react-native";
 
-// Følger telefonens lys/mørk-innstilling. Automatisk mørkt om kvelden kommer med designet.
+// Appen har samme farger som web, men iOS-grå bunn med hvite kort (nesten svart med grå kort i mørkt),
+// rundere hjørner og fargede ikonfliser. Følger telefonens lys/mørk-innstilling.
+const palett = {
+  light: { ...colors.light, ...mobil.light },
+  dark: { ...colors.dark, ...mobil.dark },
+};
+
 export function useTheme() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  return { scheme, c: colors[scheme], radius, size } as const;
+  return { scheme, c: palett[scheme], flis: mobil.flis, radius: mobil.radius, size } as const;
 }

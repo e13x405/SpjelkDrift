@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { AppState } from "react-native";
 import { biometriPa } from "./biometri";
 import { skrivMellomlager } from "./lager";
+import { glemMeg } from "./megLager";
 
 const TOKEN_KEY = "sd.token";
 const ORG_KEY = "sd.org";
@@ -143,6 +144,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await SecureStore.deleteItemAsync(ORG_KEY);
         setSignedIn(false);
         setOrgState(null);
+        glemMeg();
         setLaast(false);
         setMaaBytte(false);
         setMidlertidig(null);

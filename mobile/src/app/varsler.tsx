@@ -73,7 +73,7 @@ export default function Varsler() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3, marginBottom: 4 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8, marginBottom: 4 },
   kort: { borderWidth: 1, padding: 14, gap: 4, justifyContent: "center" },
   merknad: { padding: 12, fontSize: 15 },
 });

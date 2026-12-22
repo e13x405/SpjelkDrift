@@ -26,6 +26,8 @@ Gjelder både mennesker og AI-assistenter. Skriv kommentarer, commit-meldinger o
 - Designregler: Miami-blå (`action`) aldri som stor flate eller som tekst på hvit bunn, alltid mørk tekst
   (`onAction`) på knapper, primærknapp minst 56 px, trykkflater minst 48 px, én hovedhandling per skjerm.
   Flatt og rolig: ingen glød, gradienter eller pynteskygger.
+- Appen har egne verdier under `mobil` i tokens.json (iOS-grå bunn, hvite kort, fargede ikonfliser). Hent dem med
+  `useTheme()`. Flatene skilles med farge, ikke rammer: kort er `surface`, rolige knapper er `raised`.
 - API-kall går gjennom `@spjelkdrift/api`. Ikke skriv typer for API-et for hånd.
 - Mobil: se `mobile/AGENTS.md` for Expo-regler. Bruk `npx expo install` for nye pakker.
 

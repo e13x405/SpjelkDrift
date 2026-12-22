@@ -20,7 +20,7 @@ type Valg = { til: Href; navn: string; under?: string; ikon: IkonNavn };
 export default function Meg() {
   const { signOut } = useSession();
   const { c, size } = useTheme();
-  const { me, org, rolle, leder, modul, kanKalleUt } = useMeg();
+  const { me, org, rolle, leder, modul, kanKjore } = useMeg();
   const { maskiner } = useMaskiner();
   const maskinerMedVarsel = maskiner.filter((m) => m.service_status !== "ok" || m.eu_status !== "ok").length;
   // Punkter fra forrige tur som ikke er sendt, går tapt ved utlogging.
@@ -60,32 +60,34 @@ export default function Meg() {
     {
       tittel: "Verktøy",
       valg: [
-        ...(rolle !== "leser" ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: modul("bygg") ? "Adresse, objekter og avvik uten tur" : "Adresse og kart" }] : []),
+        // Sjåfører har «Finn et sted» på Nå, så her trengs stedene bare for dem som ikke kjører.
+        ...(rolle !== "leser" && !kanKjore ? [{ til: "/steder" as Href, navn: "Steder", ikon: "sted" as const, under: modul("bygg") ? "Adresse, objekter og avvik uten tur" : "Adresse og kart" }] : []),
         ...(maskiner.length > 0 && modul("mannskap")
           ? [{ til: "/maskiner" as Href, navn: "Maskiner", ikon: "maskin" as const, under: maskinerMedVarsel ? `${maskinerMedVarsel} trenger oppfølging` : undefined }]
           : []),
         ...(modul("bygg") ? [{ til: "/skann" as Href, navn: "Skann etikett", ikon: "qr" as const, under: "QR-kode på brannslukker, sluk og lignende" }] : []),
         ...(modul("bygg") && modul("brannvern") && (leder || rolle === "brannvernleder") ? [{ til: "/ovelse" as Href, navn: "Før brannøvelse", ikon: "flamme" as const }] : []),
-        ...(kanKalleUt ? [{ til: "/ny-utkall" as Href, navn: "Kall ut sjåfører", ikon: "megafon" as const }] : []),
       ],
     },
-    { tittel: "Konto", valg: [{ til: "/konto", navn: "Konto og kalender", ikon: "person" as const, under: "Passord, kalenderabonnement og slett konto" }] },
   ];
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <View style={styles.profil}>
-          <View style={[styles.avatar, { backgroundColor: c.accentBg }]}>
-            <Text style={{ color: c.link, fontSize: 22, fontWeight: "600" }}>{initialer(me?.user.name)}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.tittel, { color: c.text }]} numberOfLines={1}>
-              {me?.user.name ?? " "}
-            </Text>
-            <Text style={{ color: c.muted, fontSize: 15 }}>{org?.name ?? " "}</Text>
-          </View>
-        </View>
+        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Meg</Text>
+        {/* Navnet øverst åpner kontoen, som i Innstillinger på iPhone. */}
+        <Gruppe>
+          <Rad
+            ikon={
+              <View style={[styles.avatar, { backgroundColor: c.accentBg }]}>
+                <Text style={{ color: c.link, fontSize: 22, fontWeight: "600" }}>{initialer(me?.user.name)}</Text>
+              </View>
+            }
+            tittel={me?.user.name ?? " "}
+            under={[org?.name, modul("bygg") ? "Konto, passord og kalender" : "Konto og passord"].filter(Boolean).join("\n")}
+            onPress={() => router.push("/konto")}
+          />
+        </Gruppe>
         {grupper
           .filter((g) => g.valg.length > 0)
           .map((g) => (
@@ -137,9 +139,8 @@ function initialer(navn?: string) {
 }
 
 const styles = StyleSheet.create({
-  profil: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },
   avatar: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   innhold: { padding: 16, paddingTop: 8, gap: 2 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8, paddingHorizontal: 4, marginBottom: 12 },
   loggUt: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
 });

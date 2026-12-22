@@ -1,0 +1,52 @@
+// Veiene og områdene som er tegnet i ruta, på kartet. Grønt er det som skal brøytes, grått er kjørevei.
+import { Fragment } from "react";
+import { Polygon, Polyline } from "react-native-maps";
+import type { Rute } from "../lib/sesongdrift";
+import { useTheme } from "../lib/theme";
+
+export type LatLon = { latitude: number; longitude: number };
+const punkt = (p: number[]): LatLon => ({ latitude: p[1], longitude: p[0] });
+
+type Geometri = { type?: string; coordinates?: unknown };
+
+function linjer(g: Geometri): number[][][] {
+  if (g.type === "LineString") return [g.coordinates as number[][]];
+  if (g.type === "MultiLineString") return g.coordinates as number[][][];
+  return [];
+}
+
+/** Alle punktene i tegningen, så kartet kan vise hele ruta. */
+export function tegningspunkter(veier: Rute["roads"]): LatLon[] {
+  return veier.flatMap((v) => {
+    const g = v.geometry as Geometri;
+    return (g.type === "Polygon" ? [(g.coordinates as number[][][])[0]] : linjer(g)).flat().map(punkt);
+  });
+}
+
+export function RuteTegning({ veier }: { veier: Rute["roads"] }) {
+  const { c } = useTheme();
+  return veier.map((v, i) => {
+    const g = v.geometry as Geometri;
+    const jobb = v.kind === "jobb";
+    if (g.type === "Polygon") {
+      const [ytre, ...hull] = g.coordinates as number[][][];
+      return (
+        <Polygon key={i} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={c.ok + "40"} strokeColor={c.ok} strokeWidth={3} />
+      );
+    }
+    return (
+      <Fragment key={i}>
+        {linjer(g).map((l, j) => (
+          <Polyline
+            key={j}
+            coordinates={l.map(punkt)}
+            strokeColor={jobb ? c.ok : c.muted}
+            strokeWidth={jobb ? 5 : 3}
+            lineDashPattern={jobb ? undefined : [6, 6]}
+            lineCap="round"
+          />
+        ))}
+      </Fragment>
+    );
+  });
+}

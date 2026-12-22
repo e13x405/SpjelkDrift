@@ -12,7 +12,7 @@ type Props = {
   holdTekst?: string;
   ikon?: IkonNavn;
   onFerdig: () => void;
-  /** «hoved» er en full knapp, «rolig» en ramme som ikke trekker blikket. */
+  /** «hoved» er en full knapp, «rolig» en grå flate som ikke trekker blikket. */
   variant?: "hoved" | "rolig";
   varighetMs?: number;
 };
@@ -56,9 +56,7 @@ export function HoldKnapp({ tekst, holdTekst = "Hold inne …", ikon, onFerdig, 
         {
           borderRadius: radius.control,
           minHeight: hoved ? size.gloveButton : size.glove,
-          backgroundColor: hoved ? c.action : c.bg,
-          borderColor: hoved ? c.action : c.line,
-          borderWidth: hoved ? 0 : 1,
+          backgroundColor: hoved ? c.action : c.raised,
         },
       ]}
     >

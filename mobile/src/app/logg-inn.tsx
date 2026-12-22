@@ -21,7 +21,7 @@ export default function Login() {
   const [trengerKode, setTrengerKode] = useState(false);
   const [kode, setKode] = useState("");
 
-  const input = [styles.input, { borderColor: c.line, backgroundColor: c.surface, color: c.text, borderRadius: radius.control, minHeight: size.touchTarget }];
+  const input = [styles.input, { borderColor: c.surface, backgroundColor: c.surface, color: c.text, borderRadius: radius.control, minHeight: size.touchTarget }];
 
   // Lenken kommer på e-post og åpnes i nettleseren, der det nye passordet settes.
   async function glemt() {
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: "center", padding: 24 },
   form: { gap: 16, width: "100%", maxWidth: 440, alignSelf: "center" },
   topp: { marginBottom: 24 },
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   felt: { gap: 6 },
   etikett: { fontSize: 14, fontWeight: "600" },
   input: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },

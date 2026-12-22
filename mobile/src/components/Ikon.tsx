@@ -3,8 +3,9 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok";
 
-export function Ikon({ navn, farge, str = 22 }: { navn: IkonNavn; farge: string; str?: number }) {
-  const p = { stroke: farge, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
+/** `fylt` brukes på den valgte fanen (hjem og person). */
+export function Ikon({ navn, farge, str = 22, fylt }: { navn: IkonNavn; farge: string; str?: number; fylt?: boolean }) {
+  const p = { stroke: farge, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: fylt ? farge : "none" };
   return (
     <Svg width={str} height={str} viewBox="0 0 24 24">
       {navn === "lag" && (

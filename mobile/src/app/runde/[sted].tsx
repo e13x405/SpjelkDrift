@@ -443,7 +443,7 @@ export default function Runde() {
 }
 
 const styles = StyleSheet.create({
-  tittel: { fontSize: 24, fontWeight: "600", letterSpacing: -0.3 },
+  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   etasjer: { paddingHorizontal: 16, paddingVertical: 12, gap: 8, alignItems: "center" },
   etasje: { borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6 },
   innhold: { padding: 16, paddingTop: 0, gap: 8 },
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   bytt: { flexDirection: "row", padding: 2, alignSelf: "flex-start" },
   byttValg: { minHeight: 48, paddingHorizontal: 18, justifyContent: "center" },
   lenke: { flexDirection: "row", gap: 8, alignItems: "center" },
-  bunn: { padding: 16, paddingBottom: 8, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  bunn: { padding: 16, paddingBottom: 8, gap: 10 },
   arkTopp: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 16 },
   arkTittel: { fontSize: 20, fontWeight: "600", flex: 1 },
   punkt: { padding: 14, gap: 10 },
