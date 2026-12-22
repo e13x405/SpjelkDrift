@@ -85,6 +85,28 @@ text_enum!(
 );
 
 text_enum!(
+    /// Hvorfor sjåføren hoppet over stedet.
+    SkipReason {
+        BilIVeien => "bil_i_veien",
+        LastPort => "last_port",
+        AlleredeRyddet => "allerede_ryddet",
+        IkkeBehov => "ikke_behov",
+    }
+);
+
+impl SkipReason {
+    /// Slik det står i turrapporten, med liten forbokstav.
+    pub fn label(self) -> &'static str {
+        match self {
+            SkipReason::BilIVeien => "bil i veien",
+            SkipReason::LastPort => "låst port",
+            SkipReason::AlleredeRyddet => "allerede ryddet",
+            SkipReason::IkkeBehov => "ikke behov",
+        }
+    }
+}
+
+text_enum!(
     /// Hva sjåføren gjør på turen. Kan byttes underveis.
     TripActivity {
         Broyting => "broyting",

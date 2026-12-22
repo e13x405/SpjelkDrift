@@ -9,7 +9,7 @@ import { dekningAv, kontaktNa, meldKontakt, vedKontakt, type Dekning } from "./k
 import * as lager from "./lager";
 import { meld } from "./melding";
 import { punkterPaa, type PunktType, type StedPunkt } from "./stedsinfo";
-import { ApiFeil, sesongdrift, type Aktivitet, type Rute, type Sted, type Stopp } from "./sesongdrift";
+import { ApiFeil, sesongdrift, type Aktivitet, type Grunn, type Rute, type Sted, type Stopp } from "./sesongdrift";
 import { hentStopp, synkNa } from "./synk";
 
 /** Turen til kollegaen som har sagt ja til hjelp. */
@@ -47,7 +47,7 @@ type TurTilstand = {
   taSted: (sted: Sted) => Promise<void>;
   avslutt: () => Promise<void>;
   /** `at` er når det skjedde, hvis det ikke er nå. */
-  settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null, at?: number) => Promise<void>;
+  settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null, at?: number, grunn?: Grunn) => Promise<void>;
   oppfrisk: () => Promise<void>;
   /** Lagrer et sted der sjåføren står, også uten dekning. */
   nyttSted: (sted: { name: string; address: string | null; lat: number; lon: number; add_to_route: boolean }) => Promise<void>;
@@ -310,14 +310,14 @@ export function TurProvider({ children }: { children: ReactNode }) {
         await lagre("punkt");
         return () => lagre("slett_punkt");
       },
-      async settStatus(siteId, status, at) {
+      async settStatus(siteId, status, at, grunn) {
         if (!tur) return;
         const naa = new Date(at ?? Date.now()).toISOString();
         const stops = tur.stops.map((s): Stopp =>
-          s.site_id === siteId ? { ...s, status: status ?? "venter", left_at: status ? naa : s.left_at } : s,
+          s.site_id === siteId ? { ...s, status: status ?? "venter", skip_reason: grunn ?? null, left_at: status ? naa : s.left_at } : s,
         );
         await lager.settStopp(tur.id, stops);
-        await lager.leggIKo(tur.id, "status", { site_id: siteId, status, at: naa });
+        await lager.leggIKo(tur.id, "status", { site_id: siteId, status, at: naa, reason: grunn });
         void synkNa();
       },
     }),

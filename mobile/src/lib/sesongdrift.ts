@@ -27,6 +27,16 @@ export const AKTIVITETER: { verdi: Aktivitet; navn: string }[] = [
   { verdi: "annet", navn: "Annet" },
 ];
 
+export type Grunn = Schemas["SkipReason"];
+
+/** Hvorfor et sted ble hoppet over. Frivillig, så det er få valg og ingen tekst å skrive. */
+export const GRUNNER: { verdi: Grunn; navn: string }[] = [
+  { verdi: "bil_i_veien", navn: "Bil i veien" },
+  { verdi: "last_port", navn: "Låst port" },
+  { verdi: "allerede_ryddet", navn: "Allerede ryddet" },
+  { verdi: "ikke_behov", navn: "Ikke behov" },
+];
+
 /** Kallet nådde ikke serveren (ingen dekning, tidsavbrudd). Prøv igjen senere. */
 export class IkkeKontakt extends Error {}
 
@@ -130,11 +140,11 @@ export const sesongdrift = {
     hent(({ signal, header }) =>
       api.POST("/api/sesongdrift/turer/{id}/steder", { params: { header, path: { id } }, body: sted, signal }),
     ),
-  settStatus: (id: string, site_id: string, status: Markering | null, at?: string) =>
+  settStatus: (id: string, site_id: string, status: Markering | null, at?: string, reason?: Grunn) =>
     hent(({ signal, header }) =>
       api.PUT("/api/sesongdrift/turer/{id}/steder/{site_id}", {
         params: { header, path: { id, site_id } },
-        body: { status, at },
+        body: { status, at, reason },
         signal,
       }),
     ),

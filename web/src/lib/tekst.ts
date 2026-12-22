@@ -1,5 +1,5 @@
 // Visningstekster for verdier fra API-et.
-import type { Avtalelinje, Sted, StedType } from "./typer";
+import type { Avtalelinje, Sted, StedType, Tur } from "./typer";
 import { visAreal, visMeter } from "./geo";
 
 export const stedTyper: { verdi: StedType; navn: string }[] = [
@@ -38,6 +38,14 @@ export const aktivitetNavn: Record<NonNullable<Avtalelinje["activity"]>, string>
   hovling: "Høvling",
   bortkjoring: "Bortkjøring av snø",
   annet: "Annet",
+};
+
+/** Hvorfor sjåføren hoppet over stedet. */
+export const grunnNavn: Record<NonNullable<Tur["stops"][number]["skip_reason"]>, string> = {
+  bil_i_veien: "Bil i veien",
+  last_port: "Låst port",
+  allerede_ryddet: "Allerede ryddet",
+  ikke_behov: "Ikke behov",
 };
 
 export function linjeTekst(l: Avtalelinje): string {

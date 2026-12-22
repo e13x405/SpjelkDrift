@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Ikon } from "../../ikoner";
 import { hvor, igjen, varsel, visMinutter } from "../../lib/live";
-import { aktivitetNavn, klokke } from "../../lib/tekst";
+import { aktivitetNavn, grunnNavn, klokke } from "../../lib/tekst";
 import type { LiveTur, Rute, TurOppsummering } from "../../lib/typer";
 import { Empty } from "../../ui";
 
@@ -91,7 +91,7 @@ function Stedene({ tur }: { tur: LiveTur }) {
                 <span className={"min-w-0 flex-1 truncate " + (kjort || s.status === "hoppet_over" ? "text-muted" : "font-medium")}>{s.name}</span>
                 {/* Gjenstående steder trenger ingen tekst: den tomme ringen sier det. */}
                 <span className="shrink-0 text-muted">
-                  {s.here ? "Er her nå" : s.status === "hoppet_over" ? "Hoppet over" : kjort ? <span className="sr-only">Kjørt</span> : <span className="sr-only">Gjenstår</span>}
+                  {s.here ? "Er her nå" : s.status === "hoppet_over" ? (s.skip_reason ? grunnNavn[s.skip_reason] : "Hoppet over") : kjort ? <span className="sr-only">Kjørt</span> : <span className="sr-only">Gjenstår</span>}
                 </span>
               </li>
             );

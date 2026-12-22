@@ -20,6 +20,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Kummene er mest sluk, og dekningen varierer mye fra kommune til kommune. Parkeringsplasser og gårdsplasser må merkes
   for hånd.
 
+### Si hvorfor et sted ble hoppet over
+- Når sjåføren hopper over et sted, er det lagret med en gang. Deretter kan hen velge en grunn med ett trykk: «Bil i
+  veien», «Låst port», «Allerede ryddet» eller «Ikke behov». Spørsmålet er frivillig og går bort av seg selv.
+- Grunnen vises i Live, Turlogg, regnearket og turrapporten.
+
 ### Ta bilde på brøyteturen
 - «Bilde» på turskjermen når du er framme, ellers under «Bytt og mer». Ett trykk åpner kameraet. Bildet lagres på
   telefonen og sendes når det er dekning, med «Angre» rett etterpå.

@@ -489,14 +489,19 @@ fn caption(pdf: &mut Pdf, map: &MapDrawing, accuracy: Option<f32>, site: Option<
 
 fn status_text(site: &Site, passes: &[Pass], clock: &Clock) -> String {
     let colleague = site.stop.colleague.is_some();
+    let reason = site
+        .stop
+        .skip_reason
+        .map(|r| format!(": {}", r.label()))
+        .unwrap_or_default();
     match site.stop.status {
         StopStatus::Ferdig if colleague => "Markert ferdig av en kollega på en egen tur".into(),
-        StopStatus::HoppetOver if colleague => "Hoppet over av en kollega på en egen tur".into(),
+        StopStatus::HoppetOver if colleague => format!("Hoppet over av en kollega på en egen tur{reason}"),
         StopStatus::Ferdig => match site.status_at {
             Some(t) => format!("Markert ferdig av sjåføren {}", clock.at(t)),
             None => "Markert ferdig av sjåføren".into(),
         },
-        StopStatus::HoppetOver => "Hoppet over av sjåføren".into(),
+        StopStatus::HoppetOver => format!("Hoppet over av sjåføren{reason}"),
         StopStatus::Besokt => {
             // Bare når vi har posisjonene, vet vi at det var kort.
             let short = !passes.is_empty() && passes.iter().all(|p| p.to - p.from < Duration::minutes(1));

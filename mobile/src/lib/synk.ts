@@ -2,7 +2,7 @@
 // Alle kall er idempotente på serveren, så det er trygt å sende på nytt etter brudd.
 import { sendOppgaveKo } from "./kjerne";
 import * as lager from "./lager";
-import { ApiFeil, IkkeKontakt, sesongdrift, type Markering, type Stopp } from "./sesongdrift";
+import { ApiFeil, IkkeKontakt, sesongdrift, type Grunn, type Markering, type Stopp } from "./sesongdrift";
 
 const BUNT = 500;
 
@@ -81,7 +81,7 @@ async function sendOp(op: lager.KoRad) {
     } else if (op.kind === "slett_punkt") {
       await sesongdrift.slettPunkt(body.site_id, body.id);
     } else if (op.kind === "status") {
-      await sesongdrift.settStatus(op.trip_id, body.site_id, body.status, body.at);
+      await sesongdrift.settStatus(op.trip_id, body.site_id, body.status, body.at, body.reason);
     } else if (op.kind === "aktivitet") {
       await sesongdrift.settAktivitet(op.trip_id, body.activity, body.at);
     }
@@ -124,16 +124,16 @@ async function oppdaterStopp(tripId: string, fraServer: Stopp[]) {
   if (fraServer.length === 0) return;
   const tur = await lager.hentTur(tripId);
   if (!tur) return;
-  const ventende = new Map<string, Stopp["status"]>();
+  const ventende = new Map<string, Pick<Stopp, "status" | "skip_reason">>();
   // Nye steder som ikke er sendt ennå, kjenner serveren ikke; de skal bli stående på turen.
   const usendte = new Set<string>();
   for (const op of await lager.koFor(tripId)) {
     if (op.kind === "nytt_sted") usendte.add((JSON.parse(op.body) as { id: string }).id);
     if (op.kind !== "status") continue;
-    const b = JSON.parse(op.body) as { site_id: string; status: Markering | null };
-    ventende.set(b.site_id, b.status ?? "venter");
+    const b = JSON.parse(op.body) as { site_id: string; status: Markering | null; reason?: Grunn };
+    ventende.set(b.site_id, { status: b.status ?? "venter", skip_reason: b.reason ?? null });
   }
-  const stops = fraServer.map((s) => (ventende.has(s.site_id) ? { ...s, status: ventende.get(s.site_id)! } : s));
+  const stops = fraServer.map((s) => (ventende.has(s.site_id) ? { ...s, ...ventende.get(s.site_id)! } : s));
   const kjent = new Set(stops.map((s) => s.site_id));
   // Det samme gjelder steder sjåføren har hentet inn selv og ikke har gjort noe med ennå.
   stops.push(...tur.stops.filter((s) => (s.valgt || usendte.has(s.site_id)) && !kjent.has(s.site_id)));
