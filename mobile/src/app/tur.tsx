@@ -1,6 +1,6 @@
 // «Tur pågår»: kart i fullskjerm med ruten, stedene og bilen. Én hovedhandling: «Ferdig med stedet».
 // Over hovedknappen velger sjåføren hva hen gjør (brøyting, strøing …) med ett trykk.
-// Inne på et tegnet område (parkeringsplass) står kartet i ro og viser hva som er kjørt og hva som gjenstår.
+// Inne på et tegnet område (parkeringsplass) står kartet i ro og viser omtrent hvor bilen har kjørt.
 // I fart vises bare det som kan leses på et øyekast: hvor langt det er, hvilken vei, og navnet på stedet.
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
@@ -21,10 +21,10 @@ import { meld } from "../lib/melding";
 import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
-import { lagOmrader, omradeKamera, visAndel } from "../lib/omrade";
+import { lagOmrader, omradeKamera } from "../lib/omrade";
 import { useKjorer } from "../lib/useKjorer";
 import { useOmrade } from "../lib/useOmrade";
-import { lesMellomlager, lesNokkel, skrivMellomlager, spor, vedEndring } from "../lib/lager";
+import { lesMellomlager, spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -53,17 +53,14 @@ const kartlagListe = Object.keys(KARTLAG) as Kartlag[];
 
 const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDelta: 8 };
 
-/** Hvor bredt det blir gjort rent, og hva sjåføren kan velge. Huskes på telefonen for hver aktivitet. */
-const BREDDER = [2, 2.5, 3, 3.5, 4, 5, 6];
-const STANDARDBREDDE = 3;
+/** Så bredt tegnes sporet på området (m), før usikkerheten i GPS-en. */
+const SPORBREDDE_M = 3;
 /** Aktivitetene som skal dekke hele området. */
 const DEKKER = ["broyting", "stroing", "hovling"];
 
 function visAvstand(m: number) {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
-
-const visTall = (n: number) => String(n).replace(".", ",");
 
 function visVarighet(fraIso: string) {
   const min = Math.max(0, Math.round((Date.now() - Date.parse(fraIso)) / 60_000));
@@ -119,20 +116,13 @@ export default function TurPagar() {
       .catch(() => setRuteTegning([]));
   }, [ruteId]);
 
-  const [bredder, setBredder] = useState<Record<string, number>>({});
-  useEffect(() => {
-    lesNokkel<Record<string, number>>("skjaerbredde").then((b) => b && setBredder(b)).catch(() => {});
-  }, []);
-  const bredde = bredder[aktivitet] ?? STANDARDBREDDE;
   const omrader = useMemo(() => lagOmrader(tur?.stops ?? [], steder, ruteTegning), [tur?.stops, steder, ruteTegning]);
-  const { omrade, andel, kjort } = useOmrade(tur?.id, omrader, posisjon, bredde, aktivitetFra);
+  const { omrade, kjort } = useOmrade(tur?.id, omrader, posisjon, aktivitetFra);
   const dekker = DEKKER.includes(aktivitet);
-  // Meter per punkt på skjermen, så streken på kartet blir like bred som skjæret.
+  // Så mye kan GPS-en bomme. Telefonen er ofte for optimistisk, så aldri under 3 m.
+  const bommerM = Math.min(Math.max(Math.round(posisjon?.noyaktighet ?? 5), 3), 20);
+  // Meter per punkt på skjermen, så sporet på kartet får riktig bredde.
   const [mPerPunkt, setMPerPunkt] = useState(0.5);
-  // Hvor mye som var kjørt da bilen forlot stedet, til spørsmålet «Ferdig med …?».
-  const andeler = useRef(new Map<string, number>());
-  if (omrade?.siteId && dekker) andeler.current.set(omrade.siteId, andel);
-
   // GPS-status. Kartet flytter ikke prikken av små utslag når bilen står, så «mistet» gjelder
   // bare når bilen var i fart sist og det har gått over et minutt.
   const gpsAdvarsel = !posisjon
@@ -245,12 +235,6 @@ export default function TurPagar() {
 
   if (!tur) return <Redirect href="/" />;
 
-  function byttBredde() {
-    const ny = { ...bredder, [aktivitet]: BREDDER[(BREDDER.indexOf(bredde) + 1) % BREDDER.length] };
-    setBredder(ny);
-    void skrivMellomlager("skjaerbredde", ny);
-  }
-
   /** «Ferdig med stedet» med Angre i beskjeden, så et feiltrykk med hansker lett rettes. */
   function ferdigMedSted(s: Stopp, at?: number) {
     void settStatus(s.site_id, "ferdig", at);
@@ -293,7 +277,6 @@ export default function TurPagar() {
 
   const markorFarge = (s: Stopp) =>
     s.status === "ferdig" ? c.ok : s.status === "hoppet_over" ? c.muted : s.status === "besokt" ? c.action : c.surface;
-  const sporOmAndel = sporOm ? andeler.current.get(sporOm.sted.site_id) : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -322,7 +305,7 @@ export default function TurPagar() {
           <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         )}
         <RuteTegning veier={omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning} />
-        {omrade && <OmradeTegning omrade={omrade} kjort={dekker ? kjort : []} bredde={bredde / mPerPunkt} />}
+        {omrade && <OmradeTegning omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
         {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={c.ok} strokeWidth={6} lineCap="round" lineJoin="round" />}
         {stops.map((s) => (
           <Marker
@@ -436,13 +419,13 @@ export default function TurPagar() {
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres. */}
       {!nyttHer && <View onLayout={(e) => setArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         {kilde.kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kilde.kreditt}</Text>}
+        {omrade && dekker && (
+          <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
+        )}
         {sporOm ? (
           <View style={styles.sporsmal}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Du har kjørt videre</Text>
             <Text style={[styles.stedNavn, { color: c.text, marginBottom: 6 }]} numberOfLines={2}>Ferdig med {sporOm.sted.name}?</Text>
-            {sporOmAndel != null && (
-              <Text style={{ color: c.text, fontSize: 17, paddingHorizontal: 2, marginBottom: 6 }}>Omtrent {visAndel(sporOmAndel)} % av området er kjørt</Text>
-            )}
             <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -492,12 +475,9 @@ export default function TurPagar() {
             {neste ? (
               <>
                 <Text style={[styles.overskrift, { color: c.link }]}>
-                  {paaOmradet && dekker ? `Omtrent ${visAndel(andel)} % kjørt` : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
+                  {framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
                 </Text>
                 <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={1}>{neste.name}</Text>
-                {omrade && !omrade.siteId && dekker && (
-                  <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{omrade.navn ?? "Området her"}: omtrent {visAndel(andel)} % kjørt</Text>
-                )}
                 {!!merknad && (
                   <Text style={{ color: c.text, fontSize: 15, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
                 )}
@@ -509,17 +489,7 @@ export default function TurPagar() {
               </>
             )}
           </Pressable>
-          {omrade && dekker && (paaOmradet || !omrade.siteId) && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Bredden du dekker er ${visTall(bredde)} meter. Trykk for å bytte`}
-              onPress={byttBredde}
-              style={[styles.kjor, graa]}
-            >
-              <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{visTall(bredde)} m bred</Text>
-            </Pressable>
-          )}
-          {neste && !framme && !(omrade && !omrade.siteId) && (
+          {neste && !framme && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Kjør til ${neste.name}`}
@@ -633,6 +603,7 @@ const styles = StyleSheet.create({
   overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
   ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 14, borderTopWidth: StyleSheet.hairlineWidth },
   kreditering: { position: "absolute", top: -26, left: 8, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
+  omtrentlig: { position: "absolute", top: -36, right: 12, fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
   handtak: { alignSelf: "center", paddingTop: 10, paddingHorizontal: 24, paddingBottom: 2 },
   handtakStrek: { width: 40, height: 5, borderRadius: 3 },
   nesteRad: { flexDirection: "row", alignItems: "center", gap: 12 },

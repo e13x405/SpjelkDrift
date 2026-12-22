@@ -1,29 +1,52 @@
-// Området bilen er inne på: lyst der snøen ligger, grønt der skjæret har gått.
+// Området bilen er inne på: lyst der snøen ligger, grønt omtrent der bilen har kjørt. Sporet har ingen skarp
+// kant, for GPS-en bommer med noen meter: det er tettest i midten og svakere utover så langt den kan bomme.
+import { Fragment } from "react";
 import { Polygon, Polyline } from "react-native-maps";
 import type { Omrade } from "../lib/omrade";
 import { useTheme } from "../lib/theme";
 
 const punkt = (p: number[]) => ({ latitude: p[1], longitude: p[0] });
 
-/** `bredde` er skjærets bredde i punkter på skjermen. */
-export function OmradeTegning({ omrade, kjort, bredde }: { omrade: Omrade; kjort: { lat: number; lon: number }[][]; bredde: number }) {
+/** Lagene i sporet, ytterst først: hvor mye av usikkerheten som tas med på hver side, og hvor tett det er. */
+const LAG = [
+  { ut: 1, tetthet: "26" },
+  { ut: 0.5, tetthet: "33" },
+  { ut: 0, tetthet: "40" },
+];
+
+type Props = {
+  omrade: Omrade;
+  kjort: { lat: number; lon: number }[][];
+  /** Sporets bredde og hvor mye GPS-en kan bomme, i punkter på skjermen. */
+  bredde: number;
+  usikkert: number;
+};
+
+export function OmradeTegning({ omrade, kjort, bredde, usikkert }: Props) {
   const { c } = useTheme();
   return (
     <>
       {omrade.flater.map(([ytre, ...hull], i) => (
         <Polygon key={`f${i}`} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={c.surface + "CC"} strokeColor={c.text} strokeWidth={3} zIndex={1} />
       ))}
-      {kjort.map((s, i) => (
-        <Polyline
-          key={`k${i}`}
-          coordinates={s.map((p) => ({ latitude: p.lat, longitude: p.lon }))}
-          strokeColor={c.ok}
-          strokeWidth={bredde}
-          lineCap="round"
-          lineJoin="round"
-          zIndex={2}
-        />
-      ))}
+      {kjort.map((s, i) => {
+        const punkter = s.map((p) => ({ latitude: p.lat, longitude: p.lon }));
+        return (
+          <Fragment key={`k${i}`}>
+            {LAG.map((l, j) => (
+              <Polyline
+                key={j}
+                coordinates={punkter}
+                strokeColor={c.ok + l.tetthet}
+                strokeWidth={bredde + 2 * usikkert * l.ut}
+                lineCap="round"
+                lineJoin="round"
+                zIndex={2 + j}
+              />
+            ))}
+          </Fragment>
+        );
+      })}
     </>
   );
 }
