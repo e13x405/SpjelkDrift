@@ -12,3 +12,6 @@ export function useTheme() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   return { scheme, c: palett[scheme], flis: mobil.flis, radius: mobil.radius, size } as const;
 }
+
+/** Streker og kanter oppå flyfoto. Bildet er like mørkt i lys og mørk modus, så fargene er de samme i begge. */
+export const paaFoto = { ok: palett.dark.ok, kant: palett.light.surface };

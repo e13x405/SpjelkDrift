@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { Polygon, Polyline } from "react-native-maps";
 import type { Omrade } from "../lib/omrade";
-import { useTheme } from "../lib/theme";
+import { paaFoto, useTheme } from "../lib/theme";
 
 const punkt = (p: number[]) => ({ latitude: p[1], longitude: p[0] });
 
@@ -20,14 +20,17 @@ type Props = {
   /** Sporets bredde og hvor mye GPS-en kan bomme, i punkter på skjermen. */
   bredde: number;
   usikkert: number;
+  /** Oppå flyfoto: bildet skal synes, så området har bare kant. */
+  foto?: boolean;
 };
 
-export function OmradeTegning({ omrade, kjort, bredde, usikkert }: Props) {
+export function OmradeTegning({ omrade, kjort, bredde, usikkert, foto }: Props) {
   const { c } = useTheme();
+  const ok = foto ? paaFoto.ok : c.ok;
   return (
     <>
       {omrade.flater.map(([ytre, ...hull], i) => (
-        <Polygon key={`f${i}`} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={c.surface + "CC"} strokeColor={c.text} strokeWidth={3} zIndex={1} />
+        <Polygon key={`f${i}`} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={foto ? paaFoto.kant + "1A" : c.surface + "CC"} strokeColor={foto ? paaFoto.kant : c.text} strokeWidth={foto ? 4 : 3} zIndex={1} />
       ))}
       {kjort.map((s, i) => {
         const punkter = s.map((p) => ({ latitude: p.lat, longitude: p.lon }));
@@ -37,7 +40,7 @@ export function OmradeTegning({ omrade, kjort, bredde, usikkert }: Props) {
               <Polyline
                 key={j}
                 coordinates={punkter}
-                strokeColor={c.ok + l.tetthet}
+                strokeColor={ok + l.tetthet}
                 strokeWidth={bredde + 2 * usikkert * l.ut}
                 lineCap="round"
                 lineJoin="round"

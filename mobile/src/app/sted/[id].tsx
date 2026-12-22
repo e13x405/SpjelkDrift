@@ -1,4 +1,4 @@
-// Ett sted utenfor tur: adresse og merknad, veibeskrivelse, objekter og åpne oppgaver, og «Meld avvik».
+// Ett sted utenfor tur: adresse og merknad, kart eller flyfoto, objekter og åpne oppgaver, og «Meld avvik».
 // Stedet kommer fra mellomlageret; objektene hentes og huskes til neste gang det ikke er dekning.
 import type { Schemas } from "@spjelkdrift/api";
 import { router, useLocalSearchParams } from "expo-router";
@@ -20,7 +20,7 @@ import { punkterPaa, punktType } from "../../lib/stedsinfo";
 import { Knapp } from "../../components/Knapp";
 import * as runde from "../../lib/runde";
 import { useMeg } from "../../lib/useMeg";
-import { kjorHit } from "../../lib/veibeskrivelse";
+import { HAR_SATELLITT, useKartvalg } from "../../lib/kartvalg";
 
 type Objekt = Schemas["Objekt"];
 
@@ -32,6 +32,8 @@ export default function Sted() {
   const { oppgaver } = useOppgaver();
   // Oppgaver, objekter, kontroll og avvik hører til appen Bygg. Med bare Sesong er stedet adresse, merknad og vei dit.
   const { org, modul, kanKjore } = useMeg();
+  const [lag, setLag] = useKartvalg();
+  const foto = HAR_SATELLITT && lag === "satellitt";
   const harBygg = !!org && modul("bygg");
   const [objekter, setObjekter] = useState<Objekt[] | null>(null);
   const [bygget, setBygget] = useState<runde.Bygget | null>(null);
@@ -76,7 +78,27 @@ export default function Sted() {
         {!sted && <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke stedet på telefonen. Prøv igjen med dekning.</Text>}
         {sted && (
           <View style={[kort, { padding: 0, overflow: "hidden" }]}>
-            <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} merket={merket} />
+            <View>
+              <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} merket={merket} foto={foto} />
+              {HAR_SATELLITT && (
+                <View style={[styles.velger, { backgroundColor: c.surface, borderRadius: radius.control }]}>
+                  {(["kart", "satellitt"] as const).map((k) => {
+                    const valgt = (k === "satellitt") === foto;
+                    return (
+                      <Pressable
+                        key={k}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: valgt }}
+                        onPress={() => !valgt && setLag(k)}
+                        style={[styles.valg, { minHeight: size.touchTarget, borderRadius: radius.control - 3 }, valgt && { backgroundColor: c.raised }]}
+                      >
+                        <Text style={{ color: c.text, fontSize: 15, fontWeight: valgt ? "600" : "400" }}>{k === "kart" ? "Kart" : "Satellitt"}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
             {(!!sted.customer_name || !!sted.address || !!sted.note) && <View style={{ padding: 16, gap: 2 }}>
             {!!sted.customer_name && sted.customer_name !== sted.name && <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{sted.customer_name}</Text>}
             {!!sted.address && <Text style={{ color: c.text, fontSize: 16 }}>{sted.address}</Text>}
@@ -154,12 +176,8 @@ export default function Sted() {
         )}
       </ScrollView>
 
-      <View style={[styles.bunn, { borderColor: c.line, gap: 8 }]}>
+      {((!!sted && kanKjore) || harBygg) && <View style={[styles.bunn, { borderColor: c.line, gap: 8 }]}>
         {sted && <DraDit sted={sted} />}
-        {/* Én hovedknapp: turen for dem som kjører, ellers veien dit. */}
-        {!!sted && (
-          <Knapp tekst="Kjør hit" ikon="kjor" variant={kanKjore || (bygget && bygget.total > 0) ? "sekundar" : "hoved"} onPress={() => kjorHit(sted)} />
-        )}
         {!!bygget && bygget.total > 0 && (
           <Knapp
             tekst={paagar ? "Fortsett kontrollen" : "Start kontroll"}
@@ -175,7 +193,7 @@ export default function Sted() {
           <Ikon navn="avvik" farge={c.text} str={20} />
           <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld avvik her</Text>
         </Pressable>}
-      </View>
+      </View>}
     </SafeAreaView>
   );
 }
@@ -186,6 +204,8 @@ const styles = StyleSheet.create({
   overskrift: { fontSize: 14, fontWeight: "500" },
   kort: { padding: 16, gap: 2, marginTop: 8 },
   rad: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  velger: { position: "absolute", top: 10, right: 10, flexDirection: "row", padding: 3 },
+  valg: { paddingHorizontal: 14, justifyContent: "center" },
   bunn: { padding: 16 },
   sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

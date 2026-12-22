@@ -4,6 +4,18 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turskjermen er enklere å bruke
+- Arket nederst er lavt og kan dras opp og ned med fingeren. Kartet synes hele tiden, også når et valg er åpent.
+- «Bytt og mer» er delt opp: aktiviteten har sin egen knapp, og «Mer» viser høyst fire store valg som passer der bilen
+  er. Framme på et sted ligger «Bilde» rett ved navnet, og «Merk her» og «Hopp over» kommer fram i «Mer».
+- Stedene på turen har fått sitt eget ark. «Avslutt turen» ligger for seg selv og må holdes inne.
+
+### Satellittbilder i appen, og veien vises i appen
+- iPhone: velg «Satellitt» på turen eller på stedet. Bildene er Apples egne, med veinavn. Valget huskes. Blå strek,
+  områder og spor har lyse kanter så de synes oppå bildet. Uten dekning kan bilder mangle.
+- «Kjør hit» åpner ikke lenger Apple Maps. Knappen er borte fra turskjermen, der veien alt vises. Åpner du et annet sted
+  under turen, gjør «Kjør hit» det til neste stopp, og kartet viser veien dit.
+
 ### Steder og kunder er blitt én side
 - Kundene står i én liste med avtalen og når det sist ble brøytet. En kunde med ett sted er én rad, og en kunde med
   flere steder kan foldes ut. Kartet ved siden av følger med.
