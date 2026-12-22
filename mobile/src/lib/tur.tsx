@@ -281,7 +281,8 @@ export function TurProvider({ children }: { children: ReactNode }) {
         await stoppGps();
         setModus(null);
         const ended_at = new Date().toISOString();
-        await lager.lagreTur({ ...tur, ended_at });
+        // Leses på nytt, så det sjåføren markerte rett før, blir med.
+        await lager.lagreTur({ ...((await lager.hentTur(tur.id)) ?? tur), ended_at });
         await lager.leggIKo(tur.id, "avslutt", { ended_at });
         void synkNa();
       },
@@ -313,7 +314,8 @@ export function TurProvider({ children }: { children: ReactNode }) {
       async settStatus(siteId, status, at, grunn) {
         if (!tur) return;
         const naa = new Date(at ?? Date.now()).toISOString();
-        const stops = tur.stops.map((s): Stopp =>
+        // Leses på nytt, så to raske trykk etter hverandre ikke overskriver hverandre.
+        const stops = ((await lager.hentTur(tur.id)) ?? tur).stops.map((s): Stopp =>
           s.site_id === siteId ? { ...s, status: status ?? "venter", skip_reason: grunn ?? null, left_at: status ? naa : s.left_at } : s,
         );
         await lager.settStopp(tur.id, stops);

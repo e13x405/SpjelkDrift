@@ -179,8 +179,9 @@ export function Turlogg() {
                             {t.distance_m != null && ` · ${visMeter(t.distance_m)}`}
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex shrink-0 flex-col items-end gap-x-2 sm:flex-row sm:items-center">
                           {!t.ended_at && <Badge tone="info">Pågår</Badge>}
+                          {t.to_check > 0 && <Badge tone="warn">Bør sjekkes</Badge>}
                           {t.total > 0 && (
                             <span className="tall text-right text-sm text-muted">
                               {t.visited < t.total ? `${t.visited} av ${t.total} steder` : `${t.total} ${t.total === 1 ? "sted" : "steder"}`}
@@ -298,6 +299,13 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
   );
 }
 
+/** Hva som ikke stemmer mellom GPS-en og markeringen. GPS-en kan også ta feil, så teksten legger ikke skylden på noen. */
+const sjekkTekst = {
+  ikke_sett: "Markert ferdig, men GPS-en så ikke bilen her. Kanskje ligger stedet feil i kartet, eller jobben ble gjort uten bilen.",
+  ikke_markert: "Bilen sto her, men stedet er ikke markert. Kanskje ble det glemt.",
+  gps_mangler: "Markert ferdig. GPS-en var borte en stund, så sporet kan ikke vise om bilen var her.",
+} as const;
+
 function Stopp({ tur }: { tur: Tur }) {
   if (tur.stops.length === 0) return <Empty>Turen hadde ingen steder.</Empty>;
   return (
@@ -310,9 +318,11 @@ function Stopp({ tur }: { tur: Tur }) {
             <div className="truncate text-sm text-muted">
               {[stedTypeNavn(s.kind), s.address, ...s.activities.map((a) => aktivitetNavn[a])].filter(Boolean).join(" · ")}
             </div>
+            {s.check && <p className="mt-1 text-sm">{sjekkTekst[s.check]}</p>}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             <Badge tone={stoppTone[s.status]}>{stoppTekst[s.status]}</Badge>
+            {s.check && s.check !== "gps_mangler" && <Badge tone="warn">Bør sjekkes</Badge>}
             {s.skip_reason && <span className="text-xs text-muted">{grunnNavn[s.skip_reason]}</span>}
             {s.arrived_at && (
               <span className="tall text-xs text-muted">

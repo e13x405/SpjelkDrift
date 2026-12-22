@@ -6110,6 +6110,7 @@ export interface components {
              * @description Første gang GPS så bilen på stedet.
              */
             arrived_at?: string | null;
+            check?: null | components["schemas"]["StopCheck"];
             /** @description Kollegaen på samme rute som har markert stedet, når du ikke har gjort det selv. */
             colleague?: string | null;
             kind: components["schemas"]["SiteKind"];
@@ -6128,6 +6129,11 @@ export interface components {
             skip_reason?: null | components["schemas"]["SkipReason"];
             status: components["schemas"]["StopStatus"];
         };
+        /**
+         * @description Når GPS-en og sjåføren ikke er enige om et sted på en avsluttet tur.
+         * @enum {string}
+         */
+        StopCheck: "ikke_sett" | "ikke_markert" | "gps_mangler";
         StopInput: {
             /**
              * Format: date-time
@@ -6460,6 +6466,11 @@ export interface components {
             route_name?: string | null;
             /** Format: date-time */
             started_at: string;
+            /**
+             * Format: int64
+             * @description Steder der GPS-en og sjåføren ikke er enige, og som bør sjekkes.
+             */
+            to_check: number;
             /**
              * Format: int64
              * @description Rutens steder pluss steder besøkt utenom ruten.
