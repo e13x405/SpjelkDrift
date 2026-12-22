@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
@@ -18,8 +18,10 @@ import { RuteTegning } from "../components/RuteTegning";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
+import { PosisjonVarsel } from "../components/PosisjonVarsel";
 import { erExpoGo } from "../lib/gps";
 import { meld } from "../lib/melding";
+import { hvaErFeil, useTilgang } from "../lib/posisjonstilgang";
 import { kjorHit } from "../lib/veibeskrivelse";
 import { useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, kamera, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
@@ -91,6 +93,7 @@ export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
   const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, aktivitetFra, nyttSted, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { tilgang } = useTilgang();
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -141,12 +144,8 @@ export default function TurPagar() {
         ? "svak"
         : "god";
   // Merket sier hvordan det står til. Teksten vises bare når sjåføren kan gjøre noe med det.
-  const gpsAdvarsel =
-    gps === "borte"
-      ? "Sjekk at posisjon er på og at appen får kjøre i bakgrunnen."
-      : posisjon && posisjon.noyaktighet > 500
-        ? "Slå på «Nøyaktig posisjon» for SpjelkDrift i Innstillinger."
-        : null;
+  // Er posisjonen feil innstilt, sier PosisjonVarsel fra om det i stedet.
+  const gpsAdvarsel = gps === "borte" && !(tilgang && hvaErFeil(tilgang)) ? "Sjekk at posisjon er på og at appen får kjøre i bakgrunnen." : null;
 
   // Klokka på kortet.
   useEffect(() => {
@@ -390,14 +389,8 @@ export default function TurPagar() {
           {!tilkoblet && <Text style={{ color: c.text, fontSize: 15 }}>Alt lagres på telefonen</Text>}
           {tilkoblet && ventende > 50 && <Text style={{ color: c.muted, fontSize: 14 }}>Sender … {ventende} igjen</Text>}
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
-          {modus === "forgrunn" &&
-            (erExpoGo ? (
-              <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>
-            ) : (
-              <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-                <Text style={{ color: c.link, fontSize: 14, fontWeight: "600" }}>Sett posisjon til «Alltid», så turen registreres med skjermen av</Text>
-              </Pressable>
-            ))}
+          {modus === "forgrunn" && erExpoGo && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
+          <PosisjonVarsel tilgang={tilgang} liten />
         </View>
         {/* Én samlet stripe, som i Apple Kart. */}
         {(!enkel || !folg) && <View style={[flate, { borderRadius: radius.card, overflow: "hidden" }]}>
