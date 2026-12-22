@@ -3,14 +3,17 @@ import { Platform, StyleSheet, View } from "react-native";
 import MapView, { Marker, UrlTile } from "react-native-maps";
 import type { Rute, Sted } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
+import { StedPunkter } from "./StedPunkter";
+import type { StedPunkt } from "../lib/stedsinfo";
 import { RuteTegning, tegningspunkter } from "./RuteTegning";
 
 const INGEN: Rute["roads"] = [];
+const INGEN_PUNKTER: StedPunkt[] = [];
 
-export function RuteKart({ id, siteIds, veier = INGEN, steder }: { id: string; siteIds: string[]; veier?: Rute["roads"]; steder: Sted[] }) {
+export function RuteKart({ id, siteIds, veier = INGEN, steder, merket = INGEN_PUNKTER }: { id: string; siteIds: string[]; veier?: Rute["roads"]; steder: Sted[]; merket?: StedPunkt[] }) {
   const { c, scheme } = useTheme();
   const iRuta = steder.filter((s) => siteIds.includes(s.id));
-  const punkter = [...iRuta.map((s) => ({ latitude: s.lat, longitude: s.lon })), ...tegningspunkter(veier)];
+  const punkter = [...iRuta.map((s) => ({ latitude: s.lat, longitude: s.lon })), ...tegningspunkter(veier), ...merket.map((p) => ({ latitude: p.lat, longitude: p.lon }))];
   if (punkter.length === 0) return null;
   const lat = punkter.map((p) => p.latitude);
   const lon = punkter.map((p) => p.longitude);
@@ -40,6 +43,7 @@ export function RuteKart({ id, siteIds, veier = INGEN, steder }: { id: string; s
             <View style={[styles.prikk, { backgroundColor: c.action, borderColor: c.surface }]} />
           </Marker>
         ))}
+        <StedPunkter punkter={merket} />
       </MapView>
     </View>
   );

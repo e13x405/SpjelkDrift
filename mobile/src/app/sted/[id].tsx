@@ -15,6 +15,8 @@ import { useTheme } from "../../lib/theme";
 import { useTur } from "../../lib/tur";
 import { frist, useOppgaver } from "../../lib/useOppgaver";
 import { Tilbake } from "../../components/Tilbake";
+import { PunktIkon } from "../../components/StedPunkter";
+import { punkterPaa, punktType } from "../../lib/stedsinfo";
 import { Knapp } from "../../components/Knapp";
 import * as runde from "../../lib/runde";
 import { useMeg } from "../../lib/useMeg";
@@ -25,7 +27,8 @@ type Objekt = Schemas["Objekt"];
 export default function Sted() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { c, radius, size } = useTheme();
-  const { steder } = useTur();
+  const { steder, portkoder } = useTur();
+  const [visKode, setVisKode] = useState(false);
   const { oppgaver } = useOppgaver();
   // Oppgaver, objekter, kontroll og avvik hører til appen Bygg. Med bare Sesong er stedet adresse, merknad og vei dit.
   const { org, modul, kanKjore } = useMeg();
@@ -34,6 +37,8 @@ export default function Sted() {
   const [bygget, setBygget] = useState<runde.Bygget | null>(null);
   const [paagar, setPaagar] = useState<runde.LokalRunde | null>(null);
   const sted = steder.find((s) => s.id === id);
+  const kode = portkoder[id];
+  const merket = punkterPaa(sted);
   const nokkel = `sted_objekter_${id}`;
 
   useEffect(() => {
@@ -71,12 +76,34 @@ export default function Sted() {
         {!sted && <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke stedet på telefonen. Prøv igjen med dekning.</Text>}
         {sted && (
           <View style={[kort, { padding: 0, overflow: "hidden" }]}>
-            <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} />
+            <RuteKart id={sted.id} siteIds={[sted.id]} steder={steder} merket={merket} />
             {(!!sted.customer_name || !!sted.address || !!sted.note) && <View style={{ padding: 16, gap: 2 }}>
             {!!sted.customer_name && sted.customer_name !== sted.name && <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{sted.customer_name}</Text>}
             {!!sted.address && <Text style={{ color: c.text, fontSize: 16 }}>{sted.address}</Text>}
             {!!sted.note && <Text style={{ color: c.text, fontSize: 16, marginTop: 6 }}>{sted.note}</Text>}
             </View>}
+          </View>
+        )}
+
+        {!!kode && (
+          <Pressable accessibilityRole="button" accessibilityLabel={visKode ? `Portkode ${kode}. Skjul` : "Vis portkoden"} onPress={() => setVisKode((v) => !v)} style={rad}>
+            <Ikon navn="lås" farge={c.muted} str={22} />
+            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{visKode ? kode : "Portkode"}</Text>
+            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{visKode ? "Skjul" : "Vis"}</Text>
+          </Pressable>
+        )}
+
+        {merket.length > 0 && (
+          <View style={[kort, { gap: 12 }]}>
+            {merket.map((p) => (
+              <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <PunktIkon punkt={p} str={34} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{punktType(p.kind).navn}</Text>
+                  {!!p.note && <Text style={{ color: c.text, fontSize: 15 }}>{p.note}</Text>}
+                </View>
+              </View>
+            ))}
           </View>
         )}
 

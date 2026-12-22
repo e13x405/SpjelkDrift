@@ -1,7 +1,7 @@
 // Strekikoner fra designet (24×24, strek 2). Fargen sendes inn fra temaet.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning";
+export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno";
 
 /** `fylt` brukes på den valgte fanen (hjem og person). */
 export function Ikon({ navn, farge, str = 22, fylt }: { navn: IkonNavn; farge: string; str?: number; fylt?: boolean }) {
@@ -34,6 +34,15 @@ export function Ikon({ navn, farge, str = 22, fylt }: { navn: IkonNavn; farge: s
         </>
       )}
       {navn === "ingenDekning" && <Path d="M4 20v-3M9.3 20v-5M14.7 20v-1M20 20V9M3 3l18 18" {...p} strokeWidth={2.5} />}
+      {navn === "kum" && (
+        <>
+          <Circle cx={12} cy={12} r={9} {...p} />
+          <Path d="M8 9.5h8M7.5 12h9M8 14.5h8" {...p} />
+        </>
+      )}
+      {navn === "fartshump" && <Path d="M2 18h3c2.5-9 11.5-9 14 0h3" {...p} />}
+      {navn === "kant" && <Path d="M3 8h9v8h9" {...p} />}
+      {navn === "sno" && <Path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" {...p} />}
       {navn === "kjor" && <Path d="M12 3l7 18-7-4-7 4z" {...p} />}
       {navn === "stopp" && <Rect x={6} y={6} width={12} height={12} rx={2} {...p} />}
       {navn === "hake" && <Path d="M5 12l5 5 9-10" {...p} />}

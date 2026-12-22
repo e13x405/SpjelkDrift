@@ -2,7 +2,7 @@
 //
 // - tur:   turer startet på denne telefonen. Aktiv tur = ended_at er NULL.
 // - punkt: GPS-punkter. `sendt` = 1 når serveren har bekreftet dem.
-// - ko:    start, avslutt, stedstatus og bytte av aktivitet som venter på å bli sendt, i rekkefølge.
+// - ko:    start, avslutt, stedstatus, bytte av aktivitet og punkter på steder som venter på å bli sendt, i rekkefølge.
 // - mellomlager: siste kjente steder og ruter, så en rute kan velges uten dekning.
 import * as SQLite from "expo-sqlite";
 import type { Punkt, Rute, Sted, Stopp } from "./sesongdrift";
@@ -16,7 +16,7 @@ export type LokalTur = {
   stops: Stopp[];
 };
 
-export type KoRad = { seq: number; trip_id: string; kind: "start" | "avslutt" | "status" | "aktivitet" | "nytt_sted"; body: string };
+export type KoRad = { seq: number; trip_id: string; kind: "start" | "avslutt" | "status" | "aktivitet" | "nytt_sted" | "punkt" | "slett_punkt"; body: string };
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -99,6 +99,11 @@ export async function forsteIKo(): Promise<KoRad | null> {
 
 export async function koFor(tripId: string): Promise<KoRad[]> {
   return (await db()).getAllAsync<KoRad>("SELECT * FROM ko WHERE trip_id = ? ORDER BY seq", tripId);
+}
+
+/** Punkter på steder som er merket eller slettet, men ikke sendt ennå. */
+export async function usendteStedPunkter(): Promise<KoRad[]> {
+  return (await db()).getAllAsync<KoRad>("SELECT * FROM ko WHERE kind IN ('punkt', 'slett_punkt') ORDER BY seq");
 }
 
 export async function fjernFraKo(seq: number) {

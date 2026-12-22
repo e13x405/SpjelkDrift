@@ -4,6 +4,16 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Info til sjåføren om stedet: hindre, snøplass og portkode
+- Ny fane «Til sjåføren» på stedet. Lederen klikker i kartet der det er en kum, fartshump, kant eller annet hinder, og
+  der snøen skal ligge. Punktene kan dras, og hvert punkt kan ha en kort forklaring.
+- På turen vises punktene i kartet når bilen er i nærheten. Forklaringene står på arket når bilen er framme.
+- Sjåføren kan merke noe der bilen står: «Bytt og mer», «Merk noe her», og ett trykk på hva det er. Det virker uten
+  dekning og kan angres.
+- Portkoden har fått sitt eget felt. Den vises på turen når bilen er mindre enn 300 meter unna, og ellers når man
+  trykker «Vis». Bare ledere og de som kjører, ser den. Den er ikke med på kundesiden, i rapporter, i eksport eller i
+  endringsloggen, og SpjelkDrift-support får den ikke. Ligger koder i notatet i dag, bør de flyttes hit.
+
 ### Appen: trygg første oppstart, så hele turen blir registrert
 - Første gang en sjåfør åpner appen, forklarer en kort skjerm hvorfor posisjon må stå på «Alltid», før telefonen spør.
   Sporet registreres bare mens en tur pågår.

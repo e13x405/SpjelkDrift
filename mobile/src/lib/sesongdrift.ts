@@ -10,6 +10,7 @@ export type Rute = Schemas["Route"];
 export type Stopp = Schemas["Stop"] & { valgt?: boolean };
 export type StoppStatus = Schemas["StopStatus"];
 export type Tur = Schemas["Trip"];
+export type NyttPunkt = Schemas["SitePointInput"];
 export type NyttSted = Schemas["NewStopInput"];
 export type Hjelp = Schemas["Help"];
 export type Kollega = Schemas["Colleague"];
@@ -72,6 +73,18 @@ export async function hent<T>(kall: (f: Felles) => Promise<Svar<T>>): Promise<T>
 export const sesongdrift = {
   steder: async () =>
     (await hent(({ signal, header }) => api.GET("/api/steder", { params: { header }, signal }))).filter((s) => !s.archived),
+  /** Portkodene per sted. Bare for dem som kjører eller leder. */
+  portkoder: async () => {
+    const svar = await hent(({ signal, header }) => api.GET("/api/steder/portkoder", { params: { header }, signal }));
+    return Object.fromEntries(svar.map((k) => [k.site_id, k.code]));
+  },
+  nyttPunkt: (stedId: string, body: NyttPunkt) =>
+    hent(({ signal, header }) => api.POST("/api/steder/{id}/punkter", { params: { header, path: { id: stedId } }, body, signal })),
+  slettPunkt: (stedId: string, point_id: string) =>
+    hent(async ({ signal, header }) => {
+      const svar = await api.DELETE("/api/steder/{id}/punkter/{point_id}", { params: { header, path: { id: stedId, point_id } }, signal });
+      return { ...svar, data: svar.response.ok };
+    }),
   ruter: async () =>
     // Med dagens dato, så `assignment_for_date` tar med bytte for i natt.
     (
