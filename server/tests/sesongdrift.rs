@@ -663,3 +663,142 @@ async fn gammel_gps_slettes_etter_90_dager(pool: PgPool) {
         .unwrap();
     assert_eq!(pos, None, "siste posisjon tømmes også");
 }
+
+/// «Bør sjekkes»: bare når sporet er godt nok til å si at GPS-en og sjåføren ikke er enige.
+#[sqlx::test]
+async fn steder_der_gps_og_sjafor_ikke_er_enige(pool: PgPool) {
+    let (org_a, _) = org(&pool, "A", "a@test.no").await;
+    enable(&pool, org_a, &["sesongdrift"]).await;
+    member(&pool, org_a, "kari@test.no", "Kari", "feltarbeider").await;
+    let app = app(pool.clone());
+    let t = login(&app, "a@test.no").await;
+    let kari = login(&app, "kari@test.no").await;
+    let o = Some(org_a);
+    let base = (Utc::now() - Duration::hours(5))
+        .duration_trunc(Duration::minutes(1))
+        .unwrap();
+
+    let mut id = std::collections::HashMap::new();
+    for (navn, lat, lon) in [
+        ("besøkt", 59.9, 10.70),
+        ("aldri der", 59.95, 10.70),
+        ("ikke markert", 59.9, 10.72),
+        ("kjørt forbi", 59.9, 10.74),
+        ("litt utenfor", 59.9, 10.762),
+        ("langt unna", 61.0, 10.70),
+    ] {
+        let (s, sted) = call(
+            &app,
+            "POST",
+            "/api/steder",
+            Some(&t),
+            o,
+            Some(json!({ "name": navn, "kind": "privat", "lat": lat, "lon": lon })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{sted}");
+        id.insert(navn, sted["id"].as_str().unwrap().to_string());
+    }
+    let (s, rute) = call(
+        &app,
+        "POST",
+        "/api/sesongdrift/ruter",
+        Some(&t),
+        o,
+        Some(json!({ "name": "Nord", "site_ids": id.values().collect::<Vec<_>>() })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{rute}");
+
+    // Kjører en hel tur og gir turen slik lederen ser den.
+    let kjor = async |hvem: &str, fra: i64, punkter: Vec<Value>, ferdig: &[&str], slutt: i64, hjelper: Option<Uuid>| {
+        let tur = Uuid::new_v4();
+        let url = format!("/api/sesongdrift/turer/{tur}");
+        let start = json!({ "id": tur, "started_at": ts(base, fra), "route_id": rute["id"], "helps": hjelper });
+        let (s, svar) = call(&app, "POST", "/api/sesongdrift/turer", Some(hvem), o, Some(start)).await;
+        assert_eq!(s, StatusCode::OK, "{svar}");
+        let body = json!({ "points": punkter });
+        let (s, svar) = call(&app, "POST", &format!("{url}/punkter"), Some(hvem), o, Some(body)).await;
+        assert_eq!(s, StatusCode::OK, "{svar}");
+        for navn in ferdig {
+            let body = json!({ "status": "ferdig", "at": ts(base, slutt) });
+            let sted = format!("{url}/steder/{}", id[navn]);
+            let (s, svar) = call(&app, "PUT", &sted, Some(hvem), o, Some(body)).await;
+            assert_eq!(s, StatusCode::OK, "{svar}");
+        }
+        let (_, underveis) = call(&app, "GET", &url, Some(&t), o, None).await;
+        assert!(
+            underveis["stops"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|s| s.get("check").is_none()),
+            "turen pågår, så ingenting er glemt ennå: {underveis}"
+        );
+        let body = json!({ "ended_at": ts(base, slutt) });
+        call(&app, "POST", &format!("{url}/avslutt"), Some(hvem), o, Some(body)).await;
+        tur
+    };
+    let sjekk = async |tur: Uuid| -> (Vec<(String, String)>, Value) {
+        let (_, svar) = call(&app, "GET", &format!("/api/sesongdrift/turer/{tur}"), Some(&t), o, None).await;
+        let mut ut: Vec<(String, String)> = svar["stops"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|s| Some((s["name"].as_str()?.into(), s.get("check")?.as_str()?.into())))
+            .collect();
+        ut.sort();
+        let (_, logg) = call(&app, "GET", "/api/sesongdrift/turer", Some(&t), o, None).await;
+        let rad = logg.as_array().unwrap().iter().find(|r| r["id"] == json!(tur)).unwrap();
+        (ut, rad["to_check"].clone())
+    };
+    let par = |v: &[(&str, &str)]| {
+        v.iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect::<Vec<_>>()
+    };
+
+    // Helt spor: ett punkt i minuttet.
+    let lon = [
+        10.70, 10.70, 10.70, 10.72, 10.72, 10.72, 10.72, 10.74, 10.761, 10.761, 10.761,
+    ];
+    let helt = lon
+        .iter()
+        .enumerate()
+        .map(|(m, lon)| pt(base, m as i64, 59.9, *lon))
+        .collect();
+    let tur = kjor(&t, 0, helt, &["besøkt", "aldri der", "litt utenfor"], 10, None).await;
+    let (steder, antall) = sjekk(tur).await;
+    assert_eq!(
+        steder,
+        par(&[("aldri der", "ikke_sett"), ("ikke markert", "ikke_markert")])
+    );
+    assert_eq!(antall, 2);
+
+    // GPS-en var borte i 11 minutter. Bilen kan ha vært 5 km unna og tilbake, men ikke 12 mil.
+    let hull = [30, 31, 42].map(|m| pt(base, m, 59.9, 10.70)).to_vec();
+    let tur = kjor(&t, 30, hull, &["besøkt", "aldri der", "langt unna"], 43, None).await;
+    let (steder, antall) = sjekk(tur).await;
+    assert_eq!(
+        steder,
+        par(&[("aldri der", "gps_mangler"), ("langt unna", "ikke_sett")])
+    );
+    assert_eq!(antall, 1, "manglende GPS er ikke noe å sjekke");
+
+    // Uten et eneste punkt kan vi ikke si noe.
+    let tur = kjor(&t, 50, vec![], &["besøkt"], 60, None).await;
+    assert_eq!(sjekk(tur).await, (par(&[("besøkt", "gps_mangler")]), json!(0)));
+
+    // Kari hjalp til og markerte stedet der den andre bilen sto.
+    let sto = |fra: i64| (fra..fra + 6).map(|m| pt(base, m, 59.9, 10.72)).collect::<Vec<_>>();
+    let tur = kjor(&t, 70, sto(70), &[], 76, None).await;
+    assert_eq!(sjekk(tur).await, (par(&[("ikke markert", "ikke_markert")]), json!(1)));
+    let hjelp = kjor(&kari, 70, sto(70), &["ikke markert"], 76, None).await;
+    sqlx::query("UPDATE trips SET helps_trip_id = $2 WHERE id = $1")
+        .bind(hjelp)
+        .bind(tur)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(sjekk(tur).await, (vec![], json!(0)));
+}
