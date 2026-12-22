@@ -23,7 +23,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Turlogg: turrapport som PDF
 - «Turrapport (PDF)» på en tur viser når bilen var på stedet, hva som ble gjort, og sporet på kart. Den er til å sende
   når en kunde spør om det ble brøytet.
-- Velg én kunde eller ett sted. Da er verken andre steder, resten av sporet, rutenavnet eller føreren med.
+- Trykk på kunden rapporten er til. Er det bare én kunde på turen, eller har du filtrert på et sted, er den valgt. På
+  lange turer kan du søke, og har kunden flere steder, kan du velge ett av dem.
+- Til en kunde er verken andre steder, resten av sporet, rutenavnet eller føreren med.
   «Hele turen» er til internt bruk.
 - Rapporten viser hvor mye GPS-en vanligvis bommer, og sier fra når posisjonen manglet. To besøk samme natt står som
   to tider, ikke som ett langt.
