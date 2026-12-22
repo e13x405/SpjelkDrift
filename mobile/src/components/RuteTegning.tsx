@@ -23,15 +23,17 @@ export function tegningspunkter(veier: Rute["roads"]): LatLon[] {
   });
 }
 
-export function RuteTegning({ veier }: { veier: Rute["roads"] }) {
+/** `dempet` når en annen linje på kartet er viktigere, som veien til neste sted. */
+export function RuteTegning({ veier, dempet }: { veier: Rute["roads"]; dempet?: boolean }) {
   const { c } = useTheme();
+  const svak = dempet ? "66" : "";
   return veier.map((v, i) => {
     const g = v.geometry as Geometri;
     const jobb = v.kind === "jobb";
     if (g.type === "Polygon") {
       const [ytre, ...hull] = g.coordinates as number[][][];
       return (
-        <Polygon key={i} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={c.ok + "40"} strokeColor={c.ok} strokeWidth={3} />
+        <Polygon key={i} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={c.ok + "40"} strokeColor={c.ok + svak} strokeWidth={3} />
       );
     }
     return (
@@ -40,7 +42,7 @@ export function RuteTegning({ veier }: { veier: Rute["roads"] }) {
           <Polyline
             key={j}
             coordinates={l.map(punkt)}
-            strokeColor={jobb ? c.ok : c.muted}
+            strokeColor={(jobb ? c.ok : c.muted) + svak}
             strokeWidth={jobb ? 5 : 3}
             lineDashPattern={jobb ? undefined : [6, 6]}
             lineCap="round"

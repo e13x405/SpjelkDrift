@@ -75,6 +75,14 @@ export const sesongdrift = {
         api.GET("/api/sesongdrift/ruter", { params: { header, query: { dato: new Date().toLocaleDateString("sv-SE") } }, signal }),
       )
     ).filter((r) => !r.archived),
+  /** Veien gjennom punktene, langs veinettet. */
+  vei: async (punkter: { lat: number; lon: number }[]) => {
+    const svar = await hent(({ signal, header }) =>
+      api.POST("/api/kart/snap", { params: { header }, body: { points: punkter.map((p) => [p.lon, p.lat]) }, signal }),
+    );
+    const linje = (svar.geometry as { coordinates?: number[][] }).coordinates ?? [];
+    return linje.map(([lon, lat]) => ({ lat, lon }));
+  },
   startTur: (body: Schemas["StartTrip"]) =>
     hent(({ signal, header }) => api.POST("/api/sesongdrift/turer", { params: { header }, body, signal })),
   sendPunkter: (id: string, points: Punkt[]) =>

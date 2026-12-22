@@ -38,7 +38,8 @@ pub async fn snap(
     ctx: OrgContext,
     Json(input): Json<SnapInput>,
 ) -> AppResult<Json<SnapResult>> {
-    ctx.require_manager()?;
+    // Sjåføren bruker den til veien fram til neste sted.
+    ctx.require_driver()?;
     if !(2..=100).contains(&input.points.len()) {
         return Err(AppError::BadRequest("Trenger mellom 2 og 100 punkter".into()));
     }
