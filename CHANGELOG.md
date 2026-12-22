@@ -10,10 +10,6 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Har en privatkunde adresse, er stedet ferdig utfylt når du kommer til det.
 - Velg ruta mens du lager stedet. «Lagre og legg til neste» gir et tomt skjema med samme kunde og rute.
 
-### Mer plass til ruten på «Nå»
-- Hilsenen og datoen er borte. Under ruten står stedene i rekkefølge, med når de sist ble brøytet. Søk
-  etter et sted ligger øverst, ved siden av varslene.
-- «Hjelp en kollega» og «Kall ut sjåfører» er flyttet til «Meg».
 ### Ett kart før, under og etter turen
 - Bedrifter med bare Brøyting får kartet som forside. Det viser hele ruten, og arket nederst har «Start tur». Når du
   starter, zoomer det samme kartet inn på bilen. Når du avslutter, zoomer det ut igjen.
