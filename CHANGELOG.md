@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Færre trykk etter turen og i listene
+- Er flere steder ikke markert når du avslutter, kan du svare «Ferdig med de 3 der bilen var» med ett trykk.
+- Portkoden vises rett på stedet, uten å trykke «Vis» først.
+- Varsler, «Kall ut» og svar på utkall er rolige lister, og nye varsler har en blå prikk.
+
 ### Kortere vei inn i appen
 - Nytt passord skrives én gang, med «Vis» ved siden av, i stedet for to ganger.
 - Telefonen spør om én ting om gangen etter innlogging: først posisjon, så varsler. Låsing med Face ID tilbys neste

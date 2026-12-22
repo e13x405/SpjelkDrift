@@ -29,7 +29,6 @@ export default function Sted() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { c, radius, size, scheme } = useTheme();
   const { steder, portkoder } = useTur();
-  const [visKode, setVisKode] = useState(false);
   const { oppgaver } = useOppgaver();
   // Oppgaver, objekter, kontroll og avvik hører til appen Bygg. Med bare Sesong er stedet adresse, merknad og vei dit.
   const { org, modul, kanKjore } = useMeg();
@@ -104,11 +103,11 @@ export default function Sted() {
         )}
 
         {!!kode && (
-          <Pressable accessibilityRole="button" accessibilityLabel={visKode ? `Portkode ${kode}. Skjul` : "Vis portkoden"} onPress={() => setVisKode((v) => !v)} style={rad}>
+          <View style={rad}>
             <Ikon navn="lås" farge={c.muted} str={22} />
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{visKode ? kode : "Portkode"}</Text>
-            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{visKode ? "Skjul" : "Vis"}</Text>
-          </Pressable>
+            <Text style={{ color: c.text, fontSize: 17, flex: 1 }}>Portkode</Text>
+            <Text selectable style={{ color: c.text, fontSize: 20, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{kode}</Text>
+          </View>
         )}
 
         {merket.length > 0 && (
@@ -181,14 +180,9 @@ export default function Sted() {
             onPress={() => router.push({ pathname: "/runde/[sted]", params: { sted: id } })}
           />
         )}
-        {harBygg && <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })}
-          style={[styles.sekundar, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }]}
-        >
-          <Ikon navn="avvik" farge={c.text} str={20} />
-          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld avvik her</Text>
-        </Pressable>}
+        {harBygg && (
+          <Knapp variant="sekundar" ikon="avvik" tekst="Meld avvik her" onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })} />
+        )}
       </View>}
     </SafeAreaView>
   );
@@ -202,5 +196,4 @@ const styles = StyleSheet.create({
   rad: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   velger: { position: "absolute", top: 10, right: 10 },
   bunn: { padding: 16 },
-  sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

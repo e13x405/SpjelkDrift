@@ -855,7 +855,7 @@ export function Kartskjerm() {
       {umarkerte && (
         <AvsluttOversikt
           steder={stops.filter((s) => umarkerte.includes(s.site_id))}
-          onMarker={(s, status) => void settStatus(s.site_id, status, status === "ferdig" && s.left_at ? Date.parse(s.left_at) : undefined)}
+          onMarker={(s, status) => settStatus(s.site_id, status, status === "ferdig" && s.left_at ? Date.parse(s.left_at) : undefined)}
           onFortsett={() => setUmarkerte(null)}
           onAvslutt={() => void avsluttTuren()}
         />
