@@ -18,8 +18,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Stedene på turen har fått sitt eget ark. «Avslutt turen» ligger for seg selv og må holdes inne.
 
 ### Satellittbilder i appen, og veien vises i appen
-- iPhone: velg «Satellitt» på turen eller på stedet. Bildene er Apples egne, med veinavn. Valget huskes. Blå strek,
-  områder og spor har lyse kanter så de synes oppå bildet. Uten dekning kan bilder mangle.
+- iPhone har tre kart på turen: «Kart» (Kartverket), «Apple Maps» og «Satellitt». Apple Maps er lyst eller mørkt som
+  telefonen, og het før «Mørkt». Satellitt kan også velges på stedet, og bilder kan mangle uten dekning. Valget huskes.
 - «Kjør hit» åpner ikke lenger Apple Maps. Knappen er borte fra turskjermen, der veien alt vises. Åpner du et annet sted
   under turen, gjør «Kjør hit» det til neste stopp, og kartet viser veien dit.
 

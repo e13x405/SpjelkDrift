@@ -26,7 +26,7 @@ type Objekt = Schemas["Objekt"];
 
 export default function Sted() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { c, radius, size } = useTheme();
+  const { c, radius, size, scheme } = useTheme();
   const { steder, portkoder } = useTur();
   const [visKode, setVisKode] = useState(false);
   const { oppgaver } = useOppgaver();
@@ -89,7 +89,8 @@ export default function Sted() {
                         key={k}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: valgt }}
-                        onPress={() => !valgt && setLag(k)}
+                        // Kartet her følger lys og mørk modus, så turen får det samme.
+                        onPress={() => !valgt && setLag(k === "kart" && scheme === "dark" ? "apple" : k)}
                         style={[styles.valg, { minHeight: size.touchTarget, borderRadius: radius.control - 3 }, valgt && { backgroundColor: c.raised }]}
                       >
                         <Text style={{ color: c.text, fontSize: 15, fontWeight: valgt ? "600" : "400" }}>{k === "kart" ? "Kart" : "Satellitt"}</Text>
