@@ -12,6 +12,20 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Rapporten viser hvor mye GPS-en vanligvis bommer, og sier fra når posisjonen manglet. To besøk samme natt står som
   to tider, ikke som ett langt.
 
+### Live: se med ett blikk hvem som er ute, hva som gjenstår og hva som er forsinket
+- Tre tall øverst: ute nå, steder som gjenstår og turer som er forsinket. De som trenger deg, står øverst i lista.
+- «Forsinket» er regnet mot hvor lang tid ruta vanligvis tar: medianen av de siste turene, med samme aktivitet. En tur
+  er forsinket når den ligger minst et kvarter og minst 15 % bak. Med færre enn tre tidligere turer vises ikke noe anslag.
+- Hver sjåfør viser hvor bilen er i ruta, hvor mange steder som er igjen og omtrent når ruta er ferdig. Trykk for å se
+  stedene.
+- Kartet viser hva som er kjørt (grønt), hva som gjenstår (tom ring) og hva som er hoppet over (gult).
+- Ruter ingen har startet på de siste 12 timene, og turer som er ferdige, vises under.
+- Steder en kollega har kjørt, teller med. Steder som er hoppet over, gjenstår ikke lenger.
+
+### Turlogg: filter på rute
+- Rutefilteret søker nå i alle turene i perioden, ikke bare i de 500 nyeste, og finner også arkiverte ruter.
+- Rute, sted og valgt tur ligger i adressen, så du kan dele lenken. «Nullstill» fjerner filtrene.
+
 ### Tydelig om du har dekning og GPS
 - «Nå» og turskjermen viser alltid et grønt merke med «Dekning». Når den er borte, blir feltet gult med
   «Ingen dekning» og «Alt lagres på telefonen».

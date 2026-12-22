@@ -174,9 +174,10 @@ const turloggRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/turlogg",
   component: lazyRouteComponent(() => import("./routes/oversikt/Turlogg"), "Turlogg"),
-  validateSearch: (s: Record<string, unknown>): { id?: string; sted?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { id?: string; sted?: string; rute?: string } => ({
     ...(typeof s.id === "string" ? { id: s.id } : {}),
     ...(typeof s.sted === "string" ? { sted: s.sted } : {}),
+    ...(typeof s.rute === "string" ? { rute: s.rute } : {}),
   }),
 });
 const maskinerRoute = createRoute({

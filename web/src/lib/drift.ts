@@ -43,6 +43,12 @@ export const ruterQuery = queryOptions({
   queryFn: () => krev(api.GET("/api/sesongdrift/ruter")),
 });
 
+/** Også arkiverte ruter, til å finne gamle turer. */
+export const alleRuterQuery = queryOptions({
+  queryKey: ["ruter", "alle"],
+  queryFn: () => krev(api.GET("/api/sesongdrift/ruter", { params: { query: { arkiverte: true } } })),
+});
+
 /** Rutene med hvem som kjører på en bestemt dato (YYYY-MM-DD). */
 export const ruterDatoQuery = (dato: string) =>
   queryOptions({
@@ -166,13 +172,13 @@ export async function snapp(fra: Position, til: Position): Promise<Position[] | 
 }
 
 /** Tidligere turer i en periode (YYYY-MM-DD), nyeste først. */
-export const turloggQuery = (fra: string, til: string, sjafor: string, sted: string) =>
+export const turloggQuery = (fra: string, til: string, filter: { rute?: string; sjafor?: string; sted?: string } = {}) =>
   queryOptions({
-    queryKey: ["turlogg", fra, til, sjafor, sted],
+    queryKey: ["turlogg", fra, til, filter],
     queryFn: () =>
       krev(
         api.GET("/api/sesongdrift/turer", {
-          params: { query: { fra, til, user_id: sjafor || undefined, site_id: sted || undefined } },
+          params: { query: { fra, til, route_id: filter.rute || undefined, user_id: filter.sjafor || undefined, site_id: filter.sted || undefined } },
         }),
       ),
   });

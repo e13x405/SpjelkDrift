@@ -55,7 +55,7 @@ export function LiveKort() {
 export function SisteNattKort() {
   const i = new Date();
   const fra = isoDato(plussDager(i, -1));
-  const turer = useQuery(turloggQuery(fra, isoDato(i), "", ""));
+  const turer = useQuery(turloggQuery(fra, isoDato(i)));
   // Turer som startet etter kl. 12 i går.
   const grense = new Date(plussDager(i, -1).setHours(12, 0, 0, 0)).getTime();
   const nyeste = (turer.data ?? []).filter((t) => new Date(t.started_at).getTime() >= grense);

@@ -9,14 +9,15 @@ import { sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { api } from "../../lib/api";
-import { heltSporQuery, krev, ruterQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
+import { alleRuterQuery, heltSporQuery, krev, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
 import { visMeter } from "../../lib/geo";
+import { visMinutter } from "../../lib/live";
 import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
 import { aktivitetNavn, klokke, stedTypeNavn } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
-import { Badge, Empty, ErrorText, Laster, PageHeader, Progress, SecondaryButton } from "../../ui";
+import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 import { TurrapportKnapp } from "./TurrapportKnapp";
 
@@ -47,6 +48,9 @@ function turSomCsv(t: Tur): string {
   return "\uFEFF" + rader.map((r) => r.map(celle).join(";")).join("\r\n");
 }
 
+/** Serveren gir høyst så mange turer om gangen. */
+const MAKS_TURER = 500;
+
 /** YYYY-MM-DD i lokal tid. */
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -69,36 +73,34 @@ const dagNavn = (d: string) => {
   return dag.toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
 };
 
-const visMinutter = (minutter: number) => {
-  const min = Math.max(0, Math.round(minutter));
-  const t = Math.floor(min / 60);
-  return t ? `${t} t ${min % 60} min` : `${min} min`;
-};
-
 const varighet = (fra: string, til: string | null | undefined) =>
   visMinutter(((til ? new Date(til).getTime() : Date.now()) - new Date(fra).getTime()) / 60_000);
 
 export function Turlogg() {
-  const { id: valgtId, sted: stedFraAdresse } = useSearch({ strict: false }) as { id?: string; sted?: string };
+  // Rute, sted og valgt tur ligger i adressen, så lenken kan deles og «tilbake» virker.
+  const { id: valgtId, sted = "", rute = "" } = useSearch({ strict: false }) as { id?: string; sted?: string; rute?: string };
   const navigate = useNavigate();
   const [periode, setPeriode] = useState<Periode>("uke");
   const [sjafor, setSjafor] = useState("");
-  const [sted, settSted] = useState(stedFraAdresse ?? "");
-  const [rute, setRute] = useState("");
-  const setValgt = (id: string | null) => navigate({ to: ".", search: { ...(id ? { id } : {}), ...(sted ? { sted } : {}) }, replace: true });
-  const setSted = (v: string) => {
-    settSted(v);
-    navigate({ to: ".", search: { ...(valgtId ? { id: valgtId } : {}), ...(v ? { sted: v } : {}) }, replace: true });
+  const settAdresse = (ny: { id?: string; sted?: string; rute?: string }) => {
+    const alt = { id: valgtId, sted, rute, ...ny };
+    navigate({ to: ".", search: { ...(alt.id ? { id: alt.id } : {}), ...(alt.sted ? { sted: alt.sted } : {}), ...(alt.rute ? { rute: alt.rute } : {}) }, replace: true });
+  };
+  const setValgt = (id: string | null) => settAdresse({ id: id ?? undefined });
+  const filtrert = !!(rute || sted || sjafor);
+  const nullstill = () => {
+    setSjafor("");
+    settAdresse({ rute: "", sted: "" });
   };
   useSnarvei("escape", () => setValgt(null));
   const detaljRef = useRullTilValgt<HTMLDivElement>(valgtId ?? null);
 
-  const turer = useQuery(turloggQuery(fraDato(periode), iso(new Date()), sjafor, sted));
+  const turer = useQuery(turloggQuery(fraDato(periode), iso(new Date()), { rute, sjafor, sted }));
   const brukere = useQuery(brukereQuery);
   const steder = useQuery(stederQuery);
-  const ruter = useQuery(ruterQuery);
-  const liste = useMemo(() => (turer.data ?? []).filter((t) => !rute || t.route_id === rute), [turer.data, rute]);
-  const ruteValg = useMemo(() => (ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name })), [ruter.data]);
+  const ruter = useQuery(alleRuterQuery);
+  const liste = useMemo(() => turer.data ?? [], [turer.data]);
+  const ruteValg = useMemo(() => (ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name, ...(r.archived ? { detalj: "Arkivert" } : {}) })), [ruter.data]);
   const sjaforValg = useMemo(() => brukerValg(brukere.data), [brukere.data]);
   const stedValg = useMemo(
     () => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: [s.customer_name, s.address].filter(Boolean).join(" · ") })),
@@ -130,19 +132,21 @@ export function Turlogg() {
       <div className="flex flex-wrap items-end gap-3">
         <Segmenter etikett="Periode" valg={perioder} verdi={periode} onVelg={setPeriode} />
         <div className="w-full sm:w-60">
-          <Velger etikett="Rute" tomValg="Alle ruter" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={setRute} />
+          <Velger etikett="Rute" tomValg="Alle ruter" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={(v) => settAdresse({ rute: v })} />
         </div>
         <div className="w-full sm:w-60">
           <Velger etikett="Sjåfør" tomValg="Alle" plassholder="Søk person" valg={sjaforValg} verdi={sjafor} onVelg={setSjafor} />
         </div>
         <div className="w-full sm:w-72">
-          <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted eller kunde" valg={stedValg} verdi={sted} onVelg={setSted} />
+          <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted eller kunde" valg={stedValg} verdi={sted} onVelg={(v) => settAdresse({ sted: v })} />
         </div>
+        {filtrert && <TextButton onClick={nullstill}>Nullstill</TextButton>}
       </div>
       {turer.isSuccess && sum.antall > 0 && (
         <p className="tall text-sm text-muted">
           {sum.antall} {sum.antall === 1 ? "tur" : "turer"} · {visMinutter(sum.min)}
           {sum.km > 0 && ` · ${visMeter(sum.km)}`}
+          {sum.antall === MAKS_TURER && ` · bare de ${MAKS_TURER} nyeste vises, velg kortere periode eller en rute`}
         </p>
       )}
       <div className="flex flex-wrap items-start gap-5">
@@ -151,7 +155,7 @@ export function Turlogg() {
           {turer.isPending ? (
             <Laster />
           ) : dager.length === 0 ? (
-            <Empty>{sted ? "Ingen turer innom dette stedet i perioden." : rute ? "Ingen turer på denne ruta i perioden." : "Ingen turer i perioden."}</Empty>
+            <Empty>{sted ? "Ingen turer innom dette stedet i perioden." : sjafor ? "Ingen turer med dette filteret i perioden." : rute ? "Ingen turer på denne ruta i perioden." : "Ingen turer i perioden."}</Empty>
           ) : (
             dager.map(([dag, liste]) => (
               <section key={dag} className="space-y-2">
@@ -170,21 +174,16 @@ export function Turlogg() {
                             <span className="font-normal text-muted"> · {t.route_name ?? "Uten rute"}</span>
                           </div>
                           <div className="tall truncate text-sm text-muted">
-                            {klokke(t.started_at)}–{t.ended_at ? klokke(t.ended_at) : "pågår"} · {varighet(t.started_at, t.ended_at)}
+                            {t.ended_at ? `${klokke(t.started_at)}–${klokke(t.ended_at)}` : `Startet ${klokke(t.started_at)}`} · {varighet(t.started_at, t.ended_at)}
                             {t.distance_m != null && ` · ${visMeter(t.distance_m)}`}
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           {!t.ended_at && <Badge tone="info">Pågår</Badge>}
                           {t.total > 0 && (
-                            <>
-                              <span className="hidden sm:block">
-                                <Progress verdi={t.visited / t.total} />
-                              </span>
-                              <span className="tall text-sm text-muted">
-                                {t.visited}/{t.total}
-                              </span>
-                            </>
+                            <span className="tall text-right text-sm text-muted">
+                              {t.visited < t.total ? `${t.visited} av ${t.total} steder` : `${t.total} ${t.total === 1 ? "sted" : "steder"}`}
+                            </span>
                           )}
                         </div>
                       </button>
