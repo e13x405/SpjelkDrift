@@ -25,6 +25,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Har en privatkunde adresse, er stedet ferdig utfylt når du kommer til det.
 - Velg ruta mens du lager stedet. «Lagre og legg til neste» gir et tomt skjema med samme kunde og rute.
 
+### Kortere vei inn i appen
+- Nytt passord skrives én gang, med «Vis» ved siden av, i stedet for to ganger.
+- Telefonen spør om én ting om gangen etter innlogging: først posisjon, så varsler. Låsing med Face ID tilbys neste
+  gang du åpner appen, og aldri midt i en tur.
+- Svarer du «Jeg kommer» på et utkall fra varselet, åpnes kartet med den ruten valgt. Du kan også ombestemme deg.
+- «Konto» viser hvem du er logget inn som, og passordfeltene kommer først når du trykker «Bytt passord».
+
 ### Ett kart før, under og etter turen
 - Bedrifter med bare Brøyting får kartet som forside. Det viser hele ruten, og arket nederst har «Start tur». Når du
   starter, zoomer det samme kartet inn på bilen. Når du avslutter, zoomer det ut igjen.

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { Knapp } from "../components/Knapp";
 import { Logo } from "../components/Logo";
+import { PassordFelt } from "../components/PassordFelt";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
 
@@ -16,12 +17,11 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
-  const [vis, setVis] = useState(false);
   // Kontoer med tofaktor må skrive inn koden fra autentiseringsappen.
   const [trengerKode, setTrengerKode] = useState(false);
   const [kode, setKode] = useState("");
 
-  const input = [styles.input, { borderColor: c.surface, backgroundColor: c.surface, color: c.text, borderRadius: radius.control, minHeight: size.touchTarget }];
+  const input = [styles.input, { borderColor: c.surface, backgroundColor: c.surface, color: c.text, borderRadius: radius.control, minHeight: size.primaryButton }];
 
   // Lenken kommer på e-post og åpnes i nettleseren, der det nye passordet settes.
   async function glemt() {
@@ -86,30 +86,7 @@ export default function Login() {
         </View>
         <View style={styles.felt}>
           <Text style={[styles.etikett, { color: c.muted }]}>Passord</Text>
-          <View style={{ justifyContent: "center" }}>
-            <TextInput
-              ref={passordFelt}
-              style={[input, { paddingRight: 80 }]}
-              secureTextEntry={!vis}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="current-password"
-              textContentType="password"
-              returnKeyType="go"
-              onSubmitEditing={submit}
-              value={password}
-              onChangeText={setPassword}
-              accessibilityLabel="Passord"
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={vis ? "Skjul passord" : "Vis passord"}
-              onPress={() => setVis(!vis)}
-              style={{ position: "absolute", right: 0, minHeight: size.touchTarget, minWidth: size.touchTarget, paddingHorizontal: 14, justifyContent: "center" }}
-            >
-              <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>{vis ? "Skjul" : "Vis"}</Text>
-            </Pressable>
-          </View>
+          <PassordFelt ref={passordFelt} navn="Passord" verdi={password} onVerdi={setPassword} onFerdig={submit} />
         </View>
         {trengerKode && (
           <View style={styles.felt}>
@@ -151,6 +128,4 @@ const styles = StyleSheet.create({
   etikett: { fontSize: 14, fontWeight: "600" },
   input: { borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   melding: { padding: 12, fontSize: 15, overflow: "hidden" },
-  button: { flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  buttonText: { fontSize: 17, fontWeight: "600" },
 });
