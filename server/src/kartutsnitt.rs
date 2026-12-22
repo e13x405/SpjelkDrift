@@ -2,7 +2,11 @@
 //!
 //! Kartet er til å kjenne seg igjen på. Svarer ikke Kartverket, lages PDF-en uten bakgrunnskart.
 
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{LazyLock, Mutex},
+    time::{Duration, Instant},
+};
 
 /// Største zoom Kartverket har fliser for.
 const MAX_ZOOM: u8 = 18;
@@ -12,6 +16,30 @@ const TILE_PX: f64 = 256.0;
 /// Hele kartet må være hentet innen denne tiden, ellers lages PDF-en uten.
 const TIMEOUT: Duration = Duration::from_secs(8);
 const EARTH_M: f64 = 40_075_016.686;
+
+/// Flisene som nettopp er hentet. Lederen blar mellom kunder og tar bort bilder i forhåndsvisningen, og da er det
+/// de samme flisene om igjen. Holdes i minnet, på det meste rundt 20 MB.
+type Tiles = HashMap<String, (Instant, Vec<u8>)>;
+static CACHE: LazyLock<Mutex<Tiles>> = LazyLock::new(Mutex::default);
+const CACHE_TIME: Duration = Duration::from_secs(60 * 60);
+const CACHE_TILES: usize = 500;
+
+fn cached(url: &str) -> Option<Vec<u8>> {
+    let cache = CACHE.lock().ok()?;
+    let (at, png) = cache.get(url)?;
+    (at.elapsed() < CACHE_TIME).then(|| png.clone())
+}
+
+fn remember(url: String, png: Vec<u8>) {
+    let Ok(mut cache) = CACHE.lock() else { return };
+    if cache.len() >= CACHE_TILES {
+        cache.retain(|_, (at, _)| at.elapsed() < CACHE_TIME);
+        if cache.len() >= CACHE_TILES {
+            cache.clear();
+        }
+    }
+    cache.insert(url, (Instant::now(), png));
+}
 
 /// Et utsnitt i Web Mercator, der hele verden er 0–1 begge veier.
 #[derive(Debug, Clone, Copy)]
@@ -111,10 +139,15 @@ impl Utsnitt {
                 .replace("{z}", &zoom.to_string())
                 .replace("{y}", &y.to_string())
                 .replace("{x}", &x.to_string());
-            let req = client.get(url).timeout(TIMEOUT);
+            let client = client.clone();
             jobs.spawn(async move {
-                let data = req.send().await?.error_for_status()?.bytes().await?;
-                Ok::<_, reqwest::Error>((x, y, data.to_vec()))
+                if let Some(png) = cached(&url) {
+                    return Ok((x, y, png));
+                }
+                let res = client.get(&url).timeout(TIMEOUT).send().await?;
+                let png = res.error_for_status()?.bytes().await?.to_vec();
+                remember(url, png.clone());
+                Ok::<_, reqwest::Error>((x, y, png))
             });
         }
         let n = f64::from(1u32 << zoom);

@@ -55,9 +55,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - «Start tur» går raskere når posisjon står på «Når appen er i bruk», for appen spør ikke telefonen på nytt hver gang.
 
 ### Turlogg: turrapport som PDF
-- «Turrapport (PDF)» på en tur viser når bilen var på stedet, hva som ble gjort, og sporet på kart. Den er til å sende
+- «Turrapport» på en tur viser når bilen var på stedet, hva som ble gjort, og sporet på kart. Den er til å sende
   når en kunde spør om det ble brøytet.
-- Velg én kunde eller ett sted. Da er verken andre steder, resten av sporet, rutenavnet eller føreren med.
+- Rapporten vises med en gang, akkurat slik kunden får den. Kundene på turen står ved siden av (øverst på telefon), og
+  bytter du kunde, bytter rapporten. Bilder tar du bort rett på siden, og du kan angre.
+- Knappen ved hvert sted på turen åpner rapporten for det stedet.
+- Til en kunde er verken andre steder, resten av sporet, rutenavnet eller føreren med.
   «Hele turen» er til internt bruk.
 - Rapporten viser hvor mye GPS-en vanligvis bommer, og sier fra når posisjonen manglet. To besøk samme natt står som
   to tider, ikke som ett langt.
