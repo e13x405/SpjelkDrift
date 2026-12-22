@@ -101,6 +101,17 @@ async function sendOp(op: lager.KoRad) {
   }
 }
 
+/** Henter det kolleger på samme rute har gjort, også når bilen står stille og ingen punkter sendes. */
+export async function hentStopp(tripId: string) {
+  if (!(await synkNa())) return;
+  try {
+    const tur = await sesongdrift.aktivTur();
+    if (tur?.id === tripId) await oppdaterStopp(tripId, tur.stops);
+  } catch {
+    // Uten dekning: vi prøver igjen senere.
+  }
+}
+
 /** Tar inn stedstatus fra serveren, men lar statuser som fortsatt venter i køen vinne. */
 async function oppdaterStopp(tripId: string, fraServer: Stopp[]) {
   if (fraServer.length === 0) return;

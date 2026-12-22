@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE trip_helpers h SET status = $3\n             FROM trips t\n            WHERE h.id = $1 AND t.id = h.trip_id AND t.user_id = $2\n        RETURNING h.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6bdf4aa9ebfd094f1ac368080cff991d82148ae5ce1d09a8ff5998562fd7f3d2"
+}

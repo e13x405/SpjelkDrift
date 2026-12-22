@@ -8,7 +8,10 @@ import { erExpoGo, gjenopprettGps, startGps, stoppGps, type GpsModus } from "./g
 import * as lager from "./lager";
 import { meld } from "./melding";
 import { sesongdrift, type Aktivitet, type Rute, type Sted, type Stopp } from "./sesongdrift";
-import { synkNa } from "./synk";
+import { hentStopp, synkNa } from "./synk";
+
+/** Turen til kollegaen som har sagt ja til hjelp. */
+export type Hjelper = { tripId: string; navn: string };
 
 type TurTilstand = {
   klar: boolean;
@@ -23,7 +26,9 @@ type TurTilstand = {
   aktivitet: Aktivitet;
   velgAktivitet: (a: Aktivitet) => Promise<void>;
   /** Starter turen. `maal` er et sted sjåføren vil kjøre til utenom ruta. */
-  start: (rute: Rute | null, maal?: Sted) => Promise<string | null>;
+  start: (rute: Rute | null, maal?: Sted, hjelper?: Hjelper) => Promise<string | null>;
+  /** Kollegaen turen hjelper, eller null. */
+  hjelper: Hjelper | null;
   /** Stedet sjåføren har valgt som neste, når hen ikke følger rekkefølgen. */
   valgtSted: string | null;
   velgSted: (siteId: string | null) => void;
@@ -69,6 +74,7 @@ function stoppFraRute(rute: Rute | null, steder: Sted[]): Stopp[] {
 export function TurProvider({ children }: { children: ReactNode }) {
   const [klar, setKlar] = useState(false);
   const [valgtSted, velgSted] = useState<string | null>(null);
+  const [hjelping, setHjelping] = useState<(Hjelper & { egen: string }) | null>(null);
   const [tur, setTur] = useState<lager.LokalTur | null>(null);
   const [ruter, setRuter] = useState<Rute[]>([]);
   const [steder, setSteder] = useState<Sted[]>([]);
@@ -100,6 +106,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
     (async () => {
       const sist = await lager.lesNokkel<Aktivitet>("aktivitet");
       if (sist) setAktivitet(sist);
+      setHjelping((await lager.lesNokkel<Hjelper & { egen: string }>("hjelper")) ?? null);
       const m = await lager.lesMellomlager();
       setSteder(m.steder);
       setRuter(m.ruter);
@@ -140,7 +147,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!tur) return;
-    const id = setInterval(() => void synkNa(), 60_000);
+    const id = setInterval(() => void hentStopp(tur.id), 60_000);
     return () => clearInterval(id);
   }, [tur?.id]);
 
@@ -162,7 +169,8 @@ export function TurProvider({ children }: { children: ReactNode }) {
           await lager.settStopp(tur.id, [...tur.stops, { ...tilStopp(sted), valgt: true }]);
         velgSted(sted.id);
       },
-      async start(rute, maal) {
+      hjelper: hjelping && hjelping.egen === tur?.id ? hjelping : null,
+      async start(rute, maal, hjelper) {
         const ny: lager.LokalTur = {
           id: Crypto.randomUUID(),
           started_at: new Date().toISOString(),
@@ -177,7 +185,10 @@ export function TurProvider({ children }: { children: ReactNode }) {
         if (!gps.ok) return gps.melding;
         setModus(gps.modus);
         await lager.lagreTur(ny);
-        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: aktivitet });
+        const kollega = hjelper ? { ...hjelper, egen: ny.id } : null;
+        setHjelping(kollega);
+        await lager.skrivMellomlager("hjelper", kollega);
+        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: aktivitet, helps: hjelper?.tripId });
         void synkNa();
         return null;
       },
@@ -211,7 +222,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         void synkNa();
       },
     }),
-    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, valgtSted, oppfrisk],
+    [klar, tur, ruter, steder, ventende, tilkoblet, modus, aktivitet, valgtSted, hjelping, oppfrisk],
   );
 
   return <TurContext.Provider value={value}>{children}</TurContext.Provider>;

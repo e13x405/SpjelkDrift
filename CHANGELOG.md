@@ -11,6 +11,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Sier fra hvis posisjon er slått av, «Nøyaktig posisjon» mangler eller «Alltid» ikke er gitt.
 - GPS-en stoppes ved utlogging.
 
+### Sjåførappen: hjelp en kollega
+- Er du ferdig, kan du spørre en kollega som fortsatt er ute om å få hjelpe. Når hen godtar, kjører du samme
+  rute bakfra, og dere ser hva den andre har gjort.
+
 ### Sjåførappen: fri kjøring og søk
 - «Finn et sted» viser alle steder som liste eller kart, med søk. Trykk «Start tur hit», eller «Ta dette nå»
   under en tur for å kjøre til et sted utenom rekkefølgen eller utenfor ruta.

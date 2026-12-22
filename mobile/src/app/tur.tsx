@@ -8,6 +8,7 @@ import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BilMarkor, GLI_MS } from "../components/BilMarkor";
 import { HoldKnapp } from "../components/HoldKnapp";
+import { HjelpSporsmal } from "../components/HjelpSporsmal";
 import { NyttSted } from "../components/NyttSted";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { erExpoGo } from "../lib/gps";
@@ -78,7 +79,7 @@ const STATUSTEKST: Record<Stopp["status"], string> = {
 export default function TurPagar() {
   const { c, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, nyttSted, valgtSted, velgSted: setValgtSted } = useTur();
+  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, nyttSted, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -155,7 +156,9 @@ export default function TurPagar() {
   const stops = tur?.stops ?? [];
   const ferdige = stops.filter((s) => s.status === "ferdig" || s.status === "hoppet_over").length;
   // Stedet knappen gjelder: det sjåføren har valgt, ellers det bilen står på, ellers neste i ruta.
+  // Hjelperen tar ruta bakfra, så de to møtes på midten og ikke kjører til samme sted.
   const gjenstar = stops.filter((s) => s.status === "venter" || s.status === "besokt");
+  if (hjelper) gjenstar.reverse();
   const her = posisjon
     ? gjenstar
         .map((s) => ({ s, m: avstandM(posisjon, s) }))
@@ -294,6 +297,7 @@ export default function TurPagar() {
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
           </View>
           <Text style={{ color: c.muted, fontSize: 13 }}>
+            {hjelper ? `Hjelper ${hjelper.navn} · ` : ""}
             {tur.route_name ?? "Uten rute"}
             {stops.length > 0 ? ` · ${ferdige} av ${stops.length} ferdig` : ""}
           </Text>
@@ -344,6 +348,8 @@ export default function TurPagar() {
           ))}
         </View>
       )}
+
+      {!nyttHer && <HjelpSporsmal topp={inn.top + 8} />}
 
       {nyttHer && (
         <NyttSted
@@ -451,15 +457,21 @@ export default function TurPagar() {
                     style={{ flex: 1, minWidth: 0, minHeight: size.glove, justifyContent: "center" }}
                   >
                     <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{s.name}</Text>
-                    <Text style={{ color: c.muted, fontSize: 13 }}>{s === neste ? "Nå" : STATUSTEKST[s.status]}</Text>
+                    <Text style={{ color: c.muted, fontSize: 13 }}>
+                      {s === neste ? "Nå" : STATUSTEKST[s.status]}
+                      {s.colleague ? ` av ${s.colleague}` : ""}
+                    </Text>
                   </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => void settStatus(s.site_id, gjort ? null : "hoppet_over")}
-                    style={[styles.liteKnapp, { minHeight: size.glove }]}
-                  >
-                    <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>{gjort ? "Angre" : "Hopp over"}</Text>
-                  </Pressable>
+                  {/* Det kollegaen har markert, kan bare hen angre. */}
+                  {!s.colleague && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void settStatus(s.site_id, gjort ? null : "hoppet_over")}
+                      style={[styles.liteKnapp, { minHeight: size.glove }]}
+                    >
+                      <Text style={{ color: c.link, fontSize: 15, fontWeight: "600" }}>{gjort ? "Angre" : "Hopp over"}</Text>
+                    </Pressable>
+                  )}
                 </View>
               );
             })}

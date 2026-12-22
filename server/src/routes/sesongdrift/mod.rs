@@ -31,6 +31,7 @@ pub mod aktivitet;
 pub mod avtaler;
 pub mod dokumenter;
 pub mod fakturagrunnlag;
+pub mod hjelp;
 pub mod kunderapport;
 pub mod kundevarsel;
 pub mod live;
