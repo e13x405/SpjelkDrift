@@ -1,10 +1,8 @@
-// Delene i bunnarket på turen: bytte av aktivitet med ett trykk, og stedene når arket dras opp. Det er ingen meny.
+// Søk og stedene på turen, som vises når bunnarket dras opp.
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { AKTIVITETER, GRUNNER, type Aktivitet, type Stopp } from "../lib/sesongdrift";
+import { GRUNNER, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { Ikon } from "./Ikon";
-import { Segment } from "./Segment";
-import { Skuff } from "./Skuff";
 
 export const STATUSTEKST: Record<Stopp["status"], string> = {
   venter: "Venter",
@@ -12,67 +10,6 @@ export const STATUSTEKST: Record<Stopp["status"], string> = {
   ferdig: "Ferdig",
   hoppet_over: "Hoppet over",
 };
-
-/** De to vanligste ligger framme, så byttet er ett trykk. Resten ligger bak det siste feltet, som viser navnet når en av dem er valgt. */
-const VANLIGE: Aktivitet[] = ["broyting", "stroing"];
-
-export function AktivitetRad({ valgt, onVelg, onAndre }: { valgt: Aktivitet; onVelg: (a: Aktivitet) => void; onAndre: () => void }) {
-  const annen = VANLIGE.includes(valgt) ? undefined : AKTIVITETER.find((a) => a.verdi === valgt);
-  return (
-    <Segment<Aktivitet | "andre">
-      valg={[
-        ...AKTIVITETER.filter((a) => VANLIGE.includes(a.verdi)).map((a) => ({ ...a, etikett: `Aktivitet: ${a.navn}` })),
-        { verdi: "andre", navn: annen?.navn ?? "Annet …", etikett: "Andre aktiviteter" },
-      ]}
-      valgt={annen ? "andre" : valgt}
-      onVelg={(v) => (v === "andre" ? onAndre() : v !== valgt && onVelg(v))}
-    />
-  );
-}
-
-/** Overskrift med lukkeknapp. Arket kan også dras ned. */
-function Tittel({ tekst, under, onLukk }: { tekst: string; under?: string; onLukk: () => void }) {
-  const { c } = useTheme();
-  return (
-    <View style={styles.tittelRad}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>{tekst}</Text>
-        {!!under && <Text style={{ color: c.muted, fontSize: 15 }} numberOfLines={1}>{under}</Text>}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Lukk"
-        onPress={onLukk}
-        hitSlop={12}
-        style={[styles.lukk, { backgroundColor: c.raised }]}
-      >
-        <Ikon navn="kryss" farge={c.muted} str={16} />
-      </Pressable>
-    </View>
-  );
-}
-
-export function AktivitetArk({ valgt, onVelg, onLukk }: { valgt: Aktivitet; onVelg: (a: Aktivitet) => void; onLukk: () => void }) {
-  const { c, radius, size } = useTheme();
-  return (
-    <Skuff apen onApen={onLukk} topp={<Tittel tekst="Hva gjør du nå?" onLukk={onLukk} />}>
-      <View style={[styles.gruppe, { backgroundColor: c.raised, borderRadius: radius.card }]}>
-        {AKTIVITETER.map((a, i) => (
-          <Pressable
-            key={a.verdi}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: a.verdi === valgt }}
-            onPress={() => onVelg(a.verdi)}
-            style={({ pressed }) => [styles.aktivitet, { minHeight: size.primaryButton, opacity: pressed ? 0.6 : 1 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}
-          >
-            <Text style={{ flex: 1, color: c.text, fontSize: 17, fontWeight: a.verdi === valgt ? "600" : "400" }}>{a.navn}</Text>
-            {a.verdi === valgt && <Ikon navn="hake" farge={c.link} str={20} />}
-          </Pressable>
-        ))}
-      </View>
-    </Skuff>
-  );
-}
 
 type StederProps = {
   stops: Stopp[];
@@ -147,11 +84,7 @@ export function Steder({ stops, nesteId, portkoder, maksHoyde, onVelg, onFerdig,
 }
 
 const styles = StyleSheet.create({
-  tittelRad: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 12 },
-  tittel: { fontSize: 22, fontWeight: "600", letterSpacing: -0.4 },
-  lukk: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   gruppe: { overflow: "hidden" },
-  aktivitet: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 16 },
   sted: { flexDirection: "row", alignItems: "center" },
   ring: { alignItems: "center", justifyContent: "center" },
   sirkel: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },

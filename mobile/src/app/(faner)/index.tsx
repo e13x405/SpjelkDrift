@@ -13,6 +13,7 @@ import { RuteKart } from "../../components/RuteKart";
 import { DekningMerke, NettBanner } from "../../components/NettBanner";
 import { Ikon } from "../../components/Ikon";
 import { PosisjonVarsel } from "../../components/PosisjonVarsel";
+import { AktivitetValg } from "../../components/AktivitetValg";
 import { Knapp } from "../../components/Knapp";
 import { Gruppe, GruppeTittel, IkonFlis, OppgaveRad, Rad } from "../../components/Liste";
 import { svarUtkall } from "../../lib/kjerne";
@@ -413,6 +414,7 @@ export default function Na() {
 
       {(kanKjore || harBygg) && <View style={[styles.bunn, { borderColor: c.line }]}>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+        {kanKjore && <AktivitetValg />}
         {kanKjore ? (
           <Knapp tekst={starter ? "Starter …" : "Start tur"} ikon="spill" onPress={startTur} opptatt={starter} disabled={!klar} />
         ) : (
@@ -459,7 +461,7 @@ const styles = StyleSheet.create({
   rutenavn: { fontSize: 24, fontWeight: "700", letterSpacing: -0.5 },
   valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   merknad: { padding: 12, fontSize: 15 },
-  bunn: { padding: 16, paddingBottom: 12, gap: 8 },
+  bunn: { padding: 16, paddingBottom: 12, gap: 12 },
   sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });
 

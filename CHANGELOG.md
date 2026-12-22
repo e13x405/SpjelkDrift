@@ -12,8 +12,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - I Live kan du sette sjåfør på rutene som ikke er startet.
 
 ### Turskjermen har ingen meny lenger
-- Aktiviteten byttes med ett trykk: «Brøyting», «Strøing» eller «Annet …». Kamera og pluss ligger på kartet. Pluss er til
-  kum, kant, hinder, snøplass og nytt sted.
+- Brøyting, strøing og resten velges før turen starter, og gjelder hele turen. Det du valgte sist, står klart.
+- Kamera og pluss ligger på kartet. Pluss er til kum, kant, hinder, snøplass og nytt sted.
 - Trykk på et sted i kartet for å kjøre dit. Dra arket opp for søk, stedene og «Avslutt turen». Kartet synes hele tiden.
 - «Ferdig» vises når du er framme, eller når GPS-en er usikker. Ellers kan du krysse av i listen.
 

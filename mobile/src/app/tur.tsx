@@ -1,5 +1,5 @@
 // «Tur pågår»: kart i fullskjerm med veien til neste sted. Én hovedhandling: «Ferdig».
-// Det er ingen meny. Appen spør selv når bilen kjører fra et sted, aktiviteten byttes med ett trykk, og
+// Det er ingen meny. Appen spør selv når bilen kjører fra et sted, aktiviteten velges før turen starter, og
 // kamera og pluss ligger på kartet. Arket nederst er lavt; dratt opp viser det søk, stedene og «Avslutt turen».
 // Inne på et tegnet område (parkeringsplass) står kartet i ro og viser omtrent hvor bilen har kjørt.
 // I fart vises bare det som kan leses på et øyekast: hvor langt det er, hvilken vei, og navnet på stedet.
@@ -22,7 +22,7 @@ import { MerkPunkt } from "../components/MerkPunkt";
 import { NyttSted } from "../components/NyttSted";
 import { Skuff } from "../components/Skuff";
 import { StedPunkter } from "../components/StedPunkter";
-import { AktivitetArk, AktivitetRad, STATUSTEKST, Steder } from "../components/TurArk";
+import { STATUSTEKST, Steder } from "../components/TurArk";
 import { Ikon, type IkonNavn } from "../components/Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "../components/NettBanner";
 import { PosisjonVarsel } from "../components/PosisjonVarsel";
@@ -40,7 +40,7 @@ import { useOmrade } from "../lib/useOmrade";
 import { useVei } from "../lib/useVei";
 import { langs, veiKamera } from "../lib/vei";
 import { lesMellomlager, spor, vedEndring } from "../lib/lager";
-import { GRUNNER, type Aktivitet, type Rute, type Stopp } from "../lib/sesongdrift";
+import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { forklaringer, naermesteSted, punkterRundt, punktType, VIS_KODE_M, type PunktType } from "../lib/stedsinfo";
 import { paaFoto, useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
@@ -98,7 +98,7 @@ function visTid(fraIso: string, na: number) {
 export default function TurPagar() {
   const { c, flis, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, velgAktivitet, aktivitetFra, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { tur, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
   const { tilgang } = useTilgang();
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon();
@@ -110,9 +110,9 @@ export default function TurPagar() {
   const foto = !!kilde.foto;
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
-  // Det som er åpent i arket: stedene, eller alle aktivitetene.
-  const [ark, setArk] = useState<"steder" | "aktivitet" | null>(null);
-  const lukk = () => setArk(null);
+  /** Er arket dratt opp? */
+  const [ark, setArk] = useState(false);
+  const lukk = () => setArk(false);
   // Stedene som ikke var markert da sjåføren ville avslutte. Null når oversikten ikke vises.
   const [umarkerte, setUmarkerte] = useState<string[] | null>(null);
   // Hvor bilen sto da sjåføren trykket «Nytt sted», så punktet ikke flytter seg mens navnet skrives.
@@ -148,7 +148,7 @@ export default function TurPagar() {
   }, [ruteId]);
 
   const omrader = useMemo(() => lagOmrader(tur?.stops ?? [], steder, ruteTegning), [tur?.stops, steder, ruteTegning]);
-  const { omrade, kjort } = useOmrade(tur?.id, omrader, posisjon, aktivitetFra);
+  const { omrade, kjort } = useOmrade(tur?.id, omrader, posisjon);
   const dekker = DEKKER.includes(aktivitet);
   // Så mye kan GPS-en bomme. Telefonen er ofte for optimistisk, så aldri under 3 m.
   const bommerM = Math.min(Math.max(Math.round(posisjon?.noyaktighet ?? 5), 3), 20);
@@ -358,12 +358,6 @@ export default function TurPagar() {
     </Pressable>
   );
 
-  function byttAktivitet(a: Aktivitet) {
-    void Haptics.selectionAsync().catch(() => {});
-    void velgAktivitet(a);
-    lukk();
-  }
-
   function nyttStedHer() {
     if (!posisjon) return meld({ tekst: "Venter på GPS-signal", undertekst: "Prøv igjen om litt", tone: "venter", plass: "topp" });
     lukk();
@@ -425,6 +419,8 @@ export default function TurPagar() {
   const paaStedet = framme || paaOmradet;
   // «Ferdig» trengs bare der jobben gjøres, eller når GPS-en ikke kan si hvor bilen er. Ellers krysses det av i listen.
   const visFerdig = !!neste && (paaStedet || gps !== "god");
+
+  const visFast = !neste || (visFerdig && !ark) || (!!merknad && framme);
 
   /** Velger neste sted, fra listen eller kartet. Veien dit vises med en gang. */
   function kjorTil(s: Stopp) {
@@ -515,7 +511,9 @@ export default function TurPagar() {
         <View onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
           <View style={styles.tidRad}>
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
-            {stops.length > 0 && <Text style={{ color: c.muted, fontSize: 16 }}>{ferdige} av {stops.length}</Text>}
+            <Text style={{ color: c.muted, fontSize: 16 }}>
+              {[AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn, stops.length > 0 && `${ferdige} av ${stops.length}`].filter(Boolean).join(" · ")}
+            </Text>
           </View>
           <View style={styles.merker}>
             <DekningMerke />
@@ -661,23 +659,17 @@ export default function TurPagar() {
               <Text style={{ color: c.text, fontSize: 20, fontWeight: "500" }} numberOfLines={1}>{neste.name}</Text>
             </View>
           </Pressable>
-        ) : ark === "aktivitet" ? (
-          <AktivitetArk
-            valgt={aktivitet}
-            onVelg={byttAktivitet}
-            onLukk={lukk}
-          />
         ) : (
           <Skuff
-            apen={ark === "steder"}
-            onApen={(v) => setArk(v ? "steder" : null)}
+            apen={ark}
+            onApen={setArk}
             topp={
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ expanded: ark === "steder" }}
+                accessibilityState={{ expanded: ark }}
                 accessibilityHint="Viser stedene på turen, søk og «Avslutt turen»"
                 style={styles.nesteRad}
-                onPress={() => setArk(ark ? null : "steder")}
+                onPress={() => setArk(!ark)}
               >
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.overskrift, { color: c.link }]} numberOfLines={1}>
@@ -699,11 +691,10 @@ export default function TurPagar() {
               </Pressable>
             }
             fast={
-              <View style={{ gap: 12, paddingTop: 12 }}>
+              <View style={{ gap: 12, paddingTop: visFast ? 12 : 0 }}>
                 {!!merknad && framme && (
                   <Text style={{ color: c.text, fontSize: 16, paddingHorizontal: 2 }} numberOfLines={2}>{merknad}</Text>
                 )}
-                {!ark && <AktivitetRad valgt={aktivitet} onVelg={byttAktivitet} onAndre={() => setArk("aktivitet")} />}
                 {visFerdig && neste && !ark && (
                   <Knapp tekst="Ferdig" etikett="Ferdig med stedet" onPress={() => ferdigMedSted(neste)} />
                 )}
@@ -711,7 +702,7 @@ export default function TurPagar() {
               </View>
             }
           >
-            <View style={{ paddingTop: neste ? 0 : 12, gap: 16 }}>
+            <View style={{ paddingTop: 12, gap: 16 }}>
               <Steder
                 // Det som gjenstår står øverst.
                 stops={[...stops.filter((s) => !erGjort(s)), ...stops.filter(erGjort)]}

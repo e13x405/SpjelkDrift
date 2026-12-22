@@ -6,6 +6,7 @@ import type { Sted } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
+import { AktivitetValg } from "./AktivitetValg";
 import { Knapp } from "./Knapp";
 
 export function DraDit({ sted }: { sted: Sted }) {
@@ -26,7 +27,8 @@ export function DraDit({ sted }: { sted: Sted }) {
   }
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 12 }}>
+      {!tur && <AktivitetValg />}
       {feil && <Text style={{ color: c.crit, fontSize: 15 }}>{feil}</Text>}
       <Knapp tekst={tur ? "Kjør hit" : "Start tur hit"} ikon={tur ? "kjor" : "spill"} onPress={() => void dra()} opptatt={opptatt} disabled={!klar} />
     </View>
