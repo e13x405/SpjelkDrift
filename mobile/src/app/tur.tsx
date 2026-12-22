@@ -457,7 +457,8 @@ export default function TurPagar() {
   const visFerdig = !!neste && (paaStedet || gps !== "god");
 
   const om = omStedet(nesteSted);
-  const visInfo = !!(om.sno || om.passPaa || nesteSted?.note) && (naer || paaStedet || ark);
+  // Er det bare noen å ringe, vises det først når arket er åpent.
+  const visInfo = (!!(om.sno || om.passPaa || nesteSted?.note) && (naer || paaStedet || ark)) || (!!nesteSted?.contact && ark);
   const visFast = !neste || (visFerdig && !ark) || visInfo;
 
   /** Velger neste sted, fra listen eller kartet. Veien dit vises med en gang. */
