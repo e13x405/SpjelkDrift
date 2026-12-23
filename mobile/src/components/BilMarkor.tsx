@@ -1,60 +1,47 @@
-// Bilen på kartet: en pil som viser kjøreretningen (en prikk til vi vet retningen). Glir mellom
-// GPS-punktene i stedet for å hoppe. Egen komponent, så bare den tegnes på nytt mens den glir.
-import { useEffect, useRef, useState } from "react";
+// Bilen på kartet: en pil som viser kjøreretningen (en prikk til vi vet retningen). Flyttes i samme takt som
+// kartet (useKartglid.ts). Egen komponent, så bare den tegnes på nytt mens den glir.
+import { useEffect, useState } from "react";
+import { Platform, View } from "react-native";
 import { Marker } from "react-native-maps";
 import Svg, { Circle, Path } from "react-native-svg";
-import { meter, type KartPosisjon } from "../lib/kartposisjon";
+import type { Bil } from "../lib/glid";
+import type { Kartglid } from "../lib/useKartglid";
 import { paaFoto, useTheme } from "../lib/theme";
 
-/** Så lenge glir pilen fra forrige punkt til det nye. Litt under intervallet på ett sekund. */
-export const GLI_MS = 900;
+/** Apples kart kan ikke dreie markører, så der dreies tegningen, i forhold til hvordan kartet er snudd. */
+const DREI_SELV = Platform.OS === "ios";
 
-export function BilMarkor({ pos, retning }: { pos: KartPosisjon; retning: number | null }) {
+export function BilMarkor({ glid }: { glid: Kartglid }) {
   const { flis } = useTheme();
-  const [vist, setVist] = useState({ lat: pos.lat, lon: pos.lon });
-  const naa = useRef(vist);
+  const [vist, setVist] = useState<{ bil: Bil; kartretning: number } | null>(null);
+  useEffect(() => glid.lytt((bil, kartretning) => setVist({ bil, kartretning })), [glid]);
+  if (!vist) return null;
 
-  useEffect(() => {
-    const fra = naa.current;
-    // Langt hopp (f.eks. etter en stund uten dekning): flytt rett dit.
-    if (meter(fra, pos) > 300) {
-      naa.current = { lat: pos.lat, lon: pos.lon };
-      setVist(naa.current);
-      return;
-    }
-    const start = Date.now();
-    let id = 0;
-    const steg = () => {
-      const k = Math.min((Date.now() - start) / GLI_MS, 1);
-      naa.current = { lat: fra.lat + (pos.lat - fra.lat) * k, lon: fra.lon + (pos.lon - fra.lon) * k };
-      setVist(naa.current);
-      if (k < 1) id = requestAnimationFrame(steg);
-    };
-    id = requestAnimationFrame(steg);
-    return () => cancelAnimationFrame(id);
-  }, [pos.lat, pos.lon]);
-
-  const harRetning = retning != null;
+  const { bil, kartretning } = vist;
+  const harRetning = bil.retning != null;
+  const grader = bil.retning ?? 0;
   return (
     <Marker
       key={harRetning ? "pil" : "prikk"}
-      coordinate={{ latitude: vist.lat, longitude: vist.lon }}
+      coordinate={{ latitude: bil.lat, longitude: bil.lon }}
       anchor={{ x: 0.5, y: 0.5 }}
       flat
-      rotation={retning ?? 0}
+      rotation={DREI_SELV ? 0 : grader}
       tracksViewChanges={false}
       zIndex={10}
     >
-      {harRetning ? (
-        <Svg width={40} height={40} viewBox="0 0 40 40">
-          <Circle cx={20} cy={20} r={19} fill={paaFoto.kant} stroke={flis.bla} strokeWidth={0.75} />
-          <Path d="M20 7.5 L29 29 L20 24.5 L11 29 Z" fill={flis.bla} strokeLinejoin="round" />
-        </Svg>
-      ) : (
-        <Svg width={24} height={24} viewBox="0 0 24 24">
-          <Circle cx={12} cy={12} r={9.5} fill={flis.bla} stroke={paaFoto.kant} strokeWidth={3} />
-        </Svg>
-      )}
+      <View style={DREI_SELV && harRetning && { transform: [{ rotate: `${grader - kartretning}deg` }] }}>
+        {harRetning ? (
+          <Svg width={40} height={40} viewBox="0 0 40 40">
+            <Circle cx={20} cy={20} r={19} fill={paaFoto.kant} stroke={flis.bla} strokeWidth={0.75} />
+            <Path d="M20 7.5 L29 29 L20 24.5 L11 29 Z" fill={flis.bla} strokeLinejoin="round" />
+          </Svg>
+        ) : (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Circle cx={12} cy={12} r={9.5} fill={flis.bla} stroke={paaFoto.kant} strokeWidth={3} />
+          </Svg>
+        )}
+      </View>
     </Marker>
   );
 }

@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Kartet følger bilen uten å hakke
+- Kart og bilmerke beveger seg i samme takt hele veien, også når du svinger og når farten endrer seg.
+- På iPhone peker bilmerket nå riktig vei når kartet står med nord opp, som inne på en plass.
+
 ### Utkall: du ser hvilke ruter som er dekket
 - Kall ut rutene som skal kjøres, nå eller til et klokkeslett. Rutene og sjåførene er fylt ut fra oppsettet, så det
   vanlige er ett trykk. Bytter du sjåfør i utkallet, gjelder det også ruta den dagen.
