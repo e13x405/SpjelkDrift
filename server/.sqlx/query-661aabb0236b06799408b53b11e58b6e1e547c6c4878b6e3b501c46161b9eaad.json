@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO jobs (organization_id, kind, payload, run_at)\n           VALUES ($1, $2, $3, now() + make_interval(mins => $4, secs => 1))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "661aabb0236b06799408b53b11e58b6e1e547c6c4878b6e3b501c46161b9eaad"
+}

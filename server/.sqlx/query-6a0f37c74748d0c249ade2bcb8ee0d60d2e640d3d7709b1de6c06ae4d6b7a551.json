@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM callout_answers\n                           WHERE callout_id = $1 AND user_id = ANY($2) AND escalated_at IS NULL) AS \"left!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "left!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6a0f37c74748d0c249ade2bcb8ee0d60d2e640d3d7709b1de6c06ae4d6b7a551"
+}

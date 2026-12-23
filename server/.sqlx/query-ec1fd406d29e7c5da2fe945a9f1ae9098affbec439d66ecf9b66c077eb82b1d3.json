@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM callout_answers\n                WHERE callout_id = $1 AND user_id = $2 AND answer <> 'nei'\n                  AND NOT EXISTS (SELECT 1 FROM callout_routes r WHERE r.callout_id = $1 AND r.user_id = $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ec1fd406d29e7c5da2fe945a9f1ae9098affbec439d66ecf9b66c077eb82b1d3"
+}

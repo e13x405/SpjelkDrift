@@ -9,6 +9,7 @@ import { maskinerQuery } from "../../lib/maskiner";
 import { orgQuery } from "../../lib/queries";
 import { appRoute } from "../../router";
 import { isoDato, mandag, plussDager, timerQuery, varighet } from "../../lib/timer";
+import { utkallOverskrift, utkallRader } from "@spjelkdrift/api";
 import { utkallQuery } from "../../lib/utkall";
 
 export function TrengerDeg({ timer: timerPa, sesongdrift = false, apper }: { timer: boolean; sesongdrift?: boolean; apper: Apper }) {
@@ -42,29 +43,29 @@ export function TrengerDeg({ timer: timerPa, sesongdrift = false, apper }: { tim
   const hoye = apneAvvik.filter((a) => a.severity === "hoy").length;
   const venter = (timene.data ?? []).filter((t) => t.status !== "godkjent");
   const utloper = useQuery({ ...utloperQuery(60), enabled: bygg });
-  // Utkall fra siste 12 timer der noen ikke har svart ennå.
+  // Utkall der en rute mangler sjåfør, eller noen ikke svarer.
   const utkall = useQuery({
     ...utkallQuery(isoDato(plussDager(new Date(), -1))),
     enabled: sesongdrift,
   });
-  const grense = Date.now() - 12 * 3600_000;
-  const ubesvart = (utkall.data ?? []).filter(
-    (u) => new Date(u.created_at).getTime() > grense && u.answers.some((a) => a.answer === "venter"),
-  );
+  const trengerSvar = (utkall.data ?? [])
+    .filter((u) => u.active)
+    .map((u) => ({ rader: utkallRader(u) }))
+    .filter((x) => x.rader.some((r) => r.haster || r.tilstand === "venter"));
   const forst = [...(utloper.data ?? [])].sort((a, b) => (a.valid_until ?? "").localeCompare(b.valid_until ?? ""))[0];
   const utlopte = (utloper.data ?? []).filter((d) => d.valid_until && d.valid_until < new Date().toLocaleDateString("sv-SE")).length;
 
   const rader: RadData[] = [
-    ...ubesvart.map((u) => {
-      const venter = u.answers.filter((a) => a.answer === "venter");
-      return {
-        til: "/utkall",
-        navn: `Utkall ${u.route_name ?? ""}`.trim(),
-        under: `${venter.length} av ${u.answers.length} har ikke svart: ${venter.map((a) => a.name.split(" ")[0]).join(", ")}`,
-        handling: "Se svar",
-        tone: "warn" as const,
-      };
-    }),
+    ...trengerSvar.map(({ rader }) => ({
+      til: "/utkall",
+      navn: `Utkall: ${utkallOverskrift(rader)}`,
+      under: rader
+        .filter((r) => r.haster || r.tilstand === "venter")
+        .map((r) => `${r.rute ?? r.sjafor}: ${r.tekst.toLocaleLowerCase("nb")}`)
+        .join(", "),
+      handling: "Se svar",
+      tone: "warn" as const,
+    })),
     ...(forfalte
       ? [
           {

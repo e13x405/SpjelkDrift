@@ -1,5 +1,6 @@
 // Arket på kartet når ingen tur er i gang. Det sier én ting om gangen: et utkall som haster, turen som nettopp ble
 // ferdig, eller ruten du skal kjøre. Dratt opp viser det stedene på ruten, eller det du bytter.
+import type { Schemas } from "@spjelkdrift/api";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -7,6 +8,7 @@ import { AKTIVITETER, sesongdrift, type Kollega, type Sted } from "../lib/sesong
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
+import { klokke, mittSvar } from "../lib/utkall";
 import { antallSteder, naar, omRuten, ruteMerke, tildeling, type useStart } from "../lib/useStart";
 import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
@@ -14,6 +16,7 @@ import { Knapp } from "./Knapp";
 import { Rad } from "./Liste";
 import { Profilbilde } from "./Profilbilde";
 import { Skuff } from "./Skuff";
+import { UtkallSvar } from "./UtkallSvar";
 
 /** Turen som nettopp ble avsluttet. */
 export type FerdigTur = { navn: string; om: string };
@@ -34,7 +37,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
   const { c, radius, size } = useTheme();
   const { klar, steder, ruter, ventende, aktivitet, velgAktivitet } = useTur();
   const { me } = useMeg();
-  const { rute, setValgtRute, dineRuter, sorterteRuter, sistRute, startTur, starter, feil, ubesvarteUtkall, svar } = valg;
+  const { rute, setValgtRute, dineRuter, sorterteRuter, sistRute, startTur, starter, feil, ubesvarteUtkall, lovet, svar } = valg;
   const [liste, setListe] = useState<Liste>("steder");
   const [sok, setSok] = useState("");
   // Dras arket opp for hånd, vises stedene. Listen byttes først når arket er nede.
@@ -63,11 +66,11 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/utkall/[id]", params: { id: utkall.id } })} style={{ gap: 4 }}>
           <Text style={[styles.over, { color: c.warn }]}>Utkall{utkall.created_by_name ? ` fra ${utkall.created_by_name.split(" ")[0]}` : ""}</Text>
           {!!utkall.route_name && <Text style={[styles.navn, { color: c.text }]} numberOfLines={2}>{utkall.route_name}</Text>}
-          <Text style={{ color: c.text, fontSize: 17, lineHeight: 23 }} numberOfLines={4}>{utkall.message}</Text>
-          {r && <Text style={{ color: c.muted, fontSize: 15 }}>{omRuten(r)}</Text>}
+          <Text style={{ color: c.text, fontSize: 17, lineHeight: 23 }}>{utkall.title}</Text>
+          {!!utkall.note && <Text style={{ color: c.text, fontSize: 17, lineHeight: 23 }} numberOfLines={3}>{utkall.note}</Text>}
+          {r && utkall.routes.length < 2 && <Text style={{ color: c.muted, fontSize: 15 }}>{omRuten(r)}</Text>}
         </Pressable>
-        <Knapp tekst="Jeg kommer" onPress={() => void svar(utkall, "ja")} />
-        <Knapp variant="sekundar" tekst="Kan ikke" onPress={() => void svar(utkall, "nei")} />
+        <UtkallSvar key={utkall.id} u={utkall} onSvar={(s, klar) => void svar(utkall, s, klar)} />
       </View>
     );
   }
@@ -152,6 +155,12 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
             {lenke(AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn ?? "Brøyting", "aktivitet", "Velg brøyting, strøing eller annet")}
             {ruter.length > 0 && lenke(rute ? "Bytt rute" : "Velg rute", "ruter", "Velg en annen rute")}
           </View>
+          {lovet && (
+            <Pressable accessibilityRole="button" accessibilityHint="Åpner utkallet" onPress={() => router.push({ pathname: "/utkall/[id]", params: { id: lovet.id } })} style={[styles.lenke, { minHeight: size.touchTarget }]}>
+              <Text style={{ color: c.muted, fontSize: 16 }}>{lovetTekst(lovet, me?.user.id)}</Text>
+              <Ikon navn="neste" farge={c.muted} str={16} />
+            </Pressable>
+          )}
           {feil && <Text style={[styles.feil, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
           <Avviste maks={2} />
           {ventende > 0 && <Text style={{ color: c.muted, fontSize: 15, marginBottom: 6 }}>{ventende} punkter fra forrige tur venter på å bli sendt.</Text>}
@@ -192,6 +201,11 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
       </View>
     </Skuff>
   );
+}
+
+function lovetTekst(u: Schemas["Callout"], meg: string | undefined) {
+  const klar = mittSvar(u, meg)?.ready_at ?? u.start_at;
+  return klar ? `Du er kalt ut, klar ${klokke(klar)}` : "Du er kalt ut";
 }
 
 const styles = StyleSheet.create({

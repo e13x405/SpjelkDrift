@@ -11,14 +11,14 @@ import { registrerPush } from "./push";
 import { api, useSession } from "./session";
 import { useTur } from "./tur";
 import { useMeg } from "./useMeg";
-import { harSvart, svarPaaUtkall, taRuten } from "./utkall";
+import { harSvart, meldSett, mittSvar, svarPaaUtkall, taValget } from "./utkall";
 
 const SIST_RUTE = "sd.sist.rute";
 const POSISJON_VIST = "posisjon_vist";
 
 export function useStart() {
   const { orgId } = useSession();
-  const { klar, tur, ruter, start, oppfrisk } = useTur();
+  const { klar, tur, ruter, start, oppfrisk, velgAktivitet } = useTur();
   const { me, org, hent, modul, kanKjore } = useMeg();
   const [valgtRute, setValgtRute] = useState<string | null>(null);
   const [starter, setStarter] = useState(false);
@@ -65,16 +65,21 @@ export function useStart() {
     void oppfrisk();
   }, [orgId]);
 
+  /** Ruten og arbeidet sjåføren sa ja til, står klart til «Start tur». */
+  function brukValget() {
+    const v = taValget();
+    if (v?.aktivitet) void velgAktivitet(v.aktivitet);
+    if (!v?.rute) return;
+    forvalgt.current = true;
+    setValgtRute(v.rute);
+    void oppfrisk();
+  }
+
   // Utkall og uleste varsler hentes hver gang skjermen vises, og når en tur er slutt.
   useFocusEffect(
     useCallback(() => {
       if (!orgId || tur) return;
-      const utkallsrute = taRuten();
-      if (utkallsrute) {
-        forvalgt.current = true;
-        setValgtRute(utkallsrute);
-        void oppfrisk();
-      }
+      brukValget();
       // Apper slått av eller på på web skal gjelde neste gang skjermen vises.
       hent();
       const header = { "x-org-id": orgId };
@@ -90,7 +95,7 @@ export function useStart() {
       };
       les();
       // Et utkall skal dukke opp av seg selv mens appen ligger framme.
-      const id = setInterval(les, 60_000);
+      const id = setInterval(les, 30_000);
       return () => clearInterval(id);
     }, [orgId, hent, !!tur]),
   );
@@ -113,14 +118,19 @@ export function useStart() {
     });
   }, [klar, !!tur, !!me, !!org, skalKjore, tilgang]);
 
-  const ubesvarteUtkall = utkall.filter(
-    (u) => !harSvart(u.id) && u.answers.some((a) => a.user_id === me?.user.id && a.answer === "venter"),
-  );
+  const aktive = utkall.filter((u) => u.active);
+  // En leder får alle utkallene. Rutene i det er da ikke bare hens egne.
+  const ubesvarteUtkall = aktive.filter((u) => !harSvart(u, me?.user.id)).map((u) => minDel(u, me?.user.id));
+  /** Utkallet jeg har sagt ja til, til jeg starter turen. */
+  const lovet = aktive.find((u) => mittSvar(u, me?.user.id)?.answer === "ja" && !mittSvar(u, me?.user.id)?.trip) ?? null;
+  const vist = ubesvarteUtkall[0]?.id;
+  useEffect(() => {
+    if (vist) meldSett(vist);
+  }, [vist]);
 
-  async function svar(u: Schemas["Callout"], answer: "ja" | "nei") {
-    const lagret = svarPaaUtkall(u, answer);
-    const utkallsrute = taRuten();
-    if (utkallsrute) setValgtRute(utkallsrute);
+  async function svar(u: Schemas["Callout"], answer: "ja" | "nei", klar?: Date) {
+    const lagret = svarPaaUtkall(u, me?.user.id, answer, klar);
+    brukValget();
     tegnPaaNytt((n) => n + 1);
     await lagret;
   }
@@ -147,7 +157,14 @@ export function useStart() {
     (a, b) => Number(dineRuter.includes(b)) - Number(dineRuter.includes(a)) || Number(b.id === sistRute) - Number(a.id === sistRute),
   );
 
-  return { rute, setValgtRute, dineRuter, sorterteRuter, sistRute, startTur, starter, feil, uleste, ubesvarteUtkall, svar, tilgang, skalKjore };
+  return { rute, setValgtRute, dineRuter, sorterteRuter, sistRute, startTur, starter, feil, uleste, ubesvarteUtkall, lovet, svar, tilgang, skalKjore };
+}
+
+/** Utkallet slik det gjelder meg: bare rutene jeg er spurt om. */
+export function minDel(u: Schemas["Callout"], meg: string | undefined): Schemas["Callout"] {
+  if (u.routes.length === 0) return u;
+  const routes = u.routes.filter((r) => r.user_id === meg);
+  return { ...u, routes, route_id: routes[0]?.route_id, route_name: routes.length > 0 ? routes.map((r) => r.name).join(" og ") : null };
 }
 
 export const antallSteder = (r: Rute) => (r.site_ids.length === 1 ? "1 sted" : `${r.site_ids.length} steder`);

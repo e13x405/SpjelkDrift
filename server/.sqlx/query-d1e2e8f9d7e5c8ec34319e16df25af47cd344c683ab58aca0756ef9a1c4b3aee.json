@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT answer, ready_at FROM callout_answers WHERE callout_id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "answer",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "ready_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "d1e2e8f9d7e5c8ec34319e16df25af47cd344c683ab58aca0756ef9a1c4b3aee"
+}
