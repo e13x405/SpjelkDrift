@@ -1,4 +1,5 @@
-// GPS under aktiv tur. Ingen posisjon samles inn utenfor en tur (personvern).
+// GPS under aktiv tur. Ingen posisjon lagres eller sendes utenfor en tur (personvern). Uten tur viser kartet bare hvor
+// man er, se kartposisjon.ts.
 //
 // To moduser:
 // - «bakgrunn»: egen app (dev build). Posisjon samles også med skjermen av, via en bakgrunnsoppgave. Den startes

@@ -1,7 +1,11 @@
-// Posisjon og retning til kartet på tur-skjermen: turens egen strøm fra gps.ts, filtrert for hopp, så prikken går
-// jevnt. Vi starter ikke en egen GPS-strøm her: å endre på den når skjermen låses, kan stoppe sporingen på iPhone.
+// Posisjon og retning til kartet, filtrert for hopp, så prikken går jevnt.
+// Under tur brukes bare turens egen strøm fra gps.ts: en strøm til, som endres når skjermen låses, kan stoppe sporingen
+// på iPhone. Uten tur går det ingen strøm der, så da leses posisjonen her mens kartet vises. Den vises bare på
+// skjermen, og blir verken lagret eller sendt.
 import * as Location from "expo-location";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { vedPosisjon } from "./gps";
 
 export type KartPosisjon = { lat: number; lon: number; noyaktighet: number; fart: number | null; t: number };
@@ -28,6 +32,8 @@ export function godta(forrige: KartPosisjon | null, ny: KartPosisjon): boolean {
   if (!forrige) return true;
   if (ny.t <= forrige.t) return false;
   const d = meter(forrige, ny);
+  // Den første målingen er ofte grov. En mye bedre måling tas alltid imot, ellers står det «Svak GPS» til bilen kjører.
+  if (ny.noyaktighet < forrige.noyaktighet / 2) return true;
   if ((ny.fart ?? 0) < STILLE_FART && d < Math.max(ny.noyaktighet, 8)) return false;
   if (ny.t - forrige.t > MAKS_PAUSE_MS) return true;
   // Et mye dårligere punkt enn det forrige er ofte et hopp (f.eks. mellom høye hus).
@@ -38,36 +44,62 @@ export function godta(forrige: KartPosisjon | null, ny: KartPosisjon): boolean {
 
 const forskjell = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
-export function useKartPosisjon() {
+/** `utenTur`: det pågår ingen tur. `lov`: appen får bruke posisjonen. */
+export function useKartPosisjon({ utenTur, lov }: { utenTur: boolean; lov: boolean }) {
   const [pos, setPos] = useState<KartPosisjon | null>(null);
   const [retning, setRetning] = useState<number | null>(null);
   const forrige = useRef<KartPosisjon | null>(null);
   const kompass = useRef<number | null>(null);
   const fraGps = useRef(false);
 
+  const ta = useCallback((p: Location.LocationObject) => {
+    const ny: KartPosisjon = {
+      lat: p.coords.latitude,
+      lon: p.coords.longitude,
+      noyaktighet: p.coords.accuracy ?? 999,
+      fart: p.coords.speed ?? null,
+      t: p.timestamp,
+    };
+    if (!godta(forrige.current, ny)) return;
+    forrige.current = ny;
+    setPos(ny);
+    const h = p.coords.heading;
+    if ((ny.fart ?? 0) >= GPS_RETNING_FART && h != null && h >= 0) {
+      fraGps.current = true;
+      setRetning(h);
+    } else {
+      fraGps.current = false;
+      if (kompass.current != null) setRetning(kompass.current);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!utenTur || !lov) return;
+      let abonnement: Promise<Location.LocationSubscription | null> | null = null;
+      const stopp = () => {
+        void abonnement?.then((a) => a?.remove());
+        abonnement = null;
+      };
+      const start = () => {
+        // Uten krav om avstand, så målingen blir bedre også når telefonen ligger stille.
+        abonnement ??= Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 2_000, distanceInterval: 0 }, ta).catch((e) => {
+          console.warn("Fikk ikke posisjon til kartet", e);
+          return null;
+        });
+      };
+      if (AppState.currentState !== "background") start();
+      const app = AppState.addEventListener("change", (s) => (s === "active" ? start() : s === "background" && stopp()));
+      return () => {
+        app.remove();
+        stopp();
+      };
+    }, [utenTur, lov, ta]),
+  );
+
   useEffect(() => {
     let aktiv = true;
     const av: (() => void)[] = [];
-    const ta = (p: Location.LocationObject) => {
-      const ny: KartPosisjon = {
-        lat: p.coords.latitude,
-        lon: p.coords.longitude,
-        noyaktighet: p.coords.accuracy ?? 999,
-        fart: p.coords.speed ?? null,
-        t: p.timestamp,
-      };
-      if (!godta(forrige.current, ny)) return;
-      forrige.current = ny;
-      setPos(ny);
-      const h = p.coords.heading;
-      if ((ny.fart ?? 0) >= GPS_RETNING_FART && h != null && h >= 0) {
-        fraGps.current = true;
-        setRetning(h);
-      } else {
-        fraGps.current = false;
-        if (kompass.current != null) setRetning(kompass.current);
-      }
-    };
     const legg = (s: { remove: () => void }) => (aktiv ? av.push(() => s.remove()) : s.remove());
 
     av.push(vedPosisjon(ta));
@@ -84,7 +116,8 @@ export function useKartPosisjon() {
       aktiv = false;
       av.forEach((f) => f());
     };
-  }, []);
+    // Kompasset virker først når appen har fått lov, og det kan skje mens kartet vises.
+  }, [lov]);
 
   return { pos, retning };
 }
