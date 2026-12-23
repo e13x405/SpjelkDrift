@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use super::sjekk::{GAP_MOVED_M, GAP_S};
+use super::sjekk::{GAP_MOVED_M, GAP_S, MIN_STAY_S};
 use crate::{
     app::AppState,
     audit,
@@ -31,6 +31,9 @@ use crate::{
 pub const MAX_POINTS: usize = 1000;
 /// Punkter med dårligere nøyaktighet enn dette brukes ikke til å finne besøk (men lagres).
 pub(crate) const VISIT_MAX_ACCURACY_M: f32 = 50.0;
+/// Så lenge kan bilen være utenfor stedet uten at oppholdet er over (s). Mer enn de 60 sekundene mellom punktene når
+/// bilen står.
+const MAX_AWAY_S: f64 = 120.0;
 
 #[derive(Serialize, ToSchema)]
 pub struct Stop {
@@ -84,12 +87,15 @@ pub(crate) struct TripRow {
     pub route_name: Option<String>,
     pub started_at: DateTime<Utc>,
     pub ended_at: Option<DateTime<Utc>>,
+    /// Serveren avsluttet turen fordi sjåføren startet en ny.
+    pub ended_auto: bool,
 }
 
 pub(crate) async fn load(tx: &mut Tx, id: Uuid) -> AppResult<Option<TripRow>> {
     Ok(sqlx::query_as!(
         TripRow,
-        r#"SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS "route_name?", t.started_at, t.ended_at
+        r#"SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS "route_name?", t.started_at,
+                  t.ended_at, t.ended_auto
              FROM trips t
              JOIN users u ON u.id = t.user_id
              LEFT JOIN routes r ON r.id = t.route_id
@@ -232,8 +238,9 @@ pub struct StartTrip {
     pub helps: Option<Uuid>,
 }
 
-/// Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
-/// tur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.
+/// Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en eldre tur som aldri ble
+/// avsluttet, avsluttes den ved siste kjente posisjon. Er det denne som er eldst (telefonen var uten strøm eller
+/// dekning da en ny tur ble startet på en annen), er den allerede over, og den nye får stå.
 #[utoipa::path(post, operation_id = "tur_start", path = "/api/sesongdrift/turer", tag = "sesongdrift",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
     request_body = StartTrip,
@@ -247,9 +254,7 @@ pub async fn start(
     ctx.require_module(Module::Sesongdrift)?;
     ctx.require_driver()?;
     if input.started_at > Utc::now() + Duration::minutes(10) {
-        return Err(AppError::BadRequest(
-            "Starttiden er i fremtiden. Sjekk klokka på telefonen.".into(),
-        ));
+        return Err(AppError::ClockAhead);
     }
     let mut tx = ctx.begin(&state.pool).await?;
     if let Some(existing) = load(&mut tx, input.id).await? {
@@ -263,8 +268,8 @@ pub async fn start(
 
     let ended = sqlx::query!(
         r#"UPDATE trips
-              SET ended_at = GREATEST(started_at, LEAST($3, COALESCE(last_position_at, started_at)))
-            WHERE user_id = $1 AND ended_at IS NULL AND id <> $2
+              SET ended_at = GREATEST(started_at, LEAST($3, COALESCE(last_position_at, started_at))), ended_auto = true
+            WHERE user_id = $1 AND ended_at IS NULL AND id <> $2 AND started_at <= $3
         RETURNING id, ended_at AS "ended_at!""#,
         ctx.user.id,
         input.id,
@@ -275,11 +280,13 @@ pub async fn start(
     for e in ended {
         let after = json!({ "ended_at": e.ended_at, "reason": "ny tur startet" });
         audit::record(&mut tx, ctx.audit("trip.end", "trip", e.id, None::<&()>, Some(&after))).await?;
+        super::kundevarsel::changed(&mut tx, ctx.org_id, e.id).await?;
     }
 
     let inserted = sqlx::query!(
-        r#"INSERT INTO trips (id, organization_id, user_id, route_id, started_at)
-           VALUES ($1, $2, $3, $4, $5)
+        r#"INSERT INTO trips (id, organization_id, user_id, route_id, started_at, ended_at, ended_auto)
+           SELECT $1, $2, $3, $4, $5, CASE WHEN n.later THEN $5 END, n.later
+             FROM (SELECT EXISTS (SELECT 1 FROM trips WHERE user_id = $3 AND started_at > $5) AS later) n
            ON CONFLICT (id) DO NOTHING"#,
         input.id,
         ctx.org_id,
@@ -291,8 +298,11 @@ pub async fn start(
     .await?
     .rows_affected();
     if inserted == 0 {
-        // Id-en finnes, men ikke i denne organisasjonen.
-        return Err(AppError::Conflict("Tur-id-en er allerede i bruk".into()));
+        // Samme start kom to ganger samtidig, og den andre rakk først. Ellers er id-en brukt i en annen organisasjon.
+        return match load(&mut tx, input.id).await? {
+            Some(t) if t.user_id == ctx.user.id => Ok(Json(detail(&mut tx, t).await?)),
+            _ => Err(AppError::Conflict("Tur-id-en er allerede i bruk".into())),
+        };
     }
     // Uten et ja blir det en vanlig tur. Å avvise ville kastet hele turen fra køen på telefonen.
     if let Some(helps) = input.helps {
@@ -352,6 +362,9 @@ pub struct PointsResult {
     /// Antall nye punkter. Punkter som var mottatt fra før, eller som er utenfor turen, telles ikke.
     pub received: u64,
     pub stops: Vec<Stop>,
+    /// Satt når turen er avsluttet på serveren. Lederen kan ha gjort det, eller sjåføren har startet en ny på en
+    /// annen telefon, så appen må få vite det.
+    pub ended_at: Option<DateTime<Utc>>,
 }
 
 /// Send GPS-punkter for turen. Trygt å sende samme punkter flere ganger.
@@ -380,8 +393,13 @@ pub async fn points(
     let (Some(first), Some(last)) = (points.iter().map(|p| p.t).min(), points.iter().map(|p| p.t).max()) else {
         let stops = stops(&mut tx, trip.id, trip.route_id).await?;
         tx.commit().await?;
-        return Ok(Json(PointsResult { received: 0, stops }));
+        return Ok(Json(PointsResult {
+            received: 0,
+            stops,
+            ended_at: trip.ended_at,
+        }));
     };
+    let ended_at = extend_auto_ended(&mut tx, trip.id, last).await?.or(trip.ended_at);
 
     let t: Vec<DateTime<Utc>> = points.iter().map(|p| p.t).collect();
     let lat: Vec<f64> = points.iter().map(|p| p.lat).collect();
@@ -437,11 +455,35 @@ pub async fn points(
     }
     let stops = stops(&mut tx, trip.id, trip.route_id).await?;
     tx.commit().await?;
-    Ok(Json(PointsResult { received, stops }))
+    Ok(Json(PointsResult {
+        received,
+        stops,
+        ended_at,
+    }))
 }
 
-/// Finner steder bilen har vært på i tidsrommet, og oppdaterer første og siste gang den var der.
+/// Flytter slutten på en tur serveren har avsluttet, når det viser seg at den varte lenger. Aldri inn i neste tur, så
+/// tiden ikke telles to ganger. Gir den nye sluttiden, eller None når turen ikke er avsluttet av serveren.
+async fn extend_auto_ended(tx: &mut Tx, trip_id: Uuid, to: DateTime<Utc>) -> AppResult<Option<DateTime<Utc>>> {
+    Ok(sqlx::query_scalar!(
+        r#"UPDATE trips t
+              SET ended_at = GREATEST(t.ended_at, LEAST($2, now(),
+                      (SELECT min(n.started_at) FROM trips n WHERE n.user_id = t.user_id AND n.started_at > t.started_at)))
+            WHERE t.id = $1 AND t.ended_auto
+        RETURNING t.ended_at AS "ended_at!""#,
+        trip_id,
+        to,
+    )
+    .fetch_optional(&mut **tx)
+    .await?)
+}
+
+/// Finner steder bilen har stått eller arbeidet på i tidsrommet, og oppdaterer første og siste gang den var der.
 /// Med rute: bare rutens steder (så vi ikke registrerer naboen bilen kjørte forbi). Uten rute: alle steder.
+///
+/// Forbikjøring er ikke et besøk: det krever [`MIN_STAY_S`] på stedet. En plass kan være større enn radiusen, så
+/// korte turer utenfor den ([`MAX_AWAY_S`]) avbryter ikke oppholdet. Er stedet så lite at det er gjort på under ett
+/// minutt, er det sjåførens markering som gjelder.
 async fn detect_visits(
     tx: &mut Tx,
     org_id: Uuid,
@@ -451,16 +493,34 @@ async fn detect_visits(
     to: DateTime<Utc>,
 ) -> AppResult<()> {
     sqlx::query!(
-        r#"INSERT INTO site_visits (organization_id, trip_id, site_id, arrived_at, left_at)
-           SELECT $1, $2, s.id, min(p.recorded_at), max(p.recorded_at)
-             FROM trip_points p
-             JOIN sites s ON s.archived_at IS NULL
-                         AND ST_DWithin(COALESCE(s.shape, s.position)::geography, p.position::geography, s.radius_m)
-            WHERE p.trip_id = $2
-              AND p.recorded_at BETWEEN $4 AND $5
-              AND (p.accuracy_m IS NULL OR p.accuracy_m <= $6)
-              AND ($3::uuid IS NULL OR s.id IN (SELECT site_id FROM route_sites WHERE route_id = $3))
-            GROUP BY s.id
+        r#"WITH near AS (
+               SELECT DISTINCT s.id
+                 FROM trip_points p
+                 JOIN sites s ON s.archived_at IS NULL
+                             AND ST_DWithin(COALESCE(s.shape, s.position)::geography, p.position::geography, s.radius_m)
+                WHERE p.trip_id = $2
+                  AND p.recorded_at BETWEEN $4 AND $5
+                  AND (p.accuracy_m IS NULL OR p.accuracy_m <= $6)
+                  AND ($3::uuid IS NULL OR s.id IN (SELECT site_id FROM route_sites WHERE route_id = $3))
+           ), here AS (
+               -- Punktene kommer i bunter, så et opphold kan ha begynt i forrige bunt.
+               SELECT s.id, p.recorded_at AS at,
+                      p.recorded_at - lag(p.recorded_at) OVER (PARTITION BY s.id ORDER BY p.recorded_at)
+                          > make_interval(secs => $8) AS back
+                 FROM near n
+                 JOIN sites s ON s.id = n.id
+                 JOIN trip_points p ON ST_DWithin(COALESCE(s.shape, s.position)::geography, p.position::geography, s.radius_m)
+                WHERE p.trip_id = $2
+                  AND p.recorded_at BETWEEN $4::timestamptz - interval '5 minutes' AND $5::timestamptz + interval '5 minutes'
+                  AND (p.accuracy_m IS NULL OR p.accuracy_m <= $6)
+           ), numbered AS (
+               SELECT id, at, count(*) FILTER (WHERE back) OVER (PARTITION BY id ORDER BY at) AS nr FROM here
+           ), stay AS (
+               SELECT id, min(at) AS arrived, max(at) AS left_ FROM numbered
+                GROUP BY id, nr HAVING max(at) - min(at) >= make_interval(secs => $7)
+           )
+           INSERT INTO site_visits (organization_id, trip_id, site_id, arrived_at, left_at)
+           SELECT $1, $2, id, min(arrived), max(left_) FROM stay GROUP BY id
            ON CONFLICT (trip_id, site_id) DO UPDATE
               SET arrived_at = LEAST(site_visits.arrived_at, EXCLUDED.arrived_at),
                   left_at = GREATEST(site_visits.left_at, EXCLUDED.left_at)"#,
@@ -470,6 +530,8 @@ async fn detect_visits(
         from,
         to,
         VISIT_MAX_ACCURACY_M,
+        MIN_STAY_S,
+        MAX_AWAY_S,
     )
     .execute(&mut **tx)
     .await?;
@@ -590,7 +652,8 @@ pub struct EndTrip {
     pub ended_at: DateTime<Utc>,
 }
 
-/// Avslutt turen. Idempotent: en avsluttet tur forblir som den er.
+/// Avslutt turen. Idempotent: en avsluttet tur forblir som den er, men har serveren avsluttet den selv, gjelder
+/// sjåførens tid når den kommer.
 #[utoipa::path(post, operation_id = "tur_end", path = "/api/sesongdrift/turer/{id}/avslutt", tag = "sesongdrift",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = EndTrip,
@@ -610,10 +673,25 @@ pub async fn end(
         sqlx::query!("UPDATE trips SET ended_at = $2 WHERE id = $1", id, ended_at)
             .execute(&mut *tx)
             .await?;
+        // En glemt tur avsluttes tilbake i tid. Det siste stedet skal ikke få med timene bilen sto parkert etterpå.
+        sqlx::query!(
+            "UPDATE site_visits SET left_at = GREATEST(arrived_at, $2) WHERE trip_id = $1 AND left_at > $2",
+            id,
+            ended_at,
+        )
+        .execute(&mut *tx)
+        .await?;
         let after = json!({ "ended_at": ended_at });
         audit::record(&mut tx, ctx.audit("trip.end", "trip", id, None::<&()>, Some(&after))).await?;
         trip.ended_at = Some(ended_at);
         super::kundevarsel::changed(&mut tx, ctx.org_id, id).await?;
+    } else if trip.ended_auto && trip.user_id == ctx.user.id {
+        trip.ended_at = extend_auto_ended(&mut tx, id, input.ended_at).await?;
+        sqlx::query!("UPDATE trips SET ended_auto = false WHERE id = $1", id)
+            .execute(&mut *tx)
+            .await?;
+        let after = json!({ "ended_at": trip.ended_at });
+        audit::record(&mut tx, ctx.audit("trip.end", "trip", id, None::<&()>, Some(&after))).await?;
     }
     let trip = detail(&mut tx, trip).await?;
     tx.commit().await?;
@@ -683,9 +761,7 @@ pub async fn set_stop(
     let now = Utc::now();
     let at = input.at.unwrap_or(now);
     if at > now + Duration::minutes(10) {
-        return Err(AppError::BadRequest(
-            "Tidspunktet er i fremtiden. Sjekk klokka på telefonen.".into(),
-        ));
+        return Err(AppError::ClockAhead);
     }
     let mut tx = ctx.begin(&state.pool).await?;
     let trip = load_own(&mut tx, &ctx, id).await?;

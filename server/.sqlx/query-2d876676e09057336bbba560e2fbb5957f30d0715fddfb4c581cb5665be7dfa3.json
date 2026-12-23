@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, p.recorded_at\n             FROM trip_points p\n             JOIN sites s ON s.id = ANY($2)\n                         AND ST_DWithin(COALESCE(s.shape, s.position)::geography, p.position::geography, s.radius_m)\n            WHERE p.trip_id = $1 AND (p.accuracy_m IS NULL OR p.accuracy_m <= $3)\n              AND ($4::timestamptz IS NULL OR p.recorded_at <= $4)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "recorded_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Float4",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2d876676e09057336bbba560e2fbb5957f30d0715fddfb4c581cb5665be7dfa3"
+}

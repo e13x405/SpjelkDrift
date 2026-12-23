@@ -43,6 +43,8 @@ function db() {
       CREATE TABLE IF NOT EXISTS oppgave_ko (
         seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, ref TEXT NOT NULL, body TEXT NOT NULL, fil TEXT
       );
+      -- Punkter fra en start som aldri ble ferdig, fordi appen forsvant midt i den. Ingen tur eier dem.
+      DELETE FROM punkt WHERE trip_id NOT IN (SELECT id FROM tur);
     `);
     return d;
   })();
@@ -90,8 +92,25 @@ export async function lagreTur(t: LokalTur) {
   varsle();
 }
 
-export async function settStopp(id: string, stops: Stopp[]) {
-  await (await db()).runAsync("UPDATE tur SET stops = ? WHERE id = ?", JSON.stringify(stops), id);
+let stoppKo: Promise<unknown> = Promise.resolve();
+/**
+ * Endrer stedene på turen, én om gangen. Sjåføren kan trykke «Ferdig» mens svaret fra serveren tas inn, og uten køen
+ * ville den ene skrevet over det den andre nettopp lagret. `endre` får turen slik den er nå.
+ */
+export function endreStopp(id: string, endre: (tur: LokalTur) => Stopp[] | Promise<Stopp[]>): Promise<void> {
+  const neste = stoppKo.then(async () => {
+    const tur = await hentTur(id);
+    if (!tur) return;
+    await (await db()).runAsync("UPDATE tur SET stops = ? WHERE id = ?", JSON.stringify(await endre(tur)), id);
+    varsle();
+  });
+  stoppKo = neste.catch(() => {});
+  return neste;
+}
+
+/** Avslutter turen på telefonen. Stedene røres ikke. */
+export async function avsluttLokalt(id: string, ended_at: string) {
+  await (await db()).runAsync("UPDATE tur SET ended_at = ? WHERE id = ?", ended_at, id);
   varsle();
 }
 
@@ -118,10 +137,11 @@ export async function fjernFraKo(seq: number) {
   varsle();
 }
 
-/** Turer som har usendte punkter og som serveren allerede kjenner (start er sendt). */
+/** Turer som har usendte punkter og som serveren allerede kjenner (start er sendt). GPS-en går før turen er lagret. */
 export async function turerMedUsendtePunkter(): Promise<string[]> {
   const rader = await (await db()).getAllAsync<{ trip_id: string }>(
     `SELECT DISTINCT trip_id FROM punkt WHERE sendt = 0
+       AND trip_id IN (SELECT id FROM tur)
        AND trip_id NOT IN (SELECT trip_id FROM ko WHERE kind = 'start')`,
   );
   return rader.map((r) => r.trip_id);
@@ -159,6 +179,25 @@ export async function lagrePunkter(tripId: string, punkter: Punkt[]) {
 /** Når turen sist fikk et punkt (ms), eller null. */
 export async function sistePunktTid(tripId: string): Promise<number | null> {
   const r = await (await db()).getFirstAsync<{ t: string | null }>("SELECT max(t) AS t FROM punkt WHERE trip_id = ?", tripId);
+  return r?.t ? Date.parse(r.t) : null;
+}
+
+/** Så langt må bilen flytte seg (m) for at den har kjørt. Mer enn det GPS-en bommer med når den står. */
+const KJORT_M = 40;
+/** Når bilen kom dit den står nå (ms), eller null når den ikke har flyttet seg på turen. */
+export async function sistKjort(tripId: string): Promise<number | null> {
+  const d = await db();
+  const na = await d.getFirstAsync<{ lat: number; lon: number }>(
+    "SELECT lat, lon FROM punkt WHERE trip_id = ? AND coalesce(accuracy_m, 0) <= 20 ORDER BY t DESC LIMIT 1",
+    tripId,
+  );
+  if (!na) return null;
+  const kx = 111_320 * Math.cos((na.lat * Math.PI) / 180);
+  const r = await d.getFirstAsync<{ t: string | null }>(
+    `SELECT max(t) AS t FROM punkt WHERE trip_id = ? AND coalesce(accuracy_m, 0) <= 20
+       AND (lat - ?) * (lat - ?) * ? + (lon - ?) * (lon - ?) * ? > ?`,
+    tripId, na.lat, na.lat, 111_320 ** 2, na.lon, na.lon, kx ** 2, KJORT_M ** 2,
+  );
   return r?.t ? Date.parse(r.t) : null;
 }
 

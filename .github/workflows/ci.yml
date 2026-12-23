@@ -40,6 +40,15 @@ jobs:
       - run: cargo test --locked
       - name: OpenAPI er oppdatert
         run: cargo run --quiet -- openapi | diff -u ../packages/api/openapi.json -
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @spjelkdrift/mobil...
+      # Appens egen kode mot serveren som nettopp ble bygget: dårlig dekning, omstart, dobbel sending og glemte turer.
+      - name: Simulert brøytenatt
+        run: pnpm --filter @spjelkdrift/mobil simuler
 
   web:
     runs-on: ubuntu-latest

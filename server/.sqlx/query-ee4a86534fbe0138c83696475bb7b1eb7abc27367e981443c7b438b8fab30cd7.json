@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE trips\n              SET ended_at = GREATEST(started_at, LEAST($3, COALESCE(last_position_at, started_at)))\n            WHERE user_id = $1 AND ended_at IS NULL AND id <> $2\n        RETURNING id, ended_at AS \"ended_at!\"",
+  "query": "UPDATE trips\n              SET ended_at = GREATEST(started_at, LEAST($3, COALESCE(last_position_at, started_at))), ended_auto = true\n            WHERE user_id = $1 AND ended_at IS NULL AND id <> $2 AND started_at <= $3\n        RETURNING id, ended_at AS \"ended_at!\"",
   "describe": {
     "columns": [
       {
@@ -26,5 +26,5 @@
       true
     ]
   },
-  "hash": "0d67d47c4afda73f03f9e988dac38bff44bb992f2efcaddc27d5f4caf846320a"
+  "hash": "ee4a86534fbe0138c83696475bb7b1eb7abc27367e981443c7b438b8fab30cd7"
 }

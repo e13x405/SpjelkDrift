@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT recorded_at AS t, ST_X(position) AS \"lon!\", ST_Y(position) AS \"lat!\", accuracy_m AS accuracy\n             FROM trip_points\n            WHERE trip_id = $1 AND (accuracy_m IS NULL OR accuracy_m <= $2)\n            ORDER BY recorded_at",
+  "query": "SELECT recorded_at AS t, ST_X(position) AS \"lon!\", ST_Y(position) AS \"lat!\", accuracy_m AS accuracy\n             FROM trip_points\n            WHERE trip_id = $1 AND (accuracy_m IS NULL OR accuracy_m <= $2)\n              AND ($3::timestamptz IS NULL OR recorded_at <= $3)\n            ORDER BY recorded_at",
   "describe": {
     "columns": [
       {
@@ -27,7 +27,8 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Float4"
+        "Float4",
+        "Timestamptz"
       ]
     },
     "nullable": [
@@ -37,5 +38,5 @@
       true
     ]
   },
-  "hash": "8394a2599ed5feab7dcadb8ef7a1987c457a14e1729cc486aab75108dee58a0c"
+  "hash": "30a697121b232c5c8d6d76b0c9e81b261bb276acb0bacc2d032b36f8bbe7c84f"
 }

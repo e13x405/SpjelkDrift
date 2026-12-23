@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE trips t\n              SET ended_at = GREATEST(t.ended_at, LEAST($2, now(),\n                      (SELECT min(n.started_at) FROM trips n WHERE n.user_id = t.user_id AND n.started_at > t.started_at)))\n            WHERE t.id = $1 AND t.ended_auto\n        RETURNING t.ended_at AS \"ended_at!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ended_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "97d3593f519e3302b849bedca9c2e373671b95967762926b7c6a71fcab7887b3"
+}
