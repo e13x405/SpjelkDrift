@@ -334,6 +334,8 @@ pub async fn start(
         ctx.audit("trip.start", "trip", input.id, None::<&()>, Some(&after)),
     )
     .await?;
+    // Den som kjører ut, har svart på utkallet.
+    crate::routes::utkall::trip_started(&mut tx, &ctx, input.started_at).await?;
     let trip = load(&mut tx, input.id).await?.ok_or(AppError::NotFound)?;
     let trip = detail(&mut tx, trip).await?;
     tx.commit().await?;

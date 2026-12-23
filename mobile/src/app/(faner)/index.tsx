@@ -14,6 +14,7 @@ import { PosisjonVarsel } from "../../components/PosisjonVarsel";
 import { AktivitetValg } from "../../components/AktivitetValg";
 import { Kartskjerm } from "../../components/Kartskjerm";
 import { Knapp } from "../../components/Knapp";
+import { UtkallSvar } from "../../components/UtkallSvar";
 import { Gruppe, GruppeTittel, IkonFlis, OppgaveRad, Rad } from "../../components/Liste";
 import { hentBygget, lesRunde } from "../../lib/runde";
 import { useTheme } from "../../lib/theme";
@@ -141,15 +142,10 @@ function Na() {
                 {u.route_name ? `Utkall: ${u.route_name}` : "Utkall"}
                 {u.created_by_name ? ` fra ${u.created_by_name.split(" ")[0]}` : ""}
               </Text>
-              <Text style={{ color: c.text, fontSize: 16 }}>{u.message}</Text>
+              <Text style={{ color: c.text, fontSize: 16 }}>{[u.title, u.note].filter(Boolean).join(". ")}</Text>
             </Pressable>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-              <Pressable accessibilityRole="button" onPress={() => void svar(u, "ja")} style={[sekundar, { flex: 1 }]}>
-                <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Kommer</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => void svar(u, "nei")} style={[sekundar, { flex: 1 }]}>
-                <Text style={{ color: c.muted, fontSize: 17, fontWeight: "600" }}>Kan ikke</Text>
-              </Pressable>
+            <View style={{ marginTop: 12 }}>
+              <UtkallSvar u={u} onSvar={(s, klar) => void svar(u, s, klar)} />
             </View>
           </View>
         ))}

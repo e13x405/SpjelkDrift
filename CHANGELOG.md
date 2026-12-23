@@ -8,9 +8,18 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Kart og bilmerke beveger seg i samme takt hele veien, også når du svinger og når farten endrer seg.
 - På iPhone peker bilmerket nå riktig vei når kartet står med nord opp, som inne på en plass.
 
-### Kall ut sjåfører med ett trykk
-- Meldingen og sjåførene er fylt ut når du åpner siden: de som har en rute i dag, men ikke de som alt er ute eller
-  nettopp er kalt ut. Du ser hvem som har hvilken rute, og kan endre alt før du sender.
+### Utkall: du ser hvilke ruter som er dekket
+- Kall ut rutene som skal kjøres, nå eller til et klokkeslett. Rutene og sjåførene er fylt ut fra oppsettet, så det
+  vanlige er ett trykk. Bytter du sjåfør i utkallet, gjelder det også ruta den dagen.
+- Sjåføren svarer når han er klar, for eksempel «Klar om 30 min», eller at han ikke kan. Starter han turen uten å
+  svare, teller det som ja.
+- Lederen ser rute for rute hvem som kommer, hvem som har sett utkallet, og hvem som kjører, på Hjem og i appen. Mangler
+  en rute sjåfør, gir du den til en annen rett i raden.
+- Den som ikke svarer, purres etter fem minutter. Hjelper ikke det, får lederen beskjed fem minutter senere.
+- Lederen varsles når noen ikke kan og når alle har svart, ikke for hvert ja.
+- Utkallet kan avlyses, og da får sjåførene vite at de slipper.
+
+### Mindre på web
 - Notatet til sjåføren skrives under «Til sjåføren» på stedet, sammen med portkoden og merkene i kartet.
 - Kortere tekster på web. Kalenderen for oppgaver vises bare når bedriften har Bygg.
 

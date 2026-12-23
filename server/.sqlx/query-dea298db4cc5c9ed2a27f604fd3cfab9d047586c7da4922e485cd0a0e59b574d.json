@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE callout_answers SET seen_at = now() WHERE callout_id = $1 AND user_id = $2 AND seen_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dea298db4cc5c9ed2a27f604fd3cfab9d047586c7da4922e485cd0a0e59b574d"
+}

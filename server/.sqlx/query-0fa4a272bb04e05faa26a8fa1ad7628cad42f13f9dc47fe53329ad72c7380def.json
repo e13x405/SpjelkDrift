@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE callout_answers a SET answer = 'ja', answered_at = now()\n             FROM callouts c\n            WHERE c.id = a.callout_id AND a.user_id = $1 AND a.answer <> 'ja' AND c.cancelled_at IS NULL\n              AND $2 BETWEEN c.created_at AND GREATEST(c.created_at, c.start_at) + make_interval(hours => $3)\n        RETURNING a.callout_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "callout_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0fa4a272bb04e05faa26a8fa1ad7628cad42f13f9dc47fe53329ad72c7380def"
+}

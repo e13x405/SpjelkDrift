@@ -239,8 +239,8 @@ export async function lonnsarter(): Promise<Schemas["WageType"][]> {
 }
 
 /** Svar på utkall. Går i køen, så svaret kommer fram selv om dekningen er dårlig der man står. */
-export async function svarUtkall(id: string, answer: "ja" | "nei") {
-  await lager.leggIOppgaveKo("utkall_svar", id, { answer } satisfies Schemas["AnswerInput"]);
+export async function svarUtkall(id: string, svar: Schemas["AnswerInput"]) {
+  await lager.leggIOppgaveKo("utkall_svar", id, svar);
 }
 
 /** Bilde fra brøyteturen. Uten `siteId` er det tatt underveis, og blir bare med i den interne rapporten. */
