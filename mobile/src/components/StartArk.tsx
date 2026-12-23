@@ -1,20 +1,20 @@
-// Arket på kartet når ingen tur er i gang. Det sier én ting om gangen: et utkall som haster, turen som nettopp ble
-// ferdig, eller ruten du skal kjøre. Dratt opp viser det stedene på ruten, eller det du bytter.
+// Det som ligger nederst på kartet når ingen tur er i gang, én ting om gangen: et utkall som haster, turen som nettopp ble
+// ferdig, eller «Brøyt» og «Strø», som starter turen med ett trykk på ruten kartet viser.
 import type { Schemas } from "@spjelkdrift/api";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { AKTIVITETER, sesongdrift, type Kollega, type Sted } from "../lib/sesongdrift";
+import { useCallback, useState } from "react";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stederMedJobb } from "../lib/jobb";
+import { sesongdrift, type Aktivitet, type Kollega } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
 import { mittSvar } from "../lib/utkall";
-import { antallSteder, naar, omRuten, ruteMerke, tildeling, type useStart } from "../lib/useStart";
+import { omRuten, type useStart } from "../lib/useStart";
 import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
+import { JobbBilde } from "./JobbBilde";
 import { Knapp } from "./Knapp";
-import { Profilbilde } from "./Profilbilde";
-import { Skuff } from "./Skuff";
 import { UtkallSvar } from "./UtkallSvar";
 import { klokke } from "../lib/klokke";
 
@@ -25,31 +25,23 @@ type Props = {
   valg: ReturnType<typeof useStart>;
   ferdig: FerdigTur | null;
   onSettFerdig: () => void;
-  apen: boolean;
-  onApen: (apen: boolean) => void;
-  /** Høyeste høyde på listene, så kartet fortsatt synes. */
-  maksHoyde: number;
+  /** Starter turen med jobben. */
+  onStart: (jobb: Aktivitet) => void;
+  onAnnenJobb: () => void;
 };
 
-type Liste = "steder" | "ruter" | "aktivitet";
+/** De vanligste jobbene har hver sin knapp. Resten ligger under «Annen jobb» (StartSider). */
+const JOBBER = [
+  { jobb: "broyting", redskap: "plog", navn: "Brøyt" },
+  { jobb: "stroing", redskap: "stroer", navn: "Strø" },
+] as const;
 
-export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }: Props) {
+export function StartArk({ valg, ferdig, onSettFerdig, onStart, onAnnenJobb }: Props) {
   const { c, radius, size } = useTheme();
-  const { klar, steder, ruter, ventende, aktivitet, velgAktivitet } = useTur();
+  const { klar, ruter, steder, ventende } = useTur();
+  const { height } = useWindowDimensions();
   const { me } = useMeg();
-  const { rute, setValgtRute, dineRuter, sorterteRuter, sistRute, startTur, starter, feil, ubesvarteUtkall, lovet, svar } = valg;
-  const [liste, setListe] = useState<Liste>("steder");
-  const [sok, setSok] = useState("");
-  // Dras arket opp for hånd, vises stedene. Listen byttes først når arket er nede.
-  useEffect(() => {
-    if (apen) return;
-    const id = setTimeout(() => {
-      setListe("steder");
-      setSok("");
-    }, 300);
-    return () => clearTimeout(id);
-  }, [apen]);
-
+  const { rute, starter, feil, ubesvarteUtkall, lovet, svar } = valg;
   // Er du ferdig, sier appen hvem som fortsatt er ute. Krever dekning.
   const [ute, setUte] = useState<Kollega[]>([]);
   useFocusEffect(
@@ -109,122 +101,60 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
     );
   }
 
-  /** Trykkes det samme en gang til, lukkes arket. */
-  function vis(l: Liste) {
-    if (apen && liste === l) return onApen(false);
-    setListe(l);
-    onApen(true);
-  }
-  const vist: Liste = liste === "steder" && !rute ? "ruter" : liste;
-  const ord = sok.toLocaleLowerCase("nb").split(/\s+/).filter(Boolean);
-  const stederIRuten = (rute?.site_ids ?? []).map((id) => steder.find((s) => s.id === id)).filter((s): s is Sted => !!s);
-  const maskin = rute && tildeling(rute)?.equipment_name;
-  const lenke = (tekst: string, l: Liste, etikett: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={etikett} accessibilityState={{ expanded: apen && vist === l }} onPress={() => vis(l)} hitSlop={{ top: 4, bottom: 4 }} style={({ pressed }) => [styles.pille, { backgroundColor: c.raised, opacity: pressed ? 0.6 : 1 }]}>
-      <Text style={{ color: c.text, fontSize: 16, fontWeight: "500" }}>{tekst}</Text>
-      <Ikon navn={apen && vist === l ? "opp" : "ned"} farge={c.muted} str={16} />
-    </Pressable>
-  );
-  const strek = (i: number) => i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line };
-  const valgrad = (key: string, i: number, tekst: string, under: string | null, valgt: boolean, velg: () => void) => (
-    <Pressable
-      key={key}
-      accessibilityRole="radio"
-      accessibilityState={{ selected: valgt }}
-      onPress={() => {
-        velg();
-        onApen(false);
-      }}
-      style={({ pressed }) => [styles.valg, { minHeight: size.primaryButton }, strek(i), pressed && { opacity: 0.6 }]}
-    >
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: c.text, fontSize: 17 }}>{tekst}</Text>
-        {!!under && <Text style={{ color: c.muted, fontSize: 14 }}>{under}</Text>}
-      </View>
-      {valgt && <Ikon navn="hake" farge={c.link} str={22} />}
-    </Pressable>
-  );
-
+  // Ingen ark, så kartet er forsiden. Det som haster, ligger rett over knappene.
+  const beskjed = !!lovet || !!feil || ventende > 0;
   return (
-    <Skuff
-      apen={apen}
-      onApen={onApen}
-      topp={
-        <View style={styles.rad}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: apen }} accessibilityHint="Viser stedene på ruten" onPress={() => onApen(!apen)} style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text style={[styles.navn, { color: c.text }]} numberOfLines={2}>{rute?.name ?? "Uten rute"}</Text>
-            <Text style={{ color: c.muted, fontSize: 16 }} numberOfLines={1}>
-              {rute ? [omRuten(rute), maskin].filter(Boolean).join(" · ") : "Kjør fritt, eller velg en rute"}
-            </Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Meg" onPress={() => router.navigate("/meg")} hitSlop={8}>
-            <Profilbilde brukerId={me?.user.id} navn={me?.user.name} str={size.touchTarget} />
-          </Pressable>
-        </View>
-      }
-      fast={
-        <View style={{ gap: 14, paddingTop: 14 }}>
-          <View style={styles.lenker}>
-            {lenke(AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn ?? "Brøyting", "aktivitet", "Velg brøyting, strøing eller annet")}
-            {ruter.length > 0 && lenke(rute ? "Bytt rute" : "Velg rute", "ruter", "Velg en annen rute")}
-          </View>
+    <View style={{ gap: 10 }}>
+      {beskjed && (
+        <View style={[styles.beskjed, { backgroundColor: c.surface, borderRadius: radius.card }]}>
           {lovet && (
             <Pressable accessibilityRole="button" accessibilityHint="Åpner utkallet" onPress={() => router.push({ pathname: "/utkall/[id]", params: { id: lovet.id } })} style={[styles.lenke, { minHeight: size.touchTarget }]}>
-              <Text style={{ color: c.muted, fontSize: 16 }}>{lovetTekst(lovet, me?.user.id)}</Text>
+              <Text style={{ flex: 1, color: c.text, fontSize: 17, fontWeight: "500" }}>{lovetTekst(lovet, me?.user.id)}</Text>
               <Ikon navn="neste" farge={c.muted} str={16} />
             </Pressable>
           )}
           {feil && <Text style={[styles.feil, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
-          <Avviste maks={2} />
-          {ventende > 0 && <Text style={{ color: c.muted, fontSize: 15 }}>{ventende} punkter fra forrige tur venter på å bli sendt.</Text>}
-          <Knapp tekst={starter ? "Starter …" : "Start tur"} onPress={() => void startTur()} opptatt={starter} disabled={!klar} />
+          {ventende > 0 && <Text style={{ color: c.muted, fontSize: 15, paddingVertical: 6 }}>{ventende} punkter fra forrige tur venter på å bli sendt.</Text>}
         </View>
-      }
-    >
-      <View style={{ paddingTop: 12, gap: 10 }}>
-        {vist === "ruter" && ruter.length > 5 && (
-          <TextInput
-            value={sok}
-            onChangeText={setSok}
-            placeholder="Søk rute"
-            placeholderTextColor={c.muted}
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            style={{ color: c.text, fontSize: 17, paddingHorizontal: 14, backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }}
-          />
-        )}
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: maksHoyde }}>
-          {vist === "aktivitet" && AKTIVITETER.map((a, i) => valgrad(a.verdi, i, a.navn, null, a.verdi === aktivitet, () => void velgAktivitet(a.verdi)))}
-          {vist === "ruter" &&
-            [...sorterteRuter.filter((r) => ord.every((o) => r.name.toLocaleLowerCase("nb").includes(o))), null].map((r, i) =>
-              valgrad(r?.id ?? "uten", i, r?.name ?? "Uten rute", r && `${antallSteder(r)}${ruteMerke(r, dineRuter.includes(r), sistRute)}`, r?.id === rute?.id, () => setValgtRute(r?.id ?? null)),
-            )}
-          {vist === "steder" &&
-            stederIRuten.map((s, i) => (
-              <Pressable
-                key={s.id}
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: "/sted/[id]", params: { id: s.id } })}
-                style={({ pressed }) => [styles.stopp, { minHeight: size.primaryButton + 4, opacity: pressed ? 0.5 : 1 }]}
-              >
-                {/* Streken binder stedene sammen i den rekkefølgen de kjøres, med samme nummer som på kartet. */}
-                <View style={styles.spor}>
-                  <View style={[styles.sporstrek, { backgroundColor: i > 0 ? c.line : "transparent" }]} />
-                  <View style={[styles.nummer, { borderColor: c.ok }]}>
-                    <Text allowFontScaling={false} style={[styles.nummerTekst, { color: c.text }]}>{i + 1}</Text>
-                  </View>
-                  <View style={[styles.sporstrek, { backgroundColor: i < stederIRuten.length - 1 ? c.line : "transparent" }]} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 1, paddingVertical: 8 }}>
-                  <Text style={{ color: c.text, fontSize: 17, fontWeight: "500" }} numberOfLines={1}>{s.name}</Text>
-                  {!!s.last_done_at && <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>Sist brøytet {naar(s.last_done_at)}</Text>}
-                </View>
-                <Ikon navn="neste" farge={c.muted} str={16} />
-              </Pressable>
-            ))}
-        </ScrollView>
+      )}
+      <Avviste maks={2} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {JOBBER.map(({ jobb, redskap, navn }) => {
+          const antall = rute ? stederMedJobb(rute, steder, jobb).length : null;
+          const under = antall == null ? null : antall === 0 ? "Ingen steder" : antall === 1 ? "1 sted" : `${antall} steder`;
+          const av = !klar || starter || antall === 0;
+          return (
+            <Pressable
+              key={jobb}
+              accessibilityRole="button"
+              accessibilityLabel={[navn, under].filter(Boolean).join(", ")}
+              accessibilityHint="Starter turen"
+              accessibilityState={{ disabled: av, busy: starter }}
+              disabled={av}
+              onPress={() => onStart(jobb)}
+              style={({ pressed }) => [styles.jobb, { backgroundColor: c.surface, borderRadius: radius.sheet, opacity: antall === 0 ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+            >
+              <View style={{ height: height < 600 ? 60 : height < 700 ? 88 : 118 }}>
+                <JobbBilde redskap={redskap} />
+              </View>
+              <View style={styles.jobbTekst}>
+                <Text style={[styles.jobbNavn, { color: c.text }]}>{navn}</Text>
+                {under && <Text style={{ color: c.muted, fontSize: 15, fontWeight: "500" }}>{under}</Text>}
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
-    </Skuff>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Høvling, bortkjøring og annet"
+        disabled={!klar || starter}
+        onPress={onAnnenJobb}
+        style={({ pressed }) => [styles.annen, { minHeight: size.touchTarget, borderRadius: size.touchTarget / 2, backgroundColor: pressed ? c.raised : c.surface }]}
+      >
+        <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Annen jobb</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -237,17 +167,13 @@ const styles = StyleSheet.create({
   enkelt: { paddingTop: 20, gap: 12 },
   over: { fontSize: 15, fontWeight: "600" },
   navn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
-  rad: { flexDirection: "row", alignItems: "center", gap: 12 },
-  lenker: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  pille: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingLeft: 16, paddingRight: 12, borderRadius: 20 },
+  beskjed: { borderCurve: "continuous", paddingHorizontal: 16, paddingVertical: 8, gap: 6 },
+  jobb: { flex: 1, borderCurve: "continuous", overflow: "hidden" },
+  jobbTekst: { paddingHorizontal: 18, paddingTop: 11, paddingBottom: 14, gap: 1 },
+  jobbNavn: { fontSize: 25, fontWeight: "700", letterSpacing: -0.7 },
+  annen: { alignSelf: "center", justifyContent: "center", paddingHorizontal: 22 },
   lenke: { flexDirection: "row", alignItems: "center", gap: 4 },
   feil: { padding: 12, fontSize: 15 },
-  valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
-  stopp: { flexDirection: "row", alignItems: "center", gap: 14 },
-  spor: { alignSelf: "stretch", alignItems: "center", width: 28 },
-  sporstrek: { flex: 1, width: 2 },
-  nummer: { minWidth: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
-  nummerTekst: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
   ferdigTopp: { flexDirection: "row", alignItems: "center", gap: 8 },
   hake: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   tall: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 8, marginTop: 10, marginBottom: 4 },

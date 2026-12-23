@@ -71,7 +71,9 @@ async function kjorNatta() {
     const kunde = await leder.kunde(`Kunde ${r}`, PRIS);
     const steder = [];
     for (let n = 0; n < 5; n++) steder.push({ ...(await leder.sted(`Sted ${r}.${n}`, plass(r, n), kunde.id)), pos: plass(r, n) });
-    ruter.push({ ...(await leder.rute(`Rute ${r}`, steder)), steder });
+    // Rute 0 har også et sted som bare skal strøs. Per brøyter, så det skal ikke være med på turen hans.
+    const stros = r === 0 ? [await leder.sted("Bare strøing", plass(r, 5), kunde.id, "stroing")] : [];
+    ruter.push({ ...(await leder.rute(`Rute ${r}`, [...steder, ...stros])), steder });
   }
   const konto = {};
   for (const n of ["Per", "Kari", "Ola", "Nils", "Eva", "Jon", "Liv", "Tor", "Anne", "Rolf"]) konto[n] = await leder.sjafor(n);
@@ -91,6 +93,7 @@ async function kjorNatta() {
     const t = await telefon("Per", konto.Per);
     const b = bil(t, 0);
     const id = (turer.per = await startRute(t, ruter[0]));
+    turer.perSer = t.app.tur.tur.stops.map((x) => x.name);
     const nett = [["dobbel"], ["hull"], ["tapt_svar"], ["nede"], ["god", 4000]];
     for (const [i, s] of ruter[0].steder.entries()) {
       await b.kjor(s.pos);
@@ -392,6 +395,9 @@ test("alt telefonene lagret, kom fram én gang", async () => {
 test("Per: dårlig nett på alle måter", async () => {
   const t = await leder.tur(turer.per);
   assert.ok(t.ended_at);
+  const navn = ruter[0].steder.map((s) => s.name);
+  assert.deepEqual(turer.perSer, navn, "stedet som bare skal strøs, er med på telefonen");
+  assert.deepEqual(t.stops.map((s) => s.name), navn, "stedet som bare skal strøs, er med på serveren");
   for (const s of ruter[0].steder) {
     assert.equal(status(t, s).status, "ferdig");
     assert.ok(status(t, s).arrived_at);

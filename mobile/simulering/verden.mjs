@@ -47,7 +47,7 @@ export class Leder {
     if (!r.ok) throw new Error(`${metode} ${sti}: ${r.status} ${tekst}`);
     return tekst ? JSON.parse(tekst) : null;
   }
-  sted = (name, [lat, lon], customer_id) => this.kall("POST", "/api/steder", { name, kind: "parkering", lat, lon, customer_id });
+  sted = (name, [lat, lon], customer_id, work) => this.kall("POST", "/api/steder", { name, kind: "parkering", lat, lon, customer_id, work });
   /** Kunde som betaler `amount_ore` hver gang et sted er kjørt. */
   async kunde(name, amount_ore) {
     const k = await this.kall("POST", "/api/kunder", { name, kind: "bedrift", email: `${name.replace(" ", "-").toLowerCase()}@sim.test`, notify_visits: true });
