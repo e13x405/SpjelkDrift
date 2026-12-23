@@ -53,3 +53,20 @@ body {
     transition-timing-function: ease-out;
   }
 }
+
+/* Plassholdere som venter litt før de synes, så raske sider ikke blinker. */
+.vis-sent {
+  animation: vis-sent 150ms ease-out 200ms backwards;
+}
+
+@keyframes vis-sent {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vis-sent {
+    animation-duration: 1ms;
+  }
+}

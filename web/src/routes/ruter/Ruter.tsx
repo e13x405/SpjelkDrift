@@ -6,10 +6,11 @@ import { Ikon } from "../../ikoner";
 import { ruterDatoQuery, turloggQuery } from "../../lib/drift";
 import { useSnarvei } from "../../lib/snarvei";
 import { sistTekst, visMinutter } from "../../lib/tekst";
+import { sesongStart } from "../../lib/timer";
 import type { Rute } from "../../lib/typer";
 import { ErrorText, hovedKnappKlasse, Laster, PageHeader, Tom } from "../../ui";
 import { ByttSjafor } from "../oversikt/RuteRad";
-import { iDag, sesongStart } from "./RodeRapport";
+import { iDag } from "./RodeRapport";
 
 export function Ruter() {
   const tilNy = useNavigate();

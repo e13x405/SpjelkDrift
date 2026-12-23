@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Bekreftelser } from "../lib/bekreft";
 import { Meldinger } from "../lib/melding";
@@ -7,6 +7,7 @@ import { Hurtigsok, type Side } from "../Hurtigsok";
 import { Varsler } from "../Varsler";
 import { Ikon } from "../ikoner";
 import { api, orgStore, supportStore } from "../lib/api";
+import { lastSideneStille } from "../lib/forhand";
 import { orgQuery } from "../lib/queries";
 import { aktivApp, alleSider, apper } from "../navigasjon";
 import { appRoute } from "../router";
@@ -57,6 +58,10 @@ export function AppShell() {
       }
     }
   }, [aktiv, sti]);
+  // Koden til sidene i menyen, og til kunden, stedet og ruta man åpner derfra.
+  const router = useRouter();
+  const stier = org.isSuccess ? [...alleSider(appene).map((s) => s.til), ...(sesongdrift ? ["/utkall", "/ruter/$id"] : []), "/kunder/$id", "/steder/$id"].join(" ") : "";
+  useEffect(() => (stier ? lastSideneStille(router, stier.split(" ")) : undefined), [router, stier]);
   // Hurtigsøket finner alle sidene, også dem som ennå ligger som små valg under et valg.
   const sider: Side[] = alleSider(appene).map((s) => ({ til: s.til, navn: s.navn, ikon: s.app.ikon }));
   const meg = <Meg id={me.user.id} navn={me.user.name} loggUt={logout} />;

@@ -185,17 +185,14 @@ export async function snapp(fra: Position, til: Position): Promise<Position[] | 
   return g.type === "LineString" ? (g as LineString).coordinates : null;
 }
 
-/** Tidligere turer i en periode (YYYY-MM-DD), nyeste først. */
-export const turloggQuery = (fra: string, til: string, filter: { rute?: string; sjafor?: string; sted?: string } = {}) =>
-  queryOptions({
-    queryKey: ["turlogg", fra, til, filter],
-    queryFn: () =>
-      krev(
-        api.GET("/api/sesongdrift/turer", {
-          params: { query: { fra, til, route_id: filter.rute || undefined, user_id: filter.sjafor || undefined, site_id: filter.sted || undefined } },
-        }),
-      ),
+/** Tidligere turer i en periode (YYYY-MM-DD), nyeste først. Tomme filtre gir samme nøkkel som ingen, så sidene deler svaret. */
+export const turloggQuery = (fra: string, til: string, filter: { rute?: string; sjafor?: string; sted?: string } = {}) => {
+  const query = { fra, til, route_id: filter.rute || undefined, user_id: filter.sjafor || undefined, site_id: filter.sted || undefined };
+  return queryOptions({
+    queryKey: ["turlogg", query],
+    queryFn: () => krev(api.GET("/api/sesongdrift/turer", { params: { query } })),
   });
+};
 
 export const avsluttTur = (id: string, ended_at: string) =>
   krev(api.POST("/api/sesongdrift/turer/{id}/avslutt", { params: { path: { id } }, body: { ended_at } }));

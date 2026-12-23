@@ -1,5 +1,6 @@
 // Små byggeklosser. Rolig og nesten svart-hvitt: flater uten kanter, små etiketter, alt styres av tokens.
 import { Ikon, type IkonNavn } from "./ikoner";
+import { useLayoutEffect, useState } from "react";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -135,15 +136,41 @@ export function Progress({ verdi }: { verdi: number }) {
 }
 
 /** Grå plassholderrader mens en liste lastes. `ramme={false}` når lista alt står i et kort. */
-export function Laster({ rader = 3, ramme = true }: { rader?: number; ramme?: boolean }) {
+let omrissVises = 0;
+
+/**
+ * Plassholderrader mens data hentes. De holder plassen med en gang, men synes først når det tar merkbar tid,
+ * så en rask side ikke blinker.
+ */
+export function Laster({ rader = 3, ramme = true, utenPause = false }: { rader?: number; ramme?: boolean; utenPause?: boolean }) {
+  // Sto omrisset av siden der allerede, fortsetter radene uten ny pause.
+  const [straks] = useState(() => utenPause || omrissVises > 0);
   return (
-    <div role="status" aria-label="Laster" className={ramme ? "divide-y divide-line overflow-hidden rounded-card bg-surface" : "divide-y divide-line"}>
+    <div role="status" aria-label="Laster" className={(straks ? "" : "vis-sent ") + (ramme ? "divide-y divide-line overflow-hidden rounded-card bg-surface" : "divide-y divide-line")}>
       {Array.from({ length: rader }, (_, i) => (
         <div key={i} className="space-y-2 px-4 py-3.5 motion-safe:animate-pulse">
           <div className="h-4 rounded bg-raised" style={{ width: `${55 - i * 8}%` }} />
           <div className="h-3 rounded bg-raised" style={{ width: `${35 + i * 6}%` }} />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Omriss av en side som ikke er lastet ennå. Ruteren viser det bare når det tar tid (se createAppRouter). */
+export function SideOmriss() {
+  useLayoutEffect(() => {
+    omrissVises++;
+    return () => {
+      omrissVises--;
+    };
+  }, []);
+  return (
+    <div className="max-w-4xl space-y-5">
+      <div aria-hidden className="flex h-14 items-center">
+        <div className="h-7 w-48 rounded bg-raised motion-safe:animate-pulse" />
+      </div>
+      <Laster rader={5} utenPause />
     </div>
   );
 }

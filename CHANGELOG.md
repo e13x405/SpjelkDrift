@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Raskere å bytte side på web
+- Siden hentes når musa er over menyvalget, så den som regel er klar når du klikker.
+- Er nettet tregt, ser du et rolig omriss av siden i stedet for at ingenting skjer. Raske sider byttes rett over.
+
 ### Logoen og skjæret flere steder
 - Bilen i kartet er nå skjæret fra logoen, og det peker dit bilen kjører. På web har hver sjåfør skjæret foran seg.
 - Siden kunden åpner og turrapporten har skjæret øverst og logoen nederst. Bedriftens navn står alene på toppen.

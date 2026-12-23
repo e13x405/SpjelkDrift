@@ -19,7 +19,7 @@ import { flyttElement, foreslaRekkefolge, lengdeIRekkefolge } from "../../lib/re
 import type { Rute, Sted } from "../../lib/typer";
 import { ruteRoute } from "../../router";
 import { RodeRapport } from "./RodeRapport";
-import { Empty, ErrorText, Field, PrimaryButton, SecondaryButton } from "../../ui";
+import { Empty, ErrorText, Field, Laster, PrimaryButton, SecondaryButton } from "../../ui";
 import type { Position } from "geojson";
 import type { LngLatBoundsLike } from "maplibre-gl";
 import { Velger } from "../../Velger";
@@ -47,7 +47,7 @@ export function RuteEditor() {
   // En ny rute får navn etter hvor mange som finnes, så den venter også på listen.
   if (!ruter.data || (!ny && !rute) || !steder.data) {
     const feil = ruter.error ?? steder.error;
-    if (ruter.isPending || steder.isPending) return null;
+    if (ruter.isPending || steder.isPending) return <Laster />;
     return <ErrorText>{feil?.message ?? "Fant ikke ruten."}</ErrorText>;
   }
   return <Skjema key={id} rute={rute ?? null} steder={steder.data.filter((s) => !s.archived)} />;

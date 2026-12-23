@@ -32,6 +32,12 @@ export function mandag(d: Date): Date {
   return m;
 }
 
+/** Sesongen starter 1. oktober. */
+export function sesongStart(): string {
+  const d = new Date();
+  return `${d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1}-10-01`;
+}
+
 export function plussDager(d: Date, n: number): Date {
   const r = new Date(d);
   r.setDate(r.getDate() + n);
