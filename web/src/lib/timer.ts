@@ -53,7 +53,8 @@ export function ukenummer(d: Date): number {
   return Math.ceil(((t.getTime() - aar.getTime()) / 86400000 + 1) / 7);
 }
 
-export const klokke = (iso: string) => new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+/** «04:32», slik tidsfeltene og regnearket vil ha det. Til å lese brukes `klokke` i tekst.ts. */
+export const klokkeFelt = (iso: string) => new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
 
 export function varighet(min: number): string {
   const t = Math.floor(min / 60);
@@ -85,8 +86,8 @@ export function lastNedTimerCsv(timer: Time[], fra: string, til: string, fravaer
         [
           felt(t.user_name),
           isoDato(new Date(t.start)),
-          klokke(t.start),
-          klokke(t.end),
+          klokkeFelt(t.start),
+          klokkeFelt(t.end),
           t2(t.minutes),
           felt(t.wage_type_code),
           felt(t.wage_type_code ? (art(t.wage_type_code)?.name ?? "") : "Ordinær tid"),

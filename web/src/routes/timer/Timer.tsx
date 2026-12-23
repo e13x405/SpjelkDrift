@@ -6,7 +6,7 @@ import { Ikon } from "../../ikoner";
 import { stederQuery } from "../../lib/drift";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { orgQuery } from "../../lib/queries";
-import { angreGodkjenning, forTime, godkjennTime, isoDato, lastNedTimerCsv, klokke, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
+import { angreGodkjenning, forTime, godkjennTime, isoDato, klokkeFelt, lastNedTimerCsv, mandag, plussDager, rettTime, tilIso, timerQuery, ukenummer, varighet, type Time } from "../../lib/timer";
 import { appRoute } from "../../router";
 import { Badge, Empty, ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
@@ -14,6 +14,7 @@ import { FravaerListe, FravaerSkjema } from "./Fravaer";
 import { fravaerQuery } from "../../lib/fravaer";
 import { arbeidstidQuery, lonnsarterQuery } from "../../lib/lonn";
 import { nyId as lagId } from "../../lib/uuid";
+import { klokke } from "../../lib/tekst";
 
 const dagTekst = (iso: string) => new Date(iso).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 const kort = (d: Date) => d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
@@ -211,8 +212,8 @@ function TimeSkjema({ time, kanRette = true, lukk }: { time?: Time; kanRette?: b
   const qc = useQueryClient();
   const steder = useQuery(stederQuery);
   const [dato, setDato] = useState(time ? isoDato(new Date(time.start)) : isoDato(new Date()));
-  const [fra, setFra] = useState(time ? klokke(time.start) : "07:00");
-  const [til, setTil] = useState(time ? klokke(time.end) : "15:00");
+  const [fra, setFra] = useState(time ? klokkeFelt(time.start) : "07:00");
+  const [til, setTil] = useState(time ? klokkeFelt(time.end) : "15:00");
   const [sted, setSted] = useState(time?.site_id ?? "");
   const [notat, setNotat] = useState(time?.note ?? "");
   const [nyId] = useState(() => lagId());

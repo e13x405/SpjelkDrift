@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { krev } from "../lib/drift";
 import { kvitteringRoute, meldRoute } from "../router";
 import { Badge, ErrorText, Field, PrimaryButton, TextArea } from "../ui";
+import { datoOgKlokke } from "../lib/tekst";
 
 const stedQuery = (token: string) => ({
   queryKey: ["feilmelding", token],
@@ -120,7 +121,7 @@ const statusTekst: Record<string, { tekst: string; tone: "neutral" | "info" | "o
   avbrutt: { tekst: "Lukket", tone: "warn" },
 };
 
-const tid = (iso: string) => new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
+const tid = (iso: string) => datoOgKlokke(iso, { dateStyle: "medium" });
 
 export function Kvittering() {
   const { receipt } = kvitteringRoute.useParams();

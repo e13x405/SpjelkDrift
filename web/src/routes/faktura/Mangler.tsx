@@ -9,7 +9,7 @@ import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 import { sjekkTekst } from "../oversikt/Turlogg";
 
-/** «tir. 22. des. 04:12» */
+/** «tir. 22. des. 04.12» */
 export const naar = (iso: string) => `${new Date(iso).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" })} ${klokke(iso)}`;
 
 const turer = (n: number) => `${n} ${n === 1 ? "tur" : "turer"}`;

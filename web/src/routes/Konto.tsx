@@ -16,6 +16,7 @@ import { Deler, useDel, type Del } from "./Deler";
 import { kopier } from "../lib/kopier";
 import { Passnokler } from "./Passnokler";
 import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
+import { datoOgKlokke } from "../lib/tekst";
 
 const MIN = 8;
 
@@ -52,7 +53,8 @@ export function Konto() {
   return (
     <div className="space-y-6">
       <PageHeader title="Min konto">
-        <SecondaryButton onClick={loggUt}>
+        {/* På større skjermer står «Logg ut» fast i raden til venstre. */}
+        <SecondaryButton className="md:hidden" onClick={loggUt}>
           <Ikon navn="loggut" />
           Logg ut
         </SecondaryButton>
@@ -182,7 +184,7 @@ function ByttPassord() {
 }
 
 const kalenderQuery = { queryKey: ["kalender"], queryFn: () => krev(api.GET("/api/kalender")), retry: false };
-const dato = (iso: string) => new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
+const dato = (iso: string) => datoOgKlokke(iso, { dateStyle: "medium" });
 
 /** Abonnement på mine oppgaver i Kalender (iPhone), Outlook eller Google. Lenken vises bare én gang. */
 function Kalender() {

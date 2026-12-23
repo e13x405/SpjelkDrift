@@ -56,15 +56,15 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
         <MedSidekolonne
           side={
             <>
-              <div className="rounded-card bg-surface p-4">
+              <div className="rounded-card bg-surface p-5">
                 <SisteTurer stedId={sted.id} />
               </div>
               {bygg && (
-                <div className="rounded-card bg-surface p-4">
+                <div className="rounded-card bg-surface p-5">
                   <ByggetPanel stedId={sted.id} />
                 </div>
               )}
-              <div className="space-y-4 rounded-card bg-surface p-4">
+              <div className="space-y-4 rounded-card bg-surface p-5">
                 <Rapport stedId={sted.id} stedNavn={sted.name} />
                 <Historikk entity="site" id={sted.id} />
               </div>
@@ -84,7 +84,7 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
         </div>
       )}
       {fane === "dokumenter" && (
-        <div className="rounded-card bg-surface p-4">
+        <div className="rounded-card bg-surface p-5">
           <Dokumenter stedId={sted.id} />
         </div>
       )}

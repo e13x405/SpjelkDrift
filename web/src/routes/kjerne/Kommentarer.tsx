@@ -4,8 +4,9 @@ import { useState, type FormEvent } from "react";
 import { api } from "../../lib/api";
 import { krev } from "../../lib/drift";
 import { ErrorText, SecondaryButton } from "../../ui";
+import { datoOgKlokke } from "../../lib/tekst";
 
-const tid = (iso: string) => new Date(iso).toLocaleString("nb-NO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const tid = (iso: string) => datoOgKlokke(iso);
 
 export function Kommentarer({ oppgaveId }: { oppgaveId: string }) {
   const qc = useQueryClient();

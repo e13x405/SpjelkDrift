@@ -112,7 +112,8 @@ export function AppShell() {
               </>
             }
           />
-          <main ref={hoved} className="min-w-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:px-8 lg:py-8 2xl:px-12">
+          {/* relative: ellers regnes skjult tekst (sr-only) langt nede med i vinduet, og hele siden kan skrolles til hvitt. */}
+          <main ref={hoved} className="relative min-w-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:px-8 lg:py-8 2xl:px-12">
             <AktivContext.Provider value={aktiv}>
               <Outlet />
             </AktivContext.Provider>

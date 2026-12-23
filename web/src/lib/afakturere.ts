@@ -46,6 +46,20 @@ export const settKunde = (s: Sted, customer_id: string) => lagreSted(s.id, { ...
 /** Det som gjør at summen ikke er riktig ennå. To priser på samme sted kan være meningen, så det er bare et notat. */
 export const maSvares = (m: Mangel) => m.kind !== "to_priser";
 
+/** Stedene uten kunde, én gang hver. Serveren gir én mangel per grunn, så et sted kan stå flere ganger. */
+export function stederUtenKunde(data: AFakturere): Mangel[] {
+  const ut = new Map<string, Mangel>();
+  for (const m of data.without_customer) {
+    const id = m.site_id ?? m.text;
+    const visits = (ut.get(id)?.visits ?? 0) + (m.kind === "bor_sjekkes" ? 1 : m.visits);
+    ut.set(id, { ...m, visits });
+  }
+  return [...ut.values()];
+}
+
+/** Så mange spørsmål må besvares før summen er ferdig, ett per kunde og ett per sted uten kunde. */
+export const antallSvar = (data: AFakturere) => stederUtenKunde(data).length + data.customers.filter((k) => k.issues.some(maSvares)).length;
+
 /** «22. desember», «21.–22. desember» eller «30. desember – 2. januar». */
 export function visDager(fra: string, til: string): string {
   const [a, b] = [new Date(`${fra}T12:00`), new Date(`${til}T12:00`)];

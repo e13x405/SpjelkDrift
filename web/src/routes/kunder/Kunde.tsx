@@ -10,7 +10,7 @@ import { alleKunderQuery, avtalerQuery, kunderQuery, lagreKunde, leggIListe, rut
 import { linjeTekst, ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
 import { kundeRoute } from "../../router";
-import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom } from "../../ui";
+import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom, Utvid } from "../../ui";
 import { orgQuery } from "../../lib/queries";
 import { api } from "../../lib/api";
 import { lagreFil } from "../../lib/kjerne";
@@ -99,13 +99,12 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
         <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
         <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
         <Adressesok etikett={kunde || type !== "privat" ? "Fakturaadresse" : "Adresse"} verdi={adresse} onEndre={setAdresse} />
-        <details open={!!kunde?.customer_number || !!kunde?.note}>
-          <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Kundenummer og notat</summary>
+        <Utvid tittel="Kundenummer og notat" open={!!kunde?.customer_number || !!kunde?.note}>
           <div className="space-y-4 pt-2">
             <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
             <TextArea label="Notat" name="note" defaultValue={kunde?.note ?? ""} />
           </div>
-        </details>
+        </Utvid>
         <ErrorText>{lagre.error?.message}</ErrorText>
         <PrimaryButton type="submit" disabled={lagre.isPending}>
           {kunde ? "Lagre kunde" : "Lagre og legg inn stedet"}
@@ -160,7 +159,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       >
             <KundensSteder kunde={kunde} steder={kundensSteder} lastet={steder.isSuccess} />
             <Card>
-              <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold">Avtale</h2>
                 {redigerer === null && (
                   <TextButton onClick={() => setRedigerer("ny")}>
@@ -235,7 +234,7 @@ function KundensSteder({ kunde, steder, lastet }: { kunde: KundeT; steder: Sted[
     );
   return (
     <Card>
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{steder.length === 1 ? "Stedet" : `${steder.length} steder`}</h2>
         <Link
           to="/steder/$id"
@@ -285,7 +284,7 @@ function KundeTilgang({ kunde }: { kunde: KundeT }) {
   if (inviterer) return <Inviter erAdmin={false} lukk={() => setInviterer(false)} kunde={{ id: kunde.id, navn: kunde.name, epost: kunde.email }} />;
   return (
     <Card>
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Kundesiden</h2>
         <button type="button" onClick={() => setInviterer(true)} className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised">
           <Ikon navn="pluss" />
@@ -342,7 +341,8 @@ function Opplysninger({ kunde }: { kunde: KundeT }) {
   ];
   return (
     <section className="rounded-card bg-surface p-5">
-      <h2 className="mb-2 text-lg font-semibold">Kontakt</h2>
+      {/* Like høy som toppen på kortene ved siden av, som har en knapp. */}
+      <h2 className="mb-2 flex min-h-12 items-center text-lg font-semibold">Kontakt</h2>
       {kunde.archived && <p className="mb-2 rounded-control bg-warn-bg px-3 py-2 text-sm text-warn">Kunden er arkivert.</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         {rader

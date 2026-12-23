@@ -1,5 +1,5 @@
 // Reglene bak «Live»: hva en tur trenger av lederen, og tallene øverst på siden.
-import { klokke } from "./tekst";
+import { klokke, visMinutter } from "./tekst";
 import type { LiveTur } from "./typer";
 
 /** Appen sender minst ett punkt i minuttet. Eldre enn dette har vi ikke hørt fra telefonen. */
@@ -11,12 +11,6 @@ const STAR_STILLE_MS = 5 * 60_000;
 export type Tone = "ok" | "warn" | "crit";
 
 export const igjen = (t: LiveTur) => Math.max(0, t.total - t.done - t.skipped);
-
-export const visMinutter = (minutter: number) => {
-  const min = Math.max(0, Math.round(minutter));
-  const t = Math.floor(min / 60);
-  return t ? `${t} t ${min % 60} min` : `${min} min`;
-};
 
 /** Det lederen bør vite om, eller null når turen går som den skal. Kontakten går foran: uten den vet vi ikke resten. */
 export function varsel(t: LiveTur): { tone: "warn" | "crit"; tekst: string } | null {
@@ -43,7 +37,7 @@ export function erGlemt(t: LiveTur): boolean {
 export function overskrift(turer: LiveTur[]): string {
   const trenger = turer.filter((t) => t.delayed || (t.position_at && varsel(t)?.tone === "crit"));
   if (trenger.length === 0) return "Alt går som det skal";
-  if (trenger.length > 1) return `${trenger.length} av ${turer.length} sjåfører bør du se på`;
+  if (trenger.length > 1) return `${trenger.length} av ${turer.length} sjåfører bør følges opp`;
   const v = varsel(trenger[0])!.tekst;
   return `${trenger[0].user_name.split(" ")[0]}: ${v.charAt(0).toLowerCase()}${v.slice(1)}`;
 }

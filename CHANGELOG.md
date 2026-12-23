@@ -9,6 +9,24 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   spurt etter innlogging, og finner den under Min konto, Sikkerhet. Passordet virker fortsatt.
 - Passnøkkelen erstatter også koden fra autentiseringsappen, fordi enheten selv sjekker at det er deg.
 
+### Kundesiden ser ut som meldingen kunden får
+- Kundesiden har samme topp og bunn som siden kunden får lenke til når stedet er ferdig.
+- Steder som ikke er brøytet, viser «Ikke ennå» i stedet for en strek.
+
+### Turlogg, utkall og «Å fakturere» på web
+- «Å fakturere» spurte to ganger om samme sted når en tur dit også skulle sjekkes. Nå står hvert sted én gang.
+- Spørsmålene og kundene som er klare står ved siden av hverandre på stor skjerm. Bare de første stedene uten kunde vises.
+- Utkallet bruker hele bredden, med rutene til venstre og beskjeden og «Kall ut» til høyre.
+- Filtrene i Turlogg står på én linje, og stedsnavn på turen kuttes ikke på telefon.
+
+### Ryddigere rundt sidene på web
+- Klokkeslett skrives likt overalt, «04.30», også i turrapporten. Kjørte turer står i kilometer.
+- Kartet åpner der du sist var, og steder og biler vises uten å vente på bakgrunnskartet.
+- Toppen av siden er like høy overalt, og knappene for karttype er roligere.
+- På telefon ligger «Lagre» på ruta helt nede, ikke midt i listen. Hele navnet på siden får plass øverst.
+- «Å fakturere» kunne skrolles ned til en tom, hvit side. Det er rettet.
+- Er adressen feil, får du en side på norsk med vei tilbake til Hjem.
+
 ### Kjøretid til neste sted
 - På turen står det hvor lang tid det er til neste sted, ved siden av avstanden.
 - Dra opp arket, så ser du omtrent når hele turen er ferdig. Det krever dekning og at stedene har en kjent tid.

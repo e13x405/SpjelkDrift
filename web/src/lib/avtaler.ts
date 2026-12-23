@@ -2,7 +2,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "./api";
 import { krev } from "./drift";
-import { linjeTekst } from "./tekst";
+import { datoOgKlokke, linjeTekst } from "./tekst";
 import type { Avtale } from "./typer";
 import type { Schemas } from "@spjelkdrift/api";
 
@@ -100,7 +100,7 @@ export const offentligPdfUrl = (token: string) => `/api/signering/${encodeURICom
 
 export const partNavn = (party: string) => (party === "kunde" ? "Kunden" : "Bedriften");
 
-export const tidspunkt = (iso: string) => new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
+export const tidspunkt = (iso: string) => datoOgKlokke(iso, { dateStyle: "medium" });
 
 const idag = () => new Date().toLocaleDateString("sv-SE");
 

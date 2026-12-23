@@ -111,55 +111,56 @@ export function NyttUtkall({ pagar, ferdig }: { pagar: Utkall[]; ferdig?: () => 
 
       {(ruter.isPending || live.isPending) && <Laster />}
       <ErrorText>{ruter.error?.message}</ErrorText>
-      {rader.length > 0 && !live.isPending && (
-        <ul className="divide-y divide-line rounded-card bg-surface">
-          {rader.map(({ r, sjafor, merknad, pa }) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-              <label className="flex min-h-12 min-w-0 flex-[1_1_14rem] cursor-pointer items-center gap-3">
-                <input type="checkbox" checked={pa} onChange={(e) => sett(r, { pa: e.target.checked })} className="size-5 shrink-0 accent-action" />
-                <span className="min-w-0">
-                  <span className={"block truncate font-semibold " + (pa ? "" : "text-muted")}>{r.name}</span>
-                  <span className="tall block truncate text-sm text-muted">{[merknad, omRuten(r)].filter(Boolean).join(" · ")}</span>
-                </span>
-              </label>
-              <div className="w-full sm:w-64">
-                <Velger etikett={`Sjåfør på ${r.name}`} skjulEtikett plassholder="Velg sjåfør" valg={sjaforer} verdi={sjafor} onVelg={(s) => sett(r, { sjafor: s, pa: true })} />
+      {/* Rutene til venstre, og resten av utkallet ved siden av når det er plass. */}
+      <div className={"grid items-start gap-5 " + (rader.length > 0 ? "xl:grid-cols-[minmax(0,1fr)_24rem]" : "max-w-xl")}>
+        {rader.length > 0 && !live.isPending && (
+          <ul className="divide-y divide-line rounded-card bg-surface">
+            {rader.map(({ r, sjafor, merknad, pa }) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
+                <label className="flex min-h-12 min-w-0 flex-[1_1_14rem] cursor-pointer items-center gap-3">
+                  <input type="checkbox" checked={pa} onChange={(e) => sett(r, { pa: e.target.checked })} className="size-5 shrink-0 accent-action" />
+                  <span className="min-w-0">
+                    <span className={"block truncate font-semibold " + (pa ? "" : "text-muted")}>{r.name}</span>
+                    <span className="tall block truncate text-sm text-muted">{[merknad, omRuten(r)].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </label>
+                <div className="w-full sm:w-64">
+                  <Velger etikett={`Sjåfør på ${r.name}`} skjulEtikett plassholder="Velg sjåfør" valg={sjaforer} verdi={sjafor} onVelg={(s) => sett(r, { sjafor: s, pa: true })} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="space-y-4 rounded-card bg-surface p-5">
+          <div>
+            <Velger
+              etikett={rader.length > 0 ? "Flere sjåfører, uten rute" : "Hvem skal ut"}
+              plassholder="Søk person"
+              tomEtterValg
+              valg={sjaforer.filter((s) => !ekstra.includes(s.id) && !valgte.some((x) => x.sjafor === s.id))}
+              verdi=""
+              onVelg={(s) => s && setEkstra((e) => [...e, s])}
+            />
+            {ekstra.map((bid) => (
+              <div key={bid} className="flex items-center justify-between pl-4">
+                <span className="truncate">{navn(bid)}</span>
+                <TextButton aria-label={`Fjern ${navn(bid)}`} onClick={() => setEkstra((e) => e.filter((x) => x !== bid))}>
+                  Fjern
+                </TextButton>
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="grid items-start gap-4 sm:grid-cols-2">
-        <div>
-          <Velger
-            etikett={rader.length > 0 ? "Flere sjåfører, uten rute" : "Hvem skal ut"}
-            plassholder="Søk person"
-            tomEtterValg
-            valg={sjaforer.filter((s) => !ekstra.includes(s.id) && !valgte.some((x) => x.sjafor === s.id))}
-            verdi=""
-            onVelg={(s) => s && setEkstra((e) => [...e, s])}
-          />
-          {ekstra.map((bid) => (
-            <div key={bid} className="flex items-center justify-between pl-4">
-              <span className="truncate">{navn(bid)}</span>
-              <TextButton aria-label={`Fjern ${navn(bid)}`} onClick={() => setEkstra((e) => e.filter((x) => x !== bid))}>
-                Fjern
-              </TextButton>
-            </div>
-          ))}
+            ))}
+          </div>
+          <TextArea label="Beskjed (valgfritt)" rows={1} maxLength={500} value={beskjed} onChange={(e) => setBeskjed(e.target.value)} placeholder="For eksempel: Start med skolen" />
+          <ErrorText>{send.error?.message}</ErrorText>
+          {mangler.length > 0 && <p className="text-sm text-crit">Velg sjåfør på {mangler.map((x) => x.r.name).join(" og ")}.</p>}
+          <PrimaryButton type="submit" className="px-6" disabled={send.isPending || antall === 0 || mangler.length > 0}>
+            <span className="inline-flex items-center gap-2">
+              <Ikon navn="bjelle" />
+              {send.isPending ? "Sender …" : antall ? `Kall ut ${antall} ${antall === 1 ? "sjåfør" : "sjåfører"}` : "Kall ut"}
+            </span>
+          </PrimaryButton>
         </div>
-        <TextArea label="Beskjed (valgfritt)" rows={1} maxLength={500} value={beskjed} onChange={(e) => setBeskjed(e.target.value)} placeholder="For eksempel: Start med skolen" />
       </div>
-
-      <ErrorText>{send.error?.message}</ErrorText>
-      {mangler.length > 0 && <p className="text-sm text-crit">Velg sjåfør på {mangler.map((x) => x.r.name).join(" og ")}.</p>}
-      <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={send.isPending || antall === 0 || mangler.length > 0}>
-        <span className="inline-flex items-center gap-2">
-          <Ikon navn="bjelle" />
-          {send.isPending ? "Sender …" : antall ? `Kall ut ${antall} ${antall === 1 ? "sjåfør" : "sjåfører"}` : "Kall ut"}
-        </span>
-      </PrimaryButton>
     </form>
   );
 }

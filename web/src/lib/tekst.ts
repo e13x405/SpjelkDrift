@@ -24,7 +24,7 @@ export function stedMal(s: Sted): string | null {
 const kortDag = (d: Date) =>
   d.toLocaleDateString("nb-NO", { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
 
-/** Når noe sist skjedde: «i dag 04:32», «i går 04:32», ellers datoen (med klokkeslett om man ber om det). */
+/** Når noe sist skjedde: «i dag 04.32», «i går 04.32», ellers datoen (med klokkeslett om man ber om det). */
 export function sistTekst(iso: string, medKlokke = false): string {
   const d = new Date(iso);
   const dag = (forskyv: number) => {
@@ -38,8 +38,12 @@ export function sistTekst(iso: string, medKlokke = false): string {
 }
 
 const kr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 2 });
-/** «45 min» eller «2 t 10 min». */
-export const visMinutter = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ""}`);
+/** «45 min», «2 t» eller «2 t 10 min». */
+export function visMinutter(minutter: number): string {
+  const min = Math.max(0, Math.round(minutter));
+  const t = Math.floor(min / 60);
+  return [t > 0 && `${t} t`, (t === 0 || min % 60 > 0) && `${min % 60} min`].filter(Boolean).join(" ");
+}
 
 const helKr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 });
 export const visKroner = (ore: number) => kr.format(ore / 100);
@@ -90,5 +94,10 @@ function linjeTekstUtenAktivitet(l: Avtalelinje): string {
   }
 }
 
+/** «04.32». Punktum, som i appen, i PDF-ene og i meldingen til kunden. */
 export const klokke = (iso: string) =>
-  new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
+
+/** «23. des. kl. 04.32». `dato` styrer hvor mye av datoen som er med. */
+export const datoOgKlokke = (iso: string, dato: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) =>
+  `${new Date(iso).toLocaleDateString("nb-NO", dato)} kl. ${klokke(iso)}`;
