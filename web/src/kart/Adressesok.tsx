@@ -32,14 +32,32 @@ export async function sok(tekst: string, signal?: AbortSignal): Promise<Adresset
   }));
 }
 
+const likt = (s: string) => s.toLocaleLowerCase("nb").replace(/[\s,]+/g, " ").trim();
+
+/** Finner punktet til en adresse som alt er skrevet. Svarer bare når det ikke er tvil om hvilken som menes. */
+export async function finnAdresse(tekst: string, signal: AbortSignal): Promise<Adressetreff | null> {
+  const hel = likt(tekst);
+  if (!hel) return null;
+  const treff = await sok(tekst, signal);
+  const helt = treff.find((t) => likt(t.tekst) === hel);
+  if (helt) return helt;
+  // Uten poststed kan «Storgata 1» ligge i mange kommuner.
+  const gate = treff.filter((t) => likt(t.tekst.split(",")[0]) === hel);
+  return gate.length === 1 && treff.length === 1 ? gate[0] : null;
+}
+
 export function Adressesok({
+  etikett = "Adresse",
   verdi,
   onEndre,
   onVelg,
+  autoFocus,
 }: {
+  etikett?: string;
   verdi: string;
   onEndre: (tekst: string) => void;
-  onVelg: (treff: Adressetreff) => void;
+  onVelg?: (treff: Adressetreff) => void;
+  autoFocus?: boolean;
 }) {
   const [treff, setTreff] = useState<Adressetreff[]>([]);
   const [apen, setApen] = useState(false);
@@ -59,12 +77,21 @@ export function Adressesok({
   return (
     <div className="relative">
       <label className="block">
-        <span className="mb-1 block text-sm text-muted">Adresse</span>
+        <span className="mb-1 block text-sm text-muted">{etikett}</span>
         <input
           value={verdi}
+          autoFocus={autoFocus}
           onChange={(e) => {
             onEndre(e.target.value);
             setApen(true);
+          }}
+          onKeyDown={(e) => {
+            // Enter velger det øverste treffet i stedet for å lagre skjemaet.
+            if (e.key !== "Enter" || !apen || treff.length === 0) return;
+            e.preventDefault();
+            onEndre(treff[0].tekst);
+            onVelg?.(treff[0]);
+            setApen(false);
           }}
           onBlur={() => setTimeout(() => setApen(false), 150)}
           autoComplete="off"
@@ -82,7 +109,7 @@ export function Adressesok({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   onEndre(t.tekst);
-                  onVelg(t);
+                  onVelg?.(t);
                   setApen(false);
                 }}
               >

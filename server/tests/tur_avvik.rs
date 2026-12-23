@@ -227,3 +227,49 @@ async fn glemt_tur_kutter_siste_opphold(pool: PgPool) {
     assert_eq!(tid(&tur["stops"][0]["arrived_at"]), s.min(10));
     assert_eq!(tid(&tur["stops"][0]["left_at"]), s.min(30));
 }
+
+/// Et sted sjåføren gjør utenom ruten, får besøk fra GPS-en, også når markeringen kommer etter punktene.
+#[sqlx::test]
+async fn sted_utenom_ruten_faar_besok(pool: PgPool) {
+    let s = Sjafor::ny(&pool).await;
+    let paa = s.sted("På ruten", 59.95).await;
+    let utenom = s.sted("Utenom", 59.9).await;
+    let nabo = s.sted("Nabo", 59.92).await;
+    let (status, rute) = s
+        .post(
+            "/api/sesongdrift/ruter",
+            json!({ "name": "Rute", "site_ids": [paa["id"]] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{rute}");
+    let id = Uuid::new_v4();
+    let (status, tur) = s
+        .post(
+            "/api/sesongdrift/turer",
+            json!({ "id": id, "started_at": s.min(0), "route_id": rute["id"] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{tur}");
+    s.staar(id, 5, 15, 59.9).await;
+    s.staar(id, 16, 20, 59.92).await;
+    let (status, svar) = call(
+        &s.app,
+        "PUT",
+        &format!("/api/sesongdrift/turer/{id}/steder/{}", utenom["id"].as_str().unwrap()),
+        Some(&s.token),
+        Some(s.org),
+        Some(json!({ "status": "ferdig", "at": s.min(15) })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{svar}");
+
+    let tur = s.avslutt(id, 30).await;
+    let stopp = tur["stops"].as_array().unwrap();
+    let u = stopp.iter().find(|x| x["site_id"] == utenom["id"]).unwrap();
+    assert_eq!(tid(&u["arrived_at"]), s.min(5));
+    assert_eq!(tid(&u["left_at"]), s.min(15));
+    assert!(
+        stopp.iter().all(|x| x["site_id"] != nabo["id"]),
+        "naboen er ikke besøkt"
+    );
+}

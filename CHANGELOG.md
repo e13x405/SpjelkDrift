@@ -4,6 +4,27 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Kall ut sjåfører med ett trykk
+- Meldingen og sjåførene er fylt ut når du åpner siden: de som har en rute i dag, men ikke de som alt er ute eller
+  nettopp er kalt ut. Du ser hvem som har hvilken rute, og kan endre alt før du sender.
+- Notatet til sjåføren skrives under «Til sjåføren» på stedet, sammen med portkoden og merkene i kartet.
+- Kortere tekster på web. Kalenderen for oppgaver vises bare når bedriften har Bygg.
+
+### Turlogg: svar på «Bør sjekkes» i turen
+- Er GPS-en og sjåføren uenige om et sted, svarer du «Ja, kjørt» eller «Nei» rett på stedet, også for eldre turer.
+- «Bør sjekkes» øverst viser bare turene som mangler svar.
+
+### Ruter på web: sjåføren rett i listen
+- Du ser og bytter sjåfør i listen over ruter, for i dag, i morgen eller fast. Ruter uten sjåfør vises i rødt.
+- Ny rute: trykk på stedene i kartet i den rekkefølgen de skal kjøres. Hvert trykk legger til ett sted.
+- Fast sjåfør velges sammen med stedene, ikke under «Detaljer». Der ligger brøyterapporten for ruta.
+
+### Ny kunde og nytt sted på web går raskere
+- Velg adressen, så står stedet i kartet med en gang. Det trengs ikke noe klikk i kartet, men du kan fortsatt flytte
+  punktet eller tegne veien eller plassen.
+- Har en privatkunde adresse, er stedet ferdig utfylt når du kommer til det.
+- Velg ruta mens du lager stedet. «Lagre og legg til neste» gir et tomt skjema med samme kunde og rute.
+
 ### Å fakturere: hva hver kunde skal betale
 - Ny side under Sesong. Etter et snøfall ser lederen summen per kunde, regnet ut fra avtalen og turene. Trykk på en
   kunde for å se turene bak summen. Bytt til måned eller sesong, og last ned som PDF eller til Excel.
@@ -19,6 +40,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Avslutter lederen turen mens du er uten dekning, får du vite det, og posisjonen slås av.
 - Glemte du å avslutte, spør appen når du var ferdig, så ikke hele natta blir til timer.
 - Å kjøre forbi et sted teller ikke lenger som et besøk. Bilen må ha vært der i minst ett minutt.
+- Steder du brøyter utenom ruten, får tid fra GPS-en, og lederen får spørsmål hvis du glemte å markere dem.
 
 ### Melding til kunden når stedet er ferdig
 - Kunden får én melding med klokkeslett og lenke til turrapporten når alle stedene på turen er meldt ferdig. Lenken

@@ -47,7 +47,13 @@ export class Leder {
     if (!r.ok) throw new Error(`${metode} ${sti}: ${r.status} ${tekst}`);
     return tekst ? JSON.parse(tekst) : null;
   }
-  sted = (name, [lat, lon]) => this.kall("POST", "/api/steder", { name, kind: "parkering", lat, lon });
+  sted = (name, [lat, lon], customer_id) => this.kall("POST", "/api/steder", { name, kind: "parkering", lat, lon, customer_id });
+  /** Kunde som betaler `amount_ore` hver gang et sted er kjørt. */
+  async kunde(name, amount_ore) {
+    const k = await this.kall("POST", "/api/kunder", { name, kind: "bedrift", email: `${name.replace(" ", "-").toLowerCase()}@sim.test`, notify_visits: true });
+    await this.kall("POST", "/api/sesongdrift/avtaler", { customer_id: k.id, name: "Vinter", valid_from: "2020-01-01", lines: [{ kind: "per_tur", amount_ore }] });
+    return k;
+  }
   rute = (name, steder) => this.kall("POST", "/api/sesongdrift/ruter", { name, site_ids: steder.map((s) => s.id) });
   async sjafor(name) {
     const login = `${name.toLowerCase()}-${Date.now().toString(36)}`;

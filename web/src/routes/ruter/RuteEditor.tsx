@@ -44,7 +44,8 @@ export function RuteEditor() {
   const steder = useQuery(stederQuery);
   const ny = id === "ny";
   const rute = ny ? null : ruter.data?.find((r) => r.id === id);
-  if ((!ny && !rute) || !steder.data) {
+  // En ny rute får navn etter hvor mange som finnes, så den venter også på listen.
+  if (!ruter.data || (!ny && !rute) || !steder.data) {
     const feil = ruter.error ?? steder.error;
     if (ruter.isPending || steder.isPending) return null;
     return <ErrorText>{feil?.message ?? "Fant ikke ruten."}</ErrorText>;
@@ -547,7 +548,10 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             />
           )}
           {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
-          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && !redigerVei && <VelgFraKart onVelg={setKartSted} />}
+          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && !redigerVei && (
+            // Mens man legger til, er ett trykk på et sted nok. Ellers spør kortet hva man vil.
+            <VelgFraKart onVelg={(sted) => (meny && !valgte.includes(sted) ? veksle(sted) : setKartSted(sted))} />
+          )}
           {iRuta.map((s, i) =>
             s.lat != null && s.lon != null ? (
               <Markor key={s.id} lon={s.lon} lat={s.lat} onKlikk={aktivModus ? undefined : () => setKartSted(s.id)}>
@@ -602,10 +606,9 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               <Ikon navn="fjern" />
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Velger etikett="Fast sjåfør" plassholder="Ingen fast" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} tomValg="Ingen fast sjåfør" />
+          {(maskinValg.length > 0 || maskin) && (
             <Velger etikett="Fast maskin" plassholder="Ingen fast" valg={maskinValg} verdi={maskin} onVelg={setMaskin} tomValg="Ingen fast maskin" />
-          </div>
+          )}
           {rute && (
             <details className="rounded-control border border-line px-3" open={bytter.length > 0}>
               <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold">
@@ -754,7 +757,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
           )}
         </div>
       )}
-      <div className="absolute bottom-[72px] left-3 z-10 max-h-[60%] w-[min(440px,calc(100%-24px))] space-y-3 overflow-y-auto rounded-card border border-line bg-surface p-4">
+      <div className="absolute bottom-[72px] left-3 z-10 max-h-[60%] lg:max-h-[calc(100%-9.5rem)] w-[min(440px,calc(100%-24px))] space-y-3 overflow-y-auto rounded-card border border-line bg-surface p-4">
         {aktivModus ? (
           <>
             {redigerVei && !tegnerOy && (
@@ -963,29 +966,33 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   Angre
                 </button>
               )}
-              <PrimaryButton type="button" onClick={() => setMeny((m) => !m)}>
-                {meny ? "Lukk" : "+ Legg til"}
-              </PrimaryButton>
+              <SecondaryButton aria-expanded={meny} onClick={() => setMeny((m) => !m)}>
+                {!meny && <Ikon navn="pluss" />}
+                {meny ? "Ferdig med å legge til" : "Legg til"}
+              </SecondaryButton>
             </div>
             {meny && (
-              <div className="space-y-1 rounded-control border border-line p-2">
+              <div className="space-y-2">
                 <Velger
-                  etikett="Sted som finnes"
+                  etikett="Trykk på stedene i kartet, eller søk"
                   plassholder={iRuta.length ? "Søk sted, nærmeste først" : "Søk sted eller kunde"}
                   valg={kandidater}
                   verdi=""
                   onVelg={(id) => id && veksle(id)}
                   tomEtterValg
                 />
-                <MenyValg tittel="Nytt sted i kartet" tekst="Skriv navn, trykk i kartet" onClick={velgMeny(() => (avbrytVei(), setNyttSted("")))} />
-                <MenyValg tittel="Tegn vei" tekst="Veien det skal gjøres jobb på" onClick={velgMeny(() => startVei("jobb"))} />
-                <MenyValg tittel="Tegn område" tekst="Rundt et bygg eller en parkeringsplass" onClick={velgMeny(() => startVei("omrade"))} />
-                <MenyValg tittel="Hent veier fra et felt" tekst="Velg mange veier på én gang" onClick={velgMeny(startFelt)} />
+                <div className="grid grid-cols-2 gap-2">
+                  <MenyValg onClick={velgMeny(() => (avbrytVei(), setNyttSted("")))}>Nytt sted</MenyValg>
+                  <MenyValg onClick={velgMeny(() => startVei("jobb"))}>Tegn vei</MenyValg>
+                  <MenyValg onClick={velgMeny(() => startVei("omrade"))}>Tegn område</MenyValg>
+                  <MenyValg onClick={velgMeny(startFelt)}>Hent flere veier</MenyValg>
+                </div>
               </div>
             )}
+          <Velger etikett="Fast sjåfør" plassholder="Søk person" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} tomValg="Ingen fast sjåfør" />
           <div>
             {rekkefolge.length === 0 ? (
-              <Empty>Trykk «+ Legg til», eller på et sted i kartet.</Empty>
+              !meny && <Empty>Trykk «Legg til», eller på et sted i kartet.</Empty>
             ) : (
               <ol className="divide-y divide-line rounded-control border border-line">
                 {rekkefolge.map((t, i) => {
@@ -1169,11 +1176,10 @@ function VelgFraKart({ onVelg }: { onVelg: (id: string) => void }) {
   return null;
 }
 
-function MenyValg({ tittel, tekst, onClick }: { tittel: string; tekst: string; onClick: () => void }) {
+function MenyValg({ onClick, children }: { onClick: () => void; children: string }) {
   return (
-    <button type="button" onClick={onClick} className="block min-h-12 w-full rounded-control px-3 py-2 text-left hover:bg-raised">
-      <div className="font-semibold">{tittel}</div>
-      <div className="text-sm text-muted">{tekst}</div>
+    <button type="button" onClick={onClick} className="min-h-12 rounded-control border border-line bg-bg px-3 text-sm font-medium hover:bg-raised">
+      {children}
     </button>
   );
 }

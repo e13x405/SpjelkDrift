@@ -10,7 +10,7 @@ import { useApper } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { alleKunderQuery, alleStederQuery, avtalerQuery, kunderQuery, ruterQuery, stederQuery } from "../../lib/drift";
 import { useSnarvei } from "../../lib/snarvei";
-import { sistTekst, stedTypeNavn } from "../../lib/tekst";
+import { ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Kunde, Sted } from "../../lib/typer";
 import { kunderRoute } from "../../router";
 import { Empty, ErrorText, hovedKnappKlasse, Laster, PageHeader, SecondaryButton, TextButton, Tom } from "../../ui";
@@ -304,7 +304,7 @@ export function Kunder() {
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate">{s.name}</span>
                                   <span className="block truncate text-sm text-muted">
-                                    {ruterPerSted.has(s.id) ? `Rute ${ruterPerSted.get(s.id)!.join(", ")}` : ruter.isSuccess && !s.archived ? "Ikke på rute" : stedTypeNavn(s.kind)}
+                                    {ruterPerSted.has(s.id) ? ruteTekst(ruterPerSted.get(s.id)!) : ruter.isSuccess && !s.archived ? "Ikke på rute" : stedTypeNavn(s.kind)}
                                   </span>
                                 </span>
                                 <Sist sted={s.last_done_at ?? null} />

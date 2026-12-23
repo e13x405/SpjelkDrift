@@ -11,6 +11,7 @@ const MIN = 60_000;
 const HJEM = [60.795, 10.69];
 /** Rutene ligger langt nok fra hverandre til at ingen kjører forbi en annens steder. */
 const plass = (rute, nr) => [60.8 + rute * 0.02, 10.6 + nr * 0.012];
+const PRIS = 50_000;
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xd9]);
 
 let server, leder, klokke, kode;
@@ -66,8 +67,9 @@ async function kjorNatta() {
   const slutt = Date.now() - MIN;
   klokke = new Klokke(slutt - 26 * T);
   for (let r = 0; r < 9; r++) {
+    const kunde = await leder.kunde(`Kunde ${r}`, PRIS);
     const steder = [];
-    for (let n = 0; n < 5; n++) steder.push({ ...(await leder.sted(`Sted ${r}.${n}`, plass(r, n))), pos: plass(r, n) });
+    for (let n = 0; n < 5; n++) steder.push({ ...(await leder.sted(`Sted ${r}.${n}`, plass(r, n), kunde.id)), pos: plass(r, n) });
     ruter.push({ ...(await leder.rute(`Rute ${r}`, steder)), steder });
   }
   const konto = {};
@@ -401,7 +403,8 @@ test("Kari: hele turen uten dekning", async () => {
   assert.equal(b.skip_reason, "bil_i_veien");
   assert.equal(e.check, "ikke_markert");
   assert.deepEqual(t.photos.map((p) => [p.id, p.site_id]), [[turer.karisBilde, ruter[1].steder[0].id]]);
-  assert.equal(t.stops.filter((s) => s.name === "Ny gårdsplass").length, 1);
+  const nye = t.stops.filter((s) => s.name === "Ny gårdsplass");
+  assert.deepEqual(nye.map((s) => s.check), ["ikke_markert"], "arbeid på et nytt sted skal ikke bli borte");
   assert.equal(t.stops.length, 6);
 });
 
@@ -476,10 +479,31 @@ test("lederen ser det som skjedde", async () => {
   const logg = await leder.kall("GET", "/api/sesongdrift/turer");
   assert.equal(new Set(logg.map((t) => t.id)).size, 12);
   const sjekkes = Object.fromEntries(logg.filter((t) => t.to_check > 0).map((t) => [t.user_name, t.to_check]));
-  assert.deepEqual(sjekkes, { Kari: 1 });
+  assert.deepEqual(sjekkes, { Kari: 2 });
   for (const t of logg) {
     const r = await leder.raa("GET", `/api/sesongdrift/turer/${t.id}/rapport`);
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("content-type"), "application/pdf");
   }
+});
+
+test("kundene betaler for det som ble kjørt, én gang", async () => {
+  const dag = (t) => new Date(t).toISOString().slice(0, 10);
+  const alt = await leder.kall("GET", `/api/sesongdrift/a-fakturere?fra=${dag(Date.now() - 48 * T)}&til=${dag(Date.now() + 24 * T)}`);
+  const ganger = Object.fromEntries(alt.customers.map((k) => [k.customer_name, [k.amount_ore / PRIS, k.pending_ore / PRIS]]));
+  assert.deepEqual(ganger, {
+    "Kunde 0": [5, 0],
+    // Kari hoppet over ett sted og markerte aldri et annet, og det må lederen svare på først.
+    "Kunde 1": [3, 1],
+    "Kunde 2": [5, 0],
+    "Kunde 3": [5, 0],
+    // Liv og Eva markerte ett av de samme stedene.
+    "Kunde 4": [5, 0],
+    // Fem i går og ett i natt.
+    "Kunde 5": [6, 0],
+    "Kunde 6": [4, 0],
+    "Kunde 7": [2, 0],
+    "Kunde 8": [1, 0],
+  });
+  assert.deepEqual(alt.without_customer.map((i) => i.site_name), ["Ny gårdsplass"]);
 });

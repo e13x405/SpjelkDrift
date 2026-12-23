@@ -12,6 +12,9 @@ export const stedTyper: { verdi: StedType; navn: string }[] = [
 
 export const stedTypeNavn = (k: StedType) => stedTyper.find((t) => t.verdi === k)?.navn ?? k;
 
+/** «Rute Nord» heter det allerede, men en rute som heter «Nord» trenger ordet foran. */
+export const ruteTekst = (navn: string[]) => navn.map((n) => (/^rut[ea]\b/i.test(n) ? n : `Rute ${n}`)).join(", ");
+
 export function stedMal(s: Sted): string | null {
   if (s.length_m) return visMeter(s.length_m);
   if (s.area_m2) return visAreal(s.area_m2);
