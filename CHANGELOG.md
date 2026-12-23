@@ -14,6 +14,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Flytt et sted til en annen rute rett fra ruta. Søket finner ruta også på sted, kunde og sjåfør.
 - Når du endrer en rute, står alt i ett panel ved siden av kartet i stedet for i bokser oppå det.
 
+### Kartet viser hvor du er før turen starter
+- Appen sto på «Søker GPS» til turen var i gang. Nå ser du bilen i kartet med en gang, sammen med ruten når den er nær.
+- Posisjonen vises bare på skjermen. Den lagres og sendes fortsatt bare mens en tur pågår.
+
 ### Raskere å bytte side på web
 - Siden hentes når musa er over menyvalget, så den som regel er klar når du klikker.
 - Er nettet tregt, ser du et rolig omriss av siden i stedet for at ingenting skjer. Raske sider byttes rett over.

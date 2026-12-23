@@ -30,6 +30,8 @@ export async function lesTilgang(): Promise<Tilgang> {
   return { telefonPa, svar: alltid ? "alltid" : "iBruk", noyaktig };
 }
 
+/** Kan posisjonen leses mens appen er framme? */
+export const kanLeses = (t: Tilgang) => t.telefonPa && (t.svar === "iBruk" || t.svar === "alltid");
 export const erKlar = (t: Tilgang) => t.telefonPa && t.svar === "alltid" && t.noyaktig;
 
 /** Det viktigste som er galt, kort nok til å leses i bilen. Null når alt er riktig. */

@@ -51,7 +51,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "SpjelkDrift bruker posisjonen til å registrere brøyteturen mens den pågår.",
+          "locationWhenInUsePermission": "SpjelkDrift bruker posisjonen til å vise hvor du er på kartet, og til å registrere brøyteturen mens den pågår.",
           "locationAlwaysAndWhenInUsePermission": "SpjelkDrift bruker posisjonen til å registrere brøyteturen også når skjermen er av. Posisjon lagres bare mens en tur pågår.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
