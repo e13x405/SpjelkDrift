@@ -5,7 +5,7 @@ import { Ikon } from "../ikoner";
 import { api } from "../lib/api";
 import { krev } from "../lib/drift";
 import { turRoute } from "../router";
-import { SkjaerStrek } from "../Skjaer";
+import { LogoBunn, SkjaerStrek } from "../Skjaer";
 import { Badge, hovedKnappKlasse } from "../ui";
 
 type Side = Schemas["VisitPage"];
@@ -54,11 +54,7 @@ export function TurMelding() {
           </div>
         )}
         {side.data && <TurInnhold d={side.data} rapport={`/api/delt/tur/${encodeURIComponent(token)}/rapport`} />}
-        <footer className="mt-auto flex items-center justify-center gap-2.5 pt-6 text-sm text-muted">
-          Sendt med
-          <img src="/logo-lys.svg" alt="SpjelkDrift" className="h-7 dark:hidden" />
-          <img src="/logo-mork.svg" alt="SpjelkDrift" className="hidden h-7 dark:block" />
-        </footer>
+        <LogoBunn>Sendt med</LogoBunn>
       </main>
     </div>
   );

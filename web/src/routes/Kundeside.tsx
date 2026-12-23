@@ -10,6 +10,7 @@ import { meQuery } from "../lib/queries";
 import { ForsteGangPassord } from "./ForsteGangPassord";
 import { leggBildePaForesporsel } from "../lib/kjerne";
 import { Ikon } from "../ikoner";
+import { LogoBunn, SkjaerStrek } from "../Skjaer";
 import { Badge, ErrorText, PrimaryButton, SecondaryButton, Switch, TextArea } from "../ui";
 import { datoOgKlokke, klokke } from "../lib/tekst";
 
@@ -22,7 +23,6 @@ const statusTekst: Record<string, { tekst: string; tone: "neutral" | "info" | "o
 
 const kroner = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 });
 
-/** Åpner dokumentet i en ny fane (PDF og bilder) eller laster det ned. */
 /** Åpner en PDF eller fil fra API-et i en ny fane. Fanen åpnes før kallet, ellers stopper nettleseren den. */
 async function apneFil(hent: () => Promise<{ data?: unknown; response: Response }>) {
   const fane = window.open("", "_blank");
@@ -132,7 +132,11 @@ function KundesideInnhold() {
   const d = side.data;
   return (
     <div className="min-h-full bg-bg">
-      <main className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-6 sm:py-10">
+      <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-5 px-4 pt-4 pb-6 sm:pb-10">
+        {/* Samme topp og bunn som siden kunden får lenke til når stedet er ferdig. */}
+        <div className="-mx-4 sm:mx-0">
+          <SkjaerStrek />
+        </div>
         <div className="flex items-center justify-between gap-3">
           <div className="text-sm text-muted break-words">{d?.company.name}</div>
           <button onClick={loggUt} className="min-h-12 rounded-control px-3 text-muted hover:bg-raised">
@@ -272,13 +276,13 @@ function KundesideInnhold() {
                   <button
                     type="button"
                     onClick={() => apneBroyterapport().catch((e: Error) => setDokFeil(e.message))}
-                    className="min-h-12 rounded-control px-3 font-semibold text-link hover:bg-raised"
+                    className="-mx-3 min-h-12 rounded-control px-3 text-left font-semibold text-link hover:bg-raised"
                   >
                     Brøyterapport for sesongen (PDF)
                   </button>
                 </div>
                 {dokFeil && <ErrorText>{dokFeil}</ErrorText>}
-                <ul className="divide-y divide-line rounded-card bg-surface">
+                <ul className="divide-y divide-line rounded-card bg-bg">
                   {d.visits.map((v, i) => (
                     <li key={`${v.site_id}-${i}`} className="flex justify-between gap-3 px-4 py-3">
                       <span className="break-words">{v.site_name}</span>
@@ -294,7 +298,7 @@ function KundesideInnhold() {
                 <h2 className="text-lg font-semibold">Kontroll av brannutstyret</h2>
                 <p className="text-sm text-muted">Rapportene dokumenterer egenkontrollen. Vis dem fram ved tilsyn.</p>
                 {d.visits.length === 0 && dokFeil && <ErrorText>{dokFeil}</ErrorText>}
-                <ul className="divide-y divide-line rounded-card bg-surface">
+                <ul className="divide-y divide-line rounded-card bg-bg">
                   {d.rounds.map((r) => (
                     <li key={r.id}>
                       <button
@@ -323,7 +327,7 @@ function KundesideInnhold() {
               <section className="space-y-2">
                 <h2 className="text-lg font-semibold">Utført arbeid</h2>
                 <p className="text-sm text-muted">Trykk på en jobb for å åpne rapporten med sjekkliste og bilder.</p>
-                <ul className="divide-y divide-line rounded-card bg-surface">
+                <ul className="divide-y divide-line rounded-card bg-bg">
                   {d.work.map((w) => (
                     <li key={w.id}>
                       <button
@@ -357,7 +361,7 @@ function KundesideInnhold() {
                   const liste = d.maintenance.filter((m) => m.planned_year === ar);
                   const sum = liste.filter((m) => m.status !== "utfort").reduce((s, m) => s + (m.estimated_cost_ore ?? 0), 0);
                   return (
-                    <div key={ar} className="rounded-card bg-surface">
+                    <div key={ar} className="rounded-card bg-bg">
                       <div className="flex justify-between px-4 pt-3 font-semibold">
                         <span>{ar}</span>
                         {sum > 0 && <span className="text-muted">{kroner.format(sum / 100)}</span>}
@@ -390,7 +394,7 @@ function KundesideInnhold() {
                 <h2 className="text-lg font-semibold">Brannvern</h2>
                 <ErrorText>{brannFeil}</ErrorText>
                 {d.fire.map((f) => (
-                  <div key={f.site_id} className="space-y-3 rounded-card bg-surface p-4">
+                  <div key={f.site_id} className="space-y-3 rounded-card bg-bg p-4">
                     {d.fire.length > 1 && <p className="font-semibold">{f.site_name}</p>}
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                       <dt className="text-muted">Brannansvarlig</dt>
@@ -420,7 +424,7 @@ function KundesideInnhold() {
               <section className="space-y-2">
                 <h2 className="text-lg font-semibold">Dokumenter</h2>
                 <ErrorText>{dokFeil}</ErrorText>
-                <ul className="divide-y divide-line rounded-card bg-surface">
+                <ul className="divide-y divide-line rounded-card bg-bg">
                   {d.documents.map((doc) => (
                     <li key={doc.id}>
                       <button
@@ -459,6 +463,7 @@ function KundesideInnhold() {
             )}
           </>
         )}
+        <LogoBunn>Levert med</LogoBunn>
       </main>
     </div>
   );
@@ -480,7 +485,7 @@ function Status({ sites, varsel }: { sites: Sted[]; varsel: boolean | null }) {
           {sites.map((s) => (
             <li key={s.id} className="flex justify-between gap-3 py-2">
               <span className="break-words">{s.name}</span>
-              <span className="whitespace-nowrap text-muted">{s.in_progress ? "På vei" : s.last_done_at ? naar(s.last_done_at) : "–"}</span>
+              <span className="whitespace-nowrap text-muted">{s.in_progress ? "På vei" : s.last_done_at ? naar(s.last_done_at) : "Ikke ennå"}</span>
             </li>
           ))}
         </ul>
@@ -499,7 +504,7 @@ function Mer({ tittel, vis, children }: { tittel: string; vis: boolean; children
     <details className="group rounded-card bg-surface">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 font-semibold">
         {tittel}
-        <span aria-hidden className="text-muted group-open:rotate-180">▾</span>
+        <Ikon navn="ned" className="text-muted group-open:rotate-180" />
       </summary>
       <div className="space-y-5 border-t border-line p-4">{children}</div>
     </details>
