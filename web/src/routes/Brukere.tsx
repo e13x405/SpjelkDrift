@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { Schemas } from "@spjelkdrift/api";
 import { Ikon } from "../ikoner";
 import { api } from "../lib/api";
+import { Profilbilde, ProfilbildeRediger } from "../Profilbilde";
 import { krev, kunderQuery } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
 import { orgQuery } from "../lib/queries";
@@ -83,7 +84,7 @@ export function Brukere() {
           <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {invitasjoner.data.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-card bg-surface px-4 py-3">
-                <Avatar navn={i.name || i.email} dempet />
+                <Profilbilde navn={i.name || i.email} className="size-12 bg-raised text-muted" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{i.name || i.email}</div>
                   <div className="truncate text-sm text-muted">
@@ -147,21 +148,6 @@ const gruppeRekkefolge: Gruppe[] = ["ledelse", "felt", "kunde"];
 const gruppeNavn: Record<Gruppe, string> = { ledelse: "Ledelse", felt: "Felt", kunde: "Kunder" };
 const gruppeAv = (r: Rolle): Gruppe => (r === "administrator" || r === "driftsleder" ? "ledelse" : r === "kunde" ? "kunde" : "felt");
 
-function Avatar({ navn, dempet }: { navn: string; dempet?: boolean }) {
-  const bokstaver =
-    navn
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((d) => d[0]!.toLocaleUpperCase("nb"))
-      .join("") || "?";
-  return (
-    <div aria-hidden className={"grid size-12 shrink-0 place-items-center rounded-full font-semibold " + (dempet ? "bg-raised text-muted" : "bg-accent-bg text-link")}>
-      {bokstaver}
-    </div>
-  );
-}
-
 function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: boolean; erAdmin: boolean }) {
   const qc = useQueryClient();
   const [apen, setApen] = useState(false);
@@ -194,7 +180,7 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
   return (
     <li className={"overflow-hidden rounded-card bg-surface " + (apen ? "md:col-span-full" : "")}>
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <Avatar navn={medlem.name} />
+        <Profilbilde brukerId={medlem.id} navn={medlem.name} className="size-12 bg-accent-bg text-link" />
         <div className="min-h-12 min-w-0 flex-1 py-0.5">
           <div className="truncate font-semibold">
             {medlem.name}
@@ -224,6 +210,7 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
       </div>
       {apen && (
         <div className="space-y-3 border-t border-line bg-raised/40 px-4 py-4">
+          <ProfilbildeRediger brukerId={medlem.id} navn={medlem.name} />
           {medlem.role !== "kunde" && (
             <div className="max-w-sm">
               <Field label="Telefon (kollegene ser nummeret)" type="tel" autoComplete="off" value={telefon} onChange={(e) => setTelefon(e.target.value)} />

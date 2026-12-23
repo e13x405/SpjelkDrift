@@ -4,6 +4,29 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Å fakturere: hva hver kunde skal betale
+- Ny side under Sesong. Etter et snøfall ser lederen summen per kunde, regnet ut fra avtalen og turene. Trykk på en
+  kunde for å se turene bak summen. Bytt til måned eller sesong, og last ned som PDF eller til Excel.
+- Mangler det pris, tid eller en kunde, eller er det uklart om stedet ble kjørt, står det øverst. Lederen svarer rett
+  i raden, og summen retter seg.
+- Hjem viser summen for det siste snøfallet.
+- Steder bilen bare kjørte forbi, blir ikke lenger med i fakturagrunnlaget. Hjelper to sjåfører hverandre på samme
+  rute, betaler kunden for ett besøk.
+
+### Melding til kunden når stedet er ferdig
+- Kunden får én melding med klokkeslett og lenke til turrapporten når alle stedene på turen er meldt ferdig. Lenken
+  virker uten innlogging i 30 dager og viser bare kundens egne steder.
+- Den er av til du slår den på under «Bedriften» → «Melding til kunden». Der ser du også meldingen og siden kunden åpner.
+- Den går ti minutter etter siste avkryssing, så sjåføren kan angre. Angres det senere, får kunden en rettelse.
+- Steder sjåføren ikke har krysset av, og steder under «Bør sjekkes», blir aldri meldt ferdig. Før sa varselet «er
+  brøytet» også når bilen bare hadde vært innom.
+
+### Profilbilde
+- Legg inn et bilde av deg selv under «Min konto» på web, eller trykk på navnet ditt under «Meg» i appen. En leder kan
+  gjøre det for andre under Folk.
+- Bildet vises der initialene sto: ved ruten på kartet i appen, i Folk, i listen over sjåfører på Hjem når det brøytes,
+  «Ring en kollega» og «Hjelp en kollega». Kunder ser ikke bildene av de ansatte.
+
 ### Færre trykk etter turen og i listene
 - Er flere steder ikke markert når du avslutter, kan du svare «Ferdig med de 3 der bilen var» med ett trykk.
 - Er en kollega fortsatt ute, sender «Tilby Ola hjelp» spørsmålet med en gang.

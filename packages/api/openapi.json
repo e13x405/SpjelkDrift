@@ -1336,6 +1336,99 @@
         ]
       }
     },
+    "/api/delt/tur/{token}": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Siden kunden åpner fra meldingen, uten innlogging. Lenken er det eneste som gir tilgang.",
+        "operationId": "delt_tur",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/delt/tur/{token}/rapport": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Turrapporten bak lenken i meldingen, som PDF. Den samme rapporten lederen kan sende, uten bilder.",
+        "operationId": "delt_tur_report",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/dokumenter/utloper": {
       "get": {
         "tags": [
@@ -8960,6 +9053,279 @@
         }
       }
     },
+    "/api/org/profilbilder": {
+      "get": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Hvem i bedriften som har profilbilde. Kunder får bare sitt eget.",
+        "operationId": "profilbilder_list",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfilePhoto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/org/profilbilder/{user_id}": {
+      "get": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Hent profilbildet til en i bedriften.",
+        "operationId": "profilbilder_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "description": "Versjonen fra listen. Med den kan bildet huskes av klienten.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Legg inn eller bytt profilbilde (JPEG eller PNG som rå body). Ditt eget, eller som leder for en i bedriften.\nMidten av bildet brukes.",
+        "operationId": "profilbilder_put",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePhoto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Fjern profilbildet. Da vises initialene igjen.",
+        "operationId": "profilbilder_delete",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/org/support": {
       "get": {
         "tags": [
@@ -11252,6 +11618,106 @@
         }
       }
     },
+    "/api/sesongdrift/kundemelding": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Om kundene får melding når stedet er ferdig, og hvordan den ser ut.",
+        "operationId": "kundemelding_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitMessageSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Slå meldingen til kundene av eller på for hele bedriften. Bare administrator.",
+        "operationId": "kundemelding_set",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitMessageInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitMessageSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/live": {
       "get": {
         "tags": [
@@ -12986,7 +13452,7 @@
         "tags": [
           "sesongdrift"
         ],
-        "summary": "Lederen svarer på «Bør sjekkes» for et sted på en avsluttet tur. Svaret gjelder i turlogg, rapporter og\nfakturagrunnlag. Kunden får ikke varsel om det i etterkant.",
+        "summary": "Lederen svarer på «Bør sjekkes» for et sted på en avsluttet tur. Svaret gjelder i turlogg, rapporter og\nfakturagrunnlag. Kunden får ikke melding om et ja i ettertid, men en rettelse hvis vi har sagt at det var ferdig.",
         "operationId": "tur_resolve_stop",
         "parameters": [
           {
@@ -17937,6 +18403,7 @@
         "type": "object",
         "required": [
           "trip_id",
+          "user_id",
           "user_name",
           "route_id",
           "route_name",
@@ -17968,6 +18435,10 @@
             "format": "int64"
           },
           "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -18586,6 +19057,7 @@
           "company",
           "customer_name",
           "notify_visits",
+          "visit_messages",
           "sites",
           "visits",
           "requests",
@@ -18626,7 +19098,7 @@
           },
           "notify_visits": {
             "type": "boolean",
-            "description": "Varsel (push og e-post) når stedene er brøytet."
+            "description": "Melding (push og e-post) når stedene er ferdige."
           },
           "requests": {
             "type": "array",
@@ -18647,6 +19119,10 @@
             "items": {
               "$ref": "#/components/schemas/CustomerSite"
             }
+          },
+          "visit_messages": {
+            "type": "boolean",
+            "description": "Om bedriften sender slike meldinger. Er den av, har ikke kundens valg noe å si."
           },
           "visits": {
             "type": "array",
@@ -23678,6 +24154,24 @@
           "per_jobb"
         ]
       },
+      "ProfilePhoto": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "version"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Ny hver gang bildet byttes. Sendes som `v` når bildet hentes."
+          }
+        }
+      },
       "PublicInvitation": {
         "type": "object",
         "required": [
@@ -27078,6 +27572,64 @@
           "hoppet_over"
         ]
       },
+      "VisitMessageExample": {
+        "type": "object",
+        "required": [
+          "subject",
+          "body",
+          "page"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "page": {
+            "$ref": "#/components/schemas/VisitPage"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "VisitMessageInput": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VisitMessageSettings": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "email_enabled",
+          "customers",
+          "example"
+        ],
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Så mange kunder har meldingen på."
+          },
+          "email_enabled": {
+            "type": "boolean",
+            "description": "Om serveren kan sende e-post. Uten den går meldingen bare som push til kundens brukere."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Om bedriften sender melding til kundene i det hele tatt."
+          },
+          "example": {
+            "$ref": "#/components/schemas/VisitMessageExample",
+            "description": "Slik ser meldingen og siden ut. Laget med oppdiktede steder."
+          }
+        }
+      },
       "VisitNoticeInput": {
         "type": "object",
         "description": "Kalles når en oppgave er utført. Var det en forespørsel fra kunden (ekstra tur, melding), får kundens\nbrukere en e-post om at den er utført. Uten e-post satt opp på serveren skjer ingenting.",
@@ -27089,6 +27641,89 @@
             "type": "boolean"
           }
         }
+      },
+      "VisitPage": {
+        "type": "object",
+        "description": "Siden kunden åpner fra meldingen. Den viser alltid det som gjelder nå, også når noe er rettet.",
+        "required": [
+          "org_name",
+          "customer_name",
+          "started_at",
+          "ongoing",
+          "sites"
+        ],
+        "properties": {
+          "customer_name": {
+            "type": "string"
+          },
+          "ongoing": {
+            "type": "boolean",
+            "description": "Turen pågår fortsatt, så flere steder kan bli ferdige."
+          },
+          "org_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "org_name": {
+            "type": "string"
+          },
+          "org_phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPageSite"
+            }
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VisitPageSite": {
+        "type": "object",
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når sjåføren meldte stedet ferdig."
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VisitPageStatus"
+          }
+        }
+      },
+      "VisitPageStatus": {
+        "type": "string",
+        "enum": [
+          "ferdig",
+          "sjekkes",
+          "hoppet_over",
+          "ikke_ferdig"
+        ]
       },
       "VisitTime": {
         "type": "object",

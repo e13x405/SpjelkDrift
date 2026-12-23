@@ -2,6 +2,7 @@
 // serveren. Andre innlogginger (web, andre telefoner) logges ut, denne beholdes.
 import * as Haptics from "expo-haptics";
 import { Knapp } from "../components/Knapp";
+import { MittProfilbilde } from "../components/Profilbilde";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -29,7 +30,7 @@ export default function Konto() {
   const { signOut } = useSession();
   const [sletter, setSletter] = useState(false);
   const [visSlett, setVisSlett] = useState(false);
-  const { me, modul } = useMeg();
+  const { me, org, modul } = useMeg();
   const [slettPassord, setSlettPassord] = useState("");
   const [slettFeil, setSlettFeil] = useState<string | null>(null);
 
@@ -132,9 +133,13 @@ export default function Konto() {
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
         <Tilbake />
         <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Konto</Text>
-        <Gruppe>
-          <Rad tittel={me?.user.name ?? " "} under={me?.user.email} />
-        </Gruppe>
+        {me && org ? (
+          <MittProfilbilde brukerId={me.user.id} navn={me.user.name} epost={me.user.email} />
+        ) : (
+          <Gruppe>
+            <Rad tittel={me?.user.name ?? " "} under={me?.user.email} />
+          </Gruppe>
+        )}
         {modul("bygg") && !utenKalender && (
           <>
         <GruppeTittel>Oppgaver i kalenderen</GruppeTittel>

@@ -24,6 +24,7 @@ pub mod org;
 pub mod passord;
 pub mod plattform;
 pub mod profil;
+pub mod profilbilder;
 pub mod push;
 pub mod rapport;
 pub mod sesongdrift;

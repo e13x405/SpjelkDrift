@@ -1,6 +1,7 @@
 // Raden med apper: fast til venstre på store skjermer, som fanelinje nederst på telefon. Hver app åpner der
 // du sist var i den. Tannhjulet (Innstillinger) og deg selv står nederst.
 import { Link } from "@tanstack/react-router";
+import { Profilbilde } from "../Profilbilde";
 import { Ikon, type IkonNavn } from "../ikoner";
 import type { App } from "../navigasjon";
 
@@ -96,22 +97,16 @@ export function AppRad({
 }
 
 /** Deg selv: profilbildet går til Min konto, «Logg ut» står tydelig ved siden av. */
-export function Meg({ navn, loggUt, kompakt }: { navn: string; bedrift?: string; loggUt: () => void; kompakt?: boolean }) {
-  const initialer = navn
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((d) => d[0]?.toUpperCase())
-    .join("");
+export function Meg({ id, navn, loggUt, kompakt }: { id: string; navn: string; bedrift?: string; loggUt: () => void; kompakt?: boolean }) {
   return (
     <div className={kompakt ? "flex items-center" : "flex flex-col items-center gap-1"}>
       <Link
         to="/innstillinger/konto"
         aria-label={`${navn}, Min konto`}
         title="Min konto"
-        className="grid size-12 place-items-center rounded-full bg-raised text-sm font-semibold hover:bg-line"
+        className="rounded-full"
       >
-        {initialer}
+        <Profilbilde brukerId={id} navn={navn} className="size-12 bg-raised text-sm hover:bg-line" />
       </Link>
       {!kompakt && (
         <button

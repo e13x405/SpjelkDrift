@@ -921,6 +921,35 @@ pub async fn report(
     Ok(([(PHOTO_SPOTS, spots)], pdf_response(&name, pdf.render()?)))
 }
 
+/// Rapporten bak lenken i meldingen til kunden: bare `site_ids`, og bare så lenge de er kundens. Uten bilder,
+/// for dem må lederen ha sett over først. Gir filnavnet og PDF-en.
+pub(super) async fn for_customer(
+    mut tx: Tx,
+    org_id: Uuid,
+    trip_id: Uuid,
+    customer_id: Uuid,
+    site_ids: &[Uuid],
+    tile_url: &str,
+) -> AppResult<(String, Vec<u8>)> {
+    let q = TripReportQuery {
+        site_id: None,
+        customer_id: Some(customer_id),
+        photos: None,
+    };
+    let trip = turer::load(&mut tx, trip_id).await?.ok_or(AppError::NotFound)?;
+    let mut data = load(&mut tx, trip, &q).await?;
+    data.sites.retain(|s| site_ids.contains(&s.stop.site_id));
+    if data.sites.is_empty() {
+        return Err(AppError::NotFound);
+    }
+    let org = profil::fetch(&mut tx, org_id).await?;
+    let logo = profil::logo(&mut tx, org_id).await?;
+    // Databasen slippes før kartet hentes.
+    tx.commit().await?;
+    let (name, pdf, _) = build(&data, &q, tile_url, &org, logo).await;
+    Ok((name, pdf.render()?))
+}
+
 #[cfg(test)]
 mod tests {
     use chrono::TimeZone;

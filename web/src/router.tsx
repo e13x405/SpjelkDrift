@@ -32,6 +32,13 @@ const signerRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/Signer"), "Signer"),
 });
 
+// Offentlig: siden kunden åpner fra meldingen om at stedet er ferdig.
+const turRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tur/$token",
+  component: lazyRouteComponent(() => import("./routes/TurMelding"), "TurMelding"),
+});
+
 // Offentlig: feilmelding fra en QR-kode på stedet, og kvitteringen der man følger saken.
 const meldRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -251,6 +258,7 @@ const plattformRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   signerRoute,
+  turRoute,
   meldRoute,
   kvitteringRoute,
   invitasjonRoute,
@@ -306,4 +314,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute };
+export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute, turRoute };
