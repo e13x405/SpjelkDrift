@@ -124,6 +124,52 @@ pub struct OrgUser {
     pub role: Role,
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct OrgColleague {
+    pub id: Uuid,
+    pub name: String,
+    pub role: Role,
+    pub phone: Option<String>,
+}
+
+/// Kollegene med telefonnummer, ledere først. Du er selv med. Innleide og lesere kan være utenfor bedriften og
+/// får bare seg selv, og SpjelkDrift-support får ingen.
+#[utoipa::path(get, operation_id = "org_colleagues", path = "/api/org/kolleger", tag = "organisasjon",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    responses((status = 200, body = [OrgColleague]), (status = 403, body = ErrorBody)))]
+pub async fn colleagues(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Vec<OrgColleague>>> {
+    ctx.require_staff()?;
+    if ctx.support.is_some() {
+        return Err(AppError::Forbidden);
+    }
+    let mut tx = ctx.begin(&state.pool).await?;
+    let rows = sqlx::query!(
+        r#"SELECT u.id, u.name, m.role, m.phone
+             FROM memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.organization_id = $1 AND m.role <> 'kunde' AND u.disabled_at IS NULL
+              AND ($2 OR u.id = $3)
+            ORDER BY m.role NOT IN ('administrator', 'driftsleder'), u.name"#,
+        ctx.org_id,
+        ctx.role.sees_colleagues(),
+        ctx.user.id,
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(OrgColleague {
+                id: r.id,
+                name: r.name,
+                role: Role::parse(&r.role)
+                    .ok_or_else(|| AppError::Other(anyhow::anyhow!("ukjent rolle i databasen: {}", r.role)))?,
+                phone: r.phone,
+            })
+        })
+        .collect::<AppResult<Vec<_>>>()
+        .map(Json)
+}
+
 /// Ansatte og innleide i organisasjonen (ikke privatkunder), til valg av ansvarlig på oppgaver og avvik.
 #[utoipa::path(get, operation_id = "org_users", path = "/api/org/brukere", tag = "organisasjon",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),

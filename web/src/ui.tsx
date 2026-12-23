@@ -31,6 +31,15 @@ export function Field({ label, ...input }: InputHTMLAttributes<HTMLInputElement>
   );
 }
 
+/** Et telefonnummer man kan trykke på for å ringe. */
+export function Telefon({ nr }: { nr: string }) {
+  return (
+    <a className="tall text-link hover:underline" href={`tel:${nr.replace(/[^\d+]/g, "")}`}>
+      {nr}
+    </a>
+  );
+}
+
 export function Card({ children }: { children: ReactNode }) {
   return <div className="rounded-card bg-surface p-6">{children}</div>;
 }
