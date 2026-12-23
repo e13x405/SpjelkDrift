@@ -6685,6 +6685,11 @@ export interface components {
         SnapResult: {
             /** Format: double */
             distance_m: number;
+            /**
+             * Format: double
+             * @description Kjøretid i sekunder, uten kø og føre.
+             */
+            duration_s: number;
             /** @description GeoJSON LineString langs veien. */
             geometry: {
                 [key: string]: unknown;

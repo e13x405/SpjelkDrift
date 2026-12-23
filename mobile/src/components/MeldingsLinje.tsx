@@ -15,7 +15,7 @@ export function MeldingsLinje() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.ramme, m.plass === "topp" ? { top: inn.top + 150, right: 12 + size.touchTarget + 10 } : { bottom: Math.max(inn.bottom, 12) + 96 }]}
+      style={[styles.ramme, m.plass === "topp" ? { top: inn.top + 112, right: 12 + size.touchTarget + 10 } : { bottom: Math.max(inn.bottom, 12) + 96 }]}
     >
       <View
         accessibilityLiveRegion="polite"

@@ -131,8 +131,7 @@ export default function Konto() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
-        <Tilbake />
-        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Konto</Text>
+        <Tilbake tittel="Konto" />
         {me && org ? (
           <MittProfilbilde brukerId={me.user.id} navn={me.user.name} epost={me.user.email} />
         ) : (
@@ -218,7 +217,6 @@ export default function Konto() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   hjelp: { fontSize: 15, paddingHorizontal: 4 },
   slett: { alignItems: "center", justifyContent: "center" },
   merknad: { padding: 12, fontSize: 15 },

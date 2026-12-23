@@ -195,8 +195,7 @@ export default function Runde() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingHorizontal: 16 }}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>{stedNavn}</Text>
+        <Tilbake tittel={stedNavn} />
         <Text style={{ color: c.muted, fontSize: 15 }}>
           {antallKontrollert} av {totalt} kontrollert
         </Text>
@@ -443,7 +442,6 @@ export default function Runde() {
 }
 
 const styles = StyleSheet.create({
-  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   etasjer: { paddingHorizontal: 16, paddingVertical: 12, gap: 8, alignItems: "center" },
   etasje: { borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6 },
   innhold: { padding: 16, paddingTop: 0, gap: 8 },

@@ -109,13 +109,13 @@ export const sesongdrift = {
         api.GET("/api/sesongdrift/ruter", { params: { header, query: { dato: new Date().toLocaleDateString("sv-SE") } }, signal }),
       )
     ).filter((r) => !r.archived),
-  /** Veien gjennom punktene, langs veinettet. */
+  /** Veien gjennom punktene, langs veinettet, og kjøretiden. En eldre server sender ikke tiden. */
   vei: async (punkter: { lat: number; lon: number }[]) => {
     const svar = await hent(({ signal, header }) =>
       api.POST("/api/kart/snap", { params: { header }, body: { points: punkter.map((p) => [p.lon, p.lat]) }, signal }),
     );
     const linje = (svar.geometry as { coordinates?: number[][] }).coordinates ?? [];
-    return linje.map(([lon, lat]) => ({ lat, lon }));
+    return { vei: linje.map(([lon, lat]) => ({ lat, lon })), sek: (svar.duration_s as number | undefined) ?? null };
   },
   startTur: (body: Schemas["StartTrip"]) =>
     hent(({ signal, header }) => api.POST("/api/sesongdrift/turer", { params: { header }, body, signal })),

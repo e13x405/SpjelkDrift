@@ -77,8 +77,7 @@ export default function Sted() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>{sted?.name ?? "Sted"}</Text>
+        <Tilbake tittel={sted?.name ?? "Sted"} />
         {!sted && <Text style={{ color: c.muted, fontSize: 16 }}>Fant ikke stedet på telefonen. Prøv igjen med dekning.</Text>}
         {sted && (
           <View style={[kort, { padding: 0, overflow: "hidden" }]}>
@@ -203,7 +202,6 @@ export default function Sted() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   overskrift: { fontSize: 14, fontWeight: "500" },
   kort: { padding: 16, gap: 2, marginTop: 8 },
   rad: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },

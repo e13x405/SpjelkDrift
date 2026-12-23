@@ -26,6 +26,8 @@ pub struct SnapResult {
     #[schema(value_type = std::collections::HashMap<String, serde_json::Value>)]
     pub geometry: Value,
     pub distance_m: f64,
+    /// Kjøretid i sekunder, uten kø og føre.
+    pub duration_s: f64,
 }
 
 /// La en linje følge veien.
@@ -77,10 +79,15 @@ pub async fn snap(
         AppError::SnapUnavailable
     })?;
     let route = &res["routes"][0];
-    match (route.get("geometry"), route["distance"].as_f64()) {
-        (Some(geometry), Some(distance_m)) => Ok(Json(SnapResult {
+    match (
+        route.get("geometry"),
+        route["distance"].as_f64(),
+        route["duration"].as_f64(),
+    ) {
+        (Some(geometry), Some(distance_m), Some(duration_s)) => Ok(Json(SnapResult {
             geometry: geometry.clone(),
             distance_m: distance_m.round(),
+            duration_s: duration_s.round(),
         })),
         _ => Err(AppError::SnapUnavailable),
     }

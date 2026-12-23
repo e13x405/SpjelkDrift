@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Markering, Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { Ikon } from "./Ikon";
+import { klokke } from "../lib/klokke";
 
 type Props = {
   /** Stedene som ikke var markert da oversikten ble åpnet. De blir stående når de markeres, så et feiltrykk kan rettes. */
@@ -20,7 +21,6 @@ const VALG: { verdi: Markering; navn: string }[] = [
   { verdi: "hoppet_over", navn: "Hoppet over" },
 ];
 
-const klokke = (iso: string) => new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
 
 export function AvsluttOversikt({ steder, onMarker, onFortsett, onAvslutt }: Props) {
   const { c, radius, size } = useTheme();

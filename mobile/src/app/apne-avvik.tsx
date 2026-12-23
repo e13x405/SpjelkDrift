@@ -16,8 +16,7 @@ export default function ApneAvvik() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>Avvik å rette</Text>
+        <Tilbake tittel="Avvik å rette" />
       </View>
       <FlatList
         data={mine}
@@ -59,7 +58,6 @@ export default function ApneAvvik() {
 
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 16, paddingTop: 4, gap: 2 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   radTittel: { fontSize: 17, fontWeight: "600" },
   merke: { fontSize: 13, fontWeight: "600", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: "hidden" },

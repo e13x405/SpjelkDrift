@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { View } from "react-native";
 import type { Schemas } from "@spjelkdrift/api";
-import { klokke } from "../lib/utkall";
 import { Knapp } from "./Knapp";
 import { Segment } from "./Segment";
+import { klokke } from "../lib/klokke";
 
 type Om = "15" | "30" | "45" | "60";
 const VALG: { verdi: Om; navn: string; etikett: string }[] = [

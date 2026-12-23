@@ -89,8 +89,7 @@ export default function Meg() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        {ettKart && <Tilbake onPress={() => router.navigate("/")} />}
-        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Meg</Text>
+        {ettKart ? <Tilbake onPress={() => router.navigate("/")} tittel="Meg" /> : <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Meg</Text>}
         {/* Navnet øverst åpner kontoen, som i Innstillinger på iPhone. */}
         <Gruppe>
           <Rad
@@ -146,7 +145,7 @@ export default function Meg() {
 }
 
 const styles = StyleSheet.create({
-  innhold: { padding: 16, paddingTop: 8, gap: 2 },
+  innhold: { padding: 16, paddingTop: 4, gap: 2 },
   tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8, paddingHorizontal: 4, marginBottom: 12 },
   loggUt: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
 });

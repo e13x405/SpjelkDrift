@@ -10,6 +10,7 @@ import { hent } from "../lib/sesongdrift";
 import { api } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { Tilbake } from "../components/Tilbake";
+import { klokke } from "../lib/klokke";
 
 type Time = Schemas["TimeEntry"];
 type Fravaer = Schemas["Absence"];
@@ -25,7 +26,6 @@ const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const varighet = (min: number) => `${Math.floor(min / 60)} t ${String(min % 60).padStart(2, "0")} min`;
 const dato = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
-const klokke = (s: string) => new Date(s).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
 
 export default function MineTimer() {
   const { c, radius } = useTheme();
@@ -73,8 +73,7 @@ export default function MineTimer() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>Mine timer</Text>
+        <Tilbake tittel="Mine timer" />
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/ny-time")}
@@ -150,7 +149,6 @@ export default function MineTimer() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
   tilbake: { minHeight: 48, justifyContent: "center" },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   forKnapp: { minHeight: 48, borderWidth: 1, justifyContent: "center", alignItems: "center", marginTop: 8 },
   ukevalg: { flexDirection: "row", alignItems: "center", marginTop: 12 },
   pil: { minHeight: 48, minWidth: 64, justifyContent: "center", alignItems: "center" },

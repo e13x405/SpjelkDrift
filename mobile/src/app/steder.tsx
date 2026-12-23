@@ -74,8 +74,7 @@ export default function Steder() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={styles.topp}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>Steder</Text>
+        <Tilbake tittel="Steder" />
         <View style={{ justifyContent: "center" }}>
         <TextInput
           value={sok}
@@ -97,7 +96,7 @@ export default function Steder() {
         />
       </View>
       {somKart ? (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, marginTop: 12 }}>
           <MapView
             style={StyleSheet.absoluteFill}
             initialRegion={midt()}
@@ -188,7 +187,6 @@ export default function Steder() {
 const styles = StyleSheet.create({
   topp: { paddingHorizontal: 16, paddingTop: 4, gap: 8 },
   innhold: { padding: 16 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   sok: { paddingLeft: 40, paddingRight: 12, fontSize: 17 },
   velger: { flexDirection: "row", padding: 3, marginBottom: 4 },
   valg: { flex: 1, alignItems: "center", justifyContent: "center" },
