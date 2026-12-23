@@ -94,7 +94,7 @@ async fn fakturagrunnlag_fra_tur_og_timer(pool: sqlx::PgPool) {
         &format!("/api/sesongdrift/turer/{tur}/punkter"),
         Some(&ole),
         o,
-        Some(json!({ "points": [{ "t": t(5), "lat": 59.9, "lon": 10.7 }, { "t": t(20), "lat": 59.9, "lon": 10.7 }] })),
+        Some(json!({ "points": (5..=20).map(|m| json!({ "t": t(m), "lat": 59.9, "lon": 10.7 })).collect::<Vec<_>>() })),
     )
     .await;
     call(

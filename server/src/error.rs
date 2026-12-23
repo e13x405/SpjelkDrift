@@ -33,6 +33,9 @@ pub enum AppError {
     /// Skjemaet er fylt ut feil. Meldingen kan vises til brukeren.
     #[error("{0}")]
     Invalid(String),
+    /// Tidspunktet er fram i tid. Klokka på telefonen går feil, og appen skal prøve igjen i stedet for å gi opp.
+    #[error("Tidspunktet er i fremtiden. Sjekk klokka på telefonen.")]
+    ClockAhead,
     #[error("For mange forsøk. Vent litt og prøv igjen.")]
     TooManyRequests,
     #[error("Kartjenesten for å følge veien er ikke tilgjengelig")]
@@ -64,6 +67,7 @@ impl AppError {
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "bad_request"),
             AppError::Conflict(_) => (StatusCode::CONFLICT, "conflict"),
             AppError::Invalid(_) => (StatusCode::UNPROCESSABLE_ENTITY, "invalid"),
+            AppError::ClockAhead => (StatusCode::TOO_EARLY, "clock_ahead"),
             AppError::TooManyRequests => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
             AppError::SnapUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "snap_unavailable"),
             // Kobling til noe som ikke finnes i organisasjonen (fremmednøkkel).

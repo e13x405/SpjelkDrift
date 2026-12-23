@@ -338,6 +338,32 @@ async fn sier_hva_som_ikke_er_gjort(pool: PgPool) {
     assert!(n.epost("drift@nabo.no").await.is_empty());
 }
 
+/// Glemmer sjåføren å avslutte og starter en ny tur, er den forrige over, og kunden skal ikke vente på den.
+#[sqlx::test]
+async fn ny_tur_i_stedet_for_avslutt(pool: PgPool) {
+    let n = Natt::ny(pool).await;
+    n.slaa_paa().await;
+    n.kjor(&[0]).await;
+    n.marker(0, Some("ferdig")).await;
+    n.vent().await;
+    assert!(n.lia_epost().await.is_empty(), "Lia vei gjenstår");
+    sqlx::query("DELETE FROM jobs WHERE kind = 'kundemelding'")
+        .execute(&n.pool)
+        .await
+        .unwrap();
+
+    let (s, r) = n
+        .ole(
+            "POST",
+            "/api/sesongdrift/turer",
+            json!({ "id": Uuid::new_v4(), "started_at": Utc::now().to_rfc3339() }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    n.vent().await;
+    assert_eq!(n.lia_epost().await.len(), 1);
+}
+
 #[sqlx::test]
 async fn angring_foer_og_etter_meldingen(pool: PgPool) {
     let n = Natt::ny(pool).await;

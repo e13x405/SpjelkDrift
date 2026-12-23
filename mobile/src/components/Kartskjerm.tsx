@@ -88,8 +88,8 @@ function visAvstand(m: number) {
 
 const tilKart = (p: { lat: number; lon: number }) => ({ latitude: p.lat, longitude: p.lon });
 
-function visVarighet(fraIso: string) {
-  const min = Math.max(0, Math.round((Date.now() - Date.parse(fraIso)) / 60_000));
+function visVarighet(fraIso: string, tilIso: string) {
+  const min = Math.max(0, Math.round((Date.parse(tilIso) - Date.parse(fraIso)) / 60_000));
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} t ${min % 60} min`;
 }
 
@@ -416,15 +416,19 @@ export function Kartskjerm() {
   /** Kort oppsummering etter turen, så sjåføren ser at den er lagret. */
   async function avsluttTuren() {
     if (!tur) return;
-    const oppsummering = [visVarighet(tur.started_at), stops.length > 0 ? `${ferdige} av ${stops.length} steder` : ""].filter(Boolean).join(" · ");
+    const oppsummert = (slutt: string) =>
+      [visVarighet(tur.started_at, slutt), stops.length > 0 ? `${ferdige} av ${stops.length} steder` : "", tilkoblet ? "" : "sendes når du har dekning"].filter(Boolean).join(" · ");
     // På ett kart blir oppsummeringen stående i arket til sjåføren er ferdig med den.
-    if (ettKart) setFerdigTur({ navn: tur.route_name ?? "Tur uten rute", om: tilkoblet ? oppsummering : `${oppsummering} · sendes når du har dekning`, ruteId: tur.route_id ?? null, stops });
-    await avslutt();
+    const vis = (slutt: string) => setFerdigTur({ navn: tur.route_name ?? "Tur uten rute", om: oppsummert(slutt), ruteId: tur.route_id ?? null, stops });
+    if (ettKart) vis(new Date().toISOString());
+    // En glemt tur kan ha vært ferdig før nå. Da er det den tiden som gjelder.
+    const slutt = (await avslutt()) ?? new Date().toISOString();
+    if (ettKart) vis(slutt);
     // «Angre» i en beskjed som står igjen, gjelder ikke når turen er slutt.
     if (ettKart) return lukkMelding();
     meld({
       tekst: "Turen er avsluttet",
-      undertekst: tilkoblet ? oppsummering : `${oppsummering} · sendes når du har dekning`,
+      undertekst: oppsummert(slutt),
       tone: tilkoblet ? "ok" : "venter",
       plass: "topp",
     });

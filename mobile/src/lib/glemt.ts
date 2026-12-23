@@ -3,7 +3,7 @@
 import * as Notifications from "expo-notifications";
 
 const ID = "tur-glemt";
-const ETTER_MIN = 45;
+export const ETTER_MIN = 45;
 /** Så ofte flyttes varselet mens bilen kjører. */
 const FLYTT_HVERT_MS = 5 * 60_000;
 

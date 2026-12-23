@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT v.site_id, v.arrived_at AS \"arrived_at!\", v.left_at AS \"left_at!\"\n             FROM site_visits v\n            WHERE v.trip_id = $1 AND v.arrived_at IS NOT NULL AND v.left_at IS NOT NULL\n              AND v.status IS DISTINCT FROM 'hoppet_over'",
+  "query": "SELECT v.site_id, COALESCE(v.arrived_at, v.status_at) AS \"arrived_at!\", COALESCE(v.left_at, v.status_at) AS \"left_at!\"\n             FROM site_visits v\n            WHERE v.trip_id = $1 AND v.status IS DISTINCT FROM 'hoppet_over'\n              AND (v.arrived_at IS NOT NULL OR v.status = 'ferdig')",
   "describe": {
     "columns": [
       {
@@ -26,9 +26,9 @@
     },
     "nullable": [
       false,
-      true,
-      true
+      null,
+      null
     ]
   },
-  "hash": "eb6e4e571e10120025ae3dce7fc0eb3cb9a0879cde7c408358bfe64d7d97a19e"
+  "hash": "be6295fe2f77e9cdc6cd03e3243ada51b01872a2c141bd91003d0af5eed5b59e"
 }

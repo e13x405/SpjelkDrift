@@ -25,9 +25,9 @@
       ]
     },
     "nullable": [
-      false,
-      false,
-      true
+      true,
+      true,
+      false
     ]
   },
   "hash": "6fbeb2d2c4df158c1234ae9d98f09195e93b7519f3d189de1e36363cd40e95f0"

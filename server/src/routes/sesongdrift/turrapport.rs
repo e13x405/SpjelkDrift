@@ -318,21 +318,29 @@ async fn load(tx: &mut Tx, trip: TripRow, q: &TripReportQuery) -> AppResult<Data
         .filter(|s| q.customer_id.is_none_or(|id| s.customer_id == Some(id)))
         .collect();
     let ids: Vec<Uuid> = sites.iter().map(|s| s.stop.site_id).collect();
+    // En glemt tur avsluttes tilbake i tid. Da ligger det punkter fra etterpå, da bilen bare sto parkert.
+    let until = trip.ended_at.map(|t| t + chrono::Duration::minutes(2));
     // Samme regel som når besøk registreres (turer::detect_visits).
     let inside = sqlx::query!(
         r#"SELECT s.id, p.recorded_at
              FROM trip_points p
              JOIN sites s ON s.id = ANY($2)
                          AND ST_DWithin(COALESCE(s.shape, s.position)::geography, p.position::geography, s.radius_m)
-            WHERE p.trip_id = $1 AND (p.accuracy_m IS NULL OR p.accuracy_m <= $3)"#,
+            WHERE p.trip_id = $1 AND (p.accuracy_m IS NULL OR p.accuracy_m <= $3)
+              AND ($4::timestamptz IS NULL OR p.recorded_at <= $4)"#,
         trip.id,
         &ids,
         VISIT_MAX_ACCURACY_M,
+        until,
     )
     .fetch_all(&mut **tx)
     .await?;
     for r in inside {
-        if let Some(s) = sites.iter_mut().find(|s| s.stop.site_id == r.id) {
+        // Forbikjøring er ikke et besøk, så et tidspunkt ville motsagt «Ikke registrert på denne turen».
+        if let Some(s) = sites
+            .iter_mut()
+            .find(|s| s.stop.site_id == r.id && s.stop.status != StopStatus::Venter)
+        {
             s.inside.insert(r.recorded_at);
         }
     }
@@ -341,9 +349,11 @@ async fn load(tx: &mut Tx, trip: TripRow, q: &TripReportQuery) -> AppResult<Data
         r#"SELECT recorded_at AS t, ST_X(position) AS "lon!", ST_Y(position) AS "lat!", accuracy_m AS accuracy
              FROM trip_points
             WHERE trip_id = $1 AND (accuracy_m IS NULL OR accuracy_m <= $2)
+              AND ($3::timestamptz IS NULL OR recorded_at <= $3)
             ORDER BY recorded_at"#,
         trip.id,
         VISIT_MAX_ACCURACY_M,
+        until,
     )
     .fetch_all(&mut **tx)
     .await?;
