@@ -4,16 +4,17 @@ import type { Schemas } from "@spjelkdrift/api";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { AKTIVITETER, sesongdrift, type Kollega, type Sted } from "../lib/sesongdrift";
+import { AKTIVITETER, sesongdrift, type Aktivitet, type Kollega, type Sted } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
 import { mittSvar } from "../lib/utkall";
 import { antallSteder, naar, omRuten, ruteMerke, tildeling, type useStart } from "../lib/useStart";
+import { ANDRE, VANLIGE } from "./AktivitetValg";
 import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
 import { Knapp } from "./Knapp";
-import { Profilbilde } from "./Profilbilde";
+import { Segment } from "./Segment";
 import { Skuff } from "./Skuff";
 import { UtkallSvar } from "./UtkallSvar";
 import { klokke } from "../lib/klokke";
@@ -119,12 +120,8 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
   const ord = sok.toLocaleLowerCase("nb").split(/\s+/).filter(Boolean);
   const stederIRuten = (rute?.site_ids ?? []).map((id) => steder.find((s) => s.id === id)).filter((s): s is Sted => !!s);
   const maskin = rute && tildeling(rute)?.equipment_name;
-  const lenke = (tekst: string, l: Liste, etikett: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={etikett} accessibilityState={{ expanded: apen && vist === l }} onPress={() => vis(l)} hitSlop={{ top: 4, bottom: 4 }} style={({ pressed }) => [styles.pille, { backgroundColor: c.raised, opacity: pressed ? 0.6 : 1 }]}>
-      <Text style={{ color: c.text, fontSize: 16, fontWeight: "500" }}>{tekst}</Text>
-      <Ikon navn={apen && vist === l ? "opp" : "ned"} farge={c.muted} str={16} />
-    </Pressable>
-  );
+  const annen = ANDRE.find((a) => a.verdi === aktivitet);
+  const jobb = AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn;
   const strek = (i: number) => i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line };
   const valgrad = (key: string, i: number, tekst: string, under: string | null, valgt: boolean, velg: () => void) => (
     <Pressable
@@ -150,24 +147,45 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
       apen={apen}
       onApen={onApen}
       topp={
-        <View style={styles.rad}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: apen }} accessibilityHint="Viser stedene på ruten" onPress={() => onApen(!apen)} style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text style={[styles.navn, { color: c.text }]} numberOfLines={2}>{rute?.name ?? "Uten rute"}</Text>
-            <Text style={{ color: c.muted, fontSize: 16 }} numberOfLines={1}>
-              {rute ? [omRuten(rute), maskin].filter(Boolean).join(" · ") : "Kjør fritt, eller velg en rute"}
-            </Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Meg" onPress={() => router.navigate("/meg")} hitSlop={8}>
-            <Profilbilde brukerId={me?.user.id} navn={me?.user.name} str={size.touchTarget} />
-          </Pressable>
+        <View style={{ gap: 3 }}>
+          <View style={styles.rad}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: apen }} accessibilityHint="Viser stedene på ruten" onPress={() => onApen(!apen)} style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.navn, { color: c.text }]} numberOfLines={2}>{rute?.name ?? "Uten rute"}</Text>
+            </Pressable>
+            {/* Står ved navnet på ruten, så det er tydelig hva som byttes. */}
+            {ruter.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={rute ? "Bytt rute" : "Velg rute"}
+                accessibilityState={{ expanded: apen && vist === "ruter" }}
+                onPress={() => vis("ruter")}
+                hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+                style={({ pressed }) => [styles.pille, { backgroundColor: c.raised, opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{rute ? "Bytt rute" : "Velg rute"}</Text>
+              </Pressable>
+            )}
+          </View>
+          <Text style={{ color: c.muted, fontSize: 16 }} numberOfLines={1}>
+            {rute ? [omRuten(rute), maskin].filter(Boolean).join(" · ") : "Kjør fritt, eller velg en rute"}
+          </Text>
         </View>
       }
       fast={
         <View style={{ gap: 14, paddingTop: 14 }}>
-          <View style={styles.lenker}>
-            {lenke(AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn ?? "Brøyting", "aktivitet", "Velg brøyting, strøing eller annet")}
-            {ruter.length > 0 && lenke(rute ? "Bytt rute" : "Velg rute", "ruter", "Velg en annen rute")}
-          </View>
+          {/* Alle valgene synes, så sjåføren ser hva turen blir uten å åpne noe. */}
+          <Segment<Aktivitet | "andre">
+            valg={[
+              ...AKTIVITETER.filter((a) => VANLIGE.includes(a.verdi)),
+              { verdi: "andre", navn: annen?.navn ?? "Annet …", etikett: "Andre typer jobb" },
+            ]}
+            valgt={annen ? "andre" : aktivitet}
+            onVelg={(v) => {
+              if (v === "andre") return vis("aktivitet");
+              void velgAktivitet(v);
+              if (vist === "aktivitet") onApen(false);
+            }}
+          />
           {lovet && (
             <Pressable accessibilityRole="button" accessibilityHint="Åpner utkallet" onPress={() => router.push({ pathname: "/utkall/[id]", params: { id: lovet.id } })} style={[styles.lenke, { minHeight: size.touchTarget }]}>
               <Text style={{ color: c.muted, fontSize: 16 }}>{lovetTekst(lovet, me?.user.id)}</Text>
@@ -177,11 +195,14 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
           {feil && <Text style={[styles.feil, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
           <Avviste maks={2} />
           {ventende > 0 && <Text style={{ color: c.muted, fontSize: 15 }}>{ventende} punkter fra forrige tur venter på å bli sendt.</Text>}
-          <Knapp tekst={starter ? "Starter …" : "Start tur"} onPress={() => void startTur()} opptatt={starter} disabled={!klar} />
+          <Knapp tekst={starter ? "Starter …" : jobb && aktivitet !== "annet" ? `Start ${jobb.toLocaleLowerCase("nb")}` : "Start tur"} onPress={() => void startTur()} opptatt={starter} disabled={!klar} />
         </View>
       }
     >
-      <View style={{ paddingTop: 12, gap: 10 }}>
+      <View style={{ paddingTop: 16, gap: 10 }}>
+        <Text accessibilityRole="header" style={[styles.over, { color: c.muted }]}>
+          {vist === "ruter" ? "Velg rute" : vist === "aktivitet" ? "Velg type jobb" : "Steder på ruten"}
+        </Text>
         {vist === "ruter" && ruter.length > 5 && (
           <TextInput
             value={sok}
@@ -194,7 +215,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
           />
         )}
         <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: maksHoyde }}>
-          {vist === "aktivitet" && AKTIVITETER.map((a, i) => valgrad(a.verdi, i, a.navn, null, a.verdi === aktivitet, () => void velgAktivitet(a.verdi)))}
+          {vist === "aktivitet" && ANDRE.map((a, i) => valgrad(a.verdi, i, a.navn, null, a.verdi === aktivitet, () => void velgAktivitet(a.verdi)))}
           {vist === "ruter" &&
             [...sorterteRuter.filter((r) => ord.every((o) => r.name.toLocaleLowerCase("nb").includes(o))), null].map((r, i) =>
               valgrad(r?.id ?? "uten", i, r?.name ?? "Uten rute", r && `${antallSteder(r)}${ruteMerke(r, dineRuter.includes(r), sistRute)}`, r?.id === rute?.id, () => setValgtRute(r?.id ?? null)),
@@ -238,8 +259,7 @@ const styles = StyleSheet.create({
   over: { fontSize: 15, fontWeight: "600" },
   navn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
   rad: { flexDirection: "row", alignItems: "center", gap: 12 },
-  lenker: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  pille: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingLeft: 16, paddingRight: 12, borderRadius: 20 },
+  pille: { justifyContent: "center", minHeight: 40, paddingHorizontal: 16, borderRadius: 20 },
   lenke: { flexDirection: "row", alignItems: "center", gap: 4 },
   feil: { padding: 12, fontSize: 15 },
   valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },

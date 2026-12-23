@@ -9,8 +9,8 @@ import { Ikon } from "./Ikon";
 import { Segment } from "./Segment";
 
 /** De to vanligste ligger framme. Resten ligger bak det siste feltet, som viser navnet når en av dem er valgt. */
-const VANLIGE: Aktivitet[] = ["broyting", "stroing"];
-const ANDRE = AKTIVITETER.filter((a) => !VANLIGE.includes(a.verdi));
+export const VANLIGE: Aktivitet[] = ["broyting", "stroing"];
+export const ANDRE = AKTIVITETER.filter((a) => !VANLIGE.includes(a.verdi));
 
 export function AktivitetValg() {
   const { c, radius, size } = useTheme();

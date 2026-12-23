@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Lettere å velge jobb og rute før turen
+- Brøyting, strøing og annet står framme som tydelige valg, og startknappen sier hva du starter, for eksempel «Start strøing».
+- «Bytt rute» står rett ved navnet på ruten. Bildet ditt, som åpner «Meg», er flyttet opp til knappene på kartet.
+
 ### Appen har fått et løft i utseendet
 - Stedene på kartet har samme nummer som i listen, så du ser rekkefølgen før du starter. Ferdige steder får grønn hake.
 - Ruta og veien er tydeligere på kartet, og «47 min» og en strek viser hvor langt du er kommet på turen.

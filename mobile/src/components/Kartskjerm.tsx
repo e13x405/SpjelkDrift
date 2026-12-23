@@ -33,6 +33,7 @@ import { MykInn } from "./MykInn";
 import { Portkode } from "./Portkode";
 import { Ikon, type IkonNavn } from "./Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "./NettBanner";
+import { Profilbilde } from "./Profilbilde";
 import { PosisjonVarsel } from "./PosisjonVarsel";
 import { erExpoGo } from "../lib/gps";
 import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
@@ -130,7 +131,7 @@ export function Kartskjerm() {
   const { c, flis, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
   const { klar, tur, ruter, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
-  const { ettKart } = useMeg();
+  const { ettKart, me } = useMeg();
   const valg = useStart();
   const { tilgang } = valg;
   /** Turen som nettopp ble avsluttet, med stedene slik de ble. */
@@ -705,6 +706,12 @@ export function Kartskjerm() {
             </View>
           )}
           {!enkel && ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
+          {/* Et utkall er høyt, og på små telefoner trenger det plassen. */}
+          {!tur && !valg.ubesvarteUtkall[0] && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Meg" onPress={() => router.navigate("/meg")} style={[styles.ikonknapp, { width: size.touchTarget, height: size.touchTarget }]}>
+              <Profilbilde brukerId={me?.user.id} navn={me?.user.name} str={32} />
+            </Pressable>
+          )}
           {tur && !enkel && ikonknapp("kamera", "Ta bilde", () => void taBilde())}
           {tur && !enkel && ikonknapp("pluss", "Merk noe her, eller lagre et nytt sted", merkNoeHer)}
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
