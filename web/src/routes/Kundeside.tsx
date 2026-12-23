@@ -11,6 +11,7 @@ import { ForsteGangPassord } from "./ForsteGangPassord";
 import { leggBildePaForesporsel } from "../lib/kjerne";
 import { Ikon } from "../ikoner";
 import { Badge, ErrorText, PrimaryButton, SecondaryButton, Switch, TextArea } from "../ui";
+import { datoOgKlokke, klokke } from "../lib/tekst";
 
 const statusTekst: Record<string, { tekst: string; tone: "neutral" | "info" | "ok" | "warn" }> = {
   apen: { tekst: "Mottatt", tone: "neutral" },
@@ -53,16 +54,15 @@ const apneBroyterapport = () => apneFil(() => api.GET("/api/kundeside/broyterapp
 const dato = (d: string) => new Date(d).toLocaleDateString("nb-NO", { dateStyle: "medium" });
 const overEttAr = (d: string) => Date.now() - new Date(d).getTime() > 365 * 86_400_000;
 
-const tid = (iso: string) => new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
+const tid = (iso: string) => datoOgKlokke(iso, { dateStyle: "medium" });
 
-/** «I dag 06:40», «I går 22:15» eller «3. jan. 06:40». */
+/** «I dag 06.40», «I går 22.15» eller «3. jan. 06.40». */
 function naar(iso: string): string {
   const d = new Date(iso);
-  const klokke = d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
   const dager = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000);
-  if (dager === 0) return `I dag ${klokke}`;
-  if (dager === 1) return `I går ${klokke}`;
-  return `${d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} ${klokke}`;
+  if (dager === 0) return `I dag ${klokke(iso)}`;
+  if (dager === 1) return `I går ${klokke(iso)}`;
+  return `${d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} ${klokke(iso)}`;
 }
 
 export const kundesideQuery = {

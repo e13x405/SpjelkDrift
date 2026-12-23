@@ -130,7 +130,7 @@ fn is_gap(a: &Point, b: &Point) -> bool {
 }
 
 /// Oppholdene på et sted. Er bilen borte (eller GPS-en taus mens den flyttet seg) i over tre minutter, er det
-/// et nytt opphold, så «02:10–02:20 og 05:00–05:10» ikke blir til tre timer på stedet.
+/// et nytt opphold, så «02.10–02.20 og 05.00–05.10» ikke blir til tre timer på stedet.
 fn passes(points: &[Point], inside: &HashSet<DateTime<Utc>>) -> Vec<Pass> {
     let mut out: Vec<Pass> = Vec::new();
     let mut last: Option<usize> = None;
@@ -254,12 +254,12 @@ impl Clock {
     }
 
     fn at(&self, t: DateTime<Utc>) -> String {
-        let format = if self.dated { "%d.%m. kl. %H:%M" } else { "%H:%M" };
+        let format = if self.dated { "%d.%m. kl. %H.%M" } else { "%H.%M" };
         t.with_timezone(&oslo_offset(t)).format(format).to_string()
     }
 
     fn range(&self, p: &Pass) -> String {
-        let end = p.to.with_timezone(&oslo_offset(p.to)).format("%H:%M").to_string();
+        let end = p.to.with_timezone(&oslo_offset(p.to)).format("%H.%M").to_string();
         let start = self.at(p.from);
         if start.ends_with(&end) {
             start
@@ -1218,10 +1218,10 @@ mod tests {
         };
         for t in [text(None, Some(lia)).await, text(Some(lia_sted), None).await] {
             assert!(t.contains("Lia p-plass"), "{t}");
-            assert!(t.contains("Lia p-plass, 02:02") && !t.contains("Underveis"), "{t}");
-            // To besøk, ikke 02:01–02:23.
-            assert!(t.contains("02:01–02:02") && t.contains("02:22–02:23"), "{t}");
-            assert!(t.contains("Telefonen sendte ingen posisjon 02:23–02:40"), "{t}");
+            assert!(t.contains("Lia p-plass, 02.02") && !t.contains("Underveis"), "{t}");
+            // To besøk, ikke 02.01–02.23.
+            assert!(t.contains("02.01–02.02") && t.contains("02.22–02.23"), "{t}");
+            assert!(t.contains("Telefonen sendte ingen posisjon 02.23–02.40"), "{t}");
             for secret in ["Moen", "Kari"] {
                 assert!(!t.contains(secret), "«{secret}» skal ikke være med: {t}");
             }
@@ -1231,10 +1231,10 @@ mod tests {
             whole.contains("Moen nord") && whole.contains("Til internt bruk"),
             "{whole}"
         );
-        assert!(whole.contains("Posisjonen manglet 02:04–02:20, 02:23–02:40"), "{whole}");
+        assert!(whole.contains("Posisjonen manglet 02.04–02.20, 02.23–02.40"), "{whole}");
         assert!(!whole.contains("Kari"), "{whole}");
         assert!(
-            whole.contains("Moen nord, 02:02") && whole.contains("Underveis, 02:02"),
+            whole.contains("Moen nord, 02.02") && whole.contains("Underveis, 02.02"),
             "{whole}"
         );
     }

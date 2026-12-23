@@ -32,6 +32,8 @@ export function arealM2(ring: Position[]): number {
 const tall = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 });
 
 export const visMeter = (m: number) => (m >= 10_000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${tall.format(m)} m`);
+/** Hvor langt noen har kjørt. En sjåfør tenker i kilometer, så her holder én desimal. */
+export const visKjort = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${tall.format(m)} m`);
 export const visAreal = (m2: number) =>
   m2 >= 1_000_000 ? `${(m2 / 1_000_000).toFixed(1).replace(".", ",")} km²` : `${tall.format(m2)} m²`;
 

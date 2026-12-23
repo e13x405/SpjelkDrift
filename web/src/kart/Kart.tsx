@@ -14,7 +14,7 @@ import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Kartsok } from "./Kartsok";
 import type { Lag } from "./lag";
-import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, NORGE, type Grunnkart } from "./grunnkart";
+import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, lagreUtsnitt, NORGE, sistUtsnitt, type Grunnkart } from "./grunnkart";
 
 maplibregl.setWorkerUrl(arbeidstrad);
 
@@ -58,8 +58,7 @@ export function Kart({
     const m = new maplibregl.Map({
       container: boks.current!,
       style: grunnstil(grunnkart),
-      center: NORGE.center,
-      zoom: NORGE.zoom,
+      ...(sistUtsnitt() ?? NORGE),
       attributionControl: { compact: false },
       doubleClickZoom: false,
       dragRotate: false,
@@ -67,7 +66,9 @@ export function Kart({
     });
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-    m.on("load", () => setKart(m));
+    // Ikke «load»: den venter på kartflisene, så steder og biler kom først når hele bakgrunnen var hentet.
+    m.once("style.load", () => setKart(m));
+    m.on("moveend", () => lagreUtsnitt(m.getCenter().toArray(), m.getZoom()));
     return () => {
       setKart(null);
       m.remove();
@@ -122,7 +123,7 @@ export function Kart({
               onClick={() => setGrunnkart(k.id)}
               className={
                 "h-12 rounded-control px-3.5 text-sm " +
-                (grunnkart === k.id ? "bg-action font-semibold text-on-action" : "font-medium text-text hover:bg-raised")
+                (grunnkart === k.id ? "bg-raised font-semibold text-text" : "font-medium text-text hover:bg-raised")
               }
             >
               {k.navn}

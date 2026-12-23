@@ -22,7 +22,7 @@ import { stedPunkt } from "../../lib/rute";
 import { useKjorevei } from "./kjorevei";
 import { OmradeFormKart, OmradeFormPanel, omradeTekst, useOmradeForm } from "./OmradeForm";
 import { RodeRapport } from "./RodeRapport";
-import { Empty, ErrorText, Field, Laster, PrimaryButton, SecondaryButton } from "../../ui";
+import { Empty, ErrorText, Field, Laster, PrimaryButton, SecondaryButton, Utvid } from "../../ui";
 import type { Position } from "geojson";
 import type { LngLatBoundsLike } from "maplibre-gl";
 import { Velger } from "../../Velger";
@@ -761,10 +761,11 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               <Velger etikett="Fast maskin" plassholder="Ingen fast" valg={maskinValg} verdi={maskin} onVelg={setMaskin} tomValg="Ingen fast maskin" />
             )}
             {rute && (
-              <details className="rounded-control border border-line px-3" open={bytter.length > 0}>
-                <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold">
-                  Bytt for én natt{bytter.length > 0 ? ` (${bytter.length})` : ""}
-                </summary>
+              <Utvid
+                className="rounded-control border border-line px-3"
+                open={bytter.length > 0}
+                tittel={<span className="text-sm font-semibold">Bytt for én natt{bytter.length > 0 ? ` (${bytter.length})` : ""}</span>}
+              >
                 <div className="space-y-3 pb-3">
                   {bytter.length > 0 && (
                     <ul className="divide-y divide-line">
@@ -793,7 +794,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                     Lagre bytte
                   </SecondaryButton>
                 </div>
-              </details>
+              </Utvid>
             )}
 
               {rute && (
@@ -977,7 +978,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   })}
                 </ol>
               )}
-              {kjoreparr.length > 0 && (
+              {/* Uten veinett (OSRM) er det ingen kjørevei å vise, og da er valget bare i veien. */}
+              {kjoreparr.length > 0 && !kjoreFeilet && (
                 <div className="mt-2">
                   <label className="flex min-h-12 items-center gap-2 text-sm">
                     <input
@@ -994,7 +996,6 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                       {kjoreVenter && <span className="text-muted"> · henter …</span>}
                     </span>
                   </label>
-                  {kjoreFeilet && <p className="text-sm text-muted">Veinettet svarer ikke, så kjøreveien vises ikke.</p>}
                 </div>
               )}
               {iRuta.length > 0 && (
@@ -1033,7 +1034,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
           )}
         </div>
         {!aktivModus && (
-          <div className="sticky bottom-0 z-10 space-y-2 bg-bg py-2 lg:static lg:p-0">
+          <div className="sticky bottom-[calc(env(safe-area-inset-bottom)-2rem)] z-10 space-y-2 bg-bg py-2 md:-bottom-6 lg:static lg:p-0">
             <ErrorText>{lagre.error?.message}</ErrorText>
             <div className="flex gap-2">
               {!detaljer && (

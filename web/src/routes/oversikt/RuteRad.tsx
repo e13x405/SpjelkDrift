@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { settFastSjafor, settNatt, slettNatt } from "../../lib/drift";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
-import { visMinutter } from "../../lib/live";
+import { visMinutter } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { Rute } from "../../lib/typer";
 import { hentRute } from "../kunder/leggPaRute";

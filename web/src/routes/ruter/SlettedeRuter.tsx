@@ -1,7 +1,7 @@
 // Slettede ruter nederst på Ruter-siden, sammenfoldet, så en rute som ble slettet ved en feil er lett å få tilbake.
 import { useQuery } from "@tanstack/react-query";
 import { alleRuterQuery } from "../../lib/drift";
-import { ErrorText, SecondaryButton } from "../../ui";
+import { ErrorText, SecondaryButton, Utvid } from "../../ui";
 import { useHentTilbakeRute } from "./slettRute";
 
 export function SlettedeRuter() {
@@ -10,11 +10,8 @@ export function SlettedeRuter() {
   const slettet = (alle.data ?? []).filter((r) => r.archived);
   if (slettet.length === 0) return null;
   return (
-    <details>
-      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-muted">
-        {slettet.length} {slettet.length === 1 ? "slettet rute" : "slettede ruter"}
-      </summary>
-      <ul className="divide-y divide-line rounded-card bg-surface">
+    <Utvid className="text-sm font-semibold text-muted [&>summary]:px-4" tittel={`${slettet.length} ${slettet.length === 1 ? "slettet rute" : "slettede ruter"}`}>
+      <ul className="divide-y divide-line rounded-card bg-surface text-base font-normal text-text">
         {slettet.map((r) => (
           <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
             <span className="min-w-0 flex-1">
@@ -30,6 +27,6 @@ export function SlettedeRuter() {
         ))}
       </ul>
       <ErrorText>{hent.error?.message}</ErrorText>
-    </details>
+    </Utvid>
   );
 }

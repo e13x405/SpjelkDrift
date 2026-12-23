@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { appRoute } from "../router";
 import { Card, ErrorText, PrimaryButton } from "../ui";
+import { datoOgKlokke } from "../lib/tekst";
 
 const VARIGHET = [
   { timer: 4, tekst: "4 timer" },
@@ -18,7 +19,7 @@ const HANDLING: Record<string, string> = {
 };
 
 const tid = (iso: string) =>
-  new Date(iso).toLocaleString("nb-NO", { dateStyle: "medium", timeStyle: "short" });
+  datoOgKlokke(iso, { dateStyle: "medium" });
 
 export function SupportSettings() {
   const { orgId } = appRoute.useRouteContext();

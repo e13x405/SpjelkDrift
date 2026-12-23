@@ -12,6 +12,7 @@ import { orgStore, supportStore } from "./lib/api";
 import { forhand } from "./lib/forhand";
 import { meQuery } from "./lib/queries";
 import { AppShell } from "./routes/AppShell";
+import { FinnesIkke, NoeGikkGalt } from "./routes/Feilside";
 import { Login } from "./routes/Login";
 import { SideOmriss } from "./ui";
 
@@ -328,6 +329,8 @@ export function createAppRouter(queryClient: QueryClient) {
     // Kode og data hentes når musa er over lenken (se lib/forhand.ts). React Query avgjør hva som er ferskt.
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    defaultNotFoundComponent: FinnesIkke,
+    defaultErrorComponent: NoeGikkGalt,
     // Er siden ikke klar etter 200 ms, vises et stille omriss. Raske sider byttes rett over, uten animasjon.
     defaultPendingComponent: SideOmriss,
     defaultPendingMs: 200,

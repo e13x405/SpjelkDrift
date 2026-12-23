@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ryddigere rundt sidene på web
+- Klokkeslett skrives likt overalt, «04.30», også i turrapporten. Kjørte turer står i kilometer.
+- Kartet åpner der du sist var, og steder og biler vises uten å vente på bakgrunnskartet.
+- Toppen av siden er like høy overalt, og knappene for karttype er roligere.
+- På telefon ligger «Lagre» på ruta helt nede, ikke midt i listen. Hele navnet på siden får plass øverst.
+- «Å fakturere» kunne skrolles ned til en tom, hvit side. Det er rettet.
+- Er adressen feil, får du en side på norsk med vei tilbake til Hjem.
+
 ### Slett en rute
 - «Slett ruta» står nederst på ruta. Stedene, kjørte turer og rapporter beholdes, og ruta kan hentes tilbake nederst på
   Ruter-siden. En rute som kjøres eller er kalt ut akkurat nå, kan ikke slettes.

@@ -200,6 +200,19 @@ export function Tom({ ikon, tittel, children, handling, ekstra }: { ikon: IkonNa
 /** Hovedknapp som lenke (samme utseende som PrimaryButton, men ikke full bredde). */
 export const hovedKnappKlasse = "inline-flex h-14 items-center justify-center gap-2 rounded-control bg-action px-6 font-semibold text-on-action";
 
+/** Noe som er brettet sammen til man trenger det. Pila viser at raden kan åpnes. */
+export function Utvid({ tittel, open, className = "", children }: { tittel: ReactNode; open?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <details className={"group " + className} open={open}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 font-medium">{tittel}</span>
+        <Ikon navn="ned" className="shrink-0 text-muted group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 /** Av/på-bryter. Trykkflaten er 48 px høy selv om selve bryteren er mindre. */
 export function Switch({
   checked,

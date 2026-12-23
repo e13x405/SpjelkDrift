@@ -10,7 +10,7 @@ import { alleKunderQuery, avtalerQuery, kunderQuery, lagreKunde, leggIListe, rut
 import { linjeTekst, ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
 import { kundeRoute } from "../../router";
-import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom } from "../../ui";
+import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom, Utvid } from "../../ui";
 import { orgQuery } from "../../lib/queries";
 import { api } from "../../lib/api";
 import { lagreFil } from "../../lib/kjerne";
@@ -99,13 +99,12 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
         <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
         <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
         <Adressesok etikett={kunde || type !== "privat" ? "Fakturaadresse" : "Adresse"} verdi={adresse} onEndre={setAdresse} />
-        <details open={!!kunde?.customer_number || !!kunde?.note}>
-          <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Kundenummer og notat</summary>
+        <Utvid tittel="Kundenummer og notat" open={!!kunde?.customer_number || !!kunde?.note}>
           <div className="space-y-4 pt-2">
             <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
             <TextArea label="Notat" name="note" defaultValue={kunde?.note ?? ""} />
           </div>
-        </details>
+        </Utvid>
         <ErrorText>{lagre.error?.message}</ErrorText>
         <PrimaryButton type="submit" disabled={lagre.isPending}>
           {kunde ? "Lagre kunde" : "Lagre og legg inn stedet"}

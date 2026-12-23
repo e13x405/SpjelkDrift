@@ -54,7 +54,7 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
       )}
       <button onClick={() => setAlle((v) => !v)} aria-expanded={alle} className="flex min-h-12 items-center gap-1 px-1 text-sm text-muted hover:text-text">
         {alle ? "Skjul stegene" : `Se alle ${status.data.total} stegene`}
-        <span aria-hidden>{alle ? "▴" : "▾"}</span>
+        <Ikon navn={alle ? "opp" : "ned"} />
       </button>
       {alle && <ol className="grid gap-1 sm:grid-cols-2">
         {steg.map((s) => (

@@ -9,13 +9,12 @@ import { sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { alleRuterQuery, avsluttTur, heltSporQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
-import { visMeter } from "../../lib/geo";
-import { visMinutter } from "../../lib/live";
+import { visKjort } from "../../lib/geo";
 import { orgQuery } from "../../lib/queries";
 import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
-import { aktivitetNavn, grunnNavn, klokke, stedTypeNavn } from "../../lib/tekst";
+import { aktivitetNavn, grunnNavn, klokke, stedTypeNavn, visMinutter } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
 import { sesongStart } from "../../lib/timer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
@@ -137,7 +136,7 @@ export function Turlogg() {
         {sum.antall > 0 && (
           <p className="tall text-muted">
             {visMinutter(sum.min)}
-            {sum.km > 0 && ` · ${visMeter(sum.km)}`}
+            {sum.km > 0 && ` · ${visKjort(sum.km)}`}
           </p>
         )}
       </PageHeader>
@@ -192,13 +191,13 @@ export function Turlogg() {
                           </div>
                           <div className="tall truncate text-sm text-muted">
                             {t.ended_at ? `${klokke(t.started_at)}–${klokke(t.ended_at)}` : `Startet ${klokke(t.started_at)}`} · {varighet(t.started_at, t.ended_at)}
-                            {t.distance_m != null && ` · ${visMeter(t.distance_m)}`}
+                            {t.distance_m != null && ` · ${visKjort(t.distance_m)}`}
                           </div>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-x-2 sm:flex-row sm:items-center">
                           {!t.ended_at && <Badge tone="info">Pågår</Badge>}
                           {t.to_check > 0 && <Badge tone="warn">Bør sjekkes</Badge>}
-                          {t.missing_m > 0 && <Badge tone="warn">GPS mangler {visMeter(t.missing_m)}</Badge>}
+                          {t.missing_m > 0 && <Badge tone="warn">GPS mangler {visKjort(t.missing_m)}</Badge>}
                           {t.total > 0 && (
                             <span className="tall text-right text-sm text-muted">
                               {t.visited < t.total ? `${t.visited} av ${t.total} steder` : `${t.total} ${t.total === 1 ? "sted" : "steder"}`}
