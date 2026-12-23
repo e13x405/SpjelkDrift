@@ -1696,6 +1696,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/kolleger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kollegene med telefonnummer, ledere først. Du er selv med. Innleide og lesere kan være utenfor bedriften og
+         *     får bare seg selv, og SpjelkDrift-support får ingen.
+         */
+        get: operations["org_colleagues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org/kom-i-gang": {
         parameters: {
             query?: never;
@@ -1809,6 +1829,26 @@ export interface paths {
         put?: never;
         /** Lag en lenke for nytt passord til et medlem. Eldre lenker til samme person slutter å virke. */
         post: operations["passord_link_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/medlemmer/{id}/telefon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sett eller fjern telefonnummeret kollegene ser. Du kan endre ditt eget, og lederen kan endre alles.
+         *     Endringsloggen sier bare at det ble endret.
+         */
+        put: operations["brukere_set_phone"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3830,6 +3870,8 @@ export interface components {
         Customer: {
             address?: string | null;
             archived: boolean;
+            /** @description Den man ringer hos kunden. Nummeret er `phone`. */
+            contact_name?: string | null;
             /** @description Kundenummeret i regnskapssystemet. Tas med i fakturagrunnlaget. */
             customer_number?: string | null;
             email?: string | null;
@@ -3895,6 +3937,8 @@ export interface components {
         CustomerInput: {
             address?: string | null;
             archived?: boolean;
+            /** @description Den man ringer hos kunden. Nummeret er `phone`. */
+            contact_name?: string | null;
             /** @description Kundenummeret i regnskapssystemet. Tas med i fakturagrunnlaget. */
             customer_number?: string | null;
             email?: string | null;
@@ -4940,6 +4984,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Nummeret kollegene ser. Ligger på medlemskapet, og føres aldri i endringsloggen. */
+            phone?: string | null;
             role: components["schemas"]["Role"];
         };
         MemberInput: {
@@ -5111,6 +5157,8 @@ export interface components {
             /** @description E-post eller brukernavn (3–40 tegn: a–z, 0–9, punktum, bindestrek, understrek). Brukes til å logge inn. */
             login: string;
             name: string;
+            /** @description Nummeret kollegene ser. Brukes ikke for rollen kunde. */
+            phone?: string | null;
             role: components["schemas"]["Role"];
         };
         NewNeed: {
@@ -5341,6 +5389,13 @@ export interface components {
              */
             oldest_ready_at?: string | null;
         };
+        OrgColleague: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone?: string | null;
+            role: components["schemas"]["Role"];
+        };
         OrgOverview: {
             /** Format: int64 */
             brukere: number;
@@ -5402,6 +5457,10 @@ export interface components {
             current: string;
             /** @description Det nye passordet, minst 8 tegn. */
             new: string;
+        };
+        PhoneInput: {
+            /** @description Tomt fjerner nummeret. */
+            phone?: string | null;
         };
         PlacementInput: {
             /** Format: uuid */
@@ -5945,6 +6004,10 @@ export interface components {
              * @description Areal i kvadratmeter når geometrien er et område.
              */
             area_m2?: number | null;
+            contact?: null | components["schemas"]["SiteContact"];
+            /** @description Stedets egen kontaktperson. Se `contact` for hvem man skal ringe. */
+            contact_name?: string | null;
+            contact_phone?: string | null;
             /** Format: uuid */
             customer_id?: string | null;
             customer_name?: string | null;
@@ -6027,6 +6090,14 @@ export interface components {
             /** Format: date-time */
             undone_at: string;
         };
+        /** @description Den man ringer om stedet: stedets egen kontaktperson, eller kundens når stedet ikke har en. */
+        SiteContact: {
+            /** @description Kontakten er kundens, ikke stedets egen. */
+            from_customer: boolean;
+            /** @description Kontaktpersonen, eller navnet på kunden når ingen person er lagt inn. */
+            name?: string | null;
+            phone: string;
+        };
         SiteFigures: components["schemas"]["Figures"] & {
             customer_name?: string | null;
             /**
@@ -6052,6 +6123,10 @@ export interface components {
         SiteInput: {
             address?: string | null;
             archived?: boolean;
+            /** @description Kontaktperson for stedet, når det er en annen enn kundens. */
+            contact_name?: string | null;
+            /** @description Må fylles ut når `contact_name` er det. */
+            contact_phone?: string | null;
             /** Format: uuid */
             customer_id?: string | null;
             /** @description GeoJSON Point, LineString, Polygon, MultiLineString eller MultiPolygon (WGS84). */
@@ -11562,6 +11637,36 @@ export interface operations {
             };
         };
     };
+    org_colleagues: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgColleague"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     org_setup: {
         parameters: {
             query?: never;
@@ -11963,6 +12068,56 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CreatedPasswordLink"];
                 };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    brukere_set_phone: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneInput"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: {
                 headers: {

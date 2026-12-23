@@ -284,6 +284,33 @@ pub fn clean(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
+/// Telefonnummer slik det ble skrevet, men uten bokstaver og annet som ikke kan ringes. Tomt blir None.
+pub fn phone(s: Option<String>) -> Result<Option<String>, AppError> {
+    let Some(s) = clean(s) else { return Ok(None) };
+    let digits = s.chars().filter(char::is_ascii_digit).count();
+    let ok = s.chars().count() <= 30
+        && (3..=15).contains(&digits)
+        && s.chars()
+            .enumerate()
+            .all(|(i, c)| c.is_ascii_digit() || matches!(c, ' ' | '-' | '(' | ')') || (c == '+' && i == 0));
+    if ok {
+        Ok(Some(s))
+    } else {
+        Err(AppError::BadRequest(
+            "Skriv et gyldig telefonnummer, for eksempel 912 34 567".into(),
+        ))
+    }
+}
+
+/// Navnet på en kontaktperson.
+pub fn contact_name(s: Option<String>) -> Result<Option<String>, AppError> {
+    let s = clean(s);
+    if s.as_ref().is_some_and(|s| s.chars().count() > 120) {
+        return Err(AppError::BadRequest("Navnet på kontaktpersonen er for langt".into()));
+    }
+    Ok(s)
+}
+
 /// Navn som må fylles ut.
 pub fn required_name(s: &str, what: &str) -> Result<String, AppError> {
     let s = s.trim();

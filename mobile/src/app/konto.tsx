@@ -5,11 +5,14 @@ import { Knapp } from "../components/Knapp";
 import { MittProfilbilde } from "../components/Profilbilde";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { tomAlt } from "../lib/lager";
+import { meld } from "../lib/melding";
 import { api, baseUrl, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
+import { Gruppe, GruppeTittel, IkonFlis, Rad } from "../components/Liste";
+import { PassordFelt } from "../components/PassordFelt";
 import { Tilbake } from "../components/Tilbake";
 import { useMeg } from "../lib/useMeg";
 
@@ -19,10 +22,9 @@ export default function Konto() {
   const { c, radius, size } = useTheme();
   const [naa, setNaa] = useState("");
   const [nytt, setNytt] = useState("");
-  const [igjen, setIgjen] = useState("");
   const [sender, setSender] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
-  const [ferdig, setFerdig] = useState(false);
+  const [visPassord, setVisPassord] = useState(false);
   const [kalender, setKalender] = useState<{ active: boolean; last_opened_at?: string | null } | null>(null);
   const [utenKalender, setUtenKalender] = useState(false);
   const { signOut } = useSession();
@@ -106,7 +108,6 @@ export default function Konto() {
   async function lagre() {
     if (!naa) return setFeil("Skriv passordet du har nå");
     if (nytt.length < MIN) return setFeil(`Det nye passordet må ha minst ${MIN} tegn`);
-    if (nytt !== igjen) return setFeil("De to nye passordene er ikke like");
     setSender(true);
     setFeil(null);
     try {
@@ -116,10 +117,10 @@ export default function Konto() {
         return;
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setFerdig(true);
+      setVisPassord(false);
+      meld({ tekst: "Passordet er byttet" });
       setNaa("");
       setNytt("");
-      setIgjen("");
     } catch {
       setFeil("Ingen kontakt med serveren. Prøv igjen når du har dekning.");
     } finally {
@@ -127,19 +128,21 @@ export default function Konto() {
     }
   }
 
-  const felt = [
-    styles.felt,
-    { color: c.text, borderColor: c.surface, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget },
-  ];
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
         <Tilbake />
-        {me && org && <MittProfilbilde brukerId={me.user.id} navn={me.user.name} />}
+        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Konto</Text>
+        {me && org ? (
+          <MittProfilbilde brukerId={me.user.id} navn={me.user.name} epost={me.user.email} />
+        ) : (
+          <Gruppe>
+            <Rad tittel={me?.user.name ?? " "} under={me?.user.email} />
+          </Gruppe>
+        )}
         {modul("bygg") && !utenKalender && (
           <>
-        <Text style={[styles.tittel, { color: c.text }]}>Oppgaver i kalenderen</Text>
+        <GruppeTittel>Oppgaver i kalenderen</GruppeTittel>
         <Text style={{ color: c.muted, fontSize: 15 }}>
           Oppgaver med frist dukker opp i kalenderen på telefonen og oppdateres av seg selv. Lenken er personlig, ikke del den.
         </Text>
@@ -172,86 +175,43 @@ export default function Konto() {
           </>
         )}
 
-        <Text style={[styles.tittel, { color: c.text, marginTop: modul("bygg") && !utenKalender ? 16 : 0 }]}>Bytt passord</Text>
-        <Text style={{ color: c.muted, fontSize: 15 }}>
-          Du blir logget ut andre steder, for eksempel på web og andre telefoner. Her er du fortsatt logget inn.
-        </Text>
-        <TextInput
-          value={naa}
-          onChangeText={setNaa}
-          placeholder="Passordet du har nå"
-          placeholderTextColor={c.muted}
-          secureTextEntry
-          autoComplete="current-password"
-          textContentType="password"
-          style={[felt, { marginTop: 12 }]}
-        />
-        <TextInput
-          value={nytt}
-          onChangeText={setNytt}
-          placeholder={`Nytt passord (minst ${MIN} tegn)`}
-          placeholderTextColor={c.muted}
-          secureTextEntry
-          autoComplete="new-password"
-          textContentType="newPassword"
-          style={felt}
-        />
-        <TextInput
-          value={igjen}
-          onChangeText={setIgjen}
-          placeholder="Nytt passord en gang til"
-          placeholderTextColor={c.muted}
-          secureTextEntry
-          autoComplete="new-password"
-          textContentType="newPassword"
-          onSubmitEditing={lagre}
-          style={felt}
-        />
-        {ferdig && (
-          <Text style={[styles.merknad, { color: c.text, backgroundColor: c.accentBg, borderRadius: radius.control }]}>
-            Passordet er byttet.
-          </Text>
+        <View style={{ height: 6 }} />
+        {!visPassord ? (
+          <Gruppe>
+            <Rad ikon={<IkonFlis navn="lås" />} tittel="Bytt passord" onPress={() => setVisPassord(true)} />
+          </Gruppe>
+        ) : (
+          <View style={{ gap: 10 }}>
+            <PassordFelt inni navn="Passordet du har nå" verdi={naa} onVerdi={setNaa} autoFocus />
+            <PassordFelt inni nytt navn={`Nytt passord (minst ${MIN} tegn)`} verdi={nytt} onVerdi={setNytt} onFerdig={lagre} />
+            {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+            <Knapp tekst={sender ? "Lagrer …" : "Bytt passord"} onPress={lagre} opptatt={sender} />
+            <Text style={[styles.hjelp, { color: c.muted }]}>Du blir logget ut på web og andre telefoner, men ikke her.</Text>
+          </View>
         )}
 
-        {!visSlett ? (
-          <Pressable accessibilityRole="button" onPress={() => setVisSlett(true)} style={{ minHeight: size.touchTarget, justifyContent: "center", marginTop: 16 }}>
-            <Text style={{ color: c.crit, fontSize: 16 }}>Slett kontoen …</Text>
-          </Pressable>
-        ) : (
-          <>
-          <Text style={[styles.tittel, { color: c.text, marginTop: 24 }]}>Slett kontoen</Text>
-          <Text style={{ color: c.muted, fontSize: 15 }}>
-            Fjerner navn, e-post og passord og tar deg ut av alle bedrifter. Det du har registrert blir stående hos bedriften.
-          </Text>
-          <TextInput
-            value={slettPassord}
-            onChangeText={setSlettPassord}
-            placeholder="Passordet ditt"
-            placeholderTextColor={c.muted}
-            secureTextEntry
-            autoComplete="current-password"
-            textContentType="password"
-            style={felt}
-          />
-          {slettFeil && (
-            <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{slettFeil}</Text>
+        <View style={{ marginTop: 24, gap: 10 }}>
+          {!visSlett ? (
+            <Gruppe>
+              <Pressable accessibilityRole="button" onPress={() => setVisSlett(true)} style={({ pressed }) => [styles.slett, { minHeight: size.touchTarget + 8, backgroundColor: pressed ? c.raised : "transparent" }]}>
+                <Text style={{ color: c.crit, fontSize: 17 }}>Slett kontoen …</Text>
+              </Pressable>
+            </Gruppe>
+          ) : (
+            <>
+              <Text style={[styles.hjelp, { color: c.text }]}>
+                Navn, e-post og passord fjernes, og du er ute av alle bedrifter. Det du har registrert, blir stående hos bedriften.
+              </Text>
+              <PassordFelt inni navn="Passordet ditt" verdi={slettPassord} onVerdi={setSlettPassord} autoFocus />
+              {slettFeil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{slettFeil}</Text>}
+              <Pressable accessibilityRole="button" onPress={slettKonto} disabled={sletter} style={[styles.slett, { minHeight: size.touchTarget }]}>
+                <Text style={{ color: c.crit, fontSize: 17, fontWeight: "600" }}>{sletter ? "Sletter …" : "Slett kontoen min"}</Text>
+              </Pressable>
+            </>
           )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={slettKonto}
-            disabled={sletter}
-            style={{ minHeight: size.touchTarget, justifyContent: "center" }}
-          >
-            <Text style={{ color: c.crit, fontSize: 16, fontWeight: "600" }}>{sletter ? "Sletter …" : "Slett kontoen min"}</Text>
-          </Pressable>
-          </>
-        )}
+        </View>
       </ScrollView>
 
-      <View style={[styles.bunn, { borderColor: c.line }]}>
-        {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
-        <Knapp tekst={sender ? "Lagrer …" : "Bytt passord"} onPress={lagre} opptatt={sender} />
-      </View>
     </SafeAreaView>
   );
 }
@@ -259,8 +219,8 @@ export default function Konto() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
   tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
-  felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
+  hjelp: { fontSize: 15, paddingHorizontal: 4 },
+  slett: { alignItems: "center", justifyContent: "center" },
   merknad: { padding: 12, fontSize: 15 },
-  bunn: { padding: 16, paddingBottom: 8, gap: 8 },
   sekundar: { borderWidth: 1, paddingHorizontal: 16, justifyContent: "center" },
 });

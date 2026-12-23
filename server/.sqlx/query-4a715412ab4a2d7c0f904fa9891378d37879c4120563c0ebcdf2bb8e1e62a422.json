@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", m.role, m.customer_id, c.name AS \"customer_name?\",\n                  m.created_at, u.disabled_at IS NOT NULL AS \"disabled!\"\n             FROM memberships m\n             JOIN users u ON u.id = m.user_id\n             LEFT JOIN customers c ON c.id = m.customer_id\n            WHERE m.organization_id = $1 AND ($2::uuid IS NULL OR u.id = $2)\n            ORDER BY m.role = 'kunde', u.name",
+  "query": "SELECT u.id, u.name, u.email::text AS \"email!\", m.role, m.customer_id, c.name AS \"customer_name?\",\n                  m.created_at, u.disabled_at IS NOT NULL AS \"disabled!\", m.phone\n             FROM memberships m\n             JOIN users u ON u.id = m.user_id\n             LEFT JOIN customers c ON c.id = m.customer_id\n            WHERE m.organization_id = $1 AND ($2::uuid IS NULL OR u.id = $2)\n            ORDER BY m.role = 'kunde', u.name",
   "describe": {
     "columns": [
       {
@@ -42,6 +42,11 @@
         "ordinal": 7,
         "name": "disabled!",
         "type_info": "Bool"
+      },
+      {
+        "ordinal": 8,
+        "name": "phone",
+        "type_info": "Text"
       }
     ],
     "parameters": {
@@ -58,8 +63,9 @@
       true,
       false,
       false,
-      null
+      null,
+      true
     ]
   },
-  "hash": "9d7591a34e83a135d3b50c1253a42af56834f10b27c565e1335913b1af2282ec"
+  "hash": "4a715412ab4a2d7c0f904fa9891378d37879c4120563c0ebcdf2bb8e1e62a422"
 }

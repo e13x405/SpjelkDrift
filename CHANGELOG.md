@@ -8,7 +8,20 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Legg inn et bilde av deg selv under «Min konto» på web, eller trykk på navnet ditt under «Meg» i appen. En leder kan
   gjøre det for andre under Folk.
 - Bildet vises der initialene sto: ved ruten på kartet i appen, i Folk, i listen over sjåfører på Hjem når det brøytes,
-  og i «Hjelp en kollega». Kunder ser ikke bildene av de ansatte.
+  «Ring en kollega» og «Hjelp en kollega». Kunder ser ikke bildene av de ansatte.
+
+### Lettere å ringe rett person
+- Ansatte kan legge inn telefonnummeret sitt og se numrene til hverandre. I appen ligger «Ring en kollega» under «Meg»,
+  også uten datadekning. Lederen kan legge inn numre under Folk på web. Kunder og innleide ser dem ikke.
+- Kunden kan ha en kontaktperson, og et sted kan ha sin egen, for eksempel en vaktmester. Sjåføren ringer rett fra
+  stedet eller fra infoen på turen.
+
+### Kortere vei inn i appen
+- Nytt passord skrives én gang, med «Vis» ved siden av, i stedet for to ganger.
+- Telefonen spør om én ting om gangen etter innlogging: først posisjon, så varsler. Låsing med Face ID tilbys neste
+  gang du åpner appen, og aldri midt i en tur.
+- Svarer du «Jeg kommer» på et utkall fra varselet, åpnes kartet med den ruten valgt. Du kan også ombestemme deg.
+- «Konto» viser hvem du er logget inn som, og passordfeltene kommer først når du trykker «Bytt passord».
 
 ### Ett kart før, under og etter turen
 - Bedrifter med bare Brøyting får kartet som forside. Det viser hele ruten, og arket nederst har «Start tur». Når du

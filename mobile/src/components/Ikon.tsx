@@ -1,7 +1,7 @@
 // Strekikoner fra designet (24×24, tynn strek som symbolene i iOS). Fargen sendes inn fra temaet.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "opp";
+export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "opp" | "telefon";
 
 /** `fylt` brukes på den valgte fanen (hjem og person). */
 export function Ikon({ navn, farge, str = 22, fylt }: { navn: IkonNavn; farge: string; str?: number; fylt?: boolean }) {
@@ -48,6 +48,7 @@ export function Ikon({ navn, farge, str = 22, fylt }: { navn: IkonNavn; farge: s
       {navn === "kryss" && <Path d="M6 6l12 12M18 6L6 18" {...p} />}
       {navn === "ned" && <Path d="M6 9l6 6 6-6" {...p} />}
       {navn === "opp" && <Path d="M6 15l6-6 6 6" {...p} />}
+      {navn === "telefon" && <Path d="M6.5 3.5h3l1.5 4.5-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z" {...p} />}
       {navn === "stopp" && <Rect x={6} y={6} width={12} height={12} rx={2} {...p} />}
       {navn === "hake" && <Path d="M5 12l5 5 9-10" {...p} />}
       {navn === "neste" && <Path d="M9 5l7 7-7 7" {...p} />}

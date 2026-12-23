@@ -56,6 +56,10 @@ export default function Meg() {
       tittel: "Brøyting",
       valg: [
         ...(kanKjore ? [{ til: "/kolleger" as Href, navn: "Hjelp en kollega", ikon: "person" as const }] : []),
+        // Innleide ser ikke numrene til de ansatte, men kan legge inn sitt eget.
+        ...(rolle && rolle !== "leser" && rolle !== "kunde"
+          ? [{ til: "/ring" as Href, navn: rolle === "leverandor" ? "Nummeret ditt" : "Ring en kollega", ikon: "telefon" as const }]
+          : []),
         ...(kanKjore && kanKalleUt ? [{ til: "/ny-utkall" as Href, navn: "Kall ut sjåfører", ikon: "megafon" as const }] : []),
       ],
     },

@@ -44,7 +44,7 @@ export function Profilbilde({ brukerId, navn, str }: { brukerId?: string; navn?:
 }
 
 /** Mitt eget bilde, stort, med knapp for å legge til, bytte eller fjerne. */
-export function MittProfilbilde({ brukerId, navn }: { brukerId: string; navn: string }) {
+export function MittProfilbilde({ brukerId, navn, epost }: { brukerId: string; navn: string; epost: string }) {
   const { c } = useTheme();
   const versjon = useVersjon(brukerId);
   const [opptatt, setOpptatt] = useState(false);
@@ -78,6 +78,7 @@ export function MittProfilbilde({ brukerId, navn }: { brukerId: string; navn: st
     <View style={styles.mitt}>
       <Profilbilde brukerId={brukerId} navn={navn} str={104} />
       <Text style={{ color: c.text, fontSize: 22, fontWeight: "600", textAlign: "center" }}>{navn}</Text>
+      <Text style={{ color: c.muted, fontSize: 15, textAlign: "center" }}>{epost}</Text>
       <Knapp variant="tekst" tekst={versjon ? "Endre bilde" : "Legg til bilde"} onPress={spor} opptatt={opptatt} />
       {feil && <Text accessibilityRole="alert" style={{ color: c.crit, fontSize: 15, textAlign: "center" }}>{feil}</Text>}
     </View>

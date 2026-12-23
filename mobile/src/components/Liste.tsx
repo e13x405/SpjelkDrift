@@ -14,6 +14,7 @@ type Flisfarge = "bla" | "gronn" | "oransje" | "rod" | "lilla" | "gra";
 // Samme ting har samme farge overalt, som i Innstillinger på iPhone.
 const FARGE: Partial<Record<IkonNavn, Flisfarge>> = {
   person: "gronn",
+  telefon: "gronn",
   hake: "gronn",
   spill: "gronn",
   klokke: "oransje",

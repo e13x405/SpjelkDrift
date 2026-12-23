@@ -1,5 +1,6 @@
 // Mannskap > Folk: alle som er med i bedriften (filter etter ledelse, felt og kunder), invitasjoner med lenke, rolle og fjerning.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import type { Schemas } from "@spjelkdrift/api";
 import { Ikon } from "../ikoner";
@@ -9,13 +10,13 @@ import { krev, kunderQuery } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
-import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, TextButton } from "../ui";
+import { Badge, Empty, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextButton } from "../ui";
 import { Velger } from "../Velger";
 
 type Rolle = Schemas["Role"];
 type Medlem = Schemas["Member"];
 
-import { invitasjonerQuery, medlemmerQuery } from "../lib/brukere";
+import { invitasjonerQuery, lagreTelefon, medlemmerQuery } from "../lib/brukere";
 import { bekreft } from "../lib/bekreft";
 import { kopier } from "../lib/kopier";
 
@@ -54,7 +55,7 @@ export function Brukere() {
     const ord = sok.trim().toLocaleLowerCase("nb");
     return alle
       .filter((m) => gruppe === "alle" || gruppeAv(m.role) === gruppe)
-      .filter((m) => !ord || `${m.name} ${m.email} ${m.customer_name ?? ""} ${rolleNavn(m.role)}`.toLocaleLowerCase("nb").includes(ord))
+      .filter((m) => !ord || `${m.name} ${m.email} ${m.phone ?? ""} ${m.customer_name ?? ""} ${rolleNavn(m.role)}`.toLocaleLowerCase("nb").includes(ord))
       .sort((a, b) => gruppeRekkefolge.indexOf(gruppeAv(a.role)) - gruppeRekkefolge.indexOf(gruppeAv(b.role)) || a.name.localeCompare(b.name, "nb"));
   }, [alle, sok, gruppe]);
 
@@ -127,7 +128,7 @@ export function Brukere() {
               })}
           </nav>
           <div className="ml-auto w-full sm:w-72">
-            <Field label="Søk" aria-label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Navn, e-post, rolle eller kunde" />
+            <Field label="Søk" aria-label="Søk" value={sok} onChange={(e) => setSok(e.target.value)} placeholder="Navn, telefon, e-post eller rolle" />
           </div>
         </div>
         <ErrorText>{medlemmer.error?.message}</ErrorText>
@@ -152,11 +153,17 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
   const [apen, setApen] = useState(false);
   const [rolle, setRolle] = useState<Rolle>(medlem.role);
   const [kunde, setKunde] = useState(medlem.customer_id ?? "");
+  const [telefon, setTelefon] = useState(medlem.phone ?? "");
   const lagre = useMutation({
-    mutationFn: () => krev(api.PUT("/api/org/medlemmer/{id}", { params: { path: { id: medlem.id } }, body: { role: rolle, customer_id: rolle === "kunde" ? kunde || null : null } })),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["medlemmer"] });
-      setApen(false);
+    mutationFn: async () => {
+      // Først nummeret, så et ugyldig nummer stopper før rollen er endret. Kunder har nummeret sitt på kunden.
+      if (medlem.role !== "kunde" && telefon.trim() !== (medlem.phone ?? "")) await lagreTelefon(medlem.id, telefon);
+      return krev(api.PUT("/api/org/medlemmer/{id}", { params: { path: { id: medlem.id } }, body: { role: rolle, customer_id: rolle === "kunde" ? kunde || null : null } }));
+    },
+    onSuccess: () => setApen(false),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["medlemmer"] });
+      void qc.invalidateQueries({ queryKey: ["kolleger"] });
     },
   });
   const fjern = useMutation({
@@ -180,6 +187,17 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
             {megSelv && <span className="font-normal text-muted"> (deg)</span>}
           </div>
           <div className="truncate text-sm text-muted">{medlem.email}</div>
+          {medlem.phone ? (
+            <div className="text-sm">
+              <Telefon nr={medlem.phone} />
+            </div>
+          ) : (
+            megSelv && (
+              <Link to="/innstillinger/konto" className="text-sm text-link hover:underline">
+                Legg inn nummeret ditt
+              </Link>
+            )
+          )}
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm">
             <Badge tone={medlem.role === "kunde" ? "info" : "neutral"}>
               {rolleNavn(medlem.role)}
@@ -193,6 +211,11 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
       {apen && (
         <div className="space-y-3 border-t border-line bg-raised/40 px-4 py-4">
           <ProfilbildeRediger brukerId={medlem.id} navn={medlem.name} />
+          {medlem.role !== "kunde" && (
+            <div className="max-w-sm">
+              <Field label="Telefon (kollegene ser nummeret)" type="tel" autoComplete="off" value={telefon} onChange={(e) => setTelefon(e.target.value)} />
+            </div>
+          )}
           <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />
           {rolle === "kunde" && <KundeVelger verdi={kunde} onVelg={setKunde} />}
           <ErrorText>{lagre.error?.message ?? fjern.error?.message ?? passordlenke.error?.message}</ErrorText>
@@ -407,12 +430,13 @@ function LagBruker({ erAdmin, lukk, fastKunde }: { erAdmin: boolean; lukk: () =>
   const qc = useQueryClient();
   const [login, setLogin] = useState(fastKunde?.epost ?? "");
   const [navn, setNavn] = useState("");
+  const [telefon, setTelefon] = useState("");
   const [rolle, setRolle] = useState<Rolle>(fastKunde ? "kunde" : "feltarbeider");
   const [kunde, setKunde] = useState(fastKunde?.id ?? "");
   const [kopiert, setKopiert] = useState(false);
   const lag = useMutation({
     mutationFn: () =>
-      krev(api.POST("/api/org/medlemmer", { body: { login: login.trim(), name: navn.trim(), role: rolle, customer_id: rolle === "kunde" ? kunde || null : null } })),
+      krev(api.POST("/api/org/medlemmer", { body: { login: login.trim(), name: navn.trim(), role: rolle, customer_id: rolle === "kunde" ? kunde || null : null, phone: rolle === "kunde" ? null : telefon.trim() || null } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["medlemmer"] }),
   });
   const laget = lag.data;
@@ -426,6 +450,7 @@ function LagBruker({ erAdmin, lukk, fastKunde }: { erAdmin: boolean; lukk: () =>
     lag.reset();
     setLogin("");
     setNavn("");
+    setTelefon("");
     setKopiert(false);
   }
 
@@ -469,6 +494,7 @@ function LagBruker({ erAdmin, lukk, fastKunde }: { erAdmin: boolean; lukk: () =>
           onChange={(e) => setLogin(e.target.value)}
         />
         <Field label="Navn" required value={navn} onChange={(e) => setNavn(e.target.value)} />
+        {rolle !== "kunde" && <Field label="Telefon (valgfritt, kollegene ser nummeret)" type="tel" autoComplete="off" value={telefon} onChange={(e) => setTelefon(e.target.value)} />}
       </div>
       <p className="text-sm text-muted">Brukernavnet kan ha små bokstaver, tall, punktum og bindestrek.</p>
       {!fastKunde && <RolleValg verdi={rolle} onVelg={setRolle} erAdmin={erAdmin} />}

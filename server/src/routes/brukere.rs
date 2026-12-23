@@ -29,6 +29,7 @@ use crate::{
     auth::{self, Client, OrgContext, hash_password, hash_token, new_token, verify_password},
     db, epost,
     error::{AppError, AppResult, ErrorBody},
+    kinds::phone,
     roles::Role,
 };
 
@@ -50,6 +51,9 @@ pub struct Member {
     pub customer_id: Option<Uuid>,
     pub customer_name: Option<String>,
     pub created_at: DateTime<Utc>,
+    /// Nummeret kollegene ser. Ligger på medlemskapet, og føres aldri i endringsloggen.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phone: Option<String>,
     /// Kontoen er sperret av SpjelkDrift.
     pub disabled: bool,
 }
@@ -130,7 +134,7 @@ async fn check_customer(tx: &mut db::Tx, role: Role, customer_id: Option<Uuid>) 
 async fn fetch_members(tx: &mut db::Tx, org_id: Uuid, only: Option<Uuid>) -> AppResult<Vec<Member>> {
     let rows = sqlx::query!(
         r#"SELECT u.id, u.name, u.email::text AS "email!", m.role, m.customer_id, c.name AS "customer_name?",
-                  m.created_at, u.disabled_at IS NOT NULL AS "disabled!"
+                  m.created_at, u.disabled_at IS NOT NULL AS "disabled!", m.phone
              FROM memberships m
              JOIN users u ON u.id = m.user_id
              LEFT JOIN customers c ON c.id = m.customer_id
@@ -151,10 +155,27 @@ async fn fetch_members(tx: &mut db::Tx, org_id: Uuid, only: Option<Uuid>) -> App
                 customer_id: r.customer_id,
                 customer_name: r.customer_name,
                 created_at: r.created_at,
+                phone: r.phone,
                 disabled: r.disabled,
             })
         })
         .collect()
+}
+
+/// Medlemmet slik det føres i endringsloggen. Nummeret er med bare så lenge personen er med i bedriften,
+/// og loggen slettes ikke.
+fn without_phone(m: &Member) -> Member {
+    Member {
+        id: m.id,
+        name: m.name.clone(),
+        email: m.email.clone(),
+        role: m.role,
+        customer_id: m.customer_id,
+        customer_name: m.customer_name.clone(),
+        created_at: m.created_at,
+        phone: None,
+        disabled: m.disabled,
+    }
 }
 
 async fn fetch_invitations(tx: &mut db::Tx, only: Option<Uuid>) -> AppResult<Vec<Invitation>> {
@@ -195,8 +216,11 @@ async fn fetch_invitations(tx: &mut db::Tx, only: Option<Uuid>) -> AppResult<Vec
 pub async fn members(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Vec<Member>>> {
     ctx.require_manager()?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let list = fetch_members(&mut tx, ctx.org_id, None).await?;
+    let mut list = fetch_members(&mut tx, ctx.org_id, None).await?;
     tx.commit().await?;
+    if ctx.support.is_some() {
+        list.iter_mut().for_each(|m| m.phone = None);
+    }
     Ok(Json(list))
 }
 
@@ -238,7 +262,13 @@ pub async fn update_member(
         .ok_or(AppError::NotFound)?;
     audit::record(
         &mut tx,
-        ctx.audit("member.update", "user", id, Some(&before), Some(&after)),
+        ctx.audit(
+            "member.update",
+            "user",
+            id,
+            Some(&without_phone(&before)),
+            Some(&without_phone(&after)),
+        ),
     )
     .await?;
     tx.commit().await?;
@@ -275,9 +305,57 @@ pub async fn remove_member(
     .await?;
     audit::record(
         &mut tx,
-        ctx.audit("member.remove", "user", id, Some(&before), None::<&()>),
+        ctx.audit("member.remove", "user", id, Some(&without_phone(&before)), None::<&()>),
     )
     .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct PhoneInput {
+    /// Tomt fjerner nummeret.
+    pub phone: Option<String>,
+}
+
+/// Sett eller fjern telefonnummeret kollegene ser. Du kan endre ditt eget, og lederen kan endre alles.
+/// Endringsloggen sier bare at det ble endret.
+#[utoipa::path(put, operation_id = "brukere_set_phone", path = "/api/org/medlemmer/{id}/telefon", tag = "brukere",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
+    request_body = PhoneInput,
+    responses((status = 204), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn set_phone(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<PhoneInput>,
+) -> AppResult<StatusCode> {
+    ctx.require_staff()?;
+    if ctx.support.is_some() {
+        return Err(AppError::Forbidden);
+    }
+    if id != ctx.user.id {
+        ctx.require_manager()?;
+    }
+    let phone = phone(input.phone)?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    // Kunder har nummeret sitt på kunden.
+    let changed = sqlx::query_scalar!(
+        r#"UPDATE memberships m SET phone = $3
+             FROM memberships f
+            WHERE f.organization_id = m.organization_id AND f.user_id = m.user_id
+              AND m.organization_id = $1 AND m.user_id = $2 AND m.role <> 'kunde'
+        RETURNING f.phone IS DISTINCT FROM m.phone AS "changed!""#,
+        ctx.org_id,
+        id,
+        phone,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+    if changed {
+        audit::record(&mut tx, ctx.audit("member.phone", "user", id, None::<&()>, None::<&()>)).await?;
+    }
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -290,6 +368,8 @@ pub struct NewMemberInput {
     pub role: Role,
     /// Påkrevd for rollen kunde.
     pub customer_id: Option<Uuid>,
+    /// Nummeret kollegene ser. Brukes ikke for rollen kunde.
+    pub phone: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -345,6 +425,7 @@ pub async fn create_member(
     if name.chars().count() > 120 {
         return Err(AppError::BadRequest("Navnet er for langt".into()));
     }
+    let phone = phone(input.phone)?.filter(|_| input.role != Role::Kunde);
     let mut tx = ctx.begin(&state.pool).await?;
     let customer_id = check_customer(&mut tx, input.role, input.customer_id).await?;
     let finnes = sqlx::query_scalar!("SELECT id FROM users WHERE email = $1::text::citext", login)
@@ -366,11 +447,12 @@ pub async fn create_member(
     .fetch_one(&mut *tx)
     .await?;
     sqlx::query!(
-        "INSERT INTO memberships (organization_id, user_id, role, customer_id) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO memberships (organization_id, user_id, role, customer_id, phone) VALUES ($1, $2, $3, $4, $5)",
         ctx.org_id,
         user_id,
         input.role.as_str(),
         customer_id,
+        phone,
     )
     .execute(&mut *tx)
     .await?;
@@ -387,7 +469,13 @@ pub async fn create_member(
         .ok_or(AppError::NotFound)?;
     audit::record(
         &mut tx,
-        ctx.audit("member.create", "user", user_id, None::<&()>, Some(&member)),
+        ctx.audit(
+            "member.create",
+            "user",
+            user_id,
+            None::<&()>,
+            Some(&without_phone(&member)),
+        ),
     )
     .await?;
     tx.commit().await?;

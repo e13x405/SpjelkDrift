@@ -1,7 +1,8 @@
 // Låseskjermen når Face ID / Touch ID er slått på. Ligger over appen, så man kommer tilbake dit man var.
 // Telefonens egen dialog vises med en gang; knappen er for når den ble avbrutt. Under en tur låses ikke appen,
 // så sjåføren aldri må låse opp med hansker i mørket for å se ruta.
-// Spør også én gang etter innlogging om brukeren vil låse appen på denne måten.
+// Spør også én gang om brukeren vil låse appen på denne måten, men først neste gang appen åpnes: rett etter innlogging
+// spør telefonen allerede om posisjon og varsler.
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { biometriNavn, harSpurt, lasOpp, merkSpurt, settBiometri } from "../lib/biometri";
@@ -10,6 +11,9 @@ import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { Knapp } from "./Knapp";
 import { Logo } from "./Logo";
+
+/** Logget brukeren inn siden appen ble åpnet? Står utenfor, for komponenten bygges på nytt når passordet er byttet. */
+let nettoppLoggetInn = false;
 
 export function Laas() {
   const { signedIn, laast, lasOpp: apne, signOut } = useSession();
@@ -39,9 +43,10 @@ export function Laas() {
     if (signedIn && laast && !tur) void proev();
   }, [signedIn, laast]);
 
-  // Tilbudet etter innlogging, én gang per telefon.
+  // Tilbudet, én gang per telefon.
   useEffect(() => {
-    if (!signedIn || laast || !navn || spurt.current) return;
+    if (!signedIn) nettoppLoggetInn = true;
+    if (!signedIn || nettoppLoggetInn || laast || tur || !navn || spurt.current) return;
     spurt.current = true;
     void harSpurt().then((ja) => {
       if (ja) return;
@@ -56,7 +61,7 @@ export function Laas() {
         },
       ]);
     });
-  }, [signedIn, laast, navn]);
+  }, [signedIn, laast, navn, !!tur]);
 
   if (!signedIn || !laast || tur) return null;
 
