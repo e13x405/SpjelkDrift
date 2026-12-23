@@ -123,7 +123,7 @@ export default function NyttUtkall() {
     ));
   const flytt = (ms: number) => setStart((s) => (s && s.getTime() + ms > Date.now() ? new Date(s.getTime() + ms) : s));
   const tidsknapp = (tegn: string, etikett: string, ms: number) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={etikett} onPress={() => flytt(ms)} style={({ pressed }) => [styles.tidsknapp, { width: size.primaryButton, minHeight: size.touchTarget, borderRadius: radius.control, backgroundColor: c.raised, opacity: pressed ? 0.7 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={etikett} onPress={() => flytt(ms)} style={({ pressed }) => [styles.tidsknapp, { width: size.primaryButton, minHeight: size.touchTarget, borderCurve: "continuous", borderRadius: radius.control, backgroundColor: c.raised, opacity: pressed ? 0.7 : 1 }]}>
       <Text style={{ color: c.text, fontSize: 24 }}>{tegn}</Text>
     </Pressable>
   );
@@ -229,12 +229,12 @@ export default function NyttUtkall() {
           placeholder="Beskjed (valgfritt)"
           placeholderTextColor={c.muted}
           accessibilityLabel="Beskjed"
-          style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderRadius: radius.card, minHeight: size.primaryButton }]}
+          style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderCurve: "continuous", borderRadius: radius.card, minHeight: size.primaryButton }]}
         />
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line }]}>
-        {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+        {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderCurve: "continuous", borderRadius: radius.control }]}>{feil}</Text>}
         <Knapp tekst={sender ? "Sender …" : antall === 0 ? "Kall ut" : `Kall ut ${antall} ${antall === 1 ? "sjåfør" : "sjåfører"}`} onPress={() => void send()} opptatt={sender} disabled={antall === 0} />
       </View>
     </SafeAreaView>

@@ -156,7 +156,7 @@ export default function Konto() {
           <Pressable
             accessibilityRole="button"
             onPress={leggTilKalender}
-            style={[styles.sekundar, { borderColor: c.line, borderRadius: radius.control, minHeight: size.touchTarget }]}
+            style={[styles.sekundar, { borderColor: c.line, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.touchTarget }]}
           >
             <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
               {kalender?.active ? "Lag ny lenke" : "Legg til i kalenderen"}
@@ -169,7 +169,7 @@ export default function Konto() {
           )}
         </View>
         {kalenderFeil && (
-          <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{kalenderFeil}</Text>
+          <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderCurve: "continuous", borderRadius: radius.control }]}>{kalenderFeil}</Text>
         )}
           </>
         )}
@@ -183,7 +183,7 @@ export default function Konto() {
           <View style={{ gap: 10 }}>
             <PassordFelt inni navn="Passordet du har nå" verdi={naa} onVerdi={setNaa} autoFocus />
             <PassordFelt inni nytt navn={`Nytt passord (minst ${MIN} tegn)`} verdi={nytt} onVerdi={setNytt} onFerdig={lagre} />
-            {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+            {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderCurve: "continuous", borderRadius: radius.control }]}>{feil}</Text>}
             <Knapp tekst={sender ? "Lagrer …" : "Bytt passord"} onPress={lagre} opptatt={sender} />
             <Text style={[styles.hjelp, { color: c.muted }]}>Du blir logget ut på web og andre telefoner, men ikke her.</Text>
           </View>
@@ -202,7 +202,7 @@ export default function Konto() {
                 Navn, e-post og passord fjernes, og du er ute av alle bedrifter. Det du har registrert, blir stående hos bedriften.
               </Text>
               <PassordFelt inni navn="Passordet ditt" verdi={slettPassord} onVerdi={setSlettPassord} autoFocus />
-              {slettFeil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{slettFeil}</Text>}
+              {slettFeil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderCurve: "continuous", borderRadius: radius.control }]}>{slettFeil}</Text>}
               <Pressable accessibilityRole="button" onPress={slettKonto} disabled={sletter} style={[styles.slett, { minHeight: size.touchTarget }]}>
                 <Text style={{ color: c.crit, fontSize: 17, fontWeight: "600" }}>{sletter ? "Sletter …" : "Slett kontoen min"}</Text>
               </Pressable>

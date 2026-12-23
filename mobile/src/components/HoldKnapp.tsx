@@ -78,6 +78,6 @@ export function HoldKnapp({ tekst, holdTekst = "Hold inne …", ikon, onFerdig, 
 }
 
 const styles = StyleSheet.create({
-  knapp: { overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 7 },
+  knapp: { borderCurve: "continuous", overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 7 },
   innhold: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });

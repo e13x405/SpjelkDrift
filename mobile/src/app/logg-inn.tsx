@@ -21,7 +21,7 @@ export default function Login() {
   const [trengerKode, setTrengerKode] = useState(false);
   const [kode, setKode] = useState("");
 
-  const input = [styles.input, { borderColor: c.surface, backgroundColor: c.surface, color: c.text, borderRadius: radius.control, minHeight: size.primaryButton }];
+  const input = [styles.input, { borderColor: c.surface, backgroundColor: c.surface, color: c.text, borderCurve: "continuous" as const, borderRadius: radius.control, minHeight: size.primaryButton }];
 
   // Lenken kommer på e-post og åpnes i nettleseren, der det nye passordet settes.
   async function glemt() {
@@ -110,8 +110,8 @@ export default function Login() {
             <Text style={{ color: c.muted, fontSize: 14 }}>Kontoen din er beskyttet med to trinn. Skriv inn tallene som vises i appen.</Text>
           </View>
         )}
-        {error && <Text style={[styles.melding, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{error}</Text>}
-        {info && <Text style={[styles.melding, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>{info}</Text>}
+        {error && <Text style={[styles.melding, { color: c.crit, backgroundColor: c.critBg, borderCurve: "continuous", borderRadius: radius.control }]}>{error}</Text>}
+        {info && <Text style={[styles.melding, { color: c.text, backgroundColor: c.surface, borderCurve: "continuous", borderRadius: radius.control }]}>{info}</Text>}
         <View style={{ marginTop: 4 }}>
           <Knapp tekst={busy ? "Logger inn" : "Logg inn"} onPress={submit} opptatt={busy} />
         </View>

@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Appen har fått et løft i utseendet
+- Stedene på kartet har samme nummer som i listen, så du ser rekkefølgen før du starter. Ferdige steder får grønn hake.
+- Ruta og veien er tydeligere på kartet, og «47 min» og en strek viser hvor langt du er kommet på turen.
+- Arket er luftigere, med større navn og roligere lister. Etter turen står varighet, steder og klokkeslett for seg.
+- Knapper, valg og beskjeder beveger seg mykt når du trykker.
+
 ### Logg inn med Google på web
 - Koble til Google-kontoen din under Min konto, Sikkerhet, så kan du logge inn med den. En Google-konto som ikke er koblet
   til, slipper ikke inn, og har du tofaktor, må du fortsatt skrive koden. Knappen vises når Google er satt opp.

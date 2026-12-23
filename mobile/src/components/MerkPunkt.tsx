@@ -23,7 +23,7 @@ export function MerkPunkt({ stedNavn, svakGps, onVelg, onNyttSted, onAvbryt }: {
             accessibilityRole="button"
             accessibilityLabel={`Merk ${t.navn}`}
             onPress={() => onVelg(t.verdi)}
-            style={({ pressed }) => [styles.knapp, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.glove, opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.knapp, { backgroundColor: c.raised, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.glove, opacity: pressed ? 0.7 : 1 }]}
           >
             <PunktIkon punkt={{ kind: t.verdi }} str={36} />
             <Text style={{ color: c.text, fontSize: 16, fontWeight: "500", flexShrink: 1 }}>{t.navn}</Text>
@@ -33,7 +33,7 @@ export function MerkPunkt({ stedNavn, svakGps, onVelg, onNyttSted, onAvbryt }: {
           accessibilityRole="button"
           accessibilityLabel="Lagre et nytt sted her"
           onPress={onNyttSted}
-          style={({ pressed }) => [styles.knapp, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.glove, opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [styles.knapp, { backgroundColor: c.raised, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.glove, opacity: pressed ? 0.7 : 1 }]}
         >
           <View style={styles.ikon}>
             <Ikon navn="sted" farge={c.text} str={26} />

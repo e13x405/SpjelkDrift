@@ -11,7 +11,7 @@ export function NettBanner() {
   const { dekning, tilkoblet } = useTur();
   if (tilkoblet) return null;
   return (
-    <View accessibilityRole="alert" style={[styles.stripe, { backgroundColor: c.warnBg, borderRadius: radius.card }]}>
+    <View accessibilityRole="alert" style={[styles.stripe, { backgroundColor: c.warnBg, borderCurve: "continuous", borderRadius: radius.card }]}>
       <Ikon navn="ingenDekning" farge={c.warn} str={28} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: c.warn, fontSize: 18, fontWeight: "700" }}>{DEKNINGSTEKST[dekning]}</Text>

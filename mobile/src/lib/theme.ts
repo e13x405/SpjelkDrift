@@ -14,4 +14,4 @@ export function useTheme() {
 }
 
 /** Streker og kanter oppå flyfoto. Bildet er like mørkt i lys og mørk modus, så fargene er de samme i begge. */
-export const paaFoto = { ok: palett.dark.ok, kant: palett.light.surface };
+export const paaFoto = { ok: palett.dark.ok, kant: palett.light.surface, under: palett.dark.bg + "80" };

@@ -115,7 +115,7 @@ export default function Ring() {
               keyboardType="phone-pad"
               autoComplete="tel"
               textContentType="telephoneNumber"
-              style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget + 8 }]}
+              style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.touchTarget + 8 }]}
             />
             <Text style={[styles.note, { color: c.muted }]}>Ansatte i bedriften ser nummeret. Kunder ser det ikke.</Text>
             {feil && <Text style={[styles.note, { color: c.crit }]}>{feil}</Text>}

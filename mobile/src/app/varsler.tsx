@@ -43,7 +43,7 @@ export default function Varsler() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} refreshControl={<RefreshControl refreshing={laster} onRefresh={hent} />}>
         <Tilbake tittel="Varsler" />
-        {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+        {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderCurve: "continuous", borderRadius: radius.control }]}>{feil}</Text>}
         {liste?.items.length === 0 && <Tom ikon="bjelle" tittel="Ingen varsler" />}
         {!!liste?.items.length && (
           <Gruppe>

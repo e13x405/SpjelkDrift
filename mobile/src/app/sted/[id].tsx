@@ -71,8 +71,8 @@ export default function Sted() {
 
   const apne = oppgaver.filter((o) => o.site_id === id && (o.status === "apen" || o.status === "pagar"));
 
-  const kort = [styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }];
-  const rad = [styles.rad, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card, minHeight: size.touchTarget }];
+  const kort = [styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderCurve: "continuous" as const, borderRadius: radius.card }];
+  const rad = [styles.rad, { backgroundColor: c.surface, borderColor: c.line, borderCurve: "continuous" as const, borderRadius: radius.card, minHeight: size.touchTarget }];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>

@@ -13,14 +13,13 @@ import { antallSteder, naar, omRuten, ruteMerke, tildeling, type useStart } from
 import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
 import { Knapp } from "./Knapp";
-import { Rad } from "./Liste";
 import { Profilbilde } from "./Profilbilde";
 import { Skuff } from "./Skuff";
 import { UtkallSvar } from "./UtkallSvar";
 import { klokke } from "../lib/klokke";
 
 /** Turen som nettopp ble avsluttet. */
-export type FerdigTur = { navn: string; om: string };
+export type FerdigTur = { navn: string; tall: { verdi: string; navn: string }[]; usendt: boolean };
 
 type Props = {
   valg: ReturnType<typeof useStart>;
@@ -82,9 +81,22 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
     return (
       <View style={styles.enkelt}>
         <View style={{ gap: 4 }}>
-          <Text style={[styles.over, { color: c.ok }]}>Turen er avsluttet</Text>
+          <View style={styles.ferdigTopp}>
+            <View style={[styles.hake, { backgroundColor: c.ok }]}>
+              <Ikon navn="hake" farge={c.surface} str={14} tykk />
+            </View>
+            <Text style={[styles.over, { color: c.ok }]}>Turen er avsluttet</Text>
+          </View>
           <Text style={[styles.navn, { color: c.text }]} numberOfLines={2}>{ferdig.navn}</Text>
-          <Text style={{ color: c.muted, fontSize: 16 }}>{ferdig.om}</Text>
+          <View style={styles.tall}>
+            {ferdig.tall.map((t) => (
+              <View key={t.navn} accessible accessibilityLabel={`${t.navn}: ${t.verdi}`} style={{ gap: 1 }}>
+                <Text style={[styles.verdi, { color: c.text }]}>{t.verdi}</Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>{t.navn}</Text>
+              </View>
+            ))}
+          </View>
+          {ferdig.usendt && <Text style={{ color: c.muted, fontSize: 15, marginTop: 4 }}>Sendes når du har dekning.</Text>}
           {kollega && (
             <Text style={{ color: c.text, fontSize: 17, marginTop: 6 }}>
               {fornavn} har {kollega.remaining} {kollega.remaining === 1 ? "sted" : "steder"} igjen.
@@ -108,9 +120,9 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
   const stederIRuten = (rute?.site_ids ?? []).map((id) => steder.find((s) => s.id === id)).filter((s): s is Sted => !!s);
   const maskin = rute && tildeling(rute)?.equipment_name;
   const lenke = (tekst: string, l: Liste, etikett: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={etikett} accessibilityState={{ expanded: apen && vist === l }} onPress={() => vis(l)} style={[styles.lenke, { minHeight: size.touchTarget }]}>
-      <Text style={{ color: c.link, fontSize: 17, fontWeight: "500" }}>{tekst}</Text>
-      <Ikon navn={apen && vist === l ? "opp" : "ned"} farge={c.link} str={16} />
+    <Pressable accessibilityRole="button" accessibilityLabel={etikett} accessibilityState={{ expanded: apen && vist === l }} onPress={() => vis(l)} hitSlop={{ top: 4, bottom: 4 }} style={({ pressed }) => [styles.pille, { backgroundColor: c.raised, opacity: pressed ? 0.6 : 1 }]}>
+      <Text style={{ color: c.text, fontSize: 16, fontWeight: "500" }}>{tekst}</Text>
+      <Ikon navn={apen && vist === l ? "opp" : "ned"} farge={c.muted} str={16} />
     </Pressable>
   );
   const strek = (i: number) => i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line };
@@ -151,7 +163,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
         </View>
       }
       fast={
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 14, paddingTop: 14 }}>
           <View style={styles.lenker}>
             {lenke(AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn ?? "Brøyting", "aktivitet", "Velg brøyting, strøing eller annet")}
             {ruter.length > 0 && lenke(rute ? "Bytt rute" : "Velg rute", "ruter", "Velg en annen rute")}
@@ -164,7 +176,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
           )}
           {feil && <Text style={[styles.feil, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
           <Avviste maks={2} />
-          {ventende > 0 && <Text style={{ color: c.muted, fontSize: 15, marginBottom: 6 }}>{ventende} punkter fra forrige tur venter på å bli sendt.</Text>}
+          {ventende > 0 && <Text style={{ color: c.muted, fontSize: 15 }}>{ventende} punkter fra forrige tur venter på å bli sendt.</Text>}
           <Knapp tekst={starter ? "Starter …" : "Start tur"} onPress={() => void startTur()} opptatt={starter} disabled={!klar} />
         </View>
       }
@@ -181,7 +193,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
             style={{ color: c.text, fontSize: 17, paddingHorizontal: 14, backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }}
           />
         )}
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: maksHoyde, backgroundColor: c.raised, borderRadius: radius.card }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: maksHoyde }}>
           {vist === "aktivitet" && AKTIVITETER.map((a, i) => valgrad(a.verdi, i, a.navn, null, a.verdi === aktivitet, () => void velgAktivitet(a.verdi)))}
           {vist === "ruter" &&
             [...sorterteRuter.filter((r) => ord.every((o) => r.name.toLocaleLowerCase("nb").includes(o))), null].map((r, i) =>
@@ -189,14 +201,26 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
             )}
           {vist === "steder" &&
             stederIRuten.map((s, i) => (
-              <View key={s.id} style={strek(i)}>
-                <Rad
-                  ikon={<Text style={[styles.nummer, { color: c.muted }]}>{i + 1}</Text>}
-                  tittel={s.name}
-                  under={s.last_done_at ? `Sist brøytet ${naar(s.last_done_at)}` : undefined}
-                  onPress={() => router.push({ pathname: "/sted/[id]", params: { id: s.id } })}
-                />
-              </View>
+              <Pressable
+                key={s.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: "/sted/[id]", params: { id: s.id } })}
+                style={({ pressed }) => [styles.stopp, { minHeight: size.primaryButton + 4, opacity: pressed ? 0.5 : 1 }]}
+              >
+                {/* Streken binder stedene sammen i den rekkefølgen de kjøres, med samme nummer som på kartet. */}
+                <View style={styles.spor}>
+                  <View style={[styles.sporstrek, { backgroundColor: i > 0 ? c.line : "transparent" }]} />
+                  <View style={[styles.nummer, { borderColor: c.ok }]}>
+                    <Text allowFontScaling={false} style={[styles.nummerTekst, { color: c.text }]}>{i + 1}</Text>
+                  </View>
+                  <View style={[styles.sporstrek, { backgroundColor: i < stederIRuten.length - 1 ? c.line : "transparent" }]} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 1, paddingVertical: 8 }}>
+                  <Text style={{ color: c.text, fontSize: 17, fontWeight: "500" }} numberOfLines={1}>{s.name}</Text>
+                  {!!s.last_done_at && <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>Sist brøytet {naar(s.last_done_at)}</Text>}
+                </View>
+                <Ikon navn="neste" farge={c.muted} str={16} />
+              </Pressable>
             ))}
         </ScrollView>
       </View>
@@ -212,11 +236,20 @@ function lovetTekst(u: Schemas["Callout"], meg: string | undefined) {
 const styles = StyleSheet.create({
   enkelt: { paddingTop: 20, gap: 12 },
   over: { fontSize: 15, fontWeight: "600" },
-  navn: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  navn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
   rad: { flexDirection: "row", alignItems: "center", gap: 12 },
-  lenker: { flexDirection: "row", gap: 24 },
+  lenker: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pille: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingLeft: 16, paddingRight: 12, borderRadius: 20 },
   lenke: { flexDirection: "row", alignItems: "center", gap: 4 },
-  feil: { padding: 12, fontSize: 15, marginBottom: 8 },
-  valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
-  nummer: { width: 24, fontSize: 17, textAlign: "center", fontVariant: ["tabular-nums"] },
+  feil: { padding: 12, fontSize: 15 },
+  valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+  stopp: { flexDirection: "row", alignItems: "center", gap: 14 },
+  spor: { alignSelf: "stretch", alignItems: "center", width: 28 },
+  sporstrek: { flex: 1, width: 2 },
+  nummer: { minWidth: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  nummerTekst: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  ferdigTopp: { flexDirection: "row", alignItems: "center", gap: 8 },
+  hake: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  tall: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 8, marginTop: 10, marginBottom: 4 },
+  verdi: { fontSize: 22, fontWeight: "600", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
 });
