@@ -6189,6 +6189,11 @@ export interface components {
             /** @description Tomt fjerner nummeret. */
             phone?: string | null;
         };
+        /**
+         * @description Hva bildet fra turen dokumenterer.
+         * @enum {string}
+         */
+        PhotoKind: "skade" | "bil_i_veien" | "hinder" | "annet";
         PlacementInput: {
             /** Format: uuid */
             id: string;
@@ -7333,9 +7338,17 @@ export interface components {
         TripPhoto: {
             /** Format: uuid */
             id: string;
+            kind?: null | components["schemas"]["PhotoKind"];
+            /**
+             * Format: double
+             * @description Der sjåføren satte nålen i kartet. Null på bilder fra eldre utgaver av appen.
+             */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
             /**
              * Format: uuid
-             * @description Stedet bilen sto på. Null når bildet er tatt underveis.
+             * @description Stedet bildet hører til. Null når det er tatt underveis.
              */
             site_id?: string | null;
             /** Format: date-time */
@@ -15907,10 +15920,15 @@ export interface operations {
             query: {
                 /** @description Id laget av appen. Samme id sendt to ganger lagres én gang. */
                 id: string;
-                /** @description Stedet bilen sto på. Uten sted blir bildet bare med i den interne rapporten. */
+                /** @description Stedet bildet hører til. Uten sted blir bildet bare med i den interne rapporten. */
                 site_id?: string;
                 /** @description Når bildet ble tatt, fra telefonen. */
                 at?: string;
+                /** @description Hva bildet viser. */
+                kind?: components["schemas"]["PhotoKind"];
+                /** @description Punktet i kartet. Et punkt som ikke går an, blir borte, men bildet lagres. */
+                lat?: number;
+                lon?: number;
             };
             header?: {
                 /** @description Organisasjonen. Settes av API-klienten. */

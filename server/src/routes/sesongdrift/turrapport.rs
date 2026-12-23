@@ -34,7 +34,7 @@ use crate::{
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
     kartutsnitt::Utsnitt,
-    kinds::{StopStatus, TripActivity},
+    kinds::{PhotoKind, StopStatus, TripActivity},
     modules::Module,
     pdf::{CONTENT_W, Column, MapDrawing, OrgLogo, Pdf, Weight, color},
     routes::{brannvern::pdf_response, profil},
@@ -80,6 +80,7 @@ impl TripReportQuery {
 struct Photo {
     id: Uuid,
     site_id: Option<Uuid>,
+    kind: Option<PhotoKind>,
     taken_at: DateTime<Utc>,
     /// Klart for PDF-en. None når formatet ikke kan vises.
     jpeg: Option<Vec<u8>>,
@@ -390,7 +391,7 @@ async fn load_photos(tx: &mut Tx, trip_id: Uuid, sites: &[Site], q: &TripReportQ
     let site_ids: Vec<Uuid> = sites.iter().map(|s| s.stop.site_id).collect();
     let whole = q.site_id.is_none() && q.customer_id.is_none();
     let rows = sqlx::query!(
-        r#"SELECT p.file_id, p.site_id, p.taken_at, f.data
+        r#"SELECT p.file_id, p.site_id, p.kind, p.taken_at, f.data
              FROM trip_photos p
              JOIN files f ON f.id = p.file_id
             WHERE p.trip_id = $1 AND p.file_id = ANY($2)
@@ -409,6 +410,7 @@ async fn load_photos(tx: &mut Tx, trip_id: Uuid, sites: &[Site], q: &TripReportQ
             .map(|r| Photo {
                 id: r.file_id,
                 site_id: r.site_id,
+                kind: r.kind.as_deref().and_then(|k| PhotoKind::from_db(k).ok()),
                 taken_at: r.taken_at,
                 jpeg: turbilder::for_report(&r.data),
             })
@@ -419,7 +421,7 @@ async fn load_photos(tx: &mut Tx, trip_id: Uuid, sites: &[Site], q: &TripReportQ
     Ok(photos)
 }
 
-/// Bildene, stedet for stedet i samme rekkefølge som tabellen, med klokkeslett under hvert.
+/// Bildene, stedet for stedet i samme rekkefølge som tabellen, med hva det er, sted og klokkeslett under hvert.
 fn photo_section(pdf: &mut Pdf, data: &Data, clock: &Clock) -> Vec<PhotoSpot> {
     if data.photos.is_empty() {
         return Vec::new();
@@ -441,7 +443,11 @@ fn photo_section(pdf: &mut Pdf, data: &Data, clock: &Clock) -> Vec<PhotoSpot> {
             let Some(jpeg) = &p.jpeg else { continue };
             ids.push(p.id);
             files.push(("image/jpeg".to_string(), jpeg.clone()));
-            captions.push(format!("{name}, {}", clock.at(p.taken_at)));
+            let what = p.kind.and_then(PhotoKind::label);
+            captions.push(match what {
+                Some(what) => format!("{what}. {name}, {}", clock.at(p.taken_at)),
+                None => format!("{name}, {}", clock.at(p.taken_at)),
+            });
         }
     }
     let placed = pdf.captioned_photos(&files, &captions);

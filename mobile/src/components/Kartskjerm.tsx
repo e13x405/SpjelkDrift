@@ -13,7 +13,8 @@ import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "./AvsluttOversikt";
 import { BilMarkor } from "./BilMarkor";
-import { hentBilde } from "./Bilder";
+import { AvvikBilde, type NyttAvviksbilde } from "./AvvikBilde";
+import { AvvikMerker } from "./AvvikMerker";
 import { Knapp } from "./Knapp";
 import { Logo } from "./Logo";
 import { HoldKnapp } from "./HoldKnapp";
@@ -35,7 +36,7 @@ import { Ikon, type IkonNavn } from "./Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "./NettBanner";
 import { PosisjonVarsel } from "./PosisjonVarsel";
 import { erExpoGo } from "../lib/gps";
-import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
+import { lagreTurbilde, lesTuravvik, slettTurbilde, taVarePaBilde, type LagretAvvik } from "../lib/kjerne";
 import { lukkMelding, meld } from "../lib/melding";
 import { hvaErFeil, kanLeses } from "../lib/posisjonstilgang";
 import { HAR_SATELLITT, useKartvalg, useVisMerker, type Kartlag } from "../lib/kartvalg";
@@ -51,7 +52,7 @@ import { useVei } from "../lib/useVei";
 import { klokke } from "../lib/klokke";
 import { langs, punkterKamera, veiKamera } from "../lib/vei";
 import { spor, vedEndring } from "../lib/lager";
-import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
+import { AKTIVITETER, avvikNavn, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
 import { naermesteSted, omStedet, punkterRundt, punktType, VIS_KODE_M, type PunktType } from "../lib/stedsinfo";
 import { paaFoto, useTheme } from "../lib/theme";
 import { tilStopp, useTur } from "../lib/tur";
@@ -157,6 +158,10 @@ export function Kartskjerm() {
   const [nyttHer, setNyttHer] = useState<{ lat: number; lon: number } | null>(null);
   // Det samme når noe skal merkes: der bilen sto da knappen ble trykket.
   const [merkHer, setMerkHer] = useState<{ lat: number; lon: number; sted: { id: string; name: string }; svakGps: boolean } | null>(null);
+  /** Kameraet er åpent, eller bildet er tatt og skal merkes. */
+  const [fotograferer, setFotograferer] = useState(false);
+  /** Avvikene som er lagret på denne turen. */
+  const [avvik, setAvvik] = useState<LagretAvvik[]>([]);
   const [na, setNa] = useState(Date.now());
   const { height: skjermHoyde, width: skjermBredde } = useWindowDimensions();
   const [arkHoyde, setArkHoyde] = useState(0);
@@ -241,7 +246,13 @@ export function Kartskjerm() {
     setArk(false);
     setVisLag(false);
     setFolg(true);
-    if (tur) setFerdigTur(null);
+    setFotograferer(false);
+    setAvvik([]);
+    if (!tur) return;
+    setFerdigTur(null);
+    let borte = false;
+    void lesTuravvik(tur.id).then((a) => !borte && setAvvik(a));
+    return () => void (borte = true);
   }, [tur?.id]);
 
   // Sporet leses fra telefonen, høyst hvert 5. sekund.
@@ -549,28 +560,29 @@ export function Kartskjerm() {
     });
   }
 
+  /** Lukker kameraet og sier hva som ble lagret. Nålen avgjør stedet, så bildet ikke havner hos feil kunde. */
+  async function lagreAvvik(a: NyttAvviksbilde) {
+    if (!tur) return;
+    const fil = await taVarePaBilde(a.uri);
+    const id = await lagreTurbilde(tur.id, { site_id: a.sted?.site_id ?? null, at: a.at, kind: a.kind, punkt: a.punkt }, fil);
+    setAvvik(await lesTuravvik(tur.id));
+    setFotograferer(false);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    void synkNa();
+    meld({
+      tekst: `${avvikNavn(a.kind)} lagret`,
+      undertekst: [a.sted?.name, !tilkoblet && "Sendes når du har dekning"].filter(Boolean).join(" · ") || undefined,
+      tone: tilkoblet ? "ok" : "venter",
+      plass: "topp",
+      valg: { tekst: "Angre", gjor: () => void slettTurbilde(id).then(async () => { setAvvik(await lesTuravvik(tur.id)); void synkNa(); }) },
+    });
+  }
   /**
    * Bildet hører til stedet bilen står på, også når det nettopp er markert ferdig. Er bilen ikke framme noe sted,
    * er det tatt underveis: å gjette på neste sted kunne sendt bildet til feil kunde.
    */
-  async function taBilde() {
-    if (!tur) return;
-    // Stedet leses før kameraet åpnes, så det ikke skifter mens bildet tas.
-    const alle = stops.map((s) => ({ ...s, flater: omrader.find((o) => o.siteId === s.site_id)?.flater }));
-    const sted = framme ? neste : posisjon && posisjon.noyaktighet <= 50 ? stedetHer(posisjon, alle) : undefined;
-    const fil = await hentBilde(true);
-    if (!fil) return;
-    const id = await lagreTurbilde(tur.id, sted?.site_id ?? null, fil);
-    lukk();
-    void synkNa();
-    meld({
-      tekst: sted ? `Bilde lagret: ${sted.name}` : "Bilde lagret uten sted",
-      undertekst: tilkoblet ? undefined : "Lagret på telefonen, sendes når du har dekning",
-      tone: tilkoblet ? "ok" : "venter",
-      plass: "topp",
-      valg: { tekst: "Angre", gjor: () => void slettTurbilde(id).then(synkNa) },
-    });
-  }
+  const avvikSteder = fotograferer ? stops.map((s) => ({ ...s, flater: omrader.find((o) => o.siteId === s.site_id)?.flater })) : [];
+  const avvikStedet = !fotograferer ? undefined : framme && neste ? avvikSteder.find((s) => s.site_id === neste.site_id) : posisjon && posisjon.noyaktighet <= 50 ? stedetHer(posisjon, avvikSteder) : undefined;
 
   // «Ferdig» trengs bare der jobben gjøres, eller når GPS-en ikke kan si hvor bilen er. Ellers krysses det av i listen.
   const visFerdig = !!neste && (paaStedet || gps !== "god");
@@ -597,6 +609,13 @@ export function Kartskjerm() {
   /** Rekkefølgen på ruten, før turen. Har ruten mange steder, blir tallene bare rot. */
   const visNummer = !tur && !!kartRute && !(ferdigTur && !utkallRute) && stops.length <= NUMMER_MAKS;
 
+  // Under Kartverkets kart ligger Apples flyfoto uten navn. Med «standard» tegner iPhone sine egne veinavn oppå.
+  const mapType = Platform.OS === "android" ? "none" : lag === "satellitt" ? "hybrid" : kilde.url ? "satellite" : "standard";
+  const fliser = kilde.url && (
+    <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
+  );
+  const demping = <Polygon coordinates={DEMPET} fillColor={demp ? c.bg + "73" : "transparent"} strokeColor="transparent" strokeWidth={0} zIndex={-1} />;
+
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <MapView
@@ -609,8 +628,7 @@ export function Kartskjerm() {
               ? { latitude: stops[0].lat, longitude: stops[0].lon, latitudeDelta: 0.02, longitudeDelta: 0.02 }
               : NORGE
         }
-        // Under Kartverkets kart ligger Apples flyfoto uten navn. Med «standard» tegner iPhone sine egne veinavn oppå.
-        mapType={Platform.OS === "android" ? "none" : lag === "satellitt" ? "hybrid" : kilde.url ? "satellite" : "standard"}
+        mapType={mapType}
         // Apples logo og «Juridisk» skal synes, så de flyttes opp over arket.
         appleLogoInsets={kilde.url ? undefined : { left: 12, bottom: overArket, top: 0, right: 0 }}
         legalLabelInsets={kilde.url ? undefined : { right: 12, bottom: overArket, top: 0, left: 0 }}
@@ -631,13 +649,11 @@ export function Kartskjerm() {
         }}
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
-        {kilde.url && (
-          <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
-        )}
+        {fliser}
         {/* iPhone legger en flate som endres, øverst. Skifter kartet eller streken, legges derfor alt på nytt i riktig rekkefølge. */}
         <Fragment key={`${lag}-${scheme}-${!!linje}-${omrade?.id ?? ""}`}>
           {/* Kartverket har ikke et mørkt kart. Står alltid her, også gjennomsiktig: iPhone legger det som kommer sist, øverst, og da ville rutene blitt dempet. */}
-          <Polygon coordinates={DEMPET} fillColor={demp ? c.bg + "73" : "transparent"} strokeColor="transparent" strokeWidth={0} zIndex={-1} />
+          {demping}
           <RuteTegning foto={foto} dempet={!!linje} veier={ruteveier} />
           {omrade && <OmradeTegning foto={foto} omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
           {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={foto ? paaFoto.ok + "B3" : c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
@@ -668,6 +684,7 @@ export function Kartskjerm() {
           />
         ))}
         <StedPunkter punkter={punkter} />
+        <AvvikMerker avvik={avvik} />
         {posisjon && <BilMarkor glid={glid} />}
       </MapView>
 
@@ -705,7 +722,7 @@ export function Kartskjerm() {
             </View>
           )}
           {!enkel && ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
-          {tur && !enkel && ikonknapp("kamera", "Ta bilde", () => void taBilde())}
+          {tur && !enkel && ikonknapp("kamera", "Ta bilde av avvik", () => { lukk(); setVisLag(false); setFotograferer(true); })}
           {tur && !enkel && ikonknapp("pluss", "Merk noe her, eller lagre et nytt sted", merkNoeHer)}
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
           {!folg && ikonknapp("folg", tur ? "Følg bilen" : "Vis hele ruten", () => setFolg(true))}
@@ -971,6 +988,20 @@ export function Kartskjerm() {
           onMarker={(s, status) => settStatus(s.site_id, status, status === "ferdig" && s.left_at ? Date.parse(s.left_at) : undefined)}
           onFortsett={() => setUmarkerte(null)}
           onAvslutt={() => void avsluttTuren()}
+        />
+      )}
+
+      {tur && fotograferer && (
+        <AvvikBilde
+          pos={posisjon}
+          stedet={avvikStedet ?? null}
+          steder={avvikSteder}
+          reserve={neste ?? stops[0] ?? null}
+          kart={{ mapType, userInterfaceStyle: scheme }}
+          kartlag={<>{fliser}{demping}</>}
+          kreditt={kilde.kreditt}
+          onLagre={lagreAvvik}
+          onLukk={() => setFotograferer(false)}
         />
       )}
     </View>

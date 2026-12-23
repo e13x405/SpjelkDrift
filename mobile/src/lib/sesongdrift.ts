@@ -37,6 +37,16 @@ export const GRUNNER: { verdi: Grunn; navn: string }[] = [
   { verdi: "ikke_behov", navn: "Ikke behov" },
 ];
 
+export type Avvikstype = Schemas["PhotoKind"];
+/** Hva bildet viser. Få valg og ingen tekst å skrive, for sjåføren har hansker på. */
+export const AVVIKSTYPER: { verdi: Avvikstype; navn: string }[] = [
+  { verdi: "skade", navn: "Skade" },
+  { verdi: "bil_i_veien", navn: "Bil i veien" },
+  { verdi: "hinder", navn: "Hinder" },
+  { verdi: "annet", navn: "Annet" },
+];
+export const avvikNavn = (k: Avvikstype | null) => AVVIKSTYPER.find((t) => t.verdi === k && k !== "annet")?.navn ?? "Avvik";
+
 /** Kallet nådde ikke serveren (ingen dekning, tidsavbrudd). Prøv igjen senere. */
 export class IkkeKontakt extends Error {}
 

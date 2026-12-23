@@ -13506,7 +13506,7 @@
           {
             "name": "site_id",
             "in": "query",
-            "description": "Stedet bilen sto på. Uten sted blir bildet bare med i den interne rapporten.",
+            "description": "Stedet bildet hører til. Uten sted blir bildet bare med i den interne rapporten.",
             "required": false,
             "schema": {
               "type": "string",
@@ -13521,6 +13521,34 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Hva bildet viser.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PhotoKind"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "description": "Punktet i kartet. Et punkt som ikke går an, blir borte, men bildet lagres.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
             }
           }
         ],
@@ -25163,6 +25191,16 @@
           }
         }
       },
+      "PhotoKind": {
+        "type": "string",
+        "description": "Hva bildet fra turen dokumenterer.",
+        "enum": [
+          "skade",
+          "bil_i_veien",
+          "hinder",
+          "annet"
+        ]
+      },
       "PlacementInput": {
         "type": "object",
         "required": [
@@ -28604,13 +28642,39 @@
             "type": "string",
             "format": "uuid"
           },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoKind",
+                "description": "Hva bildet viser. Null når sjåføren ikke har valgt."
+              }
+            ]
+          },
+          "lat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Der sjåføren satte nålen i kartet. Null på bilder fra eldre utgaver av appen."
+          },
+          "lon": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
           "site_id": {
             "type": [
               "string",
               "null"
             ],
             "format": "uuid",
-            "description": "Stedet bilen sto på. Null når bildet er tatt underveis."
+            "description": "Stedet bildet hører til. Null når det er tatt underveis."
           },
           "taken_at": {
             "type": "string",

@@ -1,7 +1,7 @@
 // Strekikoner fra designet (24×24, tynn strek som symbolene i iOS). Fargen sendes inn fra temaet.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "opp" | "telefon";
+export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "lys" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "opp" | "telefon";
 
 /** `fylt` brukes på den valgte fanen (hjem og person), `tykk` når ikonet er så lite at en tynn strek blir borte. */
 export function Ikon({ navn, farge, str = 22, fylt, tykk }: { navn: IkonNavn; farge: string; str?: number; fylt?: boolean; tykk?: boolean }) {
@@ -95,6 +95,7 @@ export function Ikon({ navn, farge, str = 22, fylt, tykk }: { navn: IkonNavn; fa
         </>
       )}
       {navn === "sirkel" && <Circle cx={12} cy={12} r={8} {...p} />}
+      {navn === "lys" && <Path d="M13 2L5 14h6l-1 8 9-13h-6z" {...p} />}
       {navn === "kamera" && (
         <>
           <Path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" {...p} />

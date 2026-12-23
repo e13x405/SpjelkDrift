@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Tydeligere bilder av avvik på turen
+- Kameraet er en del av appen, med stor utløser og lys til bruk om natten.
+- Etter bildet velger du hva avviket er, og drar kartet så nålen står der det er. Bildet følger stedet nålen står på, og du
+  kan bytte. Er alt riktig fra før, holder det å trykke «Lagre avviket».
+- Avvikene vises på kartet på turen og i Turlogg. Turrapporten skriver hva bildet viser.
+
 ### Appen har fått et løft i utseendet
 - Stedene på kartet har samme nummer som i listen, så du ser rekkefølgen før du starter. Ferdige steder får grønn hake.
 - Ruta og veien er tydeligere på kartet, og «47 min» og en strek viser hvor langt du er kommet på turen.

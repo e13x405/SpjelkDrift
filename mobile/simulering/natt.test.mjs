@@ -44,7 +44,8 @@ const ferdig = async (t, sted) => {
 async function tabilde(t, tur, sted) {
   const fil = `file:///dokumenter/bilder/${Math.random()}.jpg`;
   t.filer.set(fil, JPEG);
-  return t.app.kjerne.lagreTurbilde(tur, sted?.id ?? null, fil);
+  const b = { site_id: sted?.id ?? null, at: new Date(klokke.na).toISOString(), kind: "skade", punkt: sted && { lat: sted.pos[0] + 0.0002, lon: sted.pos[1] } };
+  return t.app.kjerne.lagreTurbilde(tur, b, fil);
 }
 const status = (tur, sted) => tur.stops.find((s) => s.site_id === sted.id);
 
@@ -117,7 +118,9 @@ async function kjorNatta() {
     await b.broyt(5);
     turer.karisBilde = await tabilde(t, id, a);
     const angret = await tabilde(t, id, a);
+    assert.equal((await t.app.kjerne.lesTuravvik(id)).length, 2);
     await t.app.kjerne.slettTurbilde(angret);
+    assert.deepEqual((await t.app.kjerne.lesTuravvik(id)).map((x) => x.id), [turer.karisBilde]);
     await ferdig(t, a);
     // Feiltrykk på feil sted, angret med en gang.
     await ferdig(t, e);
@@ -402,7 +405,8 @@ test("Kari: hele turen uten dekning", async () => {
   assert.deepEqual([a, b, c, d, e].map((s) => s.status), ["ferdig", "hoppet_over", "ferdig", "ferdig", "besokt"]);
   assert.equal(b.skip_reason, "bil_i_veien");
   assert.equal(e.check, "ikke_markert");
-  assert.deepEqual(t.photos.map((p) => [p.id, p.site_id]), [[turer.karisBilde, ruter[1].steder[0].id]]);
+  const her = ruter[1].steder[0];
+  assert.deepEqual(t.photos.map((p) => [p.id, p.site_id, p.kind, p.lat, p.lon]), [[turer.karisBilde, her.id, "skade", her.pos[0] + 0.0002, her.pos[1]]]);
   const nye = t.stops.filter((s) => s.name === "Ny gårdsplass");
   assert.deepEqual(nye.map((s) => s.check), ["ikke_markert"], "arbeid på et nytt sted skal ikke bli borte");
   assert.equal(t.stops.length, 6);
