@@ -20,7 +20,7 @@ import { sesongStart } from "../../lib/timer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 import { useAvklar } from "./Avklar";
-import { TurBilder } from "./TurBilder";
+import { BildeMerker, TurBilder } from "./TurBilder";
 import { Turrapport } from "./Turrapport";
 
 type Periode = "idag" | "uke" | "maned" | "sesong";
@@ -289,6 +289,7 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
             </span>
           </Markor>
         ))}
+        <BildeMerker tur={t} />
       </Kart>
       {!!spor.data?.gaps.length && (
         <p className="rounded-card bg-warn-bg p-4 text-sm">

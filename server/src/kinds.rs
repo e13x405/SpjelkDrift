@@ -107,6 +107,28 @@ impl SkipReason {
 }
 
 text_enum!(
+    /// Hva bildet fra turen dokumenterer.
+    PhotoKind {
+        Skade => "skade",
+        BilIVeien => "bil_i_veien",
+        Hinder => "hinder",
+        Annet => "annet",
+    }
+);
+
+impl PhotoKind {
+    /// Slik det står under bildet i turrapporten. «Annet» sier ingenting der.
+    pub fn label(self) -> Option<&'static str> {
+        match self {
+            PhotoKind::Skade => Some("Skade"),
+            PhotoKind::BilIVeien => Some("Bil i veien"),
+            PhotoKind::Hinder => Some("Hinder"),
+            PhotoKind::Annet => None,
+        }
+    }
+}
+
+text_enum!(
     /// Hva sjåføren gjør på turen. Kan byttes underveis.
     TripActivity {
         Broyting => "broyting",

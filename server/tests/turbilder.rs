@@ -68,14 +68,17 @@ async fn bilder_paa_turen(pool: PgPool) {
     let at = (start + chrono::Duration::minutes(10)).format("%Y-%m-%dT%H:%M:%SZ");
     let url = |id: Uuid, site: &str| format!("/api/sesongdrift/turer/{trip}/bilder?id={id}&at={at}{site}");
     let [paa_lia, underveis, ukjent] = [(); 3].map(|_| Uuid::new_v4());
-    let lia_q = format!("&site_id={lia}");
+    let lia_q = format!("&site_id={lia}&kind=skade&lat=63.4012&lon=10.4034");
     // Sendt to ganger gir ett bilde.
     for _ in 0..2 {
         let (s, r) = post_bytes(&a, &url(paa_lia, &lia_q), &ole, o, "image/jpeg", PNG.to_vec()).await;
         assert_eq!(s, StatusCode::OK, "{r}");
     }
     // Et sted bedriften ikke har, gir et bilde uten sted, ikke et tapt bilde.
-    for (id, q) in [(underveis, String::new()), (ukjent, format!("&site_id={nabosted}"))] {
+    for (id, q) in [
+        (underveis, String::new()),
+        (ukjent, format!("&site_id={nabosted}&lat=163&lon=10")),
+    ] {
         let (s, r) = post_bytes(&a, &url(id, &q), &ole, o, "image/jpeg", PNG.to_vec()).await;
         assert_eq!(s, StatusCode::OK, "{r}");
     }
@@ -113,6 +116,13 @@ async fn bilder_paa_turen(pool: PgPool) {
             Value::Null
         };
         assert_eq!(p["site_id"], expected);
+        // Det sjåføren valgte, følger med. Et punkt som ikke går an, stopper ikke bildet.
+        let marked = if p["id"] == paa_lia.to_string() {
+            json!(["skade", 63.4012, 10.4034])
+        } else {
+            json!([null, null, null])
+        };
+        assert_eq!(json!([p["kind"], p["lat"], p["lon"]]), marked);
         assert_eq!(p["taken_at"], at.to_string());
     }
     // Stedet lå ikke i noen rute og ble ikke sett av GPS, men står på turen fordi bildet er tatt der.

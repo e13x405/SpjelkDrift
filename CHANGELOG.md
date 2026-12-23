@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Tydeligere bilder av avvik på turen
+- Kameraet er en del av appen, med stor utløser og lys til bruk om natten.
+- Etter bildet velger du hva avviket er, og drar kartet så nålen står der det er. Bildet følger stedet nålen står på, og du
+  kan bytte. Er alt riktig fra før, holder det å trykke «Lagre avviket».
+- Avvikene vises på kartet på turen og i Turlogg. Turrapporten skriver hva bildet viser.
+
 ### Hjem på web for dem som ikke er ledere
 - Sjåførene får sin egen Hjem: ruta de kjører i dag med kart og steder, turen mens den pågår, og turene den siste uka.
   Er de kalt ut, svarer de rett på siden. Før sto det «Får ikke kontakt med serveren».

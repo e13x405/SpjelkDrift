@@ -17,6 +17,12 @@ const stier = {
       <path d="M17 14c2.5 0 4.2 1.4 5 4" />
     </>
   ),
+  kamera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
   innstillinger: (
     <>
       <circle cx="12" cy="12" r="3" />
