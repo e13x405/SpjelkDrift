@@ -4,13 +4,12 @@
 // Spør også én gang om brukeren vil låse appen på denne måten, men først neste gang appen åpnes: rett etter innlogging
 // spør telefonen allerede om posisjon og varsler.
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { biometriNavn, harSpurt, lasOpp, merkSpurt, settBiometri } from "../lib/biometri";
 import { useSession } from "../lib/session";
-import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
+import { Innloggingsramme, Tittel } from "./Innloggingsramme";
 import { Knapp } from "./Knapp";
-import { Logo } from "./Logo";
 
 /** Logget brukeren inn siden appen ble åpnet? Står utenfor, for komponenten bygges på nytt når passordet er byttet. */
 let nettoppLoggetInn = false;
@@ -18,7 +17,6 @@ let nettoppLoggetInn = false;
 export function Laas() {
   const { signedIn, laast, lasOpp: apne, signOut } = useSession();
   const { tur } = useTur();
-  const { c, radius, size } = useTheme();
   const [navn, setNavn] = useState<string | null>(null);
   const [prover, setProver] = useState(false);
   const spurt = useRef(false);
@@ -66,26 +64,14 @@ export function Laas() {
   if (!signedIn || !laast || tur) return null;
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.skjerm, { backgroundColor: c.bg }]}>
-      <View style={styles.midt}>
-        <Logo variant="ikon" hoyde={64} />
-        <Text style={[styles.tittel, { color: c.text }]}>SpjelkDrift er låst</Text>
-      </View>
-      <View style={styles.knapper}>
-        <Knapp tekst={`Lås opp${navn ? ` med ${navn}` : ""}`} ikon="lås" onPress={proev} opptatt={prover} />
-        <Pressable accessibilityRole="button" onPress={signOut} style={{ minHeight: size.touchTarget, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Logg inn med passord</Text>
-        </Pressable>
-      </View>
+    <View style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
+      <Innloggingsramme>
+        <Tittel>SpjelkDrift er låst</Tittel>
+        <View style={{ gap: 8 }}>
+          <Knapp tekst={`Lås opp${navn ? ` med ${navn}` : ""}`} ikon="lås" onPress={proev} opptatt={prover} />
+          <Knapp variant="tekst" tekst="Logg inn med passord" onPress={() => void signOut()} />
+        </View>
+      </Innloggingsramme>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  skjerm: { padding: 24, paddingBottom: 48, justifyContent: "space-between", zIndex: 10 },
-  midt: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
-  tittel: { fontSize: 20, fontWeight: "600" },
-  knapper: { gap: 8 },
-  knapp: { alignItems: "center", justifyContent: "center" },
-  knappTekst: { fontSize: 17, fontWeight: "600" },
-});

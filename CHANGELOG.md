@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ny innlogging i appen
+- Innloggingen, låseskjermen og «Velg ditt eget passord» har fått samme utseende som på web.
+- Koden fra autentiseringsappen har fått sitt eget steg, og sendes av seg selv når alle seks sifrene er skrevet.
+- «Glemt passord?» åpner en egen side der du ser hvilken e-post lenken sendes til.
+
 ### Nye avvik på Hjem
 - Avvik sjåførene tar bilde av, står under «Bør ordnes» på Hjem med bildet, stedet og en lenke til turen. Trykk «Ordnet»
   når det er fulgt opp. I Turlogg kan du åpne det igjen.
