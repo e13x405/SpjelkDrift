@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Hjem på web for dem som ikke er ledere
+- Sjåførene får sin egen Hjem: ruta de kjører i dag med kart og steder, turen mens den pågår, og turene den siste uka.
+  Er de kalt ut, svarer de rett på siden. Før sto det «Får ikke kontakt med serveren».
+- «Live» vises bare i menyen til ledere, for bare de har tilgang til den.
+
 ### Appen har fått et løft i utseendet
 - Stedene på kartet har samme nummer som i listen, så du ser rekkefølgen før du starter. Ferdige steder får grønn hake.
 - Ruta og veien er tydeligere på kartet, og «47 min» og en strek viser hvor langt du er kommet på turen.

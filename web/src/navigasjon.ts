@@ -41,8 +41,8 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
   const har = (m: string) => moduler.includes(m);
   const leder = admin || rolle === "driftsleder";
   // Live er midlertidig skjult når bedriften bare har Sesong, for da viser Hjem det samme mens det brøytes. Siden
-  // ligger fortsatt på /live. Sett `visLive` til true for å få den tilbake i menyen.
-  const visLive = har("bygg") || har("penger") || har("mannskap");
+  // ligger fortsatt på /live. Sett `visLive` til `leder` for å få den tilbake i menyen. Bare ledere får se hvor bilene er.
+  const visLive = leder && (har("bygg") || har("penger") || har("mannskap"));
   const hvis = <T>(betingelse: boolean, ting: T): T[] => (betingelse ? [ting] : []);
   const valg = (navn: string, sider: Side[], ogsa?: string[]): Valg[] => (sider.length > 0 ? [{ navn, sider, ogsa }] : []);
 

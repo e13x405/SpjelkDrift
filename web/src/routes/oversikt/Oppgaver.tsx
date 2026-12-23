@@ -36,13 +36,13 @@ export interface Oppgaver {
 }
 
 /** Samler det som bør ordnes. Steder uten rute og kunder uten avtale kan slås av i «Tilpass». */
-export function useOppgaver({ glemte, turer, visMangler, pa }: { glemte: LiveTur[]; turer: TurOppsummering[]; visMangler: boolean; pa: boolean }): Oppgaver {
-  const ruter = useQuery({ ...ruterDatoQuery(isoDato(new Date())), enabled: pa });
-  const steder = useQuery({ ...stederQuery, enabled: pa });
-  const kunder = useQuery({ ...kunderQuery, enabled: pa && visMangler });
-  const avtaler = useQuery({ ...avtalerQuery, enabled: pa && visMangler });
+export function useOppgaver({ glemte, turer, visMangler }: { glemte: LiveTur[]; turer: TurOppsummering[]; visMangler: boolean }): Oppgaver {
+  const ruter = useQuery(ruterDatoQuery(isoDato(new Date())));
+  const steder = useQuery(stederQuery);
+  const kunder = useQuery({ ...kunderQuery, enabled: visMangler });
+  const avtaler = useQuery({ ...avtalerQuery, enabled: visMangler });
   // Hvilke steder det gjelder står bare i selve turen.
-  const detaljer = useQueries({ queries: turer.filter((t) => t.to_check > 0).map((t) => ({ ...turQuery(t.id), enabled: pa })) });
+  const detaljer = useQueries({ queries: turer.filter((t) => t.to_check > 0).map((t) => turQuery(t.id)) });
 
   const aktive = (ruter.data ?? []).filter((r) => !r.archived && r.site_ids.length > 0);
   const paRute = new Set((ruter.data ?? []).filter((r) => !r.archived).flatMap((r) => r.site_ids));

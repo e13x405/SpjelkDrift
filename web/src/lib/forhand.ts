@@ -10,6 +10,7 @@ import {
   alleKunderQuery,
   alleRuterQuery,
   alleStederQuery,
+  aktivTurQuery,
   avtalerQuery,
   heltSporQuery,
   kunderQuery,
@@ -47,18 +48,19 @@ function kundelister(qc: QueryClient) {
 
 export const forhand = {
   hjem: naar((qc, _s, orgId) => {
-    // Hjem ser ulik ut etter hva bedriften bruker. Bare siden for Sesong hentes på forhånd.
+    // Hjem ser ulik ut etter hva bedriften bruker. Bare sidene for Sesong hentes på forhånd.
     void qc
       .ensureQueryData(orgQuery(orgId))
       .then((org) => {
         const a = appeneFra(org.modules);
-        if (!a.sesong || a.bygg || a.penger || a.mannskap) return;
-        void qc.prefetchQuery(liveQuery);
+        const leder = org.role === "administrator" || org.role === "driftsleder";
+        if (!a.sesong || (leder && (a.bygg || a.penger || a.mannskap))) return;
         void qc.prefetchQuery(ruterDatoQuery(dag()));
         void qc.prefetchQuery(turloggQuery(dag(-6), dag()));
-        if (org.role !== "administrator" && org.role !== "driftsleder") return;
         void qc.prefetchQuery(utkallQuery(dag(-1)));
         void qc.prefetchQuery(stederQuery);
+        if (!leder) return void qc.prefetchQuery(aktivTurQuery);
+        void qc.prefetchQuery(liveQuery);
         void qc.prefetchQuery(kunderQuery);
         void qc.prefetchQuery(avtalerQuery);
       })
