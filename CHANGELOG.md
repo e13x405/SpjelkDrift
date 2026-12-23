@@ -19,6 +19,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Avslutter lederen turen mens du er uten dekning, får du vite det, og posisjonen slås av.
 - Glemte du å avslutte, spør appen når du var ferdig, så ikke hele natta blir til timer.
 - Å kjøre forbi et sted teller ikke lenger som et besøk. Bilen må ha vært der i minst ett minutt.
+- Steder du brøyter utenom ruten, får tid fra GPS-en, og lederen får spørsmål hvis du glemte å markere dem.
 
 ### Melding til kunden når stedet er ferdig
 - Kunden får én melding med klokkeslett og lenke til turrapporten når alle stedene på turen er meldt ferdig. Lenken
