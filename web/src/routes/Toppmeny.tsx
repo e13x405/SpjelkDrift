@@ -22,7 +22,7 @@ export function SideFilter() {
             aria-current={valgt ? "page" : undefined}
             className={
               "flex min-h-12 items-center rounded-control border px-4 text-[15px] whitespace-nowrap " +
-              (valgt ? "border-text bg-text font-medium text-bg" : "border-line bg-bg text-muted hover:bg-raised hover:text-text")
+              (valgt ? "border-text bg-raised font-medium" : "border-line bg-bg text-muted hover:bg-raised hover:text-text")
             }
           >
             {s.navn}

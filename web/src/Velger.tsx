@@ -222,7 +222,7 @@ export function Velger({
           }}
           onBlur={() => setTimeout(lukk, 120)}
           onKeyDown={tast}
-          className="h-12 w-full rounded-control border border-line bg-bg pr-10 pl-4 text-text outline-none focus:border-link"
+          className="h-12 w-full rounded-control border border-line bg-bg pr-10 pl-4 text-text outline-none focus:border-text"
         />
         <span aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted">
           <Pil />

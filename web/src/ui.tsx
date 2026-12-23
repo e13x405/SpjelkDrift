@@ -61,7 +61,7 @@ export function Telefon({ nr }: { nr: string }) {
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <div className="rounded-card bg-surface p-6">{children}</div>;
+  return <div className="rounded-card bg-surface p-5">{children}</div>;
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {

@@ -5,7 +5,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { aFakturereQuery, maSvares, snofallQuery, visDager } from "../../lib/afakturere";
+import { aFakturereQuery, antallSvar, snofallQuery, visDager } from "../../lib/afakturere";
 import { liveQuery, ruterDatoQuery, turloggQuery } from "../../lib/drift";
 import { useHjemKort, type HjemKort } from "../../lib/hjem";
 import { erGlemt, overskrift, sorterTurer } from "../../lib/live";
@@ -187,7 +187,7 @@ function AFakturereRad() {
   const siste = useQuery(snofallQuery).data?.[0];
   const { data } = useQuery({ ...aFakturereQuery(siste?.from ?? "", siste?.to ?? ""), enabled: !!siste });
   if (!siste || !data) return null;
-  const mangler = data.without_customer.length + data.customers.filter((k) => k.issues.some(maSvares)).length;
+  const mangler = antallSvar(data);
   return (
     <li>
       <Link to="/a-fakturere" className={radKlasse}>

@@ -96,7 +96,7 @@ export function Adressesok({
           onBlur={() => setTimeout(() => setApen(false), 150)}
           autoComplete="off"
           placeholder="Søk opp adresse"
-          className="h-12 w-full rounded-control border border-line bg-bg px-4 text-text outline-none focus:border-link"
+          className="h-12 w-full rounded-control border border-line bg-bg px-4 text-text outline-none focus:border-text"
         />
       </label>
       {apen && treff.length > 0 && (

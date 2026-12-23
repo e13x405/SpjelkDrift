@@ -159,7 +159,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       >
             <KundensSteder kunde={kunde} steder={kundensSteder} lastet={steder.isSuccess} />
             <Card>
-              <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold">Avtale</h2>
                 {redigerer === null && (
                   <TextButton onClick={() => setRedigerer("ny")}>
@@ -234,7 +234,7 @@ function KundensSteder({ kunde, steder, lastet }: { kunde: KundeT; steder: Sted[
     );
   return (
     <Card>
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{steder.length === 1 ? "Stedet" : `${steder.length} steder`}</h2>
         <Link
           to="/steder/$id"
@@ -284,7 +284,7 @@ function KundeTilgang({ kunde }: { kunde: KundeT }) {
   if (inviterer) return <Inviter erAdmin={false} lukk={() => setInviterer(false)} kunde={{ id: kunde.id, navn: kunde.name, epost: kunde.email }} />;
   return (
     <Card>
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Kundesiden</h2>
         <button type="button" onClick={() => setInviterer(true)} className="inline-flex min-h-12 items-center gap-2 rounded-control px-3 font-semibold text-link hover:bg-raised">
           <Ikon navn="pluss" />
@@ -341,7 +341,8 @@ function Opplysninger({ kunde }: { kunde: KundeT }) {
   ];
   return (
     <section className="rounded-card bg-surface p-5">
-      <h2 className="mb-2 text-lg font-semibold">Kontakt</h2>
+      {/* Like høy som toppen på kortene ved siden av, som har en knapp. */}
+      <h2 className="mb-2 flex min-h-12 items-center text-lg font-semibold">Kontakt</h2>
       {kunde.archived && <p className="mb-2 rounded-control bg-warn-bg px-3 py-2 text-sm text-warn">Kunden er arkivert.</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         {rader

@@ -278,6 +278,9 @@ function Bildevalg({ plass, navn, borte, fjern }: { plass: Bildeplass; navn: str
 function Liste({ mottakere, valgt, apen, velg }: { mottakere: Mottaker[]; valgt: string; apen?: string; velg: (id: string) => void }) {
   const [sok, setSok] = useState("");
   const s = sok.trim().toLowerCase();
+  // Et sted uten kunde kan hete det samme som en kunde på turen. Da må de kunne skilles.
+  const detalj = (m: Mottaker) =>
+    [m.id.startsWith("sted:") && mottakere.some((x) => x !== m && x.navn === m.navn) && "Sted uten kunde", !m.besokt && "Ikke besøkt"].filter(Boolean).join(" · ") || undefined;
   const treff = mottakere.filter((m) => !s || [m.navn, ...m.steder.map((x) => x.navn)].some((n) => n.toLowerCase().includes(s)));
 
   // Pil opp og ned blar mellom rapportene, som i en liste på Mac.
@@ -308,7 +311,7 @@ function Liste({ mottakere, valgt, apen, velg }: { mottakere: Mottaker[]; valgt:
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {treff.map((m) => (
           <li key={m.id}>
-            <Rad navn={m.navn} detalj={m.besokt ? undefined : "Ikke besøkt"} valgt={m.id === valgt} onClick={() => velg(m.id)} />
+            <Rad navn={m.navn} detalj={detalj(m)} valgt={m.id === valgt} onClick={() => velg(m.id)} />
             {m.id === apen && m.steder.length > 1 && (
               <ul className="pl-4">
                 {m.steder.map((x) => (

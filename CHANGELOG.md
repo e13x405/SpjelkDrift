@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Turlogg, utkall og «Å fakturere» på web
+- «Å fakturere» spurte to ganger om samme sted når en tur dit også skulle sjekkes. Nå står hvert sted én gang.
+- Spørsmålene og kundene som er klare står ved siden av hverandre på stor skjerm. Bare de første stedene uten kunde vises.
+- Utkallet bruker hele bredden, med rutene til venstre og beskjeden og «Kall ut» til høyre.
+- Filtrene i Turlogg står på én linje, og stedsnavn på turen kuttes ikke på telefon.
+
 ### Ryddigere rundt sidene på web
 - Klokkeslett skrives likt overalt, «04.30», også i turrapporten. Kjørte turer står i kilometer.
 - Kartet åpner der du sist var, og steder og biler vises uten å vente på bakgrunnskartet.

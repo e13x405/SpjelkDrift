@@ -118,11 +118,11 @@ export function Brukere() {
                     onClick={() => setGruppe(g)}
                     className={
                       "flex min-h-12 items-center gap-2 rounded-control border px-4 text-[15px] whitespace-nowrap " +
-                      (valgt ? "border-text bg-text font-medium text-bg" : "border-line bg-bg text-muted hover:bg-raised hover:text-text")
+                      (valgt ? "border-text bg-raised font-medium" : "border-line bg-bg text-muted hover:bg-raised hover:text-text")
                     }
                   >
                     {g === "alle" ? "Alle" : gruppeNavn[g]}
-                    <span className={"tall text-sm " + (valgt ? "text-bg/70" : "text-muted")}>{antall(g)}</span>
+                    <span className={"tall text-sm text-muted"}>{antall(g)}</span>
                   </button>
                 );
               })}
