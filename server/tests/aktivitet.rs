@@ -144,7 +144,7 @@ async fn bytte_til_stroing_underveis(pool: PgPool) {
         &punkter,
         Some(&sjafor),
         o,
-        Some(json!({ "points": [pt(base, 15, 59.9, 10.71), pt(base, 20, 59.9, 10.71)] })),
+        Some(json!({ "points": (15..=20).map(|m| pt(base, m, 59.9, 10.71)).collect::<Vec<_>>() })),
     )
     .await;
     assert_eq!(res["stops"][0]["activities"], json!(["broyting"]));
@@ -222,6 +222,16 @@ async fn bytte_til_stroing_underveis(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::OK, "{timer}");
     assert_eq!(timer.as_array().unwrap().last().unwrap()["activity"], "stroing");
+
+    // Sjåføren markerte ikke stedene. Lederen svarer at de ble kjørt, så de kan faktureres.
+    for sted in res["stops"].as_array().unwrap() {
+        let url = format!(
+            "/api/sesongdrift/turer/{tur_id}/steder/{}/avklar",
+            sted["site_id"].as_str().unwrap()
+        );
+        let (s, svar) = call(&app, "PUT", &url, Some(&leder), o, Some(json!({ "done": true }))).await;
+        assert_eq!(s, StatusCode::OK, "{svar}");
+    }
 
     // Fakturagrunnlag: én brøytetur (nord) og én strøtur (sør).
     let (s, grunnlag) = call(

@@ -3,7 +3,8 @@
 import * as Crypto from "expo-crypto";
 import * as Network from "expo-network";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AppState } from "react-native";
+import { Alert, AppState } from "react-native";
+import { ETTER_MIN } from "./glemt";
 import { erExpoGo, gjenopprettGps, startGps, stoppGps, type GpsModus } from "./gps";
 import { dekningAv, kontaktNa, meldKontakt, vedKontakt, type Dekning } from "./kontakt";
 import * as lager from "./lager";
@@ -43,7 +44,8 @@ type TurTilstand = {
   velgSted: (siteId: string | null) => void;
   /** Gjør et hvilket som helst sted til neste på turen som pågår. */
   taSted: (sted: Sted) => Promise<void>;
-  avslutt: () => Promise<void>;
+  /** Avslutter turen. Har bilen stått lenge, spør den når sjåføren var ferdig. Gir sluttiden. */
+  avslutt: () => Promise<string | null>;
   /** `at` er når det skjedde, hvis det ikke er nå. */
   settStatus: (siteId: string, status: "ferdig" | "hoppet_over" | null, at?: number, grunn?: Grunn) => Promise<void>;
   oppfrisk: () => Promise<void>;
@@ -64,6 +66,33 @@ async function varsleOmHull(turId: string) {
     tone: "venter",
     plass: "topp",
   });
+}
+
+/** Når sjåføren sist markerte et sted. Da var hen i hvert fall på jobb. */
+const SISTE_TRYKK = "siste_trykk";
+/**
+ * Når turen er slutt (ms). Vanligvis nå, men en glemt tur kan ha stått siden i går, og da ville hele natta blitt timer.
+ * Telefonen vet ikke om sjåføren har jobbet til fots der bilen står, så den spør.
+ */
+async function naarFerdig(turId: string): Promise<number> {
+  const na = Date.now();
+  const trykk = await lager.lesNokkel<{ tur: string; t: number }>(SISTE_TRYKK);
+  const sist = Math.max((await lager.sistKjort(turId)) ?? na, trykk?.tur === turId ? trykk.t : 0);
+  if (na - sist < ETTER_MIN * 60_000) return na;
+  const d = new Date(sist);
+  const kl = d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+  const dag = d.toDateString() === new Date(na).toDateString() ? "" : `${d.toLocaleDateString("nb-NO", { weekday: "long" })} `;
+  return new Promise((svar) =>
+    Alert.alert(
+      "Når var du ferdig?",
+      `Bilen har stått i ro siden ${dag}kl. ${kl}.`,
+      [
+        { text: `Kl. ${kl}`, isPreferred: true, onPress: () => svar(sist) },
+        { text: "Nå", onPress: () => svar(na) },
+      ],
+      { cancelable: false },
+    ),
+  );
 }
 
 /** Legger det som er merket på telefonen og ikke sendt ennå, oppå stedene fra serveren. */
@@ -239,7 +268,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
       async taSted(sted) {
         if (!tur) return;
         if (!tur.stops.some((s) => s.site_id === sted.id))
-          await lager.settStopp(tur.id, [...tur.stops, { ...tilStopp(sted), valgt: true }]);
+          await lager.endreStopp(tur.id, (t) => [...t.stops, { ...tilStopp(sted), valgt: true }]);
         velgSted(sted.id);
       },
       hjelper: hjelping && hjelping.egen === tur?.id ? hjelping : null,
@@ -257,23 +286,24 @@ export function TurProvider({ children }: { children: ReactNode }) {
         const gps = await startGps(ny.id);
         if (!gps.ok) return gps.melding;
         setModus(gps.modus);
+        // Starten i køen først. Finnes turen uten den, tror synken at serveren kjenner turen, og punktene blir avvist.
+        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: aktivitet, helps: hjelper?.tripId });
         await lager.lagreTur(ny);
         const kollega = hjelper ? { ...hjelper, egen: ny.id } : null;
         setHjelping(kollega);
         await lager.skrivMellomlager("hjelper", kollega);
-        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: aktivitet, helps: hjelper?.tripId });
         void synkNa();
         return null;
       },
       async avslutt() {
-        if (!tur) return;
+        if (!tur) return null;
+        const ended_at = new Date(await naarFerdig(tur.id)).toISOString();
         await stoppGps();
         setModus(null);
-        const ended_at = new Date().toISOString();
-        // Leses på nytt, så det sjåføren markerte rett før, blir med.
-        await lager.lagreTur({ ...((await lager.hentTur(tur.id)) ?? tur), ended_at });
         await lager.leggIKo(tur.id, "avslutt", { ended_at });
+        await lager.avsluttLokalt(tur.id, ended_at);
         void synkNa();
+        return ended_at;
       },
       async nyttSted(sted) {
         if (!tur) return;
@@ -282,7 +312,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         const stopp: Stopp = { site_id: id, name: sted.name, kind: "annet", address: sted.address, lat: sted.lat,
           lon: sted.lon, status: "besokt", arrived_at: at, left_at: at, activities: [] };
         await lager.leggIKo(tur.id, "nytt_sted", { ...sted, id, at });
-        await lager.settStopp(tur.id, [...tur.stops, stopp]);
+        await lager.endreStopp(tur.id, (t) => [...t.stops, stopp]);
         void synkNa();
       },
       async merkPunkt(stedId, kind, pos) {
@@ -303,12 +333,14 @@ export function TurProvider({ children }: { children: ReactNode }) {
       async settStatus(siteId, status, at, grunn) {
         if (!tur) return;
         const naa = new Date(at ?? Date.now()).toISOString();
-        // Leses på nytt, så to raske trykk etter hverandre ikke overskriver hverandre.
-        const stops = ((await lager.hentTur(tur.id)) ?? tur).stops.map((s): Stopp =>
-          s.site_id === siteId ? { ...s, status: status ?? "venter", skip_reason: grunn ?? null, left_at: status ? naa : s.left_at } : s,
-        );
-        await lager.settStopp(tur.id, stops);
+        // I køen først, så et svar fra serveren som tas inn samtidig, ikke setter stedet tilbake.
         await lager.leggIKo(tur.id, "status", { site_id: siteId, status, at: naa, reason: grunn });
+        if (at == null) await lager.skrivMellomlager(SISTE_TRYKK, { tur: tur.id, t: Date.now() });
+        await lager.endreStopp(tur.id, (t) =>
+          t.stops.map((s): Stopp =>
+            s.site_id === siteId ? { ...s, status: status ?? "venter", skip_reason: grunn ?? null, left_at: status ? naa : s.left_at } : s,
+          ),
+        );
         void synkNa();
       },
     }),

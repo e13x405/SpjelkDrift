@@ -94,7 +94,7 @@ async fn fakturagrunnlag_fra_tur_og_timer(pool: sqlx::PgPool) {
         &format!("/api/sesongdrift/turer/{tur}/punkter"),
         Some(&ole),
         o,
-        Some(json!({ "points": [{ "t": t(5), "lat": 59.9, "lon": 10.7 }, { "t": t(20), "lat": 59.9, "lon": 10.7 }] })),
+        Some(json!({ "points": (5..=20).map(|m| json!({ "t": t(m), "lat": 59.9, "lon": 10.7 })).collect::<Vec<_>>() })),
     )
     .await;
     call(
@@ -106,6 +106,26 @@ async fn fakturagrunnlag_fra_tur_og_timer(pool: sqlx::PgPool) {
         Some(json!({ "ended_at": t(30) })),
     )
     .await;
+    // Sjåføren markerte ikke stedet. Bilen sto der, så det sies fra om, og telles først når lederen har svart.
+    let periode = format!("fra={i_gaar}&til={i_morgen}");
+    let url = format!("/api/sesongdrift/fakturagrunnlag?{periode}");
+    let (_, grunnlag) = call(&app, "GET", &url, Some(&leder), o, None).await;
+    assert_eq!(grunnlag["total_ore"], 1_000_000, "{grunnlag}");
+    assert!(
+        grunnlag["warnings"][0].as_str().unwrap().contains("bør sjekkes"),
+        "{grunnlag}"
+    );
+    let sted_id = sted["id"].as_str().unwrap();
+    let (s, _) = call(
+        &app,
+        "PUT",
+        &format!("/api/sesongdrift/turer/{tur}/steder/{sted_id}/avklar"),
+        Some(&leder),
+        o,
+        Some(json!({ "done": true })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
     let (s, timer) = call(
         &app,
         "POST",
@@ -116,9 +136,6 @@ async fn fakturagrunnlag_fra_tur_og_timer(pool: sqlx::PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{timer}");
-
-    let periode = format!("fra={i_gaar}&til={i_morgen}");
-    let url = format!("/api/sesongdrift/fakturagrunnlag?{periode}");
 
     // Før godkjenning: fastpris og turen, men ikke timene.
     let (s, grunnlag) = call(&app, "GET", &url, Some(&leder), o, None).await;

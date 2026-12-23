@@ -4,7 +4,7 @@ import type { Schemas } from "@spjelkdrift/api";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Crypto from "expo-crypto";
 import * as lager from "./lager";
-import { ApiFeil, IkkeKontakt, hent } from "./sesongdrift";
+import { ApiFeil, erEndelig, IkkeKontakt, hent } from "./sesongdrift";
 import { api, baseUrl, hentLegitimasjon } from "./session";
 
 export type Oppgave = Schemas["Task"];
@@ -263,7 +263,9 @@ type BildeMal = { mal: "oppgave" | "avvik" | "hendelse" | "behov" | "tur"; site_
 async function lastOppBilde({ mal, site_id, at }: BildeMal, id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
-  const file = new File(fil);
+  let file = new File(fil);
+  // iPhone gir appen en ny mappe når den oppdateres. Bildet er med, men adressen vi lagret, er gammel.
+  if (!file.exists) file = new File(bildemappe(), fil.split("/").pop() ?? "");
   if (!file.exists) return; // Slettet fra telefonen. Ikke noe å sende.
   const sti = mal === "oppgave" ? "oppgaver" : mal === "avvik" ? "avvik" : mal === "behov" ? "behov" : mal === "tur" ? "sesongdrift/turer" : "hms/hendelser";
   const mer = `${site_id ? `&site_id=${site_id}` : ""}${at ? `&at=${encodeURIComponent(at)}` : ""}`;
@@ -390,8 +392,8 @@ async function sendOp(op: lager.OppgaveKoRad) {
       });
     }
   } catch (e) {
-    // 4xx (unntatt 401/429) blir ikke bedre av nye forsøk. Hopp over så køen ikke låser seg.
-    if (e instanceof ApiFeil && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) {
+    // Blir det ikke bedre av nye forsøk, hopper vi over, så køen ikke låser seg.
+    if (erEndelig(e)) {
       console.warn(`Forkastet ${op.kind} ${op.ref}: ${e.message}`);
       await lager.leggTilAvvist(await beskriv(op, body), e.message);
       return;

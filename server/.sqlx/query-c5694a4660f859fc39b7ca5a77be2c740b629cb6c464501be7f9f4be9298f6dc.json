@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_visits SET left_at = GREATEST(arrived_at, $2) WHERE trip_id = $1 AND left_at > $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c5694a4660f859fc39b7ca5a77be2c740b629cb6c464501be7f9f4be9298f6dc"
+}

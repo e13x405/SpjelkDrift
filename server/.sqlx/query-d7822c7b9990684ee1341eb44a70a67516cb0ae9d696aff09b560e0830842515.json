@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS \"route_name?\", t.started_at, t.ended_at\n             FROM trips t\n             JOIN users u ON u.id = t.user_id\n             LEFT JOIN routes r ON r.id = t.route_id\n            WHERE t.id = $1",
+  "query": "SELECT t.id, t.user_id, u.name AS user_name, t.route_id, r.name AS \"route_name?\", t.started_at,\n                  t.ended_at, t.ended_auto\n             FROM trips t\n             JOIN users u ON u.id = t.user_id\n             LEFT JOIN routes r ON r.id = t.route_id\n            WHERE t.id = $1",
   "describe": {
     "columns": [
       {
@@ -37,6 +37,11 @@
         "ordinal": 6,
         "name": "ended_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "ended_auto",
+        "type_info": "Bool"
       }
     ],
     "parameters": {
@@ -51,8 +56,9 @@
       true,
       false,
       false,
-      true
+      true,
+      false
     ]
   },
-  "hash": "441fc0b28ef5f4d3c70b91871cad875585ef28c1921c740fb938fb5c697928d5"
+  "hash": "d7822c7b9990684ee1341eb44a70a67516cb0ae9d696aff09b560e0830842515"
 }

@@ -24,7 +24,7 @@ pub(super) const GAP_MOVED_M: f64 = 100.0;
 /// Raskere enn dette (m/s, 90 km/t) regner vi ikke med at bilen kjørte mens GPS-en var borte.
 const MAX_SPEED_MPS: f64 = 25.0;
 /// Kortere opphold enn dette er forbikjøring. Samme grense som i sjåførappen.
-const MIN_STAY_S: f64 = 60.0;
+pub(super) const MIN_STAY_S: f64 = 60.0;
 
 /// Stedene på turene der noe ikke stemmer, eller der GPS-en manglet. Nøkkelen er (tur, sted).
 pub(crate) async fn load(tx: &mut Tx, trip_ids: &[Uuid]) -> AppResult<HashMap<(Uuid, Uuid), StopCheck>> {

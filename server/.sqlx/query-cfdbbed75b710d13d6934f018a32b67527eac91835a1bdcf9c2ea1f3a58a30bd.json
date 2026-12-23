@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO trips (id, organization_id, user_id, route_id, started_at, ended_at, ended_auto)\n           SELECT $1, $2, $3, $4, $5, CASE WHEN n.later THEN $5 END, n.later\n             FROM (SELECT EXISTS (SELECT 1 FROM trips WHERE user_id = $3 AND started_at > $5) AS later) n\n           ON CONFLICT (id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cfdbbed75b710d13d6934f018a32b67527eac91835a1bdcf9c2ea1f3a58a30bd"
+}

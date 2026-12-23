@@ -4,17 +4,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { aFakturereQuery, maSvares, snofallQuery, visDager } from "../../lib/afakturere";
 import { liveQuery, ruterDatoQuery, turloggQuery } from "../../lib/drift";
 import { useHjemKort, type HjemKort } from "../../lib/hjem";
 import { erGlemt, overskrift, sorterTurer, visMinutter } from "../../lib/live";
-import { klokke } from "../../lib/tekst";
+import { klokke, visBelop } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { TurOppsummering } from "../../lib/typer";
 import { ErrorText, hovedKnappKlasse, Laster, PageHeader, TextButton } from "../../ui";
 import { Hurtiglenker } from "./Hurtiglenker";
 import { KomIGang } from "./KomIGang";
 import { LiveInnhold, Oppdatert } from "./Live";
-import { FerdigRad, Gruppe } from "./LiveListe";
+import { FerdigRad, Gruppe, radKlasse } from "./LiveListe";
 import { OppgaveListe, useOppgaver } from "./Oppgaver";
 import { RuteRad } from "./RuteRad";
 import { TilpassHjem } from "./TilpassHjem";
@@ -104,7 +105,7 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
                   ))}
                 </Gruppe>
               )}
-              {!deler.skjult("siste-broyting") && logg.isSuccess && <SisteBroyting turer={logg.data} />}
+              {!deler.skjult("siste-broyting") && logg.isSuccess && <SisteBroyting turer={logg.data} leder={leder} />}
             </div>
           </div>
           {!ny && leder && <KomIGang orgId={orgId} />}
@@ -121,7 +122,7 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
   );
 }
 
-function SisteBroyting({ turer }: { turer: TurOppsummering[] }) {
+function SisteBroyting({ turer, leder }: { turer: TurOppsummering[]; leder: boolean }) {
   const ferdige = turer.filter((t) => t.ended_at).sort((a, b) => b.ended_at!.localeCompare(a.ended_at!));
   if (ferdige.length === 0) return null;
   const sist = new Date(ferdige[0].ended_at!).getTime();
@@ -140,9 +141,32 @@ function SisteBroyting({ turer }: { turer: TurOppsummering[] }) {
           {klokke(start)}–{klokke(ferdige[0].ended_at!)} · {visMinutter(minutter)} til sammen
         </span>
       </li>
+      {leder && <AFakturereRad />}
       {vakt.map((t) => (
         <FerdigRad key={t.id} tur={t} />
       ))}
     </Gruppe>
+  );
+}
+
+/** Hva det siste snøfallet gir, og om noe mangler før summen stemmer. */
+function AFakturereRad() {
+  const siste = useQuery(snofallQuery).data?.[0];
+  const { data } = useQuery({ ...aFakturereQuery(siste?.from ?? "", siste?.to ?? ""), enabled: !!siste });
+  if (!siste || !data) return null;
+  const mangler = data.without_customer.length + data.customers.filter((k) => k.issues.some(maSvares)).length;
+  return (
+    <li>
+      <Link to="/a-fakturere" className={radKlasse}>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Å fakturere</span>
+          <span className="tall block text-sm text-muted">
+            {visDager(siste.from, siste.to)}
+            {mangler > 0 && <span className="text-warn"> · {mangler} trenger svar</span>}
+          </span>
+        </span>
+        <span className="tall shrink-0 font-semibold">{visBelop(data.total_ore)}</span>
+      </Link>
+    </li>
   );
 }

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.customer_id,\n                  (SELECT count(*) FROM sites o WHERE o.customer_id = s.customer_id AND o.archived_at IS NULL) AS \"siblings!\"\n             FROM sites s WHERE s.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "siblings!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      null
+    ]
+  },
+  "hash": "180b30c6969b671b31e296a89513c406fa95cd251b18d509e85b7606e04e4662"
+}

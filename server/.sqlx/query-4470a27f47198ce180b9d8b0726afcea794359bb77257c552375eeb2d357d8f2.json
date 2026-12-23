@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"n!\" FROM time_entries\n            WHERE status <> 'godkjent' AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2",
+  "query": "SELECT count(*) AS \"n!\" FROM trips\n            WHERE ended_at IS NULL AND (started_at AT TIME ZONE 'Europe/Oslo')::date BETWEEN $1 AND $2",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "504a84b324a752ebbb1f13d92673bcdab1cd03347970d571ac76283eea574125"
+  "hash": "4470a27f47198ce180b9d8b0726afcea794359bb77257c552375eeb2d357d8f2"
 }

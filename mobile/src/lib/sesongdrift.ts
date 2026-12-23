@@ -50,6 +50,13 @@ export class ApiFeil extends Error {
   }
 }
 
+/**
+ * Er svaret endelig, så nye forsøk ikke hjelper? Utlogget, tidsavbrudd, feil klokke på telefonen og for mange kall
+ * går over, og da skal det som ligger i køen bli liggende.
+ */
+export const erEndelig = (e: unknown): e is ApiFeil =>
+  e instanceof ApiFeil && e.status >= 400 && e.status < 500 && ![401, 408, 425, 429].includes(e.status);
+
 const TIDSAVBRUDD_MS = 20_000;
 
 type Svar<T> = { data?: T; error?: { message?: string }; response: Response };
