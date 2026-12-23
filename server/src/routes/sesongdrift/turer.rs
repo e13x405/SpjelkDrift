@@ -479,7 +479,8 @@ async fn extend_auto_ended(tx: &mut Tx, trip_id: Uuid, to: DateTime<Utc>) -> App
 }
 
 /// Finner steder bilen har stått eller arbeidet på i tidsrommet, og oppdaterer første og siste gang den var der.
-/// Med rute: bare rutens steder (så vi ikke registrerer naboen bilen kjørte forbi). Uten rute: alle steder.
+/// Med rute: bare rutens steder og de sjåføren har lagt til selv (så vi ikke registrerer naboen bilen kjørte forbi).
+/// Uten rute: alle steder.
 ///
 /// Forbikjøring er ikke et besøk: det krever [`MIN_STAY_S`] på stedet. En plass kan være større enn radiusen, så
 /// korte turer utenfor den ([`MAX_AWAY_S`]) avbryter ikke oppholdet. Er stedet så lite at det er gjort på under ett
@@ -501,7 +502,8 @@ async fn detect_visits(
                 WHERE p.trip_id = $2
                   AND p.recorded_at BETWEEN $4 AND $5
                   AND (p.accuracy_m IS NULL OR p.accuracy_m <= $6)
-                  AND ($3::uuid IS NULL OR s.id IN (SELECT site_id FROM route_sites WHERE route_id = $3))
+                  AND ($3::uuid IS NULL OR s.id IN (SELECT site_id FROM route_sites WHERE route_id = $3
+                                                    UNION ALL SELECT site_id FROM site_visits WHERE trip_id = $2))
            ), here AS (
                -- Punktene kommer i bunter, så et opphold kan ha begynt i forrige bunt.
                SELECT s.id, p.recorded_at AS at,
@@ -673,6 +675,8 @@ pub async fn end(
         sqlx::query!("UPDATE trips SET ended_at = $2 WHERE id = $1", id, ended_at)
             .execute(&mut *tx)
             .await?;
+        // Steder sjåføren la til eller markerte utenom ruten, kan ha kommet etter punktene.
+        detect_visits(&mut tx, ctx.org_id, id, trip.route_id, trip.started_at, ended_at).await?;
         // En glemt tur avsluttes tilbake i tid. Det siste stedet skal ikke få med timene bilen sto parkert etterpå.
         sqlx::query!(
             "UPDATE site_visits SET left_at = GREATEST(arrived_at, $2) WHERE trip_id = $1 AND left_at > $2",
