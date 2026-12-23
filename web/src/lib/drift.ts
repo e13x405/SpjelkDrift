@@ -90,6 +90,13 @@ export const liveQuery = queryOptions({
   refetchInterval: 10_000,
 });
 
+/** Din egen tur som pågår, eller null. */
+export const aktivTurQuery = queryOptions({
+  queryKey: ["tur", "aktiv"],
+  queryFn: () => krev(api.GET("/api/sesongdrift/turer/aktiv")),
+  refetchInterval: 15_000,
+});
+
 export const sporQuery = (turId: string) =>
   queryOptions({
     queryKey: ["spor", turId],

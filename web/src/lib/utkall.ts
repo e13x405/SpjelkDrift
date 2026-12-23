@@ -16,6 +16,9 @@ export const utkallQuery = (fra: string) =>
 
 export const sendUtkall = (body: Schemas["NewCallout"]) => krev(api.POST("/api/utkall", { body }));
 
+/** Da vet lederen at utkallet er sett, selv om svaret ikke er gitt ennå. */
+export const meldSett = (id: string) => krev(api.POST("/api/utkall/{id}/sett", { params: { path: { id } } }));
+
 /** Det man kan gjøre med et utkall som er sendt. Listene hentes på nytt etterpå. */
 export function useUtkall(id: string) {
   const qc = useQueryClient();
