@@ -62,6 +62,11 @@ impl Role {
         )
     }
 
+    /// Ansatte, som ser telefonnumrene til hverandre. Innleide, lesere og kunder kan være utenfor bedriften.
+    pub fn sees_colleagues(self) -> bool {
+        !matches!(self, Role::Leverandor | Role::Leser | Role::Kunde)
+    }
+
     /// Ansatte og innleide som skal se steder og ruter. Ikke privatkunder.
     pub fn is_staff(self) -> bool {
         !matches!(self, Role::Kunde)

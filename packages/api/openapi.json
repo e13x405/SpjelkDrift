@@ -8078,6 +8078,55 @@
         }
       }
     },
+    "/api/org/kolleger": {
+      "get": {
+        "tags": [
+          "organisasjon"
+        ],
+        "summary": "Kollegene med telefonnummer, ledere først. Du er selv med. Innleide og lesere kan være utenfor bedriften og\nfår bare seg selv, og SpjelkDrift-support får ingen.",
+        "operationId": "org_colleagues",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgColleague"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/org/kom-i-gang": {
       "get": {
         "tags": [
@@ -8715,6 +8764,84 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/org/medlemmer/{id}/telefon": {
+      "put": {
+        "tags": [
+          "brukere"
+        ],
+        "summary": "Sett eller fjern telefonnummeret kollegene ser. Du kan endre ditt eget, og lederen kan endre alles.\nEndringsloggen sier bare at det ble endret.",
+        "operationId": "brukere_set_phone",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
           },
           "400": {
             "description": "",
@@ -17965,6 +18092,13 @@
           "archived": {
             "type": "boolean"
           },
+          "contact_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Den man ringer hos kunden. Nummeret er `phone`."
+          },
           "customer_number": {
             "type": [
               "string",
@@ -18209,6 +18343,13 @@
           },
           "archived": {
             "type": "boolean"
+          },
+          "contact_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Den man ringer hos kunden. Nummeret er `phone`."
           },
           "customer_number": {
             "type": [
@@ -21313,6 +21454,13 @@
           "name": {
             "type": "string"
           },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nummeret kollegene ser. Ligger på medlemskapet, og føres aldri i endringsloggen."
+          },
           "role": {
             "$ref": "#/components/schemas/Role"
           }
@@ -21841,6 +21989,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nummeret kollegene ser. Brukes ikke for rollen kunde."
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -22494,6 +22649,32 @@
           }
         }
       },
+      "OrgColleague": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
       "OrgOverview": {
         "type": "object",
         "required": [
@@ -22699,6 +22880,18 @@
           "new": {
             "type": "string",
             "description": "Det nye passordet, minst 8 tegn."
+          }
+        }
+      },
+      "PhoneInput": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tomt fjerner nummeret."
           }
         }
       },
@@ -24305,6 +24498,30 @@
             "format": "double",
             "description": "Areal i kvadratmeter når geometrien er et område."
           },
+          "contact": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SiteContact",
+                "description": "Hvem man ringer om stedet. Tom når ingen har et nummer, og for rollen leser."
+              }
+            ]
+          },
+          "contact_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stedets egen kontaktperson. Se `contact` for hvem man skal ringe."
+          },
+          "contact_phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "customer_id": {
             "type": [
               "string",
@@ -24514,6 +24731,30 @@
           }
         }
       },
+      "SiteContact": {
+        "type": "object",
+        "description": "Den man ringer om stedet: stedets egen kontaktperson, eller kundens når stedet ikke har en.",
+        "required": [
+          "phone",
+          "from_customer"
+        ],
+        "properties": {
+          "from_customer": {
+            "type": "boolean",
+            "description": "Kontakten er kundens, ikke stedets egen."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kontaktpersonen, eller navnet på kunden når ingen person er lagt inn."
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
       "SiteFigures": {
         "allOf": [
           {
@@ -24601,6 +24842,20 @@
           },
           "archived": {
             "type": "boolean"
+          },
+          "contact_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kontaktperson for stedet, når det er en annen enn kundens."
+          },
+          "contact_phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Må fylles ut når `contact_name` er det."
           },
           "customer_id": {
             "type": [
