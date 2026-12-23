@@ -2,7 +2,7 @@
 // ser det ut som et hustak. Derfor står det løst i streken, og på skrå på innloggingen.
 
 /** Skjæret alene. Peker opp; fargen følger teksten. */
-export function Skjaer({ className }: { className?: string }) {
+function Skjaer({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 36 22" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M4 18L18 5l14 13" />
