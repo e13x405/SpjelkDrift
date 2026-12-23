@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Slett en rute
+- «Slett ruta» står nederst på ruta. Stedene, kjørte turer og rapporter beholdes, og ruta kan hentes tilbake nederst på
+  Ruter-siden. En rute som kjøres eller er kalt ut akkurat nå, kan ikke slettes.
+
 ### Ingenting ligger oppå hverandre på turen
 - Logoen og kildehenvisningen følger med når arket dras opp, i stedet for å bli liggende over teksten i det.
 - Kartverkets kart viser hvert stedsnavn én gang. Før la iPhone sine egne vei- og stedsnavn oppå.

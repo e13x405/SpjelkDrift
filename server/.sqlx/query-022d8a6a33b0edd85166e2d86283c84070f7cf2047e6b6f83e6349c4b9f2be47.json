@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.name FROM trips t JOIN users u ON u.id = t.user_id\n            WHERE t.route_id = $1 AND t.ended_at IS NULL\n              AND COALESCE(t.last_position_at, t.started_at) > now() - interval '4 hours'\n            ORDER BY t.helps_trip_id IS NOT NULL, t.started_at LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "022d8a6a33b0edd85166e2d86283c84070f7cf2047e6b6f83e6349c4b9f2be47"
+}

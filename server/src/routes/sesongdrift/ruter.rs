@@ -544,10 +544,49 @@ pub async fn create(
     Ok(Json(created))
 }
 
+/// En rute som kjøres eller er kalt ut, kan ikke slettes: sjåføren ville mistet stedene midt i jobben.
+/// En glemt tur (ikke hørt fra på fire timer, som `erGlemt` i web) hindrer det ikke.
+async fn check_not_in_use(tx: &mut Tx, id: Uuid) -> AppResult<()> {
+    let driver = sqlx::query_scalar!(
+        r#"SELECT u.name FROM trips t JOIN users u ON u.id = t.user_id
+            WHERE t.route_id = $1 AND t.ended_at IS NULL
+              AND COALESCE(t.last_position_at, t.started_at) > now() - interval '4 hours'
+            ORDER BY t.helps_trip_id IS NOT NULL, t.started_at LIMIT 1"#,
+        id,
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    if let Some(name) = driver {
+        return Err(AppError::Conflict(format!(
+            "{name} kjører ruta nå. Den kan slettes når turen er avsluttet."
+        )));
+    }
+    let called_out = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM callout_routes cr JOIN callouts c ON c.id = cr.callout_id
+                WHERE cr.route_id = $1 AND c.cancelled_at IS NULL
+                  AND now() < GREATEST(c.created_at, c.start_at) + make_interval(hours => $2)
+                  AND NOT EXISTS (SELECT 1 FROM trips t
+                                   WHERE t.route_id = $1 AND t.ended_at > c.created_at
+                                     AND t.started_at > c.created_at - make_interval(hours => $2))) AS "x!""#,
+        id,
+        crate::routes::utkall::VALID_HOURS as i32,
+    )
+    .fetch_one(&mut **tx)
+    .await?;
+    if called_out {
+        return Err(AppError::Conflict(
+            "Ruta er kalt ut nå. Avlys utkallet før du sletter den.".into(),
+        ));
+    }
+    Ok(())
+}
+
 #[utoipa::path(put, operation_id = "ruter_update", path = "/api/sesongdrift/ruter/{id}", tag = "sesongdrift",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
     request_body = RouteInput,
-    responses((status = 200, body = Route), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = Route), (status = 404, body = ErrorBody), (status = 403, body = ErrorBody),
+        (status = 409, body = ErrorBody, description = "Ruta kjøres eller er kalt ut, og kan ikke arkiveres nå")))]
 pub async fn update(
     State(state): State<AppState>,
     ctx: OrgContext,
@@ -559,6 +598,9 @@ pub async fn update(
     let name = check(&input)?;
     let mut tx = ctx.begin(&state.pool).await?;
     let before = fetch_one(&mut tx, id).await?;
+    if input.archived && !before.archived {
+        check_not_in_use(&mut tx, id).await?;
+    }
     sqlx::query!(
         "UPDATE routes SET name = $2, archived_at = CASE WHEN $3 THEN COALESCE(archived_at, now()) END WHERE id = $1",
         id,

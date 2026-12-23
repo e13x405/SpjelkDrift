@@ -7,6 +7,7 @@ import type { LiveTur, Rute } from "../../lib/typer";
 import { Profilbilde } from "../../Profilbilde";
 import { hovedKnappKlasse, PageHeader } from "../../ui";
 import { passer } from "../../Velger";
+import { SlettedeRuter } from "./SlettedeRuter";
 
 const SOK_FRA = 6;
 
@@ -101,6 +102,7 @@ export function RuteListe({
         </section>
       ))}
       {q && treff.length === 0 && <p className="px-4 text-muted">Ingen ruter med «{q}».</p>}
+      {leder && !q && <SlettedeRuter />}
     </div>
   );
 }

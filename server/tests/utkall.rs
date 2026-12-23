@@ -450,3 +450,43 @@ async fn utkall_fram_i_tid_og_fra_en_annen_bedrift(pool: PgPool) {
         .unwrap();
     assert_eq!(rader, 0);
 }
+
+/// Sletting er arkivering: ruta forsvinner fra listen, men turene beholder navnet, og den kan hentes tilbake.
+#[sqlx::test]
+async fn rute_i_bruk_kan_ikke_slettes_og_turene_blir_staende(pool: PgPool) {
+    let n = natt(&pool).await;
+    let sti = format!("/api/sesongdrift/ruter/{}", n.nord);
+    let rute = |archived: bool| Some(json!({ "name": "Rute Nord", "site_ids": [], "archived": archived }));
+    let utkall = n.kall_ut().await;
+
+    let (s, svar) = call(&n.app, "PUT", &sti, Some(&n.leder), Some(n.o), rute(true)).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{svar}");
+    // Å endre ruta er lov selv om den er kalt ut.
+    n.gjor(&n.leder, "PUT", &sti, rute(false)).await;
+
+    let tur = Uuid::new_v4();
+    let start = json!({ "id": tur, "started_at": chrono::Utc::now(), "route_id": n.nord });
+    n.gjor(&n.kari.1, "POST", "/api/sesongdrift/turer", Some(start)).await;
+    n.gjor(&n.leder, "POST", &format!("{utkall}/avlys"), None).await;
+    let (s, svar) = call(&n.app, "PUT", &sti, Some(&n.leder), Some(n.o), rute(true)).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{svar}");
+    assert!(svar.to_string().contains("Kari Lund kjører ruta nå"), "{svar}");
+
+    // En glemt tur hindrer det ikke.
+    sqlx::query("UPDATE trips SET started_at = now() - interval '5 hours', last_position_at = NULL WHERE id = $1")
+        .bind(tur)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let slettet = n.gjor(&n.leder, "PUT", &sti, rute(true)).await;
+    assert_eq!(slettet["archived"], true);
+    let antall = |v: serde_json::Value| v.as_array().unwrap().len();
+    assert_eq!(antall(n.gjor(&n.leder, "GET", "/api/sesongdrift/ruter", None).await), 1);
+    let turer = n.gjor(&n.leder, "GET", "/api/sesongdrift/turer", None).await;
+    assert_eq!(turer[0]["route_name"], "Rute Nord", "{turer}");
+
+    // Hentet tilbake har den fortsatt den faste sjåføren.
+    let tilbake = n.gjor(&n.leder, "PUT", &sti, rute(false)).await;
+    assert_eq!(tilbake["assignment"]["user_name"], "Kari Lund");
+    assert_eq!(antall(n.gjor(&n.leder, "GET", "/api/sesongdrift/ruter", None).await), 2);
+}
