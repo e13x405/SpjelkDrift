@@ -242,7 +242,7 @@ export function UtenKundeRad({ m }: { m: Mangel }) {
       <Sporsmal tittel={`Hvem betaler for ${m.site_name}?`} under={`${turer(m.visits)} på et sted uten kunde.`} feil={koble.error?.message}>
         {sted ? (
           <div className="w-60 max-w-full">
-            <Velger etikett="Kunde" plassholder="Søk kunde" valg={valg} verdi="" onVelg={(id) => id && koble.mutate(id)} />
+            <Velger etikett={`Kunden som betaler for ${m.site_name}`} skjulEtikett plassholder="Velg kunde" valg={valg} verdi="" onVelg={(id) => id && koble.mutate(id)} />
           </div>
         ) : (
           steder.isSuccess && <span className="text-sm text-muted">Stedet er arkivert</span>

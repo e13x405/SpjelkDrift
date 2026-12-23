@@ -84,7 +84,7 @@ export function Ruter() {
 
   if (ruter.isSuccess && aktive.length === 0)
     return (
-      <div className="max-w-4xl space-y-5">
+      <div className="space-y-5">
         <PageHeader title="Ruter" />
         <Tom ikon="rute" tittel="Lag den første ruta" handling={leder && <NyRute />}>
           En rute er stedene én sjåfør tar på en tur, i rekkefølge.

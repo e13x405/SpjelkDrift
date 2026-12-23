@@ -264,11 +264,11 @@ export function Kunder() {
             <div className="mt-3 flex h-[70vh] flex-col">{kart}</div>
           ) : (
             <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-card bg-surface">
-              <div className="flex items-center justify-between border-b border-line px-4 py-2 text-[13px] text-muted">
+              <div className={"flex items-center justify-between border-b border-line px-4 py-2 text-[13px] text-muted " + (lastet && grupper.length === 0 ? "hidden" : "")}>
                 <span>Kunde og avtale</span>
                 <span>Sist brøytet</span>
               </div>
-              <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto" onMouseLeave={() => setPekt(new Set())}>
+              <ul className={"min-h-0 divide-y divide-line overflow-y-auto " + (grupper.length > 0 ? "flex-1" : "")} onMouseLeave={() => setPekt(new Set())}>
                 {grupper.map((g) => {
                   const id = g.kunde?.id ?? "uten";
                   const ett = !!g.kunde && !arkiv && g.antall === 1 && g.steder.length === 1;

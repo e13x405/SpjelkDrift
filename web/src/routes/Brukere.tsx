@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { Schemas } from "@spjelkdrift/api";
 import { Ikon } from "../ikoner";
 import { api } from "../lib/api";
+import { useApper } from "../lib/apper";
 import { Profilbilde, ProfilbildeRediger } from "../Profilbilde";
 import { krev, kunderQuery } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
@@ -23,12 +24,12 @@ import { kopier } from "../lib/kopier";
 export { invitasjonerQuery, medlemmerQuery };
 
 /** Rollene i den rekkefølgen de oftest brukes, med en kort forklaring. */
-const roller: { verdi: Rolle; navn: string; hjelp: string }[] = [
-  { verdi: "feltarbeider", navn: "Feltarbeider", hjelp: "Kjører turer, utfører oppgaver og melder avvik i appen." },
-  { verdi: "driftsleder", navn: "Driftsleder", hjelp: "Planlegger, fordeler arbeid, godkjenner timer og ser alt." },
+const roller: { verdi: Rolle; navn: string; hjelp: string; /** Når bedriften ikke har de andre appene. */ bareSesong?: string }[] = [
+  { verdi: "feltarbeider", navn: "Feltarbeider", hjelp: "Kjører turer, utfører oppgaver og melder avvik i appen.", bareSesong: "Kjører turene i appen." },
+  { verdi: "driftsleder", navn: "Driftsleder", hjelp: "Planlegger, fordeler arbeid, godkjenner timer og ser alt.", bareSesong: "Lager ruter, kaller ut sjåfører og ser alt." },
   { verdi: "kunde", navn: "Kunde", hjelp: "Ser egne steder og kan be om ekstra tur og sende melding." },
   { verdi: "leser", navn: "Leser", hjelp: "Kan se, men ikke endre." },
-  { verdi: "administrator", navn: "Administrator", hjelp: "Som driftsleder, og styrer moduler, brukere og bedriften." },
+  { verdi: "administrator", navn: "Administrator", hjelp: "Som driftsleder, og styrer moduler, brukere og bedriften.", bareSesong: "Som driftsleder, og styrer brukere og bedriften." },
 ];
 
 const rolleNavn = (r: Rolle) => rolleTekst[r] ?? r;
@@ -272,10 +273,11 @@ function MedlemRad({ medlem, megSelv, erAdmin }: { medlem: Medlem; megSelv: bool
 }
 
 function RolleValg({ verdi, onVelg, erAdmin }: { verdi: Rolle; onVelg: (r: Rolle) => void; erAdmin: boolean }) {
+  const { bygg, mannskap } = useApper();
   const valg = roller.filter((r) => erAdmin || r.verdi !== "administrator");
   return (
     <fieldset>
-      <legend className="mb-1 block text-sm text-muted">Rolle</legend>
+      <legend className="mb-1.5 block text-sm text-muted">Rolle</legend>
       <div role="radiogroup" aria-label="Rolle" className="grid gap-2 sm:grid-cols-2">
         {valg.map((r) => {
           const pa = r.verdi === verdi;
@@ -289,7 +291,7 @@ function RolleValg({ verdi, onVelg, erAdmin }: { verdi: Rolle; onVelg: (r: Rolle
               className={"min-h-12 rounded-control border px-3 py-2 text-left " + (pa ? "border-text bg-bg font-medium" : "border-line bg-bg hover:bg-surface")}
             >
               <div className="font-semibold">{r.navn}</div>
-              <div className="text-sm text-muted">{r.hjelp}</div>
+              <div className="text-sm text-muted">{(!bygg && !mannskap && r.bareSesong) || r.hjelp}</div>
             </button>
           );
         })}
@@ -341,11 +343,11 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
   };
 
   return (
-    <div className="space-y-4 rounded-card bg-surface p-5">
+    <div className="@container space-y-4 rounded-card bg-surface p-5">
       <h2 className="text-lg font-semibold">{fastKunde ? `Gi ${fastKunde.navn} tilgang til kundesiden` : "Legg til en person"}</h2>
       {fastKunde && !lenke && <p className="text-sm text-muted">Kunden ser stedene sine, når de sist ble brøytet, og kan be om ekstra tur eller sende en melding.</p>}
       {!lenke && (
-        <div role="radiogroup" aria-label="Hvordan skal personen komme inn?" className="grid gap-2 sm:grid-cols-2">
+        <div role="radiogroup" aria-label="Hvordan skal personen komme inn?" className="grid gap-2 @lg:grid-cols-2">
           {(
             [
               { verdi: "lenke", navn: epostPa ? "Invitasjon på e-post eller lenke" : "Invitasjonslenke", hjelp: "Personen velger passord selv." },
@@ -398,7 +400,7 @@ export function Inviter({ erAdmin, lukk, kunde: fastKunde }: { erAdmin: boolean;
         </>
       ) : (
         <form onSubmit={sendInn} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @lg:grid-cols-2">
             <Field label="E-post" type="email" autoFocus required value={epost} onChange={(e) => setEpost(e.target.value)} />
             <Field label="Navn (valgfritt)" value={navn} onChange={(e) => setNavn(e.target.value)} />
           </div>
@@ -482,7 +484,7 @@ function LagBruker({ erAdmin, lukk, fastKunde }: { erAdmin: boolean; lukk: () =>
 
   return (
     <form onSubmit={sendInn} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @lg:grid-cols-2">
         <Field
           label="Brukernavn eller e-post"
           placeholder="ola.nordmann"

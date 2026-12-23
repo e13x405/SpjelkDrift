@@ -92,13 +92,15 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
     return (
       <div className="space-y-5">
         <PageHeader over={tilListen} title={kunde ? `Endre ${kunde.name}` : "Ny kunde"} />
-      <form onSubmit={onSubmit} className="max-w-xl space-y-4 rounded-card bg-surface p-5">
+      <form onSubmit={onSubmit} className="max-w-3xl space-y-4 rounded-card bg-surface p-5">
         <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
         <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
-        <Field label={type === "privat" ? "Kontaktperson (hvis det er en annen)" : "Kontaktperson"} name="contact_name" maxLength={120} defaultValue={kunde?.contact_name ?? ""} />
-        <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
-        <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
-        <Adressesok etikett={kunde || type !== "privat" ? "Fakturaadresse" : "Adresse"} verdi={adresse} onEndre={setAdresse} />
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Field label={type === "privat" ? "Kontaktperson (hvis det er en annen)" : "Kontaktperson"} name="contact_name" maxLength={120} defaultValue={kunde?.contact_name ?? ""} />
+          <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
+          <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
+          <Adressesok etikett={kunde || type !== "privat" ? "Fakturaadresse" : "Adresse"} verdi={adresse} onEndre={setAdresse} />
+        </div>
         <Utvid tittel="Kundenummer og notat" open={!!kunde?.customer_number || !!kunde?.note}>
           <div className="space-y-4 pt-2">
             <Field label="Kundenummer i regnskapet" name="customer_number" defaultValue={kunde?.customer_number ?? ""} />
@@ -106,35 +108,37 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
           </div>
         </Utvid>
         <ErrorText>{lagre.error?.message}</ErrorText>
-        <PrimaryButton type="submit" disabled={lagre.isPending}>
-          {kunde ? "Lagre kunde" : "Lagre og legg inn stedet"}
-        </PrimaryButton>
-        {kunde && (
-          <SecondaryButton
-            className="w-full"
-            disabled={lagre.isPending}
-            onClick={() =>
-              lagre.mutate({
-                name: kunde.name,
-                kind: kunde.kind,
-                customer_number: kunde.customer_number,
-                contact_name: kunde.contact_name,
-                email: kunde.email,
-                phone: kunde.phone,
-                address: kunde.address,
-                note: kunde.note,
-                archived: !kunde.archived,
-              })
-            }
-          >
-            {kunde.archived ? "Hent fra arkivet" : "Arkiver kunden"}
-          </SecondaryButton>
-        )}
-        {kunde && (
-          <SecondaryButton className="w-full" onClick={() => (setAdresse(kunde.address ?? ""), setEndrer(false))}>
-            Avbryt
-          </SecondaryButton>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <PrimaryButton type="submit" className="px-6 sm:w-auto" disabled={lagre.isPending}>
+            {kunde ? "Lagre kunde" : "Lagre og legg inn stedet"}
+          </PrimaryButton>
+          {kunde && (
+            <SecondaryButton className="h-14 w-full sm:w-auto" onClick={() => (setAdresse(kunde.address ?? ""), setEndrer(false))}>
+              Avbryt
+            </SecondaryButton>
+          )}
+          {kunde && (
+            <SecondaryButton
+              className="h-14 w-full sm:ml-auto sm:w-auto"
+              disabled={lagre.isPending}
+              onClick={() =>
+                lagre.mutate({
+                  name: kunde.name,
+                  kind: kunde.kind,
+                  customer_number: kunde.customer_number,
+                  contact_name: kunde.contact_name,
+                  email: kunde.email,
+                  phone: kunde.phone,
+                  address: kunde.address,
+                  note: kunde.note,
+                  archived: !kunde.archived,
+                })
+              }
+            >
+              {kunde.archived ? "Hent fra arkivet" : "Arkiver kunden"}
+            </SecondaryButton>
+          )}
+        </div>
       </form>
       </div>
     );

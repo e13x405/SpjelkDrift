@@ -192,7 +192,7 @@ function LeadKort({ lead, orgs, apenFraStart }: { lead: Lead; orgs: Org[]; apenF
               ))}
             </Velg>
             <label className="block">
-              <span className="mb-1 block text-sm text-muted">Neste oppfølging</span>
+              <span className="mb-1.5 block text-sm text-muted">Neste oppfølging</span>
               <input
                 type="date"
                 value={oppfolging}
@@ -212,7 +212,7 @@ function LeadKort({ lead, orgs, apenFraStart }: { lead: Lead; orgs: Org[]; apenF
             )}
           </div>
           <label className="block">
-            <span className="mb-1 block text-sm text-muted">Notat</span>
+            <span className="mb-1.5 block text-sm text-muted">Notat</span>
             <textarea
               value={notat}
               onChange={(e) => setNotat(e.target.value)}
@@ -322,7 +322,7 @@ function Velg({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <span className="mb-1.5 block text-sm text-muted">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}

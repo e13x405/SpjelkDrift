@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Skjemaene på web har fått bedre plass
+- Prisavtalen viser hele teksten i feltene, og «Ny avtale» får navnet på vinteren vi er i, også etter nyttår.
+- Kundeskjemaet er halvert i høyden. «Arkiver kunden» står for seg selv.
+- Rollene under Folk beskrives med det bedriften bruker, ikke med apper den ikke har.
+
 ### Kundesiden ser ut som meldingen kunden får
 - Kundesiden har samme topp og bunn som siden kunden får lenke til når stedet er ferdig.
 - Steder som ikke er brøytet, viser «Ikke ennå» i stedet for en strek.

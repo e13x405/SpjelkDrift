@@ -150,7 +150,7 @@ function UtenSjaforRad({ r }: { r: Rute }) {
   return (
     <Rad ikon="rute" feil={sett.error?.message} tittel={`${r.name} har ingen sjåfør`} under={`${r.site_ids.length} ${r.site_ids.length === 1 ? "sted" : "steder"} · den du velger blir fast sjåfør`}>
       <div className="w-60 max-w-full">
-        <Velger etikett="Velg sjåfør" plassholder="Søk person" valg={sjaforer} verdi="" onVelg={(id) => id && sett.mutate({ rute: r, sjafor: id, dato: null })} />
+        <Velger etikett="Velg sjåfør" skjulEtikett plassholder="Velg sjåfør" valg={sjaforer} verdi="" onVelg={(id) => id && sett.mutate({ rute: r, sjafor: id, dato: null })} />
       </div>
     </Rad>
   );
@@ -201,7 +201,7 @@ function UtenRuteRad({ steder }: { steder: Sted[] }) {
               <div className="truncate text-sm text-muted">{[s.customer_name, s.address].filter(Boolean).join(" · ")}</div>
             </div>
             <div className="w-60 max-w-full">
-              <Velger etikett="Rute" plassholder="Søk rute" valg={valg} verdi="" onVelg={(id) => id && legg.mutate({ ruteId: id, stedId: s.id })} />
+              <Velger etikett={`Rute til ${s.name}`} skjulEtikett plassholder="Velg rute" valg={valg} verdi="" onVelg={(id) => id && legg.mutate({ ruteId: id, stedId: s.id })} />
             </div>
           </li>
         ))}
