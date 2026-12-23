@@ -35,6 +35,12 @@ const tilLinje = (l: Avtalelinje): Linje => ({
   note: l.note ?? "",
 });
 
+/** «Vinter 2026/27». Sesongen skifter 1. juli, så en avtale laget i januar får ikke navnet til neste vinter. */
+function vinter(na = new Date()): string {
+  const ar = na.getMonth() >= 6 ? na.getFullYear() : na.getFullYear() - 1;
+  return `Vinter ${ar}/${String((ar + 1) % 100).padStart(2, "0")}`;
+}
+
 const tomLinje = (): Linje => ({ kind: "fastpris", kroner: "", site_id: "", after_visits: "", activity: "", note: "" });
 
 /** «1 250,50» → 125050 øre. */
@@ -59,7 +65,7 @@ export function AvtaleEditor({
 }) {
   const { bygg } = useApper();
   const queryClient = useQueryClient();
-  const [navn, setNavn] = useState(avtale?.name ?? `Vinter ${new Date().getFullYear()}/${(new Date().getFullYear() + 1) % 100}`);
+  const [navn, setNavn] = useState(avtale?.name ?? vinter());
   // Fastpris faktureres i perioden der avtalen starter, så en ny avtale starter i dag.
   const [fra, setFra] = useState(avtale ? (avtale.valid_from ?? "") : new Date().toLocaleDateString("sv-SE"));
   const [til, setTil] = useState(avtale?.valid_to ?? "");
@@ -120,14 +126,27 @@ export function AvtaleEditor({
 
       <div className="space-y-3">
         {linjer.map((l, i) => (
-          <fieldset key={i} className="rounded-control border border-line p-3">
+          <fieldset key={i} className="@container space-y-3 rounded-control border border-line p-3">
             {/* «Per jobb» teller utførte oppgaver, som hører til appen Bygg. */}
             <legend className="px-1 text-sm text-muted">Pris {i + 1}</legend>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="flex-[1_1_140px]">
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
                 <Valgknapper etikett="Type" valg={linjeTyper.filter((t) => t.verdi !== "per_jobb" || bygg || l.kind === "per_jobb")} verdi={l.kind} onVelg={(kind) => endre(i, { kind })} />
               </div>
-              <div className="flex-[1_1_140px]">
+              {linjer.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Fjern pris ${i + 1}`}
+                  onClick={() => setLinjer((ls) => ls.filter((_, j) => j !== i))}
+                  className="grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised"
+                >
+                  <Ikon navn="slett" />
+                </button>
+              )}
+            </div>
+            {/* To og to felt på smal plass, alle på én linje når det er rom til hele teksten. */}
+            <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
+              <div className="min-w-0">
                 <Field
                   label={l.kind === "fastpris" ? "Beløp (kr eks. mva)" : l.kind === "per_tur" ? "Kr per tur eks. mva" : l.kind === "per_jobb" ? "Kr per utført jobb eks. mva" : "Kr per time eks. mva"}
                   inputMode="decimal"
@@ -136,7 +155,7 @@ export function AvtaleEditor({
                   required
                 />
               </div>
-              <div className="flex-[1_1_180px]">
+              <div className="min-w-0">
                 <Velger
                   etikett="Gjelder"
                   tomValg="Alle kundens steder"
@@ -147,7 +166,7 @@ export function AvtaleEditor({
                 />
               </div>
               {harAktivitet(l.kind) && (
-                <div className="flex-[1_1_160px]">
+                <div className="min-w-0">
                   <Velger
                     etikett="Aktivitet"
                     tomValg="Alle aktiviteter"
@@ -159,7 +178,7 @@ export function AvtaleEditor({
                 </div>
               )}
               {l.kind === "per_tur" && (
-                <div className="flex-[1_1_140px]">
+                <div className="min-w-0">
                   <Field
                     label="Betales etter tur nr."
                     type="number"
@@ -171,23 +190,14 @@ export function AvtaleEditor({
                   />
                 </div>
               )}
-              <button
-                type="button"
-                aria-label={`Fjern pris ${i + 1}`}
-                onClick={() => setLinjer((ls) => ls.filter((_, j) => j !== i))}
-                disabled={linjer.length === 1}
-                className="grid size-12 place-items-center rounded-control text-muted hover:bg-raised disabled:opacity-30"
-              >
-                <Ikon navn="slett" />
-              </button>
             </div>
             {harAktivitet(l.kind) && l.activity && (
-              <p className="mt-2 text-sm text-muted">
+              <p className="text-sm text-muted">
                 Gjelder bare turer og timer der sjåføren valgte {aktivitetNavn[l.activity as keyof typeof aktivitetNavn].toLowerCase()} i appen.
               </p>
             )}
             {l.kind === "per_tur" && l.after_visits && (
-              <p className="mt-2 text-sm text-muted">
+              <p className="text-sm text-muted">
                 De første {l.after_visits} turene i perioden faktureres ikke per tur, bare turene etter det.
               </p>
             )}

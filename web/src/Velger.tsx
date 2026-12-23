@@ -195,7 +195,7 @@ export function Velger({
   return (
     <div className="relative">
       <label className="block" htmlFor={id}>
-        <span className={skjulEtikett ? "sr-only" : "mb-1 block text-sm text-muted"}>{etikett}</span>
+        <span className={skjulEtikett ? "sr-only" : "mb-1.5 block text-sm text-muted"}>{etikett}</span>
       </label>
       <div className="relative">
         <input
@@ -305,7 +305,7 @@ export function Valgknapper<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1 block text-sm text-muted">{etikett}</legend>
+      <legend className="mb-1.5 block text-sm text-muted">{etikett}</legend>
       <div role="radiogroup" aria-label={etikett} className="flex flex-wrap gap-2">
         {valg.map((v) => {
           const pa = v.verdi === verdi;

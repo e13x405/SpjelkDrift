@@ -354,7 +354,7 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start rounded-card bg-surface p-4 max-md:order-first xl:max-w-md">
+        <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 self-start rounded-card bg-surface p-5 max-md:order-first xl:max-w-md">
           <Adressesok
             autoFocus={!sted}
             verdi={adresse}

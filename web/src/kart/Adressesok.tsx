@@ -77,7 +77,7 @@ export function Adressesok({
   return (
     <div className="relative">
       <label className="block">
-        <span className="mb-1 block text-sm text-muted">{etikett}</span>
+        <span className="mb-1.5 block text-sm text-muted">{etikett}</span>
         <input
           value={verdi}
           autoFocus={autoFocus}
