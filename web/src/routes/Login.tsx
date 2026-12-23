@@ -49,7 +49,8 @@ export function Login() {
           // Avbrutt av klokka: spør på nytt. Avbrutt av noe annet: la være.
           if (!forsok.signal.aborted) return;
         } catch (e) {
-          if (!av) setError(e instanceof Error ? e.message : INGEN_KONTAKT);
+          // Serveren kjente ikke passnøkkelen. Er det nettet som er borte, sier «Logg inn» fra om det.
+          if (!av && !(e instanceof TypeError)) setError(e instanceof Error ? e.message : INGEN_KONTAKT);
           return;
         } finally {
           clearTimeout(klokke);

@@ -72,8 +72,9 @@ export async function loggInnMedPassnokkel(signal: AbortSignal, autofyll = false
       ...(autofyll ? { mediation: "conditional" as const } : {}),
     })) as PublicKeyCredential | null;
   } catch (e) {
-    if (avbrutt(e)) return null;
-    throw e;
+    // Autofyll er bare et forslag. Går det ikke, skal ingen merke det.
+    if (autofyll || avbrutt(e)) return null;
+    throw new Error("Passnøkkelen kan ikke brukes i denne nettleseren. Logg inn med passord.");
   }
   if (!c) return null;
   const r = c.response as AuthenticatorAssertionResponse;
@@ -117,7 +118,7 @@ export async function leggTilPassnokkel(password?: string): Promise<boolean> {
   } catch (e) {
     if (avbrutt(e)) return false;
     if (e instanceof DOMException && e.name === "InvalidStateError") throw new Error("Denne enheten har allerede en passnøkkel for kontoen.");
-    throw e;
+    throw new Error("Nettleseren fikk ikke laget en passnøkkel.");
   }
   if (!c) return false;
   const r = c.response as AuthenticatorAttestationResponse;
