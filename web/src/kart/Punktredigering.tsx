@@ -6,31 +6,35 @@ import type { Position } from "geojson";
 import { useKart } from "./Kart";
 
 /** Et hjørnepunkt du drar rundt. Dobbeltklikk fjerner det. */
-function Hjorne({ pos, onFlytt, onSlett }: { pos: Position; onFlytt: (p: Position) => void; onSlett?: () => void }) {
+function Hjorne({ pos, onFlytt, onSlett, onVelg }: { pos: Position; onFlytt: (p: Position) => void; onSlett?: () => void; onVelg?: () => void }) {
   const kart = useKart();
   const el = useRef<HTMLDivElement>(document.createElement("div"));
   const markor = useRef<maplibre.Marker | null>(null);
-  const cb = useRef({ onFlytt, onSlett });
-  cb.current = { onFlytt, onSlett };
+  const cb = useRef({ onFlytt, onSlett, onVelg });
+  cb.current = { onFlytt, onSlett, onVelg };
 
   useEffect(() => {
     if (!kart) return;
     const e = el.current;
     const m = new maplibre.Marker({ element: e, draggable: true, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
+    m.on("dragstart", () => cb.current.onVelg?.());
     m.on("drag", () => {
       const p = m.getLngLat();
       cb.current.onFlytt([p.lng, p.lat]);
     });
-    const stopp = (ev: Event) => ev.stopPropagation();
+    const velg = (ev: Event) => {
+      ev.stopPropagation();
+      cb.current.onVelg?.();
+    };
     const slett = (ev: Event) => {
       ev.stopPropagation();
       cb.current.onSlett?.();
     };
-    e.addEventListener("click", stopp);
+    e.addEventListener("click", velg);
     e.addEventListener("dblclick", slett);
     markor.current = m;
     return () => {
-      e.removeEventListener("click", stopp);
+      e.removeEventListener("click", velg);
       e.removeEventListener("dblclick", slett);
       m.remove();
     };
@@ -95,10 +99,13 @@ export function Punktredigering({
   ringer,
   lukket,
   onEndre,
+  onVelg,
 }: {
   ringer: Position[][];
   lukket: boolean;
   onEndre: (ringer: Position[][]) => void;
+  /** Kalles med ringen når et av hjørnene i den trykkes eller dras. */
+  onVelg?: (ring: number) => void;
 }) {
   const minst = lukket ? 3 : 2;
   const bytt = (ri: number, ny: Position[]) => onEndre(ringer.map((r, j) => (j === ri ? ny : r)));
@@ -112,6 +119,7 @@ export function Punktredigering({
               <Hjorne
                 key={`h${ri}-${i}`}
                 pos={p}
+                onVelg={() => onVelg?.(ri)}
                 onFlytt={(n) => bytt(ri, ring.map((x, j) => (j === i ? n : x)))}
                 onSlett={ring.length > minst ? () => bytt(ri, ring.filter((_, j) => j !== i)) : undefined}
               />

@@ -91,19 +91,20 @@ pub enum StepKind {
 #[derive(Serialize, ToSchema)]
 pub struct RouteRoad {
     pub id: Uuid,
-    /// «jobb» eller «transport».
+    /// «jobb», «transport» eller «omrade».
     pub kind: String,
     pub name: Option<String>,
-    /// GeoJSON LineString, eller MultiLineString for et veifelt.
+    /// GeoJSON LineString, eller MultiLineString for et veifelt. Et område er Polygon, eller MultiPolygon når det
+    /// har flere frittstående former.
     pub geometry: Value,
 }
 
 #[derive(Deserialize, ToSchema)]
 pub struct RouteRoadInput {
-    /// «jobb» eller «transport».
+    /// «jobb», «transport» eller «omrade».
     pub kind: String,
     pub name: Option<String>,
-    /// GeoJSON LineString eller MultiLineString.
+    /// GeoJSON LineString eller MultiLineString. For et område: Polygon eller MultiPolygon.
     pub geometry: Value,
 }
 
@@ -309,19 +310,28 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Route> {
     fetch(tx, Some(id), true, None).await?.pop().ok_or(AppError::NotFound)
 }
 
-/// LineString med minst to punkter, eller MultiLineString av slike.
+/// En vei er en LineString med minst to punkter, eller en MultiLineString av slike. Et område er en Polygon, eller
+/// en MultiPolygon når det består av flere frittstående former.
 fn valid_road_geometry(g: &Value, kind: &str) -> bool {
     if kind == "omrade" {
-        // Et område er en ytre ring og eventuelle øyer (hull som ikke skal brøytes). Hver ring er lukket
+        // Hver form er en ytre ring og eventuelle øyer (hull som ikke skal brøytes). Hver ring er lukket
         // med minst tre ulike hjørner.
-        let ringer = g.get("coordinates").and_then(Value::as_array);
-        return g.get("type").and_then(Value::as_str) == Some("Polygon")
-            && ringer.is_some_and(|rs| {
+        let form = |f: &Value| {
+            f.as_array().is_some_and(|rs| {
                 !rs.is_empty()
                     && rs
                         .iter()
                         .all(|r| r.as_array().is_some_and(|r| r.len() >= 4 && r.first() == r.last()))
-            });
+            })
+        };
+        let coords = &g["coordinates"];
+        return match g.get("type").and_then(Value::as_str) {
+            Some("Polygon") => form(coords),
+            Some("MultiPolygon") => coords
+                .as_array()
+                .is_some_and(|fs| !fs.is_empty() && fs.iter().all(form)),
+            _ => false,
+        };
     }
     let line = |l: &Value| l.as_array().is_some_and(|c| c.len() >= 2);
     let coords = g.get("coordinates").and_then(Value::as_array);
