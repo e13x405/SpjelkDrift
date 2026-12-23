@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, v.status_at AS \"status_at?\", o.trip_id AS \"other_trip?\", o.status_at AS \"other_at?\" FROM sites s\n             JOIN trips t ON t.id = $1\n             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = t.id\n             -- Meldt ferdig på en annen tur samme natt, av en kollega eller etter at turen ble startet på nytt.\n             LEFT JOIN LATERAL (\n                  SELECT x.trip_id, CASE WHEN x.resolved_at IS NULL THEN x.status_at END AS status_at\n                    FROM site_visits x\n                   WHERE x.site_id = s.id AND x.trip_id <> t.id AND x.status = 'ferdig'\n                     AND x.status_at BETWEEN t.started_at - make_interval(hours => $4)\n                                         AND COALESCE(t.ended_at, now()) + make_interval(hours => $4)\n                   ORDER BY x.status_at DESC\n                   LIMIT 1\n             ) o ON true\n            WHERE s.id = ANY($2) AND s.customer_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "status_at?",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "other_trip?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "other_at?",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "8ff523a5edfe40dd61f0624a6506ca2774d240b23fa751b5094686c99154e96e"
+}

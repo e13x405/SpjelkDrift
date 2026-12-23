@@ -11,6 +11,8 @@
 //! - Den sier «meldt ferdig av», for det er det vi vet.
 //!
 //! Kunden får én melding for alle stedene sine på turen: når det siste er ferdig, eller når turen er avsluttet.
+//! Er stedet gjort på en annen tur samme natt (byttet telefon, startet på nytt), står det ikke som ugjort. Krysser to
+//! sjåfører av samme sted på turer som går samtidig, får kunden vite det én gang.
 //!
 //! Alt som kan endre svaret, legger en jobb i køen ([`changed`]), og [`run`] regner ut hva som skal sendes da.
 //! Lenken virker uten innlogging og gir bare tilgang til denne kundens steder på denne turen.
@@ -81,7 +83,7 @@ pub(crate) async fn mark_changed(tx: &mut Tx, org_id: Uuid, trip_id: Uuid, site_
 }
 
 /// Noe på turen er endret, så det kan være noe å si til en kunde. Legger en jobb i køen for turen og for
-/// kollegene på samme rute, som kan ha gjort det siste stedet kunden ventet på.
+/// de andre på samme rute i natt, som kan ha gjort det siste stedet kunden ventet på.
 pub(crate) async fn changed(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
     sqlx::query!(
         r#"INSERT INTO jobs (organization_id, kind, payload, run_at)
@@ -92,6 +94,7 @@ pub(crate) async fn changed(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResu
              JOIN trips t ON t.id = $2
              JOIN trips g ON g.id = t.id OR g.id = t.helps_trip_id
                           OR g.helps_trip_id = COALESCE(t.helps_trip_id, t.id)
+                          OR (g.route_id = t.route_id AND g.started_at > now() - make_interval(hours => $5))
             WHERE o.id = $1 AND o.visit_messages
               -- Uten steder som venter på turen er det ingenting å si.
               AND EXISTS (SELECT 1 FROM site_visits v WHERE v.trip_id = g.id AND v.message_queued_at IS NOT NULL)"#,
@@ -99,6 +102,7 @@ pub(crate) async fn changed(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResu
         trip_id,
         JOB_KIND,
         DELAY_MINUTES,
+        MAX_AGE_HOURS,
     )
     .execute(&mut **tx)
     .await?;
@@ -124,6 +128,8 @@ struct Site {
     ready: bool,
     /// Meldt ferdig til kunden, og angret etterpå.
     retracted: bool,
+    /// Meldt ferdig på en annen tur samme natt.
+    done_elsewhere: bool,
     seen: bool,
 }
 
@@ -148,14 +154,21 @@ async fn send_ready(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
     if !active(tx, org_id).await? {
         return Ok(());
     }
-    // Låsen gjør at to jobber for samme tur ikke sender det samme.
+    // To jobber for samme tur, eller for to kolleger på samme sted, skal ikke sende det samme.
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended('kundemelding' || $1::text, 0))",
+        org_id.to_string()
+    )
+    .execute(&mut **tx)
+    .await?;
     let Some(trip) = sqlx::query!(
         r#"SELECT t.route_id, t.ended_at,
                   EXISTS (SELECT 1 FROM trips g
                            WHERE g.id <> t.id AND g.ended_at IS NULL
-                             AND (g.id = t.helps_trip_id OR g.helps_trip_id = COALESCE(t.helps_trip_id, t.id))
-                         ) AS "colleague_active!"
-             FROM trips t WHERE t.id = $1 FOR UPDATE OF t"#,
+                             AND (g.id = t.helps_trip_id OR g.helps_trip_id = COALESCE(t.helps_trip_id, t.id)
+                                  OR g.route_id = t.route_id)
+                         ) AS "route_active!"
+             FROM trips t WHERE t.id = $1"#,
         trip_id
     )
     .fetch_optional(&mut **tx)
@@ -171,14 +184,32 @@ async fn send_ready(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
                   COALESCE(v.message_queued_at > now() - make_interval(mins => $3), false) AS "fresh!",
                   COALESCE(v.status = 'ferdig' AND v.message_queued_at IS NOT NULL AND v.message_id IS NULL
                            AND v.notified_at IS NULL AND v.resolved_at IS NULL
-                           AND v.status_at > now() - make_interval(hours => $4), false) AS "ready!",
+                           AND v.status_at > now() - make_interval(hours => $4)
+                           AND NOT COALESCE(o.told, false), false) AS "ready!",
                   COALESCE(m.created_at > now() - make_interval(hours => $5)
-                           AND v.status IS DISTINCT FROM 'ferdig', false) AS "retracted!"
+                           AND v.status IS DISTINCT FROM 'ferdig'
+                           AND NOT COALESCE(o.done_together, false), false) AS "retracted!",
+                  COALESCE(o.done, false) AS "done_elsewhere!"
              FROM sites s
              JOIN customers c ON c.id = s.customer_id
              LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
              LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
              LEFT JOIN visit_messages m ON m.id = v.message_id
+             -- Samme sted på andre turer i natt. `together`: turen gikk samtidig med denne. En ny runde senere på
+             -- natten er noe nytt å si fra om.
+             LEFT JOIN LATERAL (
+                  SELECT bool_or(x.status = 'ferdig') AS done,
+                         bool_or(x.status = 'ferdig' AND x.together) AS done_together,
+                         bool_or(x.message_id IS NOT NULL AND x.together) AS told
+                    FROM (SELECT ov.status, ov.message_id,
+                                 g.started_at < COALESCE(t.ended_at, 'infinity')
+                                     AND COALESCE(g.ended_at, 'infinity') > t.started_at AS together
+                            FROM site_visits ov
+                            JOIN trips g ON g.id = ov.trip_id
+                            JOIN trips t ON t.id = $1
+                           WHERE ov.site_id = s.id AND ov.trip_id <> $1
+                             AND ov.status_at > now() - make_interval(hours => $4)) x
+             ) o ON true
             WHERE c.notify_visits AND c.archived_at IS NULL AND s.archived_at IS NULL
               AND (rs.site_id IS NOT NULL OR v.site_id IS NOT NULL)
             ORDER BY rs.position NULLS LAST, v.status_at, s.name"#,
@@ -206,6 +237,7 @@ async fn send_ready(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
             fresh: r.fresh,
             ready: r.ready,
             retracted: r.retracted,
+            done_elsewhere: r.done_elsewhere,
             seen: r.seen,
         });
     }
@@ -241,12 +273,12 @@ async fn send_ready(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
         if done.is_empty() && retracted.is_empty() {
             continue;
         }
-        // Kjører en kollega fortsatt, kan resten bli ferdig på den turen.
+        // Kjører noen ruten fortsatt, kan resten bli ferdig på den turen.
         let missing: Vec<String> = c
             .sites
             .iter()
-            .filter(|_| !waiting && !trip.colleague_active && !done.is_empty())
-            .filter(|s| !s.retracted)
+            .filter(|_| !waiting && !trip.route_active && !done.is_empty())
+            .filter(|s| !s.retracted && !s.done_elsewhere)
             .filter(|s| match status.get(&s.id) {
                 Some(StopStatus::Ferdig) => s.done && !trusted(s),
                 Some(StopStatus::HoppetOver) => true,
@@ -564,26 +596,49 @@ async fn open_link(pool: &PgPool, token: &str) -> AppResult<(Tx, Uuid, Link)> {
 pub async fn public_page(State(state): State<AppState>, Path(token): Path<String>) -> AppResult<impl IntoResponse> {
     let (mut tx, org_id, link) = open_link(&state.pool, &token).await?;
     let trip = turer::load(&mut tx, link.trip_id).await?.ok_or(AppError::NotFound)?;
-    let checks = sjekk::load(&mut tx, &[trip.id]).await?;
     // Stedet må fortsatt være kundens. Er det flyttet til en annen, skal ikke lenken vise det.
     let rows = sqlx::query!(
-        r#"SELECT s.id, v.status_at AS "status_at?" FROM sites s
-             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
+        r#"SELECT s.id, v.status_at AS "status_at?", o.trip_id AS "other_trip?", o.status_at AS "other_at?" FROM sites s
+             JOIN trips t ON t.id = $1
+             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = t.id
+             -- Meldt ferdig på en annen tur samme natt, av en kollega eller etter at turen ble startet på nytt.
+             LEFT JOIN LATERAL (
+                  SELECT x.trip_id, CASE WHEN x.resolved_at IS NULL THEN x.status_at END AS status_at
+                    FROM site_visits x
+                   WHERE x.site_id = s.id AND x.trip_id <> t.id AND x.status = 'ferdig'
+                     AND x.status_at BETWEEN t.started_at - make_interval(hours => $4)
+                                         AND COALESCE(t.ended_at, now()) + make_interval(hours => $4)
+                   ORDER BY x.status_at DESC
+                   LIMIT 1
+             ) o ON true
             WHERE s.id = ANY($2) AND s.customer_id = $3"#,
         trip.id,
         &link.site_ids,
         link.customer_id,
+        MAX_AGE_HOURS,
     )
     .fetch_all(&mut *tx)
     .await?;
-    let own: HashMap<Uuid, Option<DateTime<Utc>>> = rows.into_iter().map(|r| (r.id, r.status_at)).collect();
+    let trips: Vec<Uuid> = rows.iter().filter_map(|r| r.other_trip).chain([trip.id]).collect();
+    let checks = sjekk::load(&mut tx, &trips).await?;
+    let own: HashMap<Uuid, _> = rows.into_iter().map(|r| (r.id, r)).collect();
     let sites = turer::stops(&mut tx, trip.id, trip.route_id)
         .await?
         .into_iter()
         .filter_map(|s| {
-            let status_at = *own.get(&s.site_id)?;
+            let row = own.get(&s.site_id)?;
+            // Sjåførens egen markering på denne turen gjelder. Ellers det som er gjort på en annen tur.
+            let here = s.status == StopStatus::Ferdig && s.colleague.is_none();
+            let (trip_id, at) = match row.other_trip {
+                Some(other) if !here => (other, row.other_at),
+                // Har lederen svart i ettertid, har vi ikke sjåførens klokkeslett.
+                _ => (trip.id, row.status_at.filter(|_| here && s.resolved.is_none())),
+            };
             let status = match s.status {
-                StopStatus::Ferdig if checks.contains_key(&(trip.id, s.site_id)) => VisitPageStatus::Sjekkes,
+                _ if (here || row.other_trip.is_some()) && checks.contains_key(&(trip_id, s.site_id)) => {
+                    VisitPageStatus::Sjekkes
+                }
+                _ if row.other_trip.is_some() => VisitPageStatus::Ferdig,
                 StopStatus::Ferdig => VisitPageStatus::Ferdig,
                 StopStatus::HoppetOver => VisitPageStatus::HoppetOver,
                 StopStatus::Besokt | StopStatus::Venter => VisitPageStatus::IkkeFerdig,
@@ -592,9 +647,7 @@ pub async fn public_page(State(state): State<AppState>, Path(token): Path<String
                 name: s.name,
                 address: s.address,
                 status,
-                // Har lederen svart i ettertid, eller en kollega gjort det, har vi ikke sjåførens klokkeslett.
-                done_at: status_at
-                    .filter(|_| status == VisitPageStatus::Ferdig && s.resolved.is_none() && s.colleague.is_none()),
+                done_at: at.filter(|_| status == VisitPageStatus::Ferdig),
             })
         })
         .collect();

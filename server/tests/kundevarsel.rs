@@ -607,3 +607,105 @@ async fn kunden_velger_selv(pool: PgPool) {
     assert!(n.lia_epost().await.is_empty());
     assert_eq!(n.epost("drift@nabo.no").await.len(), 1);
 }
+
+/// Starter en tur til på samme rute. Den er `forsinkelse` minutter etter den første.
+async fn ny_tur(n: &mut Natt, sjafor: &str, forsinkelse: i64) -> Uuid {
+    let forrige = n.tur;
+    n.tur = Uuid::new_v4();
+    n.start += Duration::minutes(forsinkelse);
+    let rute: Uuid = sqlx::query_scalar("SELECT id FROM routes")
+        .fetch_one(&n.pool)
+        .await
+        .unwrap();
+    n.ole = login(&n.app, sjafor).await;
+    let (s, r) = n
+        .ole(
+            "POST",
+            "/api/sesongdrift/turer",
+            json!({ "id": n.tur, "route_id": rute, "started_at": n.start.to_rfc3339() }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    forrige
+}
+
+#[sqlx::test]
+async fn startet_paa_nytt_samme_natt(pool: PgPool) {
+    let mut n = Natt::ny(pool).await;
+    n.slaa_paa().await;
+    // Første tur tar p-plassen, og sjåføren begynner på nytt og tar veien.
+    n.kjor(&[0]).await;
+    n.marker(0, Some("ferdig")).await;
+    let (s, _) = n
+        .ole(
+            "POST",
+            &format!("/api/sesongdrift/turer/{}/avslutt", n.tur),
+            json!({ "ended_at": (n.start + Duration::minutes(5)).to_rfc3339() }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    ny_tur(&mut n, "ole@test.no", 6).await;
+    n.vent().await;
+    let e = n.lia_epost().await;
+    assert_eq!(e.len(), 1);
+    assert!(
+        !tekst(&e[0]).contains("Ikke meldt ferdig"),
+        "ruten kjøres fortsatt: {e:?}"
+    );
+    n.kjor(&[1]).await;
+    n.marker(1, Some("ferdig")).await;
+    n.avslutt().await;
+    n.vent().await;
+    let e = n.lia_epost().await;
+    assert_eq!(e.len(), 2, "{e:?}");
+    assert!(
+        e[1]["subject"]
+            .as_str()
+            .unwrap()
+            .starts_with("Lia vei er meldt ferdig ")
+    );
+    assert!(!tekst(&e[1]).contains("Ikke meldt ferdig"), "{e:?}");
+    // Begge lenkene viser hele natta.
+    for e in &e {
+        let side = call(&n.app, "GET", &format!("/api/delt/tur/{}", token(e)), None, None, None)
+            .await
+            .1;
+        for s in side["sites"].as_array().unwrap() {
+            assert_eq!(s["status"], "ferdig", "{side}");
+            assert!(s["done_at"].is_string(), "{side}");
+        }
+    }
+}
+
+#[sqlx::test]
+async fn to_kolleger_paa_samme_sted(pool: PgPool) {
+    let mut n = Natt::ny(pool).await;
+    n.slaa_paa().await;
+    member(&n.pool, n.org, "per@test.no", "Per", "feltarbeider").await;
+    n.kjor(&[0, 1]).await;
+    n.marker(0, Some("ferdig")).await;
+    n.marker(1, Some("ferdig")).await;
+    let ole = (n.tur, n.ole.clone(), n.start);
+    ny_tur(&mut n, "per@test.no", 2).await;
+    n.kjor(&[0, 1]).await;
+    n.marker(0, Some("ferdig")).await;
+    n.marker(1, Some("ferdig")).await;
+    n.vent().await;
+    n.avslutt().await;
+    n.vent().await;
+    assert_eq!(n.lia_epost().await.len(), 1, "kunden får vite det én gang");
+
+    // Ole angrer, men Per har også gjort stedet. Da er det fortsatt riktig.
+    let per = (n.tur, n.ole.clone(), n.start);
+    (n.tur, n.ole, n.start) = ole;
+    n.marker(1, None).await;
+    n.vent().await;
+    assert_eq!(n.lia_epost().await.len(), 1);
+    // Angrer Per også, får kunden rettelsen.
+    (n.tur, n.ole, n.start) = per;
+    n.marker(1, None).await;
+    n.vent().await;
+    let e = n.lia_epost().await;
+    assert_eq!(e.len(), 2, "{e:?}");
+    assert_eq!(e[1]["subject"], "Rettelse: Lia vei er ikke ferdig");
+}
