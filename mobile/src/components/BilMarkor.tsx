@@ -1,4 +1,4 @@
-// Bilen på kartet: skjæret fra logoen, vendt dit bilen kjører (en prikk til vi vet retningen). Flyttes i samme takt som
+// Bilen på kartet: skjæret fra logoen i en dråpe med spissen dit bilen kjører (en prikk til vi vet retningen). Flyttes i samme takt som
 // kartet (useKartglid.ts). Egen komponent, så bare den tegnes på nytt mens den glir.
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
@@ -32,9 +32,10 @@ export function BilMarkor({ glid }: { glid: Kartglid }) {
     >
       <View style={DREI_SELV && harRetning && { transform: [{ rotate: `${grader - kartretning}deg` }] }}>
         {harRetning ? (
-          <Svg width={48} height={48} viewBox="0 0 48 48">
-            <Circle cx={24} cy={24} r={22} fill={c.action} stroke={paaFoto.kant} strokeWidth={3} />
-            <Path d="M13 29 L24 18.5 L35 29" fill="none" stroke={c.onAction} strokeWidth={5.5} strokeLinecap="round" strokeLinejoin="round" />
+          // Uten spissen ligner skjæret visere på en klokke når det er dreid. Bilen står midt i sirkelen.
+          <Svg width={58} height={58} viewBox="0 0 58 58">
+            <Path d="M29 3 L42 16.5 A18 18 0 1 1 16 16.5 Z" fill={c.action} stroke={paaFoto.kant} strokeWidth={3} strokeLinejoin="round" />
+            <Path d="M20 33 L29 24.5 L38 33" fill="none" stroke={c.onAction} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
           </Svg>
         ) : (
           <Svg width={24} height={24} viewBox="0 0 24 24">

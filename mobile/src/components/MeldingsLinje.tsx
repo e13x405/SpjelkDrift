@@ -1,4 +1,5 @@
 // Viser beskjeden fra lib/melding nederst på skjermen, over hovedknappen. Ligger i rot-layouten.
+// På kartet står den øverst («topp»), og går klar av knappene til høyre.
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { lukkMelding, useMelding } from "../lib/melding";
@@ -14,7 +15,7 @@ export function MeldingsLinje() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.ramme, m.plass === "topp" ? { top: inn.top + 150 } : { bottom: Math.max(inn.bottom, 12) + 96 }]}
+      style={[styles.ramme, m.plass === "topp" ? { top: inn.top + 150, right: 12 + size.touchTarget + 10 } : { bottom: Math.max(inn.bottom, 12) + 96 }]}
     >
       <View
         accessibilityLiveRegion="polite"

@@ -8,6 +8,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - «Slett ruta» står nederst på ruta. Stedene, kjørte turer og rapporter beholdes, og ruta kan hentes tilbake nederst på
   Ruter-siden. En rute som kjøres eller er kalt ut akkurat nå, kan ikke slettes.
 
+### Ingenting ligger oppå hverandre på turen
+- Logoen og kildehenvisningen følger med når arket dras opp, i stedet for å bli liggende over teksten i det.
+- Kartverkets kart viser hvert stedsnavn én gang. Før la iPhone sine egne vei- og stedsnavn oppå.
+- Neste sted står bare øverst i arket, med «Ferdig» og «Hopp over» rett under. Listen viser de andre stedene.
+- Bilen på kartet har en spiss som viser kjøreretningen.
+- På små telefoner viker knappene på kartet når arket er dratt opp.
+
 ### Ruter: alle rutene i ett kart
 - Ruter-siden er bygget på nytt. Kartet viser alle rutene med navn, og listen står ved siden av. Rutene som mangler
   sjåfør i dag, står øverst, så de som kjøres nå, med hvor langt de er kommet.
