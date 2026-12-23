@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ny innloggingsside på web
+- Skjemaet står til venstre og brøyteskjæret på veien til høyre. Invitasjon og nytt passord har fått samme utseende.
+- Koden fra autentiseringsappen og «Glemt passord?» er egne steg. E-posten følger med, og koden sendes av seg selv når
+  alle seks sifrene er skrevet.
+
 ### Slett en rute
 - «Slett ruta» står nederst på ruta. Stedene, kjørte turer og rapporter beholdes, og ruta kan hentes tilbake nederst på
   Ruter-siden. En rute som kjøres eller er kalt ut akkurat nå, kan ikke slettes.

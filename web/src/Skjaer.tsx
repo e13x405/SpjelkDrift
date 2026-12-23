@@ -34,3 +34,33 @@ export function SkjaerScene({ className = "" }: { className?: string }) {
     </div>
   );
 }
+
+/** Stor flate ved siden av innloggingen: skjæret har ryddet veien et stykke, og brøytestikkene viser resten. */
+export function SkjaerVei({ className = "" }: { className?: string }) {
+  const stikker = "M590 268C640 180 740 130 760 -60";
+  return (
+    <div aria-hidden="true" className={"overflow-hidden bg-accent-bg " + className}>
+      <svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" className="size-full" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {/* Veien som gjenstår */}
+        <g className="stroke-link" strokeWidth="9" strokeDasharray="0 62">
+          <path d={stikker} transform="translate(-72 -44)" />
+          <path d={stikker} transform="translate(72 44)" />
+        </g>
+        {/* Ryddet: innkjørsler, plass og vei */}
+        <g className="stroke-bg">
+          <path d="M340 640L170 520" strokeWidth="62" />
+          <path d="M430 560L640 640" strokeWidth="62" />
+          <path d="M80 1000C80 760 330 740 410 580C460 480 480 430 530 352" strokeWidth="132" strokeLinecap="butt" />
+        </g>
+        <g className="fill-bg">
+          <rect x="85" y="414" width="130" height="120" rx="20" transform="rotate(35 150 474)" />
+          <rect x="600" y="600" width="140" height="116" rx="20" transform="rotate(21 670 658)" />
+        </g>
+        <g transform="translate(530 352) rotate(32) scale(.75)">
+          <path d="M-88 3V0L0 -78L88 0V3Z" className="fill-bg" />
+          <path d="M-88 0L0 -78L88 0" strokeWidth="35" className="stroke-action" />
+        </g>
+      </svg>
+    </div>
+  );
+}
