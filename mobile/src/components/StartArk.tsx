@@ -87,7 +87,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
             </Text>
           )}
         </View>
-        {kollega && <Knapp tekst={`Hjelp ${fornavn}`} onPress={() => router.push("/kolleger")} />}
+        {kollega && <Knapp tekst={`Tilby ${fornavn} hjelp`} onPress={() => router.push({ pathname: "/kolleger", params: { tilby: kollega.trip_id } })} />}
         <Knapp variant={kollega ? "sekundar" : "hoved"} tekst="Lukk" onPress={onSettFerdig} />
       </View>
     );
