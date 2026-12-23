@@ -1890,6 +1890,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/org/profilbilder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hvem i bedriften som har profilbilde. Kunder får bare sitt eget. */
+        get: operations["profilbilder_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/org/profilbilder/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hent profilbildet til en i bedriften. */
+        get: operations["profilbilder_get"];
+        /**
+         * Legg inn eller bytt profilbilde (JPEG eller PNG som rå body). Ditt eget, eller som leder for en i bedriften.
+         *     Midten av bildet brukes.
+         */
+        put: operations["profilbilder_put"];
+        post?: never;
+        /** Fjern profilbildet. Da vises initialene igjen. */
+        delete: operations["profilbilder_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/org/support": {
         parameters: {
             query?: never;
@@ -3762,6 +3801,8 @@ export interface components {
             total: number;
             /** Format: uuid */
             trip_id: string;
+            /** Format: uuid */
+            user_id: string;
             user_name: string;
         };
         CommentInput: {
@@ -5521,6 +5562,15 @@ export interface components {
          * @enum {string}
          */
         PriceKind: "fastpris" | "per_tur" | "per_time" | "per_jobb";
+        ProfilePhoto: {
+            /** Format: uuid */
+            user_id: string;
+            /**
+             * Format: uuid
+             * @description Ny hver gang bildet byttes. Sendes som `v` når bildet hentes.
+             */
+            version: string;
+        };
         PublicInvitation: {
             customer_name?: string | null;
             email: string;
@@ -12194,6 +12244,169 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    profilbilder_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePhoto"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    profilbilder_get: {
+        parameters: {
+            query?: {
+                /** @description Versjonen fra listen. Med den kan bildet huskes av klienten. */
+                v?: string;
+            };
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    profilbilder_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePhoto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    profilbilder_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

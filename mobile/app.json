@@ -35,15 +35,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SpjelkDrift bruker bildene du velger som dokumentasjon på oppgaver og avvik.",
-          "cameraPermission": "SpjelkDrift bruker kameraet til å ta bilder av utført arbeid og avvik.",
+          "photosPermission": "SpjelkDrift bruker bildene du velger som dokumentasjon på oppgaver og avvik, og som profilbilde.",
+          "cameraPermission": "SpjelkDrift bruker kameraet til å ta bilder av utført arbeid og avvik, og profilbilde.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "SpjelkDrift bruker kameraet til å lese QR-etiketter og ta bilder av utført arbeid og avvik.",
+          "cameraPermission": "SpjelkDrift bruker kameraet til å lese QR-etiketter og ta bilder av utført arbeid og avvik, og profilbilde.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

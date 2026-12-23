@@ -59,7 +59,7 @@ export function AppShell() {
   }, [aktiv, sti]);
   // Hurtigsøket finner alle sidene, også dem som ennå ligger som små valg under et valg.
   const sider: Side[] = alleSider(appene).map((s) => ({ til: s.til, navn: s.navn, ikon: s.app.ikon }));
-  const meg = <Meg navn={me.user.name} loggUt={logout} />;
+  const meg = <Meg id={me.user.id} navn={me.user.name} loggUt={logout} />;
   const sok = (
     <button
       onClick={() => setSokApen(true)}
@@ -102,7 +102,7 @@ export function AppShell() {
                 {orgId && <Varsler variant="topp" />}
                 {sok}
                 <div className="md:hidden">
-                  <Meg navn={me.user.name} loggUt={logout} kompakt />
+                  <Meg id={me.user.id} navn={me.user.name} loggUt={logout} kompakt />
                 </div>
               </>
             }

@@ -15,7 +15,8 @@ import type { LiveTur, Sted } from "../../lib/typer";
 import { appRoute } from "../../router";
 import { ErrorText, hovedKnappKlasse, Laster, PageHeader } from "../../ui";
 import { stedGeometri } from "../steder/felles";
-import { FerdigeTurer, IkkeStartet, IngenUte, initialer, TurRad } from "./LiveListe";
+import { FerdigeTurer, IkkeStartet, IngenUte, TurRad } from "./LiveListe";
+import { initialer } from "../../Profilbilde";
 
 /** Ruter uten tur så lenge regnes som ikke startet, og turer så gamle hører til i Turlogg. */
 const VAKT_MS = 12 * 60 * 60_000;

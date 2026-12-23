@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ikon } from "../components/Ikon";
 import { Knapp } from "../components/Knapp";
 import { Gruppe, GruppeTittel, Rad, Tom } from "../components/Liste";
+import { Profilbilde } from "../components/Profilbilde";
 import { Tilbake } from "../components/Tilbake";
 import * as lager from "../lib/lager";
 import { meld } from "../lib/melding";
@@ -96,7 +97,7 @@ export default function Ring() {
             <GruppeTittel>{g.tittel}</GruppeTittel>
             <Gruppe>
               {g.folk.map((k) => (
-                <Rad key={k.id} tittel={k.name} under={k.phone!} onPress={() => ring(k.phone!)} tillegg={<Ikon navn="telefon" farge={c.link} str={22} />} />
+                <Rad key={k.id} ikon={<Profilbilde brukerId={k.id} navn={k.name} str={40} />} tittel={k.name} under={k.phone!} onPress={() => ring(k.phone!)} tillegg={<Ikon navn="telefon" farge={c.link} str={22} />} />
               ))}
             </Gruppe>
           </View>
