@@ -72,6 +72,12 @@ pub struct Config {
     #[arg(long, env = "APP_URL")]
     pub app_url: Option<String>,
 
+    /// Adressen folk logger inn på i nettleseren, f.eks. https://app.spjelkdrift.no. Uten den brukes APP_URL.
+    /// Passnøklene bindes til domenet og krever https (localhost går også), ellers er de av. Byttes domenet, må alle
+    /// legge til passnøkkelen på nytt.
+    #[arg(long, env = "INNLOGGING_URL")]
+    pub innlogging_url: Option<String>,
+
     /// Nettsidene som får sende «Book demo»-skjemaet hit, kommaseparert.
     /// For eksempel https://spjelkdrift.no,https://www.spjelkdrift.no.
     #[arg(long, env = "LEADS_ORIGINS", value_delimiter = ',')]

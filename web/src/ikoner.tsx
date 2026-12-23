@@ -64,6 +64,14 @@ const stier = {
   arshjul: <path d="M12 3a9 9 0 1 0 9 9M12 3v9l6 3M17 3h4v4" />,
   dokument: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   signer: <path d="M3 21h18M5 17l10-10 3 3-10 10H5zM13 9l3 3" />,
+  passnokkel: (
+    <>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21c.8-4 3.4-6 7-6 1 0 1.9.1 2.8.4" />
+      <circle cx="18" cy="12" r="3" />
+      <path d="M18 15v7M18 19h2" />
+    </>
+  ),
   lenke: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,
   kopier: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
   bjelle: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,

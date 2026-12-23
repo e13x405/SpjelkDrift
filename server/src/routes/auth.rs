@@ -100,26 +100,59 @@ pub async fn login(
     {
         check_totp(&state, user.id, secret, user.totp_last_step, req.totp.as_deref()).await?;
     }
-    let lifetime = if user.platform_admin {
+    let user_dto = UserDto {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+    };
+    start_session(&state, jar, user_dto, user.platform_admin, req.client).await
+}
+
+/// Lager økten når det er bevist hvem det er, uansett om det var med passord eller passnøkkel.
+pub(super) async fn start_session(
+    state: &AppState,
+    jar: CookieJar,
+    user: UserDto,
+    platform_admin: bool,
+    client: Client,
+) -> AppResult<(CookieJar, Json<LoginResponse>)> {
+    let lifetime = if platform_admin {
         auth::PLATFORM_SESSION
     } else {
-        req.client.lifetime()
+        client.lifetime()
     };
+    let token = auth::create_session(&state.pool, user.id, client, lifetime).await?;
+    let cookie = session_cookie(state, &token, lifetime);
+    Ok((jar.add(cookie), Json(LoginResponse { token, user })))
+}
 
-    let token = auth::create_session(&state.pool, user.id, req.client, lifetime).await?;
-    let cookie = session_cookie(&state, &token, lifetime);
+/// Hvor lenge etter innlogging man slipper å bekrefte med passordet når kontoen får en ny måte å logge inn på.
+const FERSK_OKT_MIN: i32 = 10;
 
-    Ok((
-        jar.add(cookie),
-        Json(LoginResponse {
-            token,
-            user: UserDto {
-                id: user.id,
-                email: user.email,
-                name: user.name,
-            },
-        }),
-    ))
+/// Krever fersk innlogging eller passordet. En økt som er kommet på avveie, skal ikke kunne gjøres varig.
+pub(super) async fn confirm_identity(state: &AppState, user: &CurrentUser, password: Option<&str>) -> AppResult<()> {
+    let Some(password) = password.filter(|p| !p.is_empty()) else {
+        let fersk = sqlx::query_scalar!(
+            r#"SELECT created_at > now() - make_interval(mins => $2) AS "fersk!" FROM sessions WHERE token_hash = $1"#,
+            auth::hash_token(&user.session_token),
+            FERSK_OKT_MIN,
+        )
+        .fetch_one(&state.pool)
+        .await?;
+        return if fersk { Ok(()) } else { Err(AppError::PasswordRequired) };
+    };
+    let keys = login_keys(&user.email, None);
+    if too_many_failures(&keys) {
+        return Err(AppError::TooManyRequests);
+    }
+    let hash = sqlx::query_scalar!("SELECT password_hash FROM users WHERE id = $1", user.id)
+        .fetch_one(&state.pool)
+        .await?;
+    if !verify_password(password, hash.as_deref().unwrap_or(DUMMY_HASH.as_str())) {
+        record_failure(&keys);
+        return Err(AppError::BadRequest("Passordet er feil".into()));
+    }
+    Ok(())
 }
 
 /// Feilede innlogginger per e-post og per IP-adresse, så passord ikke kan gjettes i stor skala. Holdes i
