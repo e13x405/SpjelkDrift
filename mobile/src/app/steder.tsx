@@ -101,7 +101,8 @@ export default function Steder() {
           <MapView
             style={StyleSheet.absoluteFill}
             initialRegion={midt()}
-            mapType={Platform.OS === "android" ? "none" : "standard"}
+            // Apples flyfoto har ingen navn som blir liggende oppå Kartverkets.
+            mapType={Platform.OS === "android" ? "none" : "satellite"}
             showsUserLocation
             showsPointsOfInterests={false}
             toolbarEnabled={false}

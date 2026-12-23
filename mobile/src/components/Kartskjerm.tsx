@@ -77,6 +77,9 @@ if (Platform.OS === "ios") KARTLAG.apple = { navn: "Apple Maps", maksZoom: 19 };
 // Få valg: med satellitt trengs ikke gråtonene.
 const kartlagListe = (["kart", HAR_SATELLITT ? "apple" : "graatone", "satellitt", "flyfoto"] as Kartlag[]).filter((k) => KARTLAG[k]);
 
+/** Plass til logo og kildehenvisning over arket, så bilen ikke havner bak dem. */
+const FOT = 34;
+
 /** Så nær ruten må bilen være for at begge skal vises før turen. Lenger unna ville ruten blitt for liten. */
 const VIS_BILEN_M = 10_000;
 
@@ -139,6 +142,11 @@ export function Kartskjerm() {
   const [na, setNa] = useState(Date.now());
   const { height: skjermHoyde, width: skjermBredde } = useWindowDimensions();
   const [arkHoyde, setArkHoyde] = useState(0);
+  /** Linjen med logo og kildehenvisning rett over arket. */
+  const [fotHoyde, setFotHoyde] = useState(0);
+  const [stripeHoyde, setStripeHoyde] = useState(0);
+  /** «Kari vil hjelpe deg» ligger øverst til sjåføren har svart. */
+  const [hjelpVises, setHjelpVises] = useState(false);
   // Mens arket dras, endrer høyden seg hele tiden. Kartet flytter seg når den har falt til ro.
   const arkVent = useRef<ReturnType<typeof setTimeout>>(undefined);
   function settArkHoyde(h: number) {
@@ -298,7 +306,7 @@ export function Kartskjerm() {
   useEffect(() => {
     // Arket kan dras opp uten at kartet hopper: ruten vises for det lave arket.
     if (tur || !folg || arkHoyde === 0 || ark) return;
-    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde };
+    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde + FOT };
     const naerRuten = !!posisjon && rutepunkter.some((p) => meter(posisjon, p) < VIS_BILEN_M);
     const punkter = rutepunkter.length > 0 ? (naerRuten ? [...rutepunkter, posisjon] : rutepunkter) : posisjon ? [posisjon] : stops;
     if (punkter.length === 0) return;
@@ -312,7 +320,7 @@ export function Kartskjerm() {
   if (retning != null) sisteRetning.current = retning;
   const fart = kjorer ? (posisjon?.fart ?? 0) : 0;
   const bil = useMemo(() => posisjon && { lat: posisjon.lat, lon: posisjon.lon, retning, fart }, [posisjon, retning, fart]);
-  const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde };
+  const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde + FOT };
   const visning = ((): Kartvisning | null => {
     if (!tur || !folg || !posisjon) return null;
     const plass = Object.values(skjerm).join();
@@ -370,7 +378,7 @@ export function Kartskjerm() {
   // Det sjåføren må vite om stedet, vises der jobben gjøres. Litt før også, for porten kan stå et stykke unna.
   const nesteSted = neste ? steder.find((s) => s.id === neste.site_id) : undefined;
   const naer = !!neste && !!posisjon && tilSted(posisjon, neste) <= VIS_KODE_M;
-  const portkode = neste && naer ? portkoder[neste.site_id] : undefined;
+  const portkode = neste && (naer || ark) ? portkoder[neste.site_id] : undefined;
   const punkter = posisjon && visMerker ? punkterRundt(posisjon, steder, kjorer) : [];
   // Punkter fra vegdatabanken skal krediteres der de vises (NLOD).
   const kreditt = [kilde.kreditt, punkter.some((p) => p.nvdb_id) && "NVDB, Statens vegvesen (NLOD)"].filter(Boolean).join(" · ");
@@ -441,6 +449,17 @@ export function Kartskjerm() {
       tone: tilkoblet ? "ok" : "venter",
       plass: "topp",
     });
+  }
+
+  const overArket = arkHoyde + 6 + (fotHoyde > 0 ? fotHoyde + 8 : 0);
+  /** Et kort øverst som sjåføren må svare på. Da er det bare det som gjelder. */
+  const opptattKort = !!nyttHer || !!merkHer;
+  // På små telefoner når arket opp til det som ligger øverst når det er dratt opp. Da viker det for arket.
+  const ledig = ark ? skjermHoyde - arkHoyde - fotHoyde - inn.top - 24 : Infinity;
+  function visHjelp(vises: boolean) {
+    setHjelpVises(vises);
+    // Spørsmålet er omtrent 200 høyt. Får det ikke plass over arket, legges arket ned.
+    if (vises && ledig < 200) setArk(false);
   }
 
   const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth };
@@ -549,10 +568,11 @@ export function Kartskjerm() {
               ? { latitude: stops[0].lat, longitude: stops[0].lon, latitudeDelta: 0.02, longitudeDelta: 0.02 }
               : NORGE
         }
-        mapType={Platform.OS === "android" ? "none" : lag === "satellitt" ? "hybrid" : "standard"}
+        // Under Kartverkets kart ligger Apples flyfoto uten navn. Med «standard» tegner iPhone sine egne veinavn oppå.
+        mapType={Platform.OS === "android" ? "none" : lag === "satellitt" ? "hybrid" : kilde.url ? "satellite" : "standard"}
         // Apples logo og «Juridisk» skal synes, så de flyttes opp over arket.
-        appleLogoInsets={kilde.url ? undefined : { left: 12, bottom: arkHoyde + 6, top: 0, right: 0 }}
-        legalLabelInsets={kilde.url ? undefined : { right: 12, bottom: arkHoyde + 6, top: 0, left: 0 }}
+        appleLogoInsets={kilde.url ? undefined : { left: 12, bottom: overArket, top: 0, right: 0 }}
+        legalLabelInsets={kilde.url ? undefined : { right: 12, bottom: overArket, top: 0, left: 0 }}
         userInterfaceStyle={scheme}
         rotateEnabled={!omrade}
         pitchEnabled={false}
@@ -616,8 +636,8 @@ export function Kartskjerm() {
       </MapView>
 
       {/* Øverst: tid og hvor mange steder som er ferdige. Til høyre: kartlag og følg bilen. */}
-      <View style={[styles.topp, { top: inn.top + 8 }]} pointerEvents="box-none">
-        <View onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
+      {!opptattKort && !hjelpVises && <View style={[styles.topp, { top: inn.top + 8 }]} pointerEvents="box-none">
+        {kortHoyde <= ledig && <View onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
           {tur && <View style={styles.tidRad}>
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
             <Text style={{ color: c.muted, fontSize: 16 }}>
@@ -633,9 +653,9 @@ export function Kartskjerm() {
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
           {modus === "forgrunn" && erExpoGo && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
           <PosisjonVarsel tilgang={tilgang} liten />
-        </View>
+        </View>}
         {/* Én samlet stripe, som i Apple Kart. */}
-        {(!enkel || !folg) && <View style={[flate, { borderRadius: radius.card, overflow: "hidden" }]}>
+        {(!enkel || !folg) && stripeHoyde <= ledig && <View onLayout={(e) => setStripeHoyde(e.nativeEvent.layout.height)} style={[styles.stripe, flate, { borderRadius: radius.card }]}>
           {!tur && ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
           {!tur && (
             <View>
@@ -649,9 +669,9 @@ export function Kartskjerm() {
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
           {!folg && ikonknapp("folg", tur ? "Følg bilen" : "Vis hele ruten", () => setFolg(true))}
         </View>}
-      </View>
+      </View>}
 
-      {visLag && (
+      {visLag && !opptattKort && !hjelpVises && (
         <View style={[styles.lagmeny, flate, { top: inn.top + 8, right: 12 + size.touchTarget + 10, borderRadius: radius.card }]}>
           <Text style={[styles.overskrift, { color: c.muted }]}>Velg kart</Text>
           {kartlagListe.map((k) => (
@@ -685,8 +705,6 @@ export function Kartskjerm() {
         </View>
       )}
 
-      {tur && !nyttHer && !merkHer && <HjelpSporsmal topp={inn.top + 8} />}
-
       {merkHer && <MerkPunkt stedNavn={merkHer.sted.name} svakGps={merkHer.svakGps} onVelg={(k) => void merk(k)}
           onNyttSted={() => {
             setNyttHer({ lat: merkHer.lat, lon: merkHer.lon });
@@ -714,8 +732,9 @@ export function Kartskjerm() {
       )}
 
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres eller noe merkes. */}
-      {!nyttHer && !merkHer && <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
-        <View pointerEvents="none" style={styles.kartfot}>
+      {!opptattKort && <View pointerEvents="box-none" style={styles.bunn}>
+        {/* Ligger over arket i samme kolonne, så den følger med når arket dras og aldri havner oppå det. */}
+        <View pointerEvents="none" onLayout={(e) => setFotHoyde(e.nativeEvent.layout.height)} style={styles.kartfot}>
           {/* I fart er det bare veien som teller. Apples kart har sin egen logo her. */}
           {!!kilde.url && !enkel && (
             <View style={[styles.logo, { backgroundColor: c.surface }]}>
@@ -723,10 +742,11 @@ export function Kartskjerm() {
             </View>
           )}
           {!!kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kreditt}</Text>}
+          {omrade && dekker && (
+            <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
+          )}
         </View>
-        {omrade && dekker && (
-          <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
-        )}
+        <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         {!tur ? (
           <StartArk valg={valg} ferdig={ferdigTur} onSettFerdig={() => setFerdigTur(null)} apen={ark} onApen={setArk} maksHoyde={skjermHoyde * 0.34} />
         ) : bekreftNa ? (
@@ -855,12 +875,23 @@ export function Kartskjerm() {
             }
           >
             <View style={{ paddingTop: 12, gap: 16 }}>
+              {/* Neste sted står øverst i arket, så det er ikke med i listen under. */}
+              {neste && (
+                <View style={styles.knapperad}>
+                  <View style={{ flex: 1 }}>
+                    <Knapp variant="sekundar" ikon="hake" tekst="Ferdig" etikett={`Ferdig med ${neste.name}`} onPress={() => kryssAv(neste)} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Knapp variant="sekundar" ikon="hopp" tekst="Hopp over" etikett={`Hopp over ${neste.name}`} onPress={() => hoppOver(neste)} />
+                  </View>
+                </View>
+              )}
               <Steder
                 // Det som gjenstår står øverst.
-                stops={[...stops.filter((s) => !erGjort(s)), ...stops.filter(erGjort)]}
-                nesteId={neste?.site_id}
+                stops={[...stops.filter((s) => !erGjort(s) && s.site_id !== neste?.site_id), ...stops.filter(erGjort)]}
                 portkoder={portkoder}
-                maksHoyde={skjermHoyde * 0.28}
+                // Resten av arket er omtrent 400 høyt, og litt av kartet skal synes mellom det og statusen øverst.
+                maksHoyde={Math.max(120, Math.min(skjermHoyde * 0.28, skjermHoyde - inn.top - kortHoyde - fotHoyde - 530))}
                 onVelg={kjorTil}
                 onFerdig={kryssAv}
                 onHoppOver={hoppOver}
@@ -881,7 +912,11 @@ export function Kartskjerm() {
             </View>
           </Skuff>
         )}
+        </View>
       </View>}
+
+      {/* Etter arket, så kortet ligger øverst også når arket er dratt opp på en liten telefon. */}
+      {tur && !opptattKort && <HjelpSporsmal topp={inn.top + 8} onVises={visHjelp} />}
 
       {umarkerte && (
         <AvsluttOversikt
@@ -896,7 +931,8 @@ export function Kartskjerm() {
 }
 
 const styles = StyleSheet.create({
-  topp: { position: "absolute", left: 12, right: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10 },
+  topp: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  stripe: { marginLeft: "auto", overflow: "hidden" },
   statuskort: { paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
   tidRad: { flexDirection: "row", alignItems: "center", gap: 8 },
   tid: { fontSize: 20, fontWeight: "600", fontVariant: ["tabular-nums"] },
@@ -907,11 +943,12 @@ const styles = StyleSheet.create({
   lagvalg: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10 },
   merkevalg: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
-  ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  kartfot: { position: "absolute", bottom: "100%", left: 8, marginBottom: 8, flexDirection: "row", alignItems: "flex-end", gap: 6 },
+  bunn: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  ark: { paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  kartfot: { marginHorizontal: 8, marginBottom: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6 },
   logo: { paddingLeft: 5, paddingRight: 8, paddingVertical: 4, borderRadius: 8 },
-  kreditering: { fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
-  omtrentlig: { position: "absolute", top: -36, right: 12, fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
+  kreditering: { flexShrink: 1, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
+  omtrentlig: { marginLeft: "auto", fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
   pilKnapp: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   nesteRad: { flexDirection: "row", alignItems: "center", gap: 12 },
   stedNavn: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
