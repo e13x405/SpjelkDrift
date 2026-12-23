@@ -11,6 +11,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Når sjåføren velger brøyting eller strøing, er bare stedene som skal ha det, med på turen. Hjem, turloggen, utkall og
   hjelp til en kollega teller de samme stedene.
 
+### Ny innlogging i appen
+- Innloggingen, låseskjermen og «Velg ditt eget passord» har fått samme utseende som på web.
+- Koden fra autentiseringsappen har fått sitt eget steg, og sendes av seg selv når alle seks sifrene er skrevet.
+- «Glemt passord?» åpner en egen side der du ser hvilken e-post lenken sendes til.
+
 ### Start turen rett fra kartet
 - Appen åpner på kartet med ruten din klar. Trykk «Brøyt» eller «Strø», så er turen i gang. Høvling, bortkjøring og annet
   ligger under «Annen jobb».

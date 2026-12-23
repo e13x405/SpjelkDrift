@@ -14,10 +14,12 @@ type Props = {
   nytt?: boolean;
   onFerdig?: () => void;
   autoFocus?: boolean;
+  /** Feltet står på et hvitt ark, ikke på den grå bunnen. */
+  paaArk?: boolean;
   ref?: Ref<TextInputInstance>;
 };
 
-export function PassordFelt({ verdi, onVerdi, navn, inni, nytt, onFerdig, autoFocus, ref }: Props) {
+export function PassordFelt({ verdi, onVerdi, navn, inni, nytt, onFerdig, autoFocus, paaArk, ref }: Props) {
   const { c, radius, size } = useTheme();
   const [vis, setVis] = useState(false);
   return (
@@ -37,7 +39,7 @@ export function PassordFelt({ verdi, onVerdi, navn, inni, nytt, onFerdig, autoFo
         textContentType={nytt ? "newPassword" : "password"}
         returnKeyType={onFerdig ? "go" : "next"}
         onSubmitEditing={onFerdig}
-        style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.primaryButton }]}
+        style={[styles.felt, { color: c.text, backgroundColor: paaArk ? c.raised : c.surface, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.primaryButton }]}
       />
       <Pressable
         accessibilityRole="button"
