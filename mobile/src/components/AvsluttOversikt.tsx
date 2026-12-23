@@ -50,7 +50,7 @@ export function AvsluttOversikt({ steder, onMarker, onFortsett, onAvslutt }: Pro
           <Knapp variant="sekundar" ikon="hake" tekst={`Ferdig med de ${bilenVar.length} der bilen var`} onPress={() => void ferdigMedAlle()} />
         )}
         {steder.map((s) => (
-          <View key={s.site_id} style={[styles.kort, { backgroundColor: c.surface, borderRadius: radius.card }]}>
+          <View key={s.site_id} style={[styles.kort, { backgroundColor: c.surface, borderCurve: "continuous", borderRadius: radius.card }]}>
             <View>
               <Text style={{ color: c.text, fontSize: 19, fontWeight: "600" }} numberOfLines={2}>{s.name}</Text>
               {s.arrived_at && <Text style={{ color: c.muted, fontSize: 15 }}>Bilen var her kl. {klokke(s.arrived_at)}</Text>}
@@ -65,7 +65,7 @@ export function AvsluttOversikt({ steder, onMarker, onFortsett, onAvslutt }: Pro
                     accessibilityState={{ selected: valgt }}
                     accessibilityLabel={`${s.name}: ${v.navn}`}
                     onPress={() => void onMarker(s, valgt ? null : v.verdi)}
-                    style={[styles.valg, { borderRadius: radius.control, minHeight: size.glove, backgroundColor: valgt ? c.accentBg : c.raised }]}
+                    style={[styles.valg, { borderCurve: "continuous", borderRadius: radius.control, minHeight: size.glove, backgroundColor: valgt ? c.accentBg : c.raised }]}
                   >
                     {valgt && <Ikon navn="hake" farge={c.text} str={18} />}
                     <Text style={{ color: c.text, fontSize: 17, fontWeight: valgt ? "600" : "400" }}>{v.navn}</Text>

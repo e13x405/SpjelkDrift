@@ -84,7 +84,7 @@ export default function UtkallSkjerm() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
         <Tilbake tittel={tittel} />
-        {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
+        {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderCurve: "continuous", borderRadius: radius.control }]}>{feil}</Text>}
         {!u && !feil && <ActivityIndicator color={c.muted} style={{ marginTop: 40 }} />}
         {u && (
           <>
@@ -94,7 +94,7 @@ export default function UtkallSkjerm() {
             <Text style={{ color: c.muted, fontSize: 15 }}>
               {[u.created_by_name, `sendt ${klokke(u.created_at)}`, u.cancelled_at && `avlyst ${klokke(u.cancelled_at)}`].filter(Boolean).join(" · ")}
             </Text>
-            {u.cancelled_at && !leder && <Text style={[styles.merknad, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control }]}>Utkallet er avlyst. Du trenger ikke å kjøre.</Text>}
+            {u.cancelled_at && !leder && <Text style={[styles.merknad, { color: c.text, backgroundColor: c.surface, borderCurve: "continuous", borderRadius: radius.control }]}>Utkallet er avlyst. Du trenger ikke å kjøre.</Text>}
             {svart && !endrer && !mitt?.trip && !u.cancelled_at && (
               <Text style={{ color: c.text, fontSize: 17, marginTop: 12 }}>
                 {svart === "nei" ? "Du svarte at du ikke kan." : mitt?.ready_at ? `Du er klar ${klokke(mitt.ready_at)}.` : "Du svarte at du kommer."}

@@ -7,7 +7,7 @@
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,7 +27,10 @@ import { Skuff } from "./Skuff";
 import { StedInfo } from "./StedInfo";
 import { StedPunkter } from "./StedPunkter";
 import { StartArk, type FerdigTur } from "./StartArk";
-import { STATUSTEKST, Steder } from "./TurArk";
+import { Steder } from "./TurArk";
+import { StoppMarkor } from "./StoppMarkor";
+import { MykInn } from "./MykInn";
+import { Portkode } from "./Portkode";
 import { Ikon, type IkonNavn } from "./Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "./NettBanner";
 import { PosisjonVarsel } from "./PosisjonVarsel";
@@ -88,6 +91,9 @@ const DEMPET = [
   { latitude: 50, longitude: 50 },
 ];
 
+/** Så mange steder får nummer på kartet. */
+const NUMMER_MAKS = 20;
+
 /** Plass til logo og kildehenvisning over arket, så bilen ikke havner bak dem. */
 const FOT = 34;
 
@@ -115,10 +121,7 @@ function visVarighet(fraIso: string, tilIso: string) {
 }
 
 function visTid(fraIso: string, na: number) {
-  const s = Math.max(0, Math.floor((na - Date.parse(fraIso)) / 1000));
-  const t = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  return `${String(t).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return visMinutter(Math.max(0, Math.floor((na - Date.parse(fraIso)) / 60_000)));
 }
 
 const INGEN_VEIER: Rute["roads"] = [];
@@ -455,7 +458,18 @@ export function Kartskjerm() {
     const oppsummert = (slutt: string) =>
       [visVarighet(tur.started_at, slutt), stops.length > 0 ? `${ferdige} av ${stops.length} steder` : "", tilkoblet ? "" : "sendes når du har dekning"].filter(Boolean).join(" · ");
     // På ett kart blir oppsummeringen stående i arket til sjåføren er ferdig med den.
-    const vis = (slutt: string) => setFerdigTur({ navn: tur.route_name ?? "Tur uten rute", om: oppsummert(slutt), ruteId: tur.route_id ?? null, stops });
+    const vis = (slutt: string) =>
+      setFerdigTur({
+        navn: tur.route_name ?? "Tur uten rute",
+        tall: [
+          { verdi: visVarighet(tur.started_at, slutt), navn: "Varighet" },
+          ...(stops.length > 0 ? [{ verdi: `${ferdige} av ${stops.length}`, navn: "Steder" }] : []),
+          { verdi: klokke(slutt), navn: "Ferdig" },
+        ],
+        usendt: !tilkoblet,
+        ruteId: tur.route_id ?? null,
+        stops,
+      });
     if (ettKart) vis(new Date().toISOString());
     // En glemt tur kan ha vært ferdig før nå. Da er det den tiden som gjelder.
     const slutt = (await avslutt()) ?? new Date().toISOString();
@@ -576,8 +590,12 @@ export function Kartskjerm() {
     meld({ tekst: `Neste: ${s.name}`, plass: "topp", valg: { tekst: "Angre", gjor: () => setValgtSted(forrige) } });
   }
 
-  const markorFarge = (s: Stopp) =>
-    s.status === "ferdig" ? c.ok : s.status === "hoppet_over" ? c.muted : s.status === "besokt" ? c.action : c.surface;
+  // Markørene tegnes ikke på nytt for hver GPS-posisjon, så de får en fast funksjon som leser det siste.
+  const trykketSted = useRef<(s: Stopp) => void>(() => {});
+  trykketSted.current = (s) => (tur ? kjorTil(s) : router.push({ pathname: "/sted/[id]", params: { id: s.site_id } }));
+  const trykkSted = useCallback((s: Stopp) => trykketSted.current(s), []);
+  /** Rekkefølgen på ruten, før turen. Har ruten mange steder, blir tallene bare rot. */
+  const visNummer = !tur && !!kartRute && !(ferdigTur && !utkallRute) && stops.length <= NUMMER_MAKS;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -616,20 +634,23 @@ export function Kartskjerm() {
         {kilde.url && (
           <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         )}
-        {/* Kartverket har ikke et mørkt kart. Står alltid her, også gjennomsiktig: iPhone legger det som kommer sist, øverst, og da ville rutene blitt dempet. */}
-        <Polygon coordinates={DEMPET} fillColor={demp ? c.bg + "73" : "transparent"} strokeColor="transparent" strokeWidth={0} zIndex={-1} />
-        <RuteTegning foto={foto} dempet={!!linje} veier={ruteveier} />
-        {omrade && <OmradeTegning foto={foto} omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
-        {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={foto ? paaFoto.ok + "B3" : c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
-        {/* Veien til neste sted er det tydeligste på kartet. */}
-        {linje && !omrade && (
-          <>
-            {(vei || foto) && <Polyline coordinates={linjeKart} strokeColor={foto ? paaFoto.kant : flis.bla} strokeWidth={vei ? (foto ? 12 : 10) : 8} lineCap="round" lineJoin="round" zIndex={3} />}
-            <Polyline coordinates={linjeKart} strokeColor={c.action} strokeWidth={vei ? 8 : 5} lineDashPattern={vei ? undefined : [10, 10]} lineCap="round" lineJoin="round" zIndex={4} />
-          </>
-        )}
+        {/* iPhone legger en flate som endres, øverst. Skifter kartet eller streken, legges derfor alt på nytt i riktig rekkefølge. */}
+        <Fragment key={`${lag}-${scheme}-${!!linje}-${omrade?.id ?? ""}`}>
+          {/* Kartverket har ikke et mørkt kart. Står alltid her, også gjennomsiktig: iPhone legger det som kommer sist, øverst, og da ville rutene blitt dempet. */}
+          <Polygon coordinates={DEMPET} fillColor={demp ? c.bg + "73" : "transparent"} strokeColor="transparent" strokeWidth={0} zIndex={-1} />
+          <RuteTegning foto={foto} dempet={!!linje} veier={ruteveier} />
+          {omrade && <OmradeTegning foto={foto} omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
+          {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={foto ? paaFoto.ok + "B3" : c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
+          {/* Veien til neste sted er det tydeligste på kartet. */}
+          {linje && !omrade && (
+            <>
+              {(vei || foto) && <Polyline coordinates={linjeKart} strokeColor={foto ? paaFoto.kant : flis.bla} strokeWidth={vei ? (foto ? 12 : 10) : 8} lineCap="round" lineJoin="round" zIndex={3} />}
+              <Polyline coordinates={linjeKart} strokeColor={c.action} strokeWidth={vei ? 8 : 5} lineDashPattern={vei ? undefined : [10, 10]} lineCap="round" lineJoin="round" zIndex={4} />
+            </>
+          )}
+        </Fragment>
         {neste && linje && !omrade && (
-          <Marker key={`neste-${neste.site_id}-${scheme}`} coordinate={{ latitude: neste.lat, longitude: neste.lon }} anchor={{ x: 0.5, y: 1 }} centerOffset={{ x: 0, y: -31 }} tracksViewChanges={false} zIndex={8}>
+          <Marker key={`neste-${neste.site_id}-${scheme}`} coordinate={{ latitude: neste.lat, longitude: neste.lon }} anchor={{ x: 0.5, y: 1 }} centerOffset={{ x: 0, y: -33 }} tracksViewChanges={false} zIndex={8}>
             <View style={styles.skilt}>
               <Text style={[styles.skiltTekst, { color: c.text, backgroundColor: c.surface, borderColor: c.line }]} numberOfLines={1}>{neste.name}</Text>
               <View style={[styles.skiltPinne, { backgroundColor: c.surface }]} />
@@ -638,23 +659,13 @@ export function Kartskjerm() {
           </Marker>
         )}
         {stops.filter((s) => s.site_id !== neste?.site_id || !linje || !!omrade).map((s) => (
-          <Marker
-            key={`${s.site_id}-${s.status}-${foto}`}
-            coordinate={{ latitude: s.lat, longitude: s.lon }}
-            title={s.name}
-            description={STATUSTEKST[s.status]}
-            onPress={() => (tur ? kjorTil(s) : router.push({ pathname: "/sted/[id]", params: { id: s.site_id } }))}
-            anchor={{ x: 0.5, y: 0.5 }}
-            tracksViewChanges={false}
-          >
-            <View
-              style={[
-                styles.stedPrikk,
-                { backgroundColor: markorFarge(s), borderColor: foto ? paaFoto.kant : s.status === "venter" ? c.muted : c.bg },
-                foto && s.status === "venter" && { backgroundColor: c.muted },
-              ]}
-            />
-          </Marker>
+          <StoppMarkor
+            key={`${s.site_id}-${s.status}-${foto}-${scheme}-${visNummer}`}
+            stopp={s}
+            nummer={visNummer ? stops.indexOf(s) + 1 : undefined}
+            foto={foto}
+            onTrykk={trykkSted}
+          />
         ))}
         <StedPunkter punkter={punkter} />
         {posisjon && <BilMarkor glid={glid} />}
@@ -669,6 +680,11 @@ export function Kartskjerm() {
               {[AKTIVITETER.find((a) => a.verdi === aktivitet)?.navn, stops.length > 0 && `${ferdige} av ${stops.length}`].filter(Boolean).join(" · ")}
             </Text>
           </View>}
+          {tur && stops.length > 0 && (
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.framdrift, { backgroundColor: c.line }]}>
+              <View style={[styles.framdriftFyll, { backgroundColor: c.ok, width: `${(ferdige / stops.length) * 100}%` }]} />
+            </View>
+          )}
           <View style={styles.merker}>
             <DekningMerke />
             <GpsMerke status={gps} />
@@ -697,8 +713,8 @@ export function Kartskjerm() {
       </View>}
 
       {visLag && !opptattKort && !hjelpVises && (
-        <View style={[styles.lagmeny, flate, { top: inn.top + 8 + kortHoyde + 8, right: 12 + size.touchTarget + 10, borderRadius: radius.card }]}>
-          <Text style={[styles.overskrift, { color: c.muted }]}>Velg kart</Text>
+        <MykInn style={[styles.lagmeny, flate, { top: inn.top + 8 + kortHoyde + 8, right: 12 + size.touchTarget + 10, borderRadius: radius.card }]}>
+          <Text style={[styles.overskrift, { color: c.muted, paddingHorizontal: 10, paddingTop: 6 }]}>Velg kart</Text>
           {kartlagListe.map((k) => (
             <Pressable
               key={k}
@@ -727,7 +743,7 @@ export function Kartskjerm() {
             <Text style={{ color: c.text, fontSize: 16 }}>Vis merker</Text>
             <Switch value={visMerker} onValueChange={setVisMerker} trackColor={{ true: c.action, false: c.line }} />
           </Pressable>
-        </View>
+        </MykInn>
       )}
 
       {merkHer && <MerkPunkt stedNavn={merkHer.sted.name} svakGps={merkHer.svakGps} onVelg={(k) => void merk(k)}
@@ -858,7 +874,7 @@ export function Kartskjerm() {
               </Text>
               <Text style={{ color: c.text, fontSize: 20, fontWeight: "500" }} numberOfLines={1}>{neste.name}</Text>
               {/* Porten kommer før stedet, så koden må synes mens bilen ruller fram. */}
-              {!!portkode && <Text style={[styles.kode, { color: c.text }]} numberOfLines={1}>Portkode {portkode}</Text>}
+              {!!portkode && <Portkode kode={portkode} />}
             </View>
           </Pressable>
         ) : (
@@ -881,11 +897,7 @@ export function Kartskjerm() {
                       : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}${minutterNeste ? ` · ${minutterNeste}` : ""}`}
                   </Text>
                   <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={paaStedet ? 2 : 1}>{neste?.name ?? (stops.length > 0 ? "Alle steder er ferdige" : "Turen registreres")}</Text>
-                  {!!portkode && (
-                    <Text style={[styles.kode, { color: c.text }]} numberOfLines={1}>
-                      Portkode {portkode}
-                    </Text>
-                  )}
+                  {!!portkode && <Portkode kode={portkode} />}
                 </View>
                 <View style={[styles.pilKnapp, { backgroundColor: c.raised }]}>
                   <Ikon navn={ark ? "ned" : "opp"} farge={c.muted} str={18} />
@@ -902,7 +914,7 @@ export function Kartskjerm() {
               </View>
             }
           >
-            <View style={{ paddingTop: 12, gap: 16 }}>
+            <View style={{ paddingTop: 14, gap: 12 }}>
               {/* Neste sted står øverst i arket, så det er ikke med i listen under. */}
               {neste && (
                 <View style={styles.knapperad}>
@@ -915,7 +927,7 @@ export function Kartskjerm() {
                 </View>
               )}
               {ferdigTid && (
-                <Text style={{ color: c.muted, fontSize: 16, paddingHorizontal: 4 }}>
+                <Text style={{ color: c.muted, fontSize: 16 }}>
                   {igjen === 1 ? "1 sted" : `${igjen} steder`} igjen · ferdig ca. {klokke(ferdigTid)}
                 </Text>
               )}
@@ -967,41 +979,41 @@ export function Kartskjerm() {
 
 const styles = StyleSheet.create({
   topp: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  stripe: { marginLeft: "auto", overflow: "hidden" },
-  statuskort: { paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
-  tidRad: { flexDirection: "row", alignItems: "center", gap: 8 },
+  stripe: { borderCurve: "continuous", marginLeft: "auto", overflow: "hidden" },
+  statuskort: { borderCurve: "continuous", paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
+  tidRad: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
+  framdrift: { height: 4, borderRadius: 2, marginTop: 4, marginBottom: 5, overflow: "hidden" },
+  framdriftFyll: { height: 4, borderRadius: 2 },
   tid: { fontSize: 20, fontWeight: "600", fontVariant: ["tabular-nums"] },
   merker: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
   ulest: { position: "absolute", top: 9, right: 10, width: 11, height: 11, borderRadius: 6, borderWidth: 2 },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
-  lagmeny: { position: "absolute", width: 200, padding: 8, gap: 4 },
+  lagmeny: { borderCurve: "continuous", position: "absolute", width: 200, padding: 8, gap: 4 },
   lagvalg: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10 },
   merkevalg: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
-  overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
+  overskrift: { fontSize: 15, fontWeight: "600" },
   bunn: { position: "absolute", left: 0, right: 0, bottom: 0 },
   under: { position: "absolute", top: "100%", left: 0, right: 0, height: 600 },
-  ark: { paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  ark: { borderCurve: "continuous", paddingHorizontal: 20, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   kartfot: { marginHorizontal: 8, marginBottom: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6 },
   logo: { paddingLeft: 5, paddingRight: 8, paddingVertical: 4, borderRadius: 8 },
   kreditering: { flexShrink: 1, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
   omtrentlig: { marginLeft: "auto", fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
   pilKnapp: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   nesteRad: { flexDirection: "row", alignItems: "center", gap: 12 },
-  stedNavn: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  stedNavn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
   knapperad: { flexDirection: "row", gap: 10 },
   del: { flex: 1, gap: 4, alignItems: "center", justifyContent: "center" },
   halvTekst: { fontSize: 17, fontWeight: "600" },
   skilt: { alignItems: "center", maxWidth: 220 },
   skiltTekst: { fontSize: 15, fontWeight: "600", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   skiltPinne: { width: 3, height: 10 },
-  skiltFot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
+  skiltFot: { width: 22, height: 22, borderRadius: 11, borderWidth: 3.5 },
   grunner: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   grunn: { flexGrow: 1, flexBasis: "45%", alignItems: "center", justifyContent: "center" },
   sporsmal: { paddingTop: 20, gap: 10 },
   iFart: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 20, paddingBottom: 6 },
   pil: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },
-  avstand: { fontSize: 44, fontWeight: "600", letterSpacing: -1.2, fontVariant: ["tabular-nums"] },
+  avstand: { fontSize: 48, lineHeight: 54, fontWeight: "700", letterSpacing: -1.6, fontVariant: ["tabular-nums"] },
   minutter: { fontSize: 24, fontWeight: "500", letterSpacing: -0.4 },
-  kode: { fontSize: 17, paddingHorizontal: 2, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  stedPrikk: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
 });

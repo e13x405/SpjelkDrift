@@ -37,7 +37,7 @@ export function PassordFelt({ verdi, onVerdi, navn, inni, nytt, onFerdig, autoFo
         textContentType={nytt ? "newPassword" : "password"}
         returnKeyType={onFerdig ? "go" : "next"}
         onSubmitEditing={onFerdig}
-        style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.primaryButton }]}
+        style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.primaryButton }]}
       />
       <Pressable
         accessibilityRole="button"

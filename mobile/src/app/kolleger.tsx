@@ -77,7 +77,7 @@ export default function Kolleger() {
         {kolleger?.length === 0 && <Tom ikon="person" tittel="Ingen andre er ute" tekst="Er en kollega ute på en rute, kan du ta noen av stedene." />}
         {!tur && kolleger?.some((k) => k.request === "godtatt") && <AktivitetValg />}
         {kolleger?.map((k) => (
-          <View key={k.trip_id} style={[styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }]}>
+          <View key={k.trip_id} style={[styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderCurve: "continuous", borderRadius: radius.card }]}>
             <View style={styles.hvem}>
               <Profilbilde brukerId={k.user_id} navn={k.user_name} str={44} />
               <View style={{ flex: 1 }}>

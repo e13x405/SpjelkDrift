@@ -88,7 +88,7 @@ export function NyttSted({ her, ruteNavn, steder, onLagre, onAvbryt }: {
         returnKeyType="done"
         onSubmitEditing={() => void lagre()}
         maxLength={200}
-        style={[styles.felt, { color: c.text, backgroundColor: c.raised, borderColor: c.raised, borderRadius: radius.control, minHeight: size.glove }]}
+        style={[styles.felt, { color: c.text, backgroundColor: c.raised, borderColor: c.raised, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.glove }]}
       />
       {fraFor && (
         <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>«{fraFor.name}» ligger allerede her.</Text>

@@ -3,7 +3,7 @@
 import type { Schemas } from "@spjelkdrift/api";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Children, Fragment, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../lib/theme";
 import { frist } from "../lib/useOppgaver";
@@ -55,6 +55,9 @@ export function GruppeTittel({ children, lenke, onLenke }: { children: string; l
   );
 }
 
+/** Skillelinjen starter der teksten starter, som i Innstillinger på iPhone. */
+const innrykk = (b: ReactNode) => (isValidElement<RadProps>(b) && isValidElement(b.props.ikon) && b.props.ikon.type === IkonFlis ? 16 + 34 + 12 : 16);
+
 /** Flaten rundt radene. Skillelinjer legges inn mellom barna. */
 export function Gruppe({ children }: { children: ReactNode }) {
   const { c, radius } = useTheme();
@@ -63,7 +66,7 @@ export function Gruppe({ children }: { children: ReactNode }) {
     <View style={[styles.gruppe, { backgroundColor: c.surface, borderRadius: radius.card }]}>
       {barn.map((b, i) => (
         <Fragment key={i}>
-          {i > 0 && <View style={[styles.skille, { backgroundColor: c.line }]} />}
+          {i > 0 && <View style={[styles.skille, { marginLeft: innrykk(b), backgroundColor: c.line }]} />}
           {b}
         </Fragment>
       ))}
@@ -153,14 +156,14 @@ export function OppgaveRad({ o }: { o: Schemas["Task"] }) {
 const styles = StyleSheet.create({
   tittelRad: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28, marginTop: 16, marginBottom: 6, paddingHorizontal: 16 },
   tittel: { fontSize: 15, fontWeight: "600" },
-  gruppe: { overflow: "hidden" },
-  skille: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  gruppe: { borderCurve: "continuous", overflow: "hidden" },
+  skille: { height: StyleSheet.hairlineWidth },
   tom: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 24 },
   rad: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   radTittel: { fontSize: 17, fontWeight: "500" },
   under: { fontSize: 15 },
   hoyre: { fontSize: 16 },
-  flis: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
+  flis: { borderCurve: "continuous", width: 34, height: 34, alignItems: "center", justifyContent: "center" },
 });
 
 /** Når en liste er tom: et rolig ikon og én setning, i stedet for en grå linje tekst. */

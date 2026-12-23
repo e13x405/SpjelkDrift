@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { lukkMelding, useMelding } from "../lib/melding";
 import { useTheme } from "../lib/theme";
 import { Ikon } from "./Ikon";
+import { MykInn } from "./MykInn";
 
 export function MeldingsLinje() {
   const m = useMelding();
@@ -13,8 +14,9 @@ export function MeldingsLinje() {
   if (!m) return null;
   const venter = m.tone === "venter";
   return (
-    <View
-      pointerEvents="box-none"
+    <MykInn
+      key={m.id}
+      fra={m.plass === "topp" ? -12 : 12}
       style={[styles.ramme, m.plass === "topp" ? { top: inn.top + 112, right: 12 + size.touchTarget + 10 } : { bottom: Math.max(inn.bottom, 12) + 96 }]}
     >
       <View
@@ -40,11 +42,11 @@ export function MeldingsLinje() {
           </Pressable>
         )}
       </View>
-    </View>
+    </MykInn>
   );
 }
 
 const styles = StyleSheet.create({
   ramme: { position: "absolute", left: 12, right: 12 },
-  boks: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingLeft: 16, paddingRight: 8 },
+  boks: { borderCurve: "continuous", flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingLeft: 16, paddingRight: 8 },
 });

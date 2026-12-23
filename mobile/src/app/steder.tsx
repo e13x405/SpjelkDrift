@@ -83,7 +83,7 @@ export default function Steder() {
           placeholderTextColor={c.muted}
           autoCorrect={false}
           clearButtonMode="while-editing"
-          style={[styles.sok, { color: c.text, backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }]}
+          style={[styles.sok, { color: c.text, backgroundColor: c.raised, borderCurve: "continuous", borderRadius: radius.control, minHeight: size.touchTarget }]}
         />
           <View pointerEvents="none" style={{ position: "absolute", left: 12 }}>
             <Ikon navn="sok" farge={c.muted} str={20} />

@@ -36,25 +36,37 @@ export const RuteTegning = memo(function RuteTegning({ veier, dempet, foto }: { 
   // Mørkegrønt og grått forsvinner i skog og asfalt på flyfoto.
   const [ok, vei] = foto ? [paaFoto.ok, paaFoto.kant] : [c.ok, c.muted];
   const svak = dempet ? (foto ? "99" : "66") : "";
-  return veier.map((v, i) => {
-    const g = v.geometry as Geometri;
-    const jobb = v.kind === "jobb";
-    return (
-      <Fragment key={i}>
-        {former(g).map(([ytre, ...hull], j) => (
-          <Polygon key={`f${j}`} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={ok + (foto ? "26" : "40")} strokeColor={ok + svak} strokeWidth={3} />
-        ))}
-        {linjer(g).map((l, j) => (
-          <Polyline
-            key={j}
-            coordinates={l.map(punkt)}
-            strokeColor={(jobb ? ok : vei) + svak}
-            strokeWidth={jobb ? 5 : 3}
-            lineDashPattern={jobb ? undefined : [6, 6]}
-            lineCap="round"
-          />
-        ))}
-      </Fragment>
-    );
-  });
+  // En kant rundt streken løfter ruta fra veiene i kartet. Alle kantene ligger under alle strekene, så kryssene blir rene.
+  const kant = dempet ? "transparent" : foto ? paaFoto.under : c.surface;
+  return (
+    <>
+      {veier.map((v, i) =>
+        v.kind === "jobb"
+          ? linjer(v.geometry as Geometri).map((l, j) => <Polyline key={`${i}-${j}`} coordinates={l.map(punkt)} strokeColor={kant} strokeWidth={10} lineCap="round" lineJoin="round" />)
+          : null,
+      )}
+      {veier.map((v, i) => {
+        const g = v.geometry as Geometri;
+        const jobb = v.kind === "jobb";
+        return (
+          <Fragment key={i}>
+            {former(g).map(([ytre, ...hull], j) => (
+              <Polygon key={`f${j}`} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={ok + (foto ? "26" : "40")} strokeColor={ok + svak} strokeWidth={3} />
+            ))}
+            {linjer(g).map((l, j) => (
+              <Polyline
+                key={j}
+                coordinates={l.map(punkt)}
+                strokeColor={(jobb ? ok : vei) + svak}
+                strokeWidth={jobb ? 6 : 3}
+                lineDashPattern={jobb ? undefined : [6, 6]}
+                lineCap="round"
+                lineJoin="round"
+              />
+            ))}
+          </Fragment>
+        );
+      })}
+    </>
+  );
 });
