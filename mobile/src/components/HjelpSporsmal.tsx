@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { sesongdrift, type Hjelp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 
-export function HjelpSporsmal({ topp }: { topp: number }) {
+export function HjelpSporsmal({ topp, onVises }: { topp: number; onVises: (vises: boolean) => void }) {
   const { c } = useTheme();
   const [sporsmal, setSporsmal] = useState<Hjelp["requests"][number] | null>(null);
 
@@ -20,6 +20,12 @@ export function HjelpSporsmal({ topp }: { topp: number }) {
       clearInterval(id);
     };
   }, []);
+
+  // Kortet dekker tiden og knappene øverst, så de skjules mens det vises.
+  useEffect(() => {
+    onVises(!!sporsmal);
+    return () => onVises(false);
+  }, [!!sporsmal]);
 
   if (!sporsmal) return null;
 

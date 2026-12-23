@@ -13,7 +13,6 @@ export const STATUSTEKST: Record<Stopp["status"], string> = {
 
 type StederProps = {
   stops: Stopp[];
-  nesteId?: string;
   portkoder: Record<string, string>;
   /** Høyeste høyde på listen, så kartet fortsatt synes. */
   maksHoyde: number;
@@ -25,7 +24,7 @@ type StederProps = {
 };
 
 /** Søk og stedene på turen. Ringen til venstre krysser av, og et trykk på navnet viser veien dit. */
-export function Steder({ stops, nesteId, portkoder, maksHoyde, onVelg, onFerdig, onHoppOver, onAngre, onSok }: StederProps) {
+export function Steder({ stops, portkoder, maksHoyde, onVelg, onFerdig, onHoppOver, onAngre, onSok }: StederProps) {
   const { c, radius, size } = useTheme();
   return (
     <View style={{ gap: 10 }}>
@@ -37,7 +36,6 @@ export function Steder({ stops, nesteId, portkoder, maksHoyde, onVelg, onFerdig,
         <ScrollView style={[styles.gruppe, { maxHeight: maksHoyde, backgroundColor: c.raised, borderRadius: radius.card }]}>
           {stops.map((s, i) => {
             const gjort = s.status === "ferdig" || s.status === "hoppet_over";
-            const erNeste = s.site_id === nesteId;
             return (
               <View key={s.site_id} style={[styles.sted, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
                 {/* Det kollegaen har markert, kan bare hen angre. */}
@@ -62,8 +60,8 @@ export function Steder({ stops, nesteId, portkoder, maksHoyde, onVelg, onFerdig,
                   style={{ flex: 1, minWidth: 0, minHeight: size.glove, justifyContent: "center" }}
                 >
                   <Text style={{ color: gjort ? c.muted : c.text, fontSize: 17, fontWeight: "500" }} numberOfLines={1}>{s.name}</Text>
-                  <Text style={{ color: erNeste ? c.link : c.muted, fontSize: 14 }} numberOfLines={1}>
-                    {erNeste ? "Neste" : STATUSTEKST[s.status]}
+                  <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>
+                    {STATUSTEKST[s.status]}
                     {s.colleague ? ` av ${s.colleague}` : ""}
                     {s.skip_reason ? ` · ${GRUNNER.find((g) => g.verdi === s.skip_reason)?.navn}` : ""}
                     {!gjort && portkoder[s.site_id] ? ` · Portkode ${portkoder[s.site_id]}` : ""}
