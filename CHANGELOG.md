@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Færre trykk etter turen og i listene
+- Er flere steder ikke markert når du avslutter, kan du svare «Ferdig med de 3 der bilen var» med ett trykk.
+- Er en kollega fortsatt ute, sender «Tilby Ola hjelp» spørsmålet med en gang.
+- Portkoden vises rett på stedet, uten å trykke «Vis» først.
+- Varsler, «Kall ut» og svar på utkall er rolige lister, og nye varsler har en blå prikk.
+
 ### Lettere å ringe rett person
 - Ansatte kan legge inn telefonnummeret sitt og se numrene til hverandre. I appen ligger «Ring en kollega» under «Meg»,
   også uten datadekning. Lederen kan legge inn numre under Folk på web. Kunder og innleide ser dem ikke.
