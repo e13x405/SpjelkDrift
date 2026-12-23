@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Logoen og skjæret flere steder
+- Bilen i kartet er nå skjæret fra logoen, og det peker dit bilen kjører. På web har hver sjåfør skjæret foran seg.
+- Siden kunden åpner og turrapporten har skjæret øverst og logoen nederst. Bedriftens navn står alene på toppen.
+- Logoen står i hjørnet av kartet i appen og øverst på web. Innloggingen har fått skjæret over seg.
+
 ### Kall ut sjåfører med ett trykk
 - Meldingen og sjåførene er fylt ut når du åpner siden: de som har en rute i dag, men ikke de som alt er ute eller
   nettopp er kalt ut. Du ser hvem som har hvilken rute, og kan endre alt før du sender.

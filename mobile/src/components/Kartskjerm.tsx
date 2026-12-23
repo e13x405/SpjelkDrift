@@ -15,6 +15,7 @@ import { AvsluttOversikt } from "./AvsluttOversikt";
 import { BilMarkor, GLI_MS } from "./BilMarkor";
 import { hentBilde } from "./Bilder";
 import { Knapp } from "./Knapp";
+import { Logo } from "./Logo";
 import { HoldKnapp } from "./HoldKnapp";
 import { HjelpSporsmal } from "./HjelpSporsmal";
 import { OmradeTegning } from "./OmradeTegning";
@@ -699,7 +700,15 @@ export function Kartskjerm() {
 
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres eller noe merkes. */}
       {!nyttHer && !merkHer && <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
-        {!!kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kreditt}</Text>}
+        <View pointerEvents="none" style={styles.kartfot}>
+          {/* I fart er det bare veien som teller. Apples kart har sin egen logo her. */}
+          {!!kilde.url && !enkel && (
+            <View style={[styles.logo, { backgroundColor: c.surface }]}>
+              <Logo hoyde={20} />
+            </View>
+          )}
+          {!!kreditt && <Text style={[styles.kreditering, { color: c.text, backgroundColor: c.surface }]}>{kreditt}</Text>}
+        </View>
         {omrade && dekker && (
           <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
         )}
@@ -884,7 +893,9 @@ const styles = StyleSheet.create({
   merkevalg: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
   ark: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  kreditering: { position: "absolute", top: -26, left: 8, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
+  kartfot: { position: "absolute", bottom: "100%", left: 8, marginBottom: 8, flexDirection: "row", alignItems: "flex-end", gap: 6 },
+  logo: { paddingLeft: 5, paddingRight: 8, paddingVertical: 4, borderRadius: 8 },
+  kreditering: { fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
   omtrentlig: { position: "absolute", top: -36, right: 12, fontSize: 14, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
   pilKnapp: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   nesteRad: { flexDirection: "row", alignItems: "center", gap: 12 },

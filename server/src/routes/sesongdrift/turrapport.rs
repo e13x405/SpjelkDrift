@@ -148,6 +148,16 @@ fn passes(points: &[Point], inside: &HashSet<DateTime<Utc>>) -> Vec<Pass> {
     out
 }
 
+/// Der bilen sist var, og et punkt før det som gir retningen. Punktene må ligge så langt fra hverandre at det
+/// ikke like gjerne er GPS-støy.
+fn last_heading(lines: &[Vec<Point>]) -> Option<(Point, Point)> {
+    let line = lines.last()?;
+    let to = line.last()?;
+    let limit = f64::from(to.accuracy.unwrap_or(0.0)).max(10.0);
+    let from = line.iter().rev().find(|p| distance_m(p, to) >= limit)?;
+    Some((*from, *to))
+}
+
 /// Deler sporet i sammenhengende strekninger, og hull mellom dem. Bare punkter `keep` sier ja til er med.
 fn strokes(points: &[Point], keep: impl Fn(&Point) -> bool) -> (Vec<Vec<Point>>, Vec<Vec<Point>>) {
     let (mut lines, mut gaps): (Vec<Vec<Point>>, Vec<Vec<Point>>) = (Vec::new(), Vec::new());
@@ -518,6 +528,9 @@ fn caption(pdf: &mut Pdf, map: &MapDrawing, accuracy: Option<f32>, site: Option<
         Some(mark) => format!("{mark} er stedet. Blå strek er GPS-sporet der, resten av turen er utelatt. "),
         None => "Blå strek er GPS-sporet. ".to_string(),
     };
+    if map.blade.is_some() {
+        text.push_str("Skjæret viser hvor bilen sist var på stedet, og hvilken vei den kjørte. ");
+    }
     match accuracy {
         Some(a) => text.push_str(&format!(
             "Det lyse båndet viser hvor mye GPS-en vanligvis bommer, her omtrent {a} meter til hver side."
@@ -675,6 +688,7 @@ async fn build(
     .into_iter()
     .flatten()
     .collect();
+    pdf.blade();
     pdf.letterhead(logo, &org.name, &info);
     pdf.text(&title, Weight::Bold, 22.0, color::TEXT);
     pdf.space(4.0);
@@ -838,6 +852,8 @@ async fn build(
                 if let Some(view) = Utsnitt::rundt(bounds, (CONTENT_W / h) as f64, 160.0) {
                     let accuracy = typical_accuracy(&here);
                     let mut map = drawing(tile_url, &view, &track, accuracy).await;
+                    map.blade = last_heading(&track.0)
+                        .map(|(from, to)| (spot(&view, from.lon, from.lat), spot(&view, to.lon, to.lat)));
                     map.outlines = shape
                         .iter()
                         .map(|l| l.iter().map(|[lon, lat]| spot(&view, *lon, *lat)).collect())
@@ -1025,6 +1041,16 @@ mod tests {
         let (lines, gaps) = strokes(&points, |q| q.t != points[1].t && q.t != points[2].t);
         assert_eq!(lines.iter().map(Vec::len).collect::<Vec<_>>(), vec![1, 1]);
         assert!(gaps.is_empty());
+    }
+
+    #[test]
+    fn skjaeret_faar_retning_bare_naar_bilen_har_flyttet_seg() {
+        // De siste punktene er støy fra en bil som står, så retningen regnes fra punktet før.
+        let line = vec![p(0, 0.0), p(1, 60.0), p(2, 63.0), p(3, 61.0)];
+        let (from, to) = last_heading(&[vec![p(0, 900.0)], line.clone()]).unwrap();
+        assert_eq!((from.t, to.t), (line[0].t, line[3].t));
+        assert!(last_heading(&[line[1..].to_vec()]).is_none());
+        assert!(last_heading(&[]).is_none());
     }
 
     #[test]

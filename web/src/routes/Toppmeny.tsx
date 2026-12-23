@@ -4,6 +4,7 @@
 import { Link } from "@tanstack/react-router";
 import { createContext, useContext, type ReactNode } from "react";
 import type { Aktiv } from "../navigasjon";
+import { Skjaer } from "../Skjaer";
 
 export const AktivContext = createContext<Aktiv | null>(null);
 
@@ -38,11 +39,21 @@ export function Toppmeny({ aktiv, hoyre }: { aktiv: Aktiv | null; hoyre: ReactNo
   return (
     <header className="shrink-0 border-b border-line bg-bg">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-10">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 md:self-stretch lg:gap-5">
           <Link to="/" aria-label="SpjelkDrift, til Hjem" className="grid size-12 shrink-0 place-items-center rounded-control hover:bg-raised md:hidden">
             <img src="/favicon.svg" alt="" className="size-8" />
           </Link>
-          <div className="min-w-0 truncate text-xl font-semibold">{app?.navn}</div>
+          <img src="/ordmerke-lys.svg" alt="" className="hidden h-10 shrink-0 lg:block dark:hidden" />
+          <img src="/ordmerke-mork.svg" alt="" className="hidden h-10 shrink-0 dark:lg:block" />
+          <div className="relative flex min-w-0 items-center text-xl font-semibold md:self-stretch">
+            <span className="truncate">{app?.navn}</span>
+            {/* Skjæret bryter streken under menyen og peker på appen du er i. */}
+            {app && (
+              <span className="absolute -bottom-[15px] left-1/2 hidden -translate-x-1/2 bg-bg px-1 text-action md:block">
+                <Skjaer className="w-8" />
+              </span>
+            )}
+          </div>
         </div>
         <div className="order-last w-full overflow-x-auto md:order-none md:w-auto">
           {app && app.valg.length > 1 && (

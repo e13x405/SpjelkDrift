@@ -5,6 +5,7 @@ import { Ikon } from "../ikoner";
 import { api } from "../lib/api";
 import { krev } from "../lib/drift";
 import { turRoute } from "../router";
+import { SkjaerStrek } from "../Skjaer";
 import { Badge, hovedKnappKlasse } from "../ui";
 
 type Side = Schemas["VisitPage"];
@@ -41,7 +42,10 @@ export function TurMelding() {
   return (
     <div className="min-h-full bg-bg">
       <meta name="robots" content="noindex" />
-      <main className="mx-auto flex min-h-full max-w-lg flex-col gap-5 px-4 py-6 sm:py-10">
+      <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-5 px-4 pt-4 pb-6 sm:pb-10">
+        <div className="-mx-4 sm:mx-0">
+          <SkjaerStrek />
+        </div>
         {side.isPending && <p className="text-muted">Henter …</p>}
         {side.isError && (
           <div className="space-y-3 rounded-card bg-surface p-5">
@@ -50,7 +54,11 @@ export function TurMelding() {
           </div>
         )}
         {side.data && <TurInnhold d={side.data} rapport={`/api/delt/tur/${encodeURIComponent(token)}/rapport`} />}
-        <footer className="mt-auto pt-6 text-center text-xs text-muted">Sendt med SpjelkDrift</footer>
+        <footer className="mt-auto flex items-center justify-center gap-2.5 pt-6 text-sm text-muted">
+          Sendt med
+          <img src="/logo-lys.svg" alt="SpjelkDrift" className="h-7 dark:hidden" />
+          <img src="/logo-mork.svg" alt="SpjelkDrift" className="hidden h-7 dark:block" />
+        </footer>
       </main>
     </div>
   );

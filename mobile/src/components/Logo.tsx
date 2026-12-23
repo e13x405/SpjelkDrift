@@ -1,6 +1,6 @@
 // SpjelkDrift-logoen tegnet med temafargene, så den stemmer i lys og mørk modus.
 // Generert fra web/public/logo-lys.svg (samme former). «ikon» er bare den blå ruten, «full» har ordmerket ved siden av.
-import Svg, { Path, Rect } from "react-native-svg";
+import Svg, { G, Path, Rect } from "react-native-svg";
 import { useTheme } from "../lib/theme";
 
 export function Logo({ variant = "full", hoyde = 40 }: { variant?: "full" | "ikon"; hoyde?: number }) {
@@ -24,6 +24,19 @@ export function Logo({ variant = "full", hoyde = 40 }: { variant?: "full" | "iko
           <Path d="M235.8 35.7L250.8 22.7l15 13" fill="none" stroke={c.action} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
         </>
       )}
+    </Svg>
+  );
+}
+
+/** Skjæret som rydder en stripe gjennom snøen, øverst på innloggingen. Fyller plassen den får, og klippes av den. */
+export function SkjaerScene() {
+  const { c } = useTheme();
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 390 250" preserveAspectRatio="xMidYMax slice" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <G transform="translate(268 66) rotate(52) scale(0.72)">
+        <Path d="M-88 78L0 0L88 78V600H-88Z" fill={c.bg} />
+        <Path d="M-88 78L0 0L88 78" fill="none" stroke={c.action} strokeWidth="35" strokeLinecap="round" strokeLinejoin="round" />
+      </G>
     </Svg>
   );
 }
