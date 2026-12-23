@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE visit_messages l SET last_opened_at = now()\n             FROM customers c, organization_modules m\n            WHERE l.token_sha256 = $1 AND l.expires_at > now()\n              AND c.id = l.customer_id AND c.archived_at IS NULL\n              AND m.organization_id = l.organization_id AND m.module = 'sesongdrift' AND m.enabled\n            RETURNING l.trip_id, l.customer_id, l.site_ids",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "trip_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "site_ids",
+        "type_info": "UuidArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "29897545e1fdbd7b29081cba322fe2c44542148e685a93ae65772e0eaecc7ca2"
+}

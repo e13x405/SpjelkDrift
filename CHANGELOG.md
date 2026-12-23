@@ -11,6 +11,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Glemte du å avslutte, spør appen når du var ferdig, så ikke hele natta blir til timer.
 - Å kjøre forbi et sted teller ikke lenger som et besøk. Bilen må ha vært der i minst ett minutt.
 
+### Melding til kunden når stedet er ferdig
+- Kunden får én melding med klokkeslett og lenke til turrapporten når alle stedene på turen er meldt ferdig. Lenken
+  virker uten innlogging i 30 dager og viser bare kundens egne steder.
+- Den er av til du slår den på under «Bedriften» → «Melding til kunden». Der ser du også meldingen og siden kunden åpner.
+- Den går ti minutter etter siste avkryssing, så sjåføren kan angre. Angres det senere, får kunden en rettelse.
+- Steder sjåføren ikke har krysset av, og steder under «Bør sjekkes», blir aldri meldt ferdig. Før sa varselet «er
+  brøytet» også når bilen bare hadde vært innom.
+
 ### Profilbilde
 - Legg inn et bilde av deg selv under «Min konto» på web, eller trykk på navnet ditt under «Meg» i appen. En leder kan
   gjøre det for andre under Folk.

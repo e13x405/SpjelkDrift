@@ -280,6 +280,7 @@ pub async fn start(
     for e in ended {
         let after = json!({ "ended_at": e.ended_at, "reason": "ny tur startet" });
         audit::record(&mut tx, ctx.audit("trip.end", "trip", e.id, None::<&()>, Some(&after))).await?;
+        super::kundevarsel::changed(&mut tx, ctx.org_id, e.id).await?;
     }
 
     let inserted = sqlx::query!(
@@ -443,7 +444,7 @@ pub async fn points(
         detect_visits(&mut tx, ctx.org_id, trip.id, trip.route_id, first, last).await?;
         // Punkter som kommer etter at turen er avsluttet (sendt fra telefonen uten dekning).
         if trip.ended_at.is_some() {
-            super::kundevarsel::visits_done(&mut tx, ctx.org_id, trip.id, None).await?;
+            super::kundevarsel::changed(&mut tx, ctx.org_id, trip.id).await?;
         }
         let after = json!({ "received": received, "from": first, "to": last });
         audit::record(
@@ -683,7 +684,7 @@ pub async fn end(
         let after = json!({ "ended_at": ended_at });
         audit::record(&mut tx, ctx.audit("trip.end", "trip", id, None::<&()>, Some(&after))).await?;
         trip.ended_at = Some(ended_at);
-        super::kundevarsel::visits_done(&mut tx, ctx.org_id, id, None).await?;
+        super::kundevarsel::changed(&mut tx, ctx.org_id, id).await?;
     } else if trip.ended_auto && trip.user_id == ctx.user.id {
         trip.ended_at = extend_auto_ended(&mut tx, id, input.ended_at).await?;
         sqlx::query!("UPDATE trips SET ended_auto = false WHERE id = $1", id)
@@ -793,9 +794,7 @@ pub async fn set_stop(
         ctx.audit("trip.stop", "trip", trip.id, None::<&()>, Some(&after)),
     )
     .await?;
-    if status == Some("ferdig") {
-        super::kundevarsel::visits_done(&mut tx, ctx.org_id, trip.id, Some(site_id)).await?;
-    }
+    super::kundevarsel::mark_changed(&mut tx, ctx.org_id, trip.id, site_id).await?;
     let stop = stops(&mut tx, trip.id, trip.route_id)
         .await?
         .into_iter()
@@ -812,7 +811,7 @@ pub struct ResolveInput {
 }
 
 /// Lederen svarer på «Bør sjekkes» for et sted på en avsluttet tur. Svaret gjelder i turlogg, rapporter og
-/// fakturagrunnlag. Kunden får ikke varsel om det i etterkant.
+/// fakturagrunnlag. Kunden får ikke melding om et ja i ettertid, men en rettelse hvis vi har sagt at det var ferdig.
 #[utoipa::path(put, operation_id = "tur_resolve_stop", path = "/api/sesongdrift/turer/{id}/steder/{site_id}/avklar", tag = "sesongdrift",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path), ("site_id" = Uuid, Path)),
     request_body = ResolveInput,
@@ -854,6 +853,7 @@ pub async fn resolve_stop(
         )
         .execute(&mut *tx)
         .await?;
+        super::kundevarsel::mark_changed(&mut tx, ctx.org_id, id, site_id).await?;
         let before = json!({ "site_id": site_id, "status": before });
         let after = json!({ "site_id": site_id, "status": status });
         audit::record(

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.email::text AS \"email!\" FROM memberships m JOIN users u ON u.id = m.user_id\n                WHERE m.organization_id = $1 AND m.role = 'kunde' AND m.customer_id = $2\n                  AND u.disabled_at IS NULL",
+  "query": "SELECT u.id, u.email::text AS \"email!\" FROM memberships m JOIN users u ON u.id = m.user_id\n            WHERE m.organization_id = $1 AND m.role = 'kunde' AND m.customer_id = $2\n              AND u.disabled_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       null
     ]
   },
-  "hash": "b905535b519da7eda3edaabe2d50e8d527c0bc8c26708166b642a5f3c85d117b"
+  "hash": "8d9964794e9b7b88ccb90ab590fa006fcd2627db2ee670e419d5d11b5e998538"
 }

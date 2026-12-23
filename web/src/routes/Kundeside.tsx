@@ -155,7 +155,7 @@ function KundesideInnhold() {
             {d.sites.length === 0 ? (
               <p className="rounded-card bg-surface p-5 text-muted">Ingen steder er registrert på deg ennå.</p>
             ) : (
-              <Status sites={d.sites} varsel={d.notify_visits} />
+              <Status sites={d.sites} varsel={d.visit_messages ? d.notify_visits : null} />
             )}
 
             {sendt && <p className="rounded-card bg-ok-bg p-4 font-semibold text-ok">{sendt}</p>}
@@ -466,8 +466,9 @@ function KundesideInnhold() {
 
 type Sted = Awaited<ReturnType<typeof kundesideQuery.queryFn>>["sites"][number];
 
-/** Statuskortet øverst: når det sist ble brøytet, om brøyteren er på vei, stedene og varselbryteren. */
-function Status({ sites, varsel }: { sites: Sted[]; varsel: boolean }) {
+/** Statuskortet øverst: når det sist ble brøytet, om brøyteren er på vei, stedene og varselbryteren (når bedriften
+ *  sender meldinger). */
+function Status({ sites, varsel }: { sites: Sted[]; varsel: boolean | null }) {
   const siste = sites.map((s) => s.last_done_at).filter((t): t is string => !!t).sort().at(-1);
   const paVei = sites.some((s) => s.in_progress);
   return (
@@ -486,7 +487,7 @@ function Status({ sites, varsel }: { sites: Sted[]; varsel: boolean }) {
       ) : (
         <div className="text-muted break-words">{[sites[0].name, sites[0].address].filter(Boolean).join(", ")}</div>
       )}
-      <Varsel pa={varsel} />
+      {varsel !== null && <Varsel pa={varsel} />}
     </section>
   );
 }
@@ -516,11 +517,11 @@ function Varsel({ pa }: { pa: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
       <div className="min-w-0">
-        <div className="font-semibold">Gi meg beskjed når det er brøytet</div>
-        <div className="text-sm text-muted">Varsel på telefonen og e-post når brøyteren har vært innom.</div>
+        <div className="font-semibold">Gi meg beskjed når stedet er ferdig</div>
+        <div className="text-sm text-muted">E-post og varsel på telefonen når sjåføren har meldt stedene ferdige.</div>
         <ErrorText>{lagre.error?.message}</ErrorText>
       </div>
-      <Switch checked={verdi} onChange={(v) => lagre.mutate(v)} label="Gi meg beskjed når det er brøytet" disabled={lagre.isPending} />
+      <Switch checked={verdi} onChange={(v) => lagre.mutate(v)} label="Gi meg beskjed når stedet er ferdig" disabled={lagre.isPending} />
     </div>
   );
 }

@@ -10,6 +10,8 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::routes::sesongdrift::kundevarsel;
+
 pub mod kind {
     /// Sletter utløpte økter.
     pub const CLEAN_SESSIONS: &str = "rydd_okter";
@@ -158,6 +160,7 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             Ok(())
         }
         crate::varsel::JOB_KIND => crate::varsel::send(VARSEL.get().unwrap_or(&Default::default()), &job.payload).await,
+        kundevarsel::JOB_KIND => kundevarsel::run(pool, &job.payload).await,
         crate::epost::JOB_KIND => crate::epost::send(&job.payload).await,
         crate::push::JOB_KIND => crate::push::send(pool, &job.payload).await,
         other => anyhow::bail!("ukjent jobbtype: {other}"),

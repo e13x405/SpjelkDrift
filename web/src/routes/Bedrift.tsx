@@ -21,6 +21,7 @@ import { bekreft } from "../lib/bekreft";
 import { lagreFil } from "../lib/nedlasting";
 import { Deler, useDel, type Del } from "./Deler";
 import { Endringslogg } from "./Endringslogg";
+import { Kundemelding } from "./Kundemelding";
 import { ModuleSettings } from "./ModuleSettings";
 import { SupportSettings } from "./SupportSettings";
 
@@ -33,6 +34,7 @@ export function Bedrift() {
   const deler: Del[] = [
     { id: "opplysninger", navn: "Opplysninger", hjelp: "Navn, logo og kontaktinfo på avtalene" },
     ...(admin ? [{ id: "funksjoner", navn: "Funksjoner", hjelp: "Slå moduler av og på" }] : []),
+    ...(org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled) ? [{ id: "kundemelding", navn: "Melding til kunden", hjelp: "Når stedet er ferdig" }] : []),
     ...(org.data?.modules.some((m) => m.module === "timer" && m.enabled) ? [{ id: "timer", navn: "Timer og lønn", hjelp: "Timepris, lønnsarter og arbeidsdag" }] : []),
     ...(admin ? [{ id: "data", navn: "Data", hjelp: "Last ned alt dere har lagt inn" }] : []),
     { id: "endringslogg", navn: "Endringslogg", hjelp: "Hvem gjorde hva og når" },
@@ -56,6 +58,7 @@ export function Bedrift() {
           </>
         )}
         {valgt === "funksjoner" && <ModuleSettings />}
+        {valgt === "kundemelding" && <Kundemelding admin={admin} />}
         {valgt === "timer" && org.data && (
           <>
             <Timepris admin={admin} />

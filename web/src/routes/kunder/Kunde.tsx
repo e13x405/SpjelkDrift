@@ -13,6 +13,7 @@ import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSide
 import { orgQuery } from "../../lib/queries";
 import { api } from "../../lib/api";
 import { lagreFil } from "../../lib/kjerne";
+import { kundemeldingQuery } from "../Kundemelding";
 import { appRoute } from "../../router";
 import { Historikk } from "../Historikk";
 import { invitasjonerQuery, medlemmerQuery } from "../../lib/brukere";
@@ -360,13 +361,13 @@ function Opplysninger({ kunde }: { kunde: KundeT }) {
   );
 }
 
-/** Varsel til kunden (push og e-post) når føreren har vært innom stedene. Bare med sesongdrift. */
+/** Melding til kunden (push og e-post) når stedene er ferdige. Bare med sesongdrift. */
 function Varsel({ kunde }: { kunde: KundeT }) {
   const { orgId } = appRoute.useRouteContext();
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
   const queryClient = useQueryClient();
   const lagre = useMutation({
-    meta: { melding: (pa) => (pa ? "Kunden får beskjed når det er brøytet" : "Varselet er slått av") },
+    meta: { melding: (pa) => (pa ? "Kunden får melding når stedet er ferdig" : "Meldingen er slått av") },
     mutationFn: (pa: boolean) =>
       lagreKunde(kunde.id, {
         name: kunde.name,
@@ -389,19 +390,32 @@ function Varsel({ kunde }: { kunde: KundeT }) {
       lagreFil(data as Blob, `broyterapport-${kunde.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.pdf`);
     },
   });
-  if (!org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled)) return null;
+  const sesong = !!org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled);
+  const bedriften = useQuery({ ...kundemeldingQuery, enabled: sesong });
+  if (!sesong) return null;
   const pa = lagre.isPending ? !!lagre.variables : kunde.notify_visits;
   return (
     <>
     <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
       <div className="min-w-0">
-        <div className="font-semibold">Varsle når det er brøytet</div>
+        <div className="font-semibold">Melding når stedet er ferdig</div>
         <div className="text-sm text-muted">
-          Push til kundens brukere og e-post{kunde.email ? ` til ${kunde.email}` : ""} når føreren har vært innom stedene.
+          {bedriften.data && !bedriften.data.enabled ? (
+            <>
+              Av for hele bedriften.{" "}
+              <Link to="/innstillinger/bedrift" hash="kundemelding" className="text-link underline">
+                Se meldingen og slå på
+              </Link>
+            </>
+          ) : (
+            `Til kundens brukere${kunde.email ? ` og ${kunde.email}` : ". Legg inn e-post, så går den dit også"}.`
+          )}
         </div>
         <ErrorText>{lagre.error?.message}</ErrorText>
       </div>
-      <Switch checked={pa} onChange={(v) => lagre.mutate(v)} label="Varsle når det er brøytet" disabled={lagre.isPending} />
+      {bedriften.data?.enabled && (
+        <Switch checked={pa} onChange={(v) => lagre.mutate(v)} label="Melding når stedet er ferdig" disabled={lagre.isPending} />
+      )}
     </div>
     <div className="mt-3">
       <SecondaryButton onClick={() => rapport.mutate()} disabled={rapport.isPending}>
