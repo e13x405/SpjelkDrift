@@ -2,16 +2,12 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Ikon } from "../../ikoner";
+import { Profilbilde } from "../../Profilbilde";
 import { hvor, igjen, varsel, visMinutter } from "../../lib/live";
 import { aktivitetNavn, grunnNavn, klokke } from "../../lib/tekst";
 import type { LiveTur, Rute, TurOppsummering } from "../../lib/typer";
 import { Empty } from "../../ui";
 import { RuteRad } from "./RuteRad";
-
-export function initialer(navn: string) {
-  const d = navn.trim().split(/\s+/);
-  return ((d[0]?.[0] ?? "") + (d.length > 1 ? (d[d.length - 1][0] ?? "") : "")).toUpperCase();
-}
 
 const prikk = { ok: "bg-ok", warn: "bg-warn", crit: "bg-crit" } as const;
 const varselTekst = { warn: "text-warn", crit: "text-crit" } as const;
@@ -26,10 +22,7 @@ export function TurRad({ tur, hjelper, valgt, onVelg }: { tur: LiveTur; hjelper?
       <button type="button" onClick={onVelg} aria-expanded={valgt} className="block w-full px-4 py-3.5 text-left hover:bg-raised">
         <span className="flex items-start gap-3">
           <span className="relative shrink-0">
-            {/* Profilbilde kommer når brukerne kan laste opp bilde; til da vises initialer. */}
-            <span aria-hidden className="grid size-11 place-items-center rounded-full bg-line font-semibold">
-              {initialer(tur.user_name)}
-            </span>
+            <Profilbilde brukerId={tur.user_id} navn={tur.user_name} className="size-11 bg-line" />
             <span aria-hidden className={"absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-surface " + prikk[v?.tone ?? "ok"]} />
           </span>
           <span className="min-w-0 flex-1">

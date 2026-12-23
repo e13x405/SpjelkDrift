@@ -92,6 +92,8 @@ const handlingNavn: Record<string, string> = {
   password: "passord byttet",
   password_link: "lenke for nytt passord",
   password_reset: "passord satt",
+  photo: "nytt profilbilde",
+  photo_delete: "profilbilde fjernet",
   remove: "fjernet",
   report_link: "ny meldelenke",
   set: "slått av eller på",
