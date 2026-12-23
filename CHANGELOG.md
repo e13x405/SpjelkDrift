@@ -13,6 +13,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   en rute sjåfør, gir du den til en annen rett i raden.
 - Den som ikke svarer, purres etter fem minutter. Hjelper ikke det, får lederen beskjed fem minutter senere.
 - Lederen varsles når noen ikke kan og når alle har svart, ikke for hvert ja.
+- Får ikke sjåføren varsel på telefonen, ser lederen det med en gang. «Ring» og «SMS» står rett i raden, og teksten i
+  meldingen er ferdig skrevet.
 - Utkallet kan avlyses, og da får sjåførene vite at de slipper.
 
 ### Mindre på web

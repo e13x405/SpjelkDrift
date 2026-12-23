@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.callout_id, a.user_id, u.name, a.answer, a.answered_at, a.ready_at, a.seen_at, a.asked_at, a.reminded_at,\n                  t.id AS \"trip_id?\", t.started_at AS \"trip_started?\", t.ended_at AS \"trip_ended?\"\n             FROM callout_answers a\n             JOIN callouts c ON c.id = a.callout_id\n             JOIN users u ON u.id = a.user_id\n             LEFT JOIN LATERAL (\n                 SELECT t.id, t.started_at, t.ended_at FROM trips t\n                  WHERE t.user_id = a.user_id\n                    AND (t.ended_at IS NULL OR t.ended_at > c.created_at)\n                    AND t.started_at > c.created_at - make_interval(hours => $3)\n                    AND t.started_at < GREATEST(c.created_at, c.start_at) + make_interval(hours => $3)\n                  ORDER BY t.started_at DESC LIMIT 1) t ON true\n            WHERE a.callout_id = ANY($1) AND ($2::uuid IS NULL OR a.user_id = $2)\n            ORDER BY u.name",
+  "query": "SELECT a.callout_id, a.user_id, u.name, a.answer, a.answered_at, a.ready_at, a.seen_at, a.asked_at, a.reminded_at,\n                  EXISTS (SELECT 1 FROM push_tokens p WHERE p.user_id = a.user_id) AS \"can_notify!\",\n                  t.id AS \"trip_id?\", t.started_at AS \"trip_started?\", t.ended_at AS \"trip_ended?\"\n             FROM callout_answers a\n             JOIN callouts c ON c.id = a.callout_id\n             JOIN users u ON u.id = a.user_id\n             LEFT JOIN LATERAL (\n                 SELECT t.id, t.started_at, t.ended_at FROM trips t\n                  WHERE t.user_id = a.user_id\n                    AND (t.ended_at IS NULL OR t.ended_at > c.created_at)\n                    AND t.started_at > c.created_at - make_interval(hours => $3)\n                    AND t.started_at < GREATEST(c.created_at, c.start_at) + make_interval(hours => $3)\n                  ORDER BY t.started_at DESC LIMIT 1) t ON true\n            WHERE a.callout_id = ANY($1) AND ($2::uuid IS NULL OR a.user_id = $2)\n            ORDER BY u.name",
   "describe": {
     "columns": [
       {
@@ -50,16 +50,21 @@
       },
       {
         "ordinal": 9,
+        "name": "can_notify!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
         "name": "trip_id?",
         "type_info": "Uuid"
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "trip_started?",
         "type_info": "Timestamptz"
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "trip_ended?",
         "type_info": "Timestamptz"
       }
@@ -81,10 +86,11 @@
       true,
       false,
       true,
+      null,
       false,
       false,
       true
     ]
   },
-  "hash": "b0066601c0ee0d5380e6d20871445ecb6d9872d2f19dd3aa7d6b3cd6ee0b8dc2"
+  "hash": "5f2a68efab51c48e5b3c94f7b41c0fb6c895fd37d4cb5e4f0f26105a1656094d"
 }

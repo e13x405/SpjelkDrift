@@ -1,6 +1,6 @@
 // Et utkall. Sjåføren svarer når hen er klar, og svaret går i køen, så det kommer fram selv med dårlig dekning.
 // Lederen ser rute for rute hvem som kommer, og kan ringe, gi ruten til en annen eller avlyse.
-import { utkallOverskrift, utkallRader, type Schemas, type UtkallRad } from "@spjelkdrift/api";
+import { boKontaktes, utkallOverskrift, utkallRader, utkallSms, type Schemas, type UtkallRad } from "@spjelkdrift/api";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -13,7 +13,7 @@ import { Tilbake } from "../../components/Tilbake";
 import { UtkallSvar } from "../../components/UtkallSvar";
 import * as lager from "../../lib/lager";
 import { meld } from "../../lib/melding";
-import { ring } from "../../lib/ring";
+import { ring, sms } from "../../lib/ring";
 import { hent, IkkeKontakt } from "../../lib/sesongdrift";
 import { api } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
@@ -127,12 +127,18 @@ function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; m
   const [apen, setApen] = useState<string | null>(null);
   const [folk, setFolk] = useState<Schemas["Member"][]>([]);
   const [numre, setNumre] = useState<Schemas["OrgColleague"][]>([]);
+  const [hentet, setHentet] = useState(false);
   const [opptatt, setOpptatt] = useState(false);
 
   useEffect(() => {
     hentSjaforer().then(setFolk).catch(() => {});
     void lager.lesNokkel<Schemas["OrgColleague"][]>("kolleger_telefon").then((k) => k && setNumre(k));
-    hent(({ signal, header }) => api.GET("/api/org/kolleger", { params: { header }, signal })).then(setNumre).catch(() => {});
+    hent(({ signal, header }) => api.GET("/api/org/kolleger", { params: { header }, signal }))
+      .then((k) => {
+        setNumre(k);
+        setHentet(true);
+      })
+      .catch(() => {});
   }, []);
 
   async function gjor(kall: () => Promise<Utkall>, tekst: string) {
@@ -171,6 +177,9 @@ function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; m
           const kanRinge = !!nr && r.sjaforId !== meg && r.tilstand !== "ferdig";
           const farge = r.tilstand === "nei" || r.tilstand === "mangler" ? c.crit : r.haster ? c.warn : r.tilstand === "venter" ? c.muted : c.ok;
           const vis = apen === r.id;
+          // Haster det å få tak i sjåføren, står knappene framme uten et ekstra trykk.
+          const framme = kanRinge && u.active && boKontaktes(r);
+          const apnes = kanBytte || (kanRinge && !framme);
           return (
             <View key={r.id}>
               <Rad
@@ -180,15 +189,25 @@ function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; m
                   <>
                     {!!r.rute && !!r.sjafor && <Text style={{ color: c.muted, fontSize: 15 }}>{r.sjafor}</Text>}
                     <Text style={{ color: farge, fontSize: 15 }}>{r.tekst}</Text>
+                    {hentet && !nr && boKontaktes(r) && r.sjaforId !== meg && <Text style={{ color: c.muted, fontSize: 15 }}>Mangler telefonnummer</Text>}
                   </>
                 }
-                onPress={kanBytte || kanRinge ? () => setApen(vis ? null : r.id) : undefined}
-                tillegg={kanBytte || kanRinge ? <Ikon navn={vis ? "opp" : "ned"} farge={c.muted} str={18} /> : undefined}
+                onPress={apnes ? () => setApen(vis ? null : r.id) : undefined}
+                tillegg={apnes ? <Ikon navn={vis ? "opp" : "ned"} farge={c.muted} str={18} /> : undefined}
               />
-              {vis && (
+              {(vis || framme) && (
                 <View style={styles.valg}>
-                  {kanRinge && <Knapp variant="sekundar" ikon="telefon" tekst={`Ring ${r.sjafor!.split(" ")[0]}`} onPress={() => ring(nr)} />}
-                  {kanBytte && (
+                  {kanRinge && (
+                    <View style={styles.kontakt}>
+                      <View style={{ flex: 1 }}>
+                        <Knapp variant="sekundar" ikon="telefon" tekst="Ring" etikett={`Ring ${r.sjafor}`} onPress={() => ring(nr)} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Knapp variant="sekundar" tekst="SMS" etikett={`Send SMS til ${r.sjafor}`} onPress={() => sms(nr, utkallSms(u, r))} />
+                      </View>
+                    </View>
+                  )}
+                  {vis && kanBytte && (
                     <View>
                       <GruppeTittel>Gi ruten til</GruppeTittel>
                       {folk
@@ -218,4 +237,5 @@ const styles = StyleSheet.create({
   merknad: { padding: 12, fontSize: 15, marginTop: 8 },
   bunn: { padding: 16, paddingBottom: 8, gap: 12 },
   valg: { paddingHorizontal: 12, paddingBottom: 12, gap: 4 },
+  kontakt: { flexDirection: "row", gap: 8 },
 });

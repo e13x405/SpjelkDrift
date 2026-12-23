@@ -300,6 +300,28 @@ async fn ruten_gis_til_en_annen_nar_sjaforen_ikke_kan(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn lederen_ser_hvem_som_ikke_kan_varsles(pool: PgPool) {
+    let n = natt(&pool).await;
+    sqlx::query("INSERT INTO push_tokens (token, user_id, platform) VALUES ('ExponentPushToken[ole]', $1, 'ios')")
+        .bind(n.ole.0)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let sti = n.kall_ut().await;
+    let u = n.gjor(&n.leder, "GET", &sti, None).await;
+    let kan = |id: Uuid| {
+        let svar = u["answers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["user_id"] == json!(id));
+        svar.unwrap()["can_notify"].clone()
+    };
+    assert_eq!(kan(n.ole.0), true);
+    assert_eq!(kan(n.kari.0), false);
+}
+
+#[sqlx::test]
 async fn den_som_ikke_svarer_purres_og_sa_far_lederen_vite_det(pool: PgPool) {
     let n = natt(&pool).await;
     let sti = n.kall_ut().await;

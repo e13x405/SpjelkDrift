@@ -1,7 +1,7 @@
 // Et utkall som pågår: rute for rute hvem som kommer. Mangler en rute sjåfør, løser lederen det rett i raden.
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { utkallRader, type UtkallRad, type UtkallTilstand } from "@spjelkdrift/api";
+import { boKontaktes, utkallRader, utkallSms, type UtkallRad, type UtkallTilstand } from "@spjelkdrift/api";
 import { Profilbilde } from "../../Profilbilde";
 import { bekreft } from "../../lib/bekreft";
 import { kollegerQuery } from "../../lib/brukere";
@@ -74,11 +74,18 @@ function Rad({ u, r }: { u: Utkall; r: UtkallRad }) {
           <div className="truncate font-semibold">{r.rute ?? r.sjafor}</div>
           {r.rute && r.sjafor && <div className="truncate text-sm text-muted">{r.sjafor}</div>}
           <div className={"tall text-sm " + (utenSjafor ? "text-crit" : r.haster ? "text-warn" : "")}>{r.tekst}</div>
+          {kolleger.data && !nr && boKontaktes(r) && <div className="text-sm text-muted">Mangler telefonnummer</div>}
         </div>
         <div className="-mr-3 flex items-center">
           {nr && r.tilstand !== "ferdig" && !utenSjafor && (
             <a href={`tel:${nr.replace(/[^\d+]/g, "")}`} title={nr} className="inline-flex min-h-12 items-center rounded-control px-3 font-medium text-link hover:bg-raised">
               Ring
+            </a>
+          )}
+          {/* Bare på telefon: der åpnes Meldinger med teksten ferdig skrevet. */}
+          {nr && boKontaktes(r) && (
+            <a href={`sms:${nr.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(utkallSms(u, r))}`} className="hidden min-h-12 items-center rounded-control px-3 font-medium text-link hover:bg-raised pointer-coarse:inline-flex">
+              SMS
             </a>
           )}
           {kanBytte && !utenSjafor && (

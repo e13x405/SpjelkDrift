@@ -3965,6 +3965,8 @@ export interface components {
              * @description Når sjåføren sist ble spurt.
              */
             asked_at: string;
+            /** @description Sjåføren har en telefon som tar imot varsler. Uten den ses utkallet først når appen åpnes. */
+            can_notify: boolean;
             name: string;
             /**
              * Format: date-time
