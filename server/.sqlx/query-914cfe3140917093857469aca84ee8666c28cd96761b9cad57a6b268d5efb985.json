@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT name, phone, email FROM organizations WHERE id = $1",
+  "query": "SELECT name, phone, email, visit_messages FROM organizations WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -17,6 +17,11 @@
         "ordinal": 2,
         "name": "email",
         "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "visit_messages",
+        "type_info": "Bool"
       }
     ],
     "parameters": {
@@ -27,8 +32,9 @@
     "nullable": [
       false,
       true,
-      true
+      true,
+      false
     ]
   },
-  "hash": "77d955f94fdf20530ff4ff98024904ce2f7175867138eea6f7eeeae934b4899c"
+  "hash": "914cfe3140917093857469aca84ee8666c28cd96761b9cad57a6b268d5efb985"
 }

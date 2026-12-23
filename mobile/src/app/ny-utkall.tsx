@@ -3,10 +3,13 @@
 import type { Schemas } from "@spjelkdrift/api";
 import * as Crypto from "expo-crypto";
 import * as Haptics from "expo-haptics";
+import { Ikon } from "../components/Ikon";
 import { Knapp } from "../components/Knapp";
+import { Gruppe, GruppeTittel } from "../components/Liste";
+import { Tilbake } from "../components/Tilbake";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { hent, sesongdrift, type Rute } from "../lib/sesongdrift";
 import { api } from "../lib/session";
@@ -66,49 +69,44 @@ export default function NyttUtkall() {
     }
   }
 
-  const felt = [styles.felt, { color: c.text, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.control, minHeight: size.touchTarget }];
-  const knapp = (på: boolean) => [
-    styles.valg,
-    { borderRadius: radius.control, minHeight: size.touchTarget, borderColor: på ? c.action : c.surface, backgroundColor: på ? c.accentBg : c.surface },
-  ];
+  /** Haken er til høyre når raden er valgt, som i lister på iPhone. */
+  const valg = (id: string, navn: string, rolle: "radio" | "checkbox", paa: boolean, onPress: () => void) => (
+    <Pressable
+      key={id}
+      accessibilityRole={rolle}
+      accessibilityState={rolle === "radio" ? { selected: paa } : { checked: paa }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.valg, { minHeight: size.primaryButton, backgroundColor: pressed ? c.raised : "transparent" }]}
+    >
+      <Text style={{ flex: 1, color: c.text, fontSize: 17 }}>{navn}</Text>
+      {paa && <Ikon navn="hake" farge={c.link} str={22} />}
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: size.touchTarget, justifyContent: "center" }}>
-          <Text style={{ color: c.link, fontSize: 17 }}>Avbryt</Text>
-        </Pressable>
+        <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Kall ut</Text>
-        <TextInput value={melding} onChangeText={setMelding} multiline placeholder="Melding" placeholderTextColor={c.muted} style={[felt, { minHeight: 72 }]} />
+        <TextInput value={melding} onChangeText={setMelding} multiline placeholder="Melding" placeholderTextColor={c.muted} accessibilityLabel="Melding" style={[styles.felt, { color: c.text, backgroundColor: c.surface, borderRadius: radius.card }]} />
 
         {ruter.length > 0 && (
-          <>
-            <Text style={[styles.overskrift, { color: c.muted }]}>Rute (valgfritt)</Text>
-            <View style={styles.rutenett}>
-              {ruter.map((r) => (
-                <Pressable key={r.id} accessibilityRole="radio" accessibilityState={{ selected: rute === r.id }} onPress={() => setRute(rute === r.id ? null : r.id)} style={[knapp(rute === r.id), { flexBasis: "47%" }]}>
-                  <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
-                    {r.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
+          <View>
+            <GruppeTittel>Rute (valgfritt)</GruppeTittel>
+            <Gruppe>{ruter.map((r) => valg(r.id, r.name, "radio", rute === r.id, () => setRute(rute === r.id ? null : r.id)))}</Gruppe>
+          </View>
         )}
 
-        <Text style={[styles.overskrift, { color: c.muted }]}>Hvem</Text>
-        {folk === null && !feil && <Text style={{ color: c.muted }}>Henter …</Text>}
-        {folk?.map((p) => (
-          <Pressable key={p.id} accessibilityRole="checkbox" accessibilityState={{ checked: valgt.has(p.id) }} onPress={() => bytt(p.id)} style={[knapp(valgt.has(p.id)), styles.person]}>
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{p.name}</Text>
-            <Text style={{ color: valgt.has(p.id) ? c.text : c.muted, fontSize: 15 }}>{valgt.has(p.id) ? "Kalles ut" : "Ikke med"}</Text>
-          </Pressable>
-        ))}
+        <View>
+          <GruppeTittel>Hvem</GruppeTittel>
+          {folk === null && !feil && <ActivityIndicator color={c.muted} />}
+          {!!folk?.length && <Gruppe>{folk.map((p) => valg(p.id, p.name, "checkbox", valgt.has(p.id), () => bytt(p.id)))}</Gruppe>}
+        </View>
       </ScrollView>
 
       <View style={[styles.bunn, { borderColor: c.line }]}>
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
-        <Knapp tekst={sender ? "Sender …" : `Kall ut ${valgt.size}`} onPress={send} opptatt={sender} />
+        <Knapp tekst={sender ? "Sender …" : valgt.size === 1 ? "Kall ut 1 sjåfør" : `Kall ut ${valgt.size} sjåfører`} onPress={send} opptatt={sender} />
       </View>
     </SafeAreaView>
   );
@@ -117,11 +115,8 @@ export default function NyttUtkall() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 10 },
   tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
-  overskrift: { fontSize: 14, fontWeight: "500", marginTop: 8 },
-  felt: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },
-  valg: { borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  person: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14 },
-  rutenett: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  felt: { minHeight: 72, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, fontSize: 17 },
+  valg: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
   merknad: { padding: 12, fontSize: 15 },
   bunn: { padding: 16, paddingBottom: 8, gap: 8 },
 });

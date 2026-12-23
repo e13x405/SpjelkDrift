@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_visits\n                  SET message_queued_at = NULL,\n                      message_id = CASE WHEN status = 'ferdig' THEN $3::uuid END,\n                      -- Etter en rettelse kan stedet bli meldt ferdig på nytt.\n                      notified_at = CASE WHEN status = 'ferdig' AND $3::uuid IS NOT NULL THEN now() END\n                WHERE trip_id = $1 AND site_id = ANY($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6849ea32f4b506c3e9d54df56ce8ac48a1b9bd14cba54d015152ddba49545444"
+}

@@ -24,6 +24,27 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   punktet eller tegne veien eller plassen.
 - Har en privatkunde adresse, er stedet ferdig utfylt når du kommer til det.
 - Velg ruta mens du lager stedet. «Lagre og legg til neste» gir et tomt skjema med samme kunde og rute.
+
+### Melding til kunden når stedet er ferdig
+- Kunden får én melding med klokkeslett og lenke til turrapporten når alle stedene på turen er meldt ferdig. Lenken
+  virker uten innlogging i 30 dager og viser bare kundens egne steder.
+- Den er av til du slår den på under «Bedriften» → «Melding til kunden». Der ser du også meldingen og siden kunden åpner.
+- Den går ti minutter etter siste avkryssing, så sjåføren kan angre. Angres det senere, får kunden en rettelse.
+- Steder sjåføren ikke har krysset av, og steder under «Bør sjekkes», blir aldri meldt ferdig. Før sa varselet «er
+  brøytet» også når bilen bare hadde vært innom.
+
+### Profilbilde
+- Legg inn et bilde av deg selv under «Min konto» på web, eller trykk på navnet ditt under «Meg» i appen. En leder kan
+  gjøre det for andre under Folk.
+- Bildet vises der initialene sto: ved ruten på kartet i appen, i Folk, i listen over sjåfører på Hjem når det brøytes,
+  «Ring en kollega» og «Hjelp en kollega». Kunder ser ikke bildene av de ansatte.
+
+### Færre trykk etter turen og i listene
+- Er flere steder ikke markert når du avslutter, kan du svare «Ferdig med de 3 der bilen var» med ett trykk.
+- Er en kollega fortsatt ute, sender «Tilby Ola hjelp» spørsmålet med en gang.
+- Portkoden vises rett på stedet, uten å trykke «Vis» først.
+- Varsler, «Kall ut» og svar på utkall er rolige lister, og nye varsler har en blå prikk.
+
 ### Lettere å ringe rett person
 - Ansatte kan legge inn telefonnummeret sitt og se numrene til hverandre. I appen ligger «Ring en kollega» under «Meg»,
   også uten datadekning. Lederen kan legge inn numre under Folk på web. Kunder og innleide ser dem ikke.

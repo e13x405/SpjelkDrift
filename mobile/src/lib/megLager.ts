@@ -2,9 +2,14 @@
 // egen kopi, så en app slått av på web ikke forsvant fra fanene før appen ble lukket helt.
 import type { Schemas } from "@spjelkdrift/api";
 
-type Tilstand = { me: Schemas["MeResponse"] | null; org: Schemas["OrgResponse"] | null };
+type Tilstand = {
+  me: Schemas["MeResponse"] | null;
+  org: Schemas["OrgResponse"] | null;
+  /** Hvem som har profilbilde: bruker-id til versjonen av bildet. */
+  bilder: Record<string, string>;
+};
 
-let tilstand: Tilstand = { me: null, org: null };
+let tilstand: Tilstand = { me: null, org: null, bilder: {} };
 const lyttere = new Set<() => void>();
 
 export const lesTilstand = () => tilstand;
@@ -20,4 +25,4 @@ export function settTilstand(del: Partial<Tilstand>) {
 }
 
 /** Ved utlogging, så neste bruker ikke ser forrige brukers bedrift. */
-export const glemMeg = () => settTilstand({ me: null, org: null });
+export const glemMeg = () => settTilstand({ me: null, org: null, bilder: {} });

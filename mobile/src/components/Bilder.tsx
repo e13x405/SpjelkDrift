@@ -42,8 +42,8 @@ export function BildeRad({ bilder, endre }: Props) {
   );
 }
 
-/** Åpner kameraet eller bildene, og gir adressen til kopien i appen. Null når brukeren avbryter. */
-export async function hentBilde(kamera: boolean): Promise<string | null> {
+/** Åpner kameraet eller bildene, og gir adressen til kopien i appen. Null når brukeren avbryter. `kvadrat` lar brukeren beskjære. */
+export async function hentBilde(kamera: boolean, kvadrat = false): Promise<string | null> {
   const tillatelse = kamera
     ? await ImagePicker.requestCameraPermissionsAsync()
     : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -51,7 +51,12 @@ export async function hentBilde(kamera: boolean): Promise<string | null> {
     Alert.alert("Mangler tilgang", kamera ? "Gi SpjelkDrift tilgang til kameraet i Innstillinger." : "Gi SpjelkDrift tilgang til bildene i Innstillinger.");
     return null;
   }
-  const valg = { mediaTypes: "images" as const, quality: 0.6, exif: false };
+  const valg = {
+    mediaTypes: "images" as const,
+    quality: 0.6,
+    exif: false,
+    ...(kvadrat && { allowsEditing: true, aspect: [1, 1] as [number, number] }),
+  };
   const svar = kamera ? await ImagePicker.launchCameraAsync(valg) : await ImagePicker.launchImageLibraryAsync(valg);
   if (svar.canceled || !svar.assets[0]) return null;
   return taVarePaBilde(svar.assets[0].uri);

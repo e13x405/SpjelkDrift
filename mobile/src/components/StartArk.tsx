@@ -12,6 +12,7 @@ import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
 import { Knapp } from "./Knapp";
 import { Rad } from "./Liste";
+import { Profilbilde } from "./Profilbilde";
 import { Skuff } from "./Skuff";
 
 /** Turen som nettopp ble avsluttet. */
@@ -86,7 +87,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
             </Text>
           )}
         </View>
-        {kollega && <Knapp tekst={`Hjelp ${fornavn}`} onPress={() => router.push("/kolleger")} />}
+        {kollega && <Knapp tekst={`Tilby ${fornavn} hjelp`} onPress={() => router.push({ pathname: "/kolleger", params: { tilby: kollega.trip_id } })} />}
         <Knapp variant={kollega ? "sekundar" : "hoved"} tekst="Lukk" onPress={onSettFerdig} />
       </View>
     );
@@ -140,8 +141,8 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
               {rute ? [omRuten(rute), maskin].filter(Boolean).join(" · ") : "Kjør fritt, eller velg en rute"}
             </Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Meg" onPress={() => router.navigate("/meg")} hitSlop={8} style={[styles.meg, { width: size.touchTarget, height: size.touchTarget, borderRadius: size.touchTarget / 2, backgroundColor: c.accentBg }]}>
-            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{initialer(me?.user.name)}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Meg" onPress={() => router.navigate("/meg")} hitSlop={8}>
+            <Profilbilde brukerId={me?.user.id} navn={me?.user.name} str={size.touchTarget} />
           </Pressable>
         </View>
       }
@@ -193,17 +194,11 @@ export function StartArk({ valg, ferdig, onSettFerdig, apen, onApen, maksHoyde }
   );
 }
 
-function initialer(navn?: string) {
-  const deler = navn?.trim().split(/\s+/) ?? [];
-  return ((deler[0]?.[0] ?? "") + (deler.length > 1 ? deler[deler.length - 1][0] : "")).toUpperCase();
-}
-
 const styles = StyleSheet.create({
   enkelt: { paddingTop: 20, gap: 12 },
   over: { fontSize: 15, fontWeight: "600" },
   navn: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
   rad: { flexDirection: "row", alignItems: "center", gap: 12 },
-  meg: { alignItems: "center", justifyContent: "center" },
   lenker: { flexDirection: "row", gap: 24 },
   lenke: { flexDirection: "row", alignItems: "center", gap: 4 },
   feil: { padding: 12, fontSize: 15, marginBottom: 8 },

@@ -11,6 +11,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Card, ErrorText, Field, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 import { bekreft } from "../lib/bekreft";
 import { Ikon } from "../ikoner";
+import { ProfilbildeRediger } from "../Profilbilde";
 import { Deler, useDel, type Del } from "./Deler";
 import { kopier } from "../lib/kopier";
 import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
@@ -18,23 +19,12 @@ import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
 const MIN = 8;
 
 const deler: Del[] = [
-  { id: "profil", navn: "Profil", hjelp: "Hvem du er og hvor du er med" },
+  { id: "profil", navn: "Profil", hjelp: "Bildet ditt og hvor du er med" },
   { id: "sikkerhet", navn: "Sikkerhet", hjelp: "Passord og tofaktor" },
   { id: "kalender", navn: "Kalender", hjelp: "Oppgavene dine i kalenderen" },
   { id: "hurtiglenker", navn: "Hurtiglenker", hjelp: "Snarveier på Hjem" },
   { id: "konto", navn: "Konto", hjelp: "Slett kontoen din" },
 ];
-
-function initialer(navn: string) {
-  return (
-    navn
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((d) => d[0]!.toLocaleUpperCase("nb"))
-      .join("") || "?"
-  );
-}
 
 export function Konto() {
   const { me, orgId } = appRoute.useRouteContext();
@@ -52,6 +42,12 @@ export function Konto() {
     qc.clear();
     navigate({ to: "/logg-inn" });
   }
+  const hvem = (
+    <>
+      <div className="truncate text-xl font-semibold">{me.user.name}</div>
+      <div className="truncate text-muted">{me.user.email}</div>
+    </>
+  );
   return (
     <div className="space-y-6">
       <PageHeader title="Min konto">
@@ -63,15 +59,13 @@ export function Konto() {
       <Deler deler={synlige} valgt={valgt} onVelg={velg}>
         {valgt === "profil" && (
           <section className="rounded-card bg-surface p-6">
-            <div className="flex items-center gap-4">
-              <div aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full bg-accent-bg text-xl font-semibold text-link">
-                {initialer(me.user.name)}
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-xl font-semibold">{me.user.name}</div>
-                <div className="truncate text-muted">{me.user.email}</div>
-              </div>
-            </div>
+            {orgId ? (
+              <ProfilbildeRediger brukerId={me.user.id} navn={me.user.name}>
+                {hvem}
+              </ProfilbildeRediger>
+            ) : (
+              hvem
+            )}
             {bedrift && bedrift.role !== "kunde" && <MinTelefon id={me.user.id} bedrift={bedrift.organization_name} />}
             <h2 className="mt-6 mb-2 text-sm text-muted">Du er med i</h2>
             <ul className="divide-y divide-line">
