@@ -54,6 +54,19 @@ sudo -u deploy docker compose exec server spjelkdrift create-org --name "Firma A
 
 Kommandoen skriver ut et engangspassord.
 
+## Innlogging med passnøkkel (Face ID)
+
+Passnøkler bindes til domenet og krever https. På VM-en settes `INNLOGGING_URL` til `https://$DOMAIN` av seg selv.
+Byttes domenet, virker ikke gamle passnøkler, og alle må legge til en ny. Passordet virker uansett.
+
+På en testmaskin med Tailscale gir `tailscale serve` gratis https inne på Tailscale-nettet:
+
+1. Slå på HTTPS Certificates under DNS i Tailscale-kontoen (én gang). Maskinnavnet blir da synlig i en offentlig
+   sertifikatlogg, men siden kan fortsatt bare nås fra Tailscale-nettet.
+2. `sudo tailscale serve --bg 5173`. Det står på også etter omstart.
+3. Sett `INNLOGGING_URL=https://<maskin>.<nett>.ts.net` i `server/.env` og start serveren på nytt. `COOKIE_SECURE=false`
+   kan bli stående, så den gamle http-adressen virker som før for appen.
+
 ## Utrulling
 
 Hver endring på `main` som består CI bygger et image (`ghcr.io/e13x405/spjelkdrift:<git-sha>`) og

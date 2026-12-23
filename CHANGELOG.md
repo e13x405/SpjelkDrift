@@ -9,6 +9,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Kundeskjemaet er halvert i høyden. «Arkiver kunden» står for seg selv.
 - Rollene under Folk beskrives med det bedriften bruker, ikke med apper den ikke har.
 
+### Logg inn med Face ID på web
+- Legg til en passnøkkel, så logger du inn på web med Face ID, Touch ID, Windows Hello eller en sikkerhetsnøkkel. Du blir
+  spurt etter innlogging, og finner den under Min konto, Sikkerhet. Passordet virker fortsatt.
+- Passnøkkelen erstatter også koden fra autentiseringsappen, fordi enheten selv sjekker at det er deg.
+
 ### Kundesiden ser ut som meldingen kunden får
 - Kundesiden har samme topp og bunn som siden kunden får lenke til når stedet er ferdig.
 - Steder som ikke er brøytet, viser «Ikke ennå» i stedet for en strek.

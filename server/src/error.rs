@@ -14,10 +14,15 @@ pub enum AppError {
     Unauthorized,
     #[error("Feil e-post eller passord")]
     BadCredentials,
+    #[error("Passnøkkelen er ikke koblet til en konto her. Logg inn med passord.")]
+    UnknownPasskey,
     #[error("Skriv inn koden fra autentiseringsappen")]
     TotpRequired,
     #[error("Feil kode fra autentiseringsappen")]
     BadTotp,
+    /// Det er en stund siden innloggingen, så passordet må bekreftes først.
+    #[error("Bekreft med passordet ditt")]
+    PasswordRequired,
     #[error("Du har ikke tilgang til dette")]
     Forbidden,
     #[error("{0}")]
@@ -58,8 +63,10 @@ impl AppError {
         match self {
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
             AppError::BadCredentials => (StatusCode::UNAUTHORIZED, "bad_credentials"),
+            AppError::UnknownPasskey => (StatusCode::UNAUTHORIZED, "unknown_passkey"),
             AppError::TotpRequired => (StatusCode::UNAUTHORIZED, "totp_required"),
             AppError::BadTotp => (StatusCode::UNAUTHORIZED, "bad_totp"),
+            AppError::PasswordRequired => (StatusCode::FORBIDDEN, "password_required"),
             AppError::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
             AppError::SupportReadOnly(_) => (StatusCode::FORBIDDEN, "support_read_only"),
             AppError::ModuleDisabled(_) => (StatusCode::FORBIDDEN, "module_disabled"),
