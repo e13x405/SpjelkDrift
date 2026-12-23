@@ -33,7 +33,7 @@ export function Bedrift() {
 
   const deler: Del[] = [
     { id: "opplysninger", navn: "Opplysninger", hjelp: "Navn, logo og kontaktinfo på avtalene" },
-    ...(admin ? [{ id: "funksjoner", navn: "Funksjoner", hjelp: "Slå moduler av og på" }] : []),
+    ...(admin ? [{ id: "funksjoner", navn: "Funksjoner", hjelp: "Appene bedriften bruker" }] : []),
     ...(org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled) ? [{ id: "kundemelding", navn: "Melding til kunden", hjelp: "Når stedet er ferdig" }] : []),
     ...(org.data?.modules.some((m) => m.module === "timer" && m.enabled) ? [{ id: "timer", navn: "Timer og lønn", hjelp: "Timepris, lønnsarter og arbeidsdag" }] : []),
     ...(admin ? [{ id: "data", navn: "Data", hjelp: "Last ned alt dere har lagt inn" }] : []),
@@ -44,7 +44,7 @@ export function Bedrift() {
 
   return (
     <div className="space-y-6">
-      <PageHeader over="Innstillinger" title={org.data?.name ?? "Bedriften"} />
+      <PageHeader title={org.data?.name ?? "Bedriften"} />
       <Deler deler={deler} valgt={valgt} onVelg={velg}>
         {valgt === "opplysninger" && (
           <>

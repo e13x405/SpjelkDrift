@@ -53,7 +53,7 @@ export function ModuleSettings() {
       <ErrorText>{toggle.error?.message}</ErrorText>
       <section className="rounded-card bg-surface p-6">
         <h2 className="text-lg font-semibold">Funksjoner</h2>
-        <p className="mt-1 mb-2 text-sm text-muted">Kjernen er alltid på. Slå på det bedriften trenger, resten blir skjult for alle.</p>
+        <p className="mt-1 mb-2 text-sm text-muted">Det som er av, vises ikke for noen.</p>
         <ul className="divide-y divide-line">
           {synlige.map((m) => (
             <li key={m.module}>

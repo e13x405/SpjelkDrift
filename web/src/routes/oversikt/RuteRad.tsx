@@ -73,16 +73,17 @@ export function RuteRad({ rute, leder }: { rute: Rute; leder: boolean }) {
       </button>
       {apen && (
         <div id={id}>
-          <Bytt rute={rute} lukk={() => setApen(false)} />
+          <ByttSjafor rute={rute} lukk={() => setApen(false)} />
         </div>
       )}
     </li>
   );
 }
 
-function Bytt({ rute, lukk }: { rute: Rute; lukk: () => void }) {
+/** `naar`: hvor lenge byttet gjelder når skjemaet åpnes. */
+export function ByttSjafor({ rute, naar: start = "idag", lukk }: { rute: Rute; naar?: Naar; lukk: () => void }) {
   const sjaforer = useSjaforer();
-  const [naar, setNaar] = useState<Naar>("idag");
+  const [naar, setNaar] = useState<Naar>(start);
   const [sjafor, setSjafor] = useState((rute.assignment_for_date ?? rute.assignment).user_id ?? "");
   const sett = useSettSjafor();
   return (

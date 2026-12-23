@@ -11,6 +11,7 @@ import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { alleRuterQuery, avsluttTur, heltSporQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
 import { visMeter } from "../../lib/geo";
 import { visMinutter } from "../../lib/live";
+import { orgQuery } from "../../lib/queries";
 import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
@@ -18,6 +19,8 @@ import { aktivitetNavn, grunnNavn, klokke, stedTypeNavn } from "../../lib/tekst"
 import type { Tur, TurOppsummering } from "../../lib/typer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
+import { appRoute } from "../../router";
+import { useAvklar } from "./Avklar";
 import { TurBilder } from "./TurBilder";
 import { Turrapport } from "./Turrapport";
 
@@ -99,7 +102,11 @@ export function Turlogg() {
   const brukere = useQuery(brukereQuery);
   const steder = useQuery(stederQuery);
   const ruter = useQuery(alleRuterQuery);
-  const liste = useMemo(() => turer.data ?? [], [turer.data]);
+  // Bare turene der noe bør sjekkes. Slår seg av når alt er svart på.
+  const [bareSjekk, setBareSjekk] = useState(false);
+  const antallSjekk = (turer.data ?? []).filter((t) => t.to_check > 0).length;
+  const kunSjekk = bareSjekk && antallSjekk > 0;
+  const liste = useMemo(() => (turer.data ?? []).filter((t) => !kunSjekk || t.to_check > 0), [turer.data, kunSjekk]);
   const ruteValg = useMemo(() => (ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name, ...(r.archived ? { detalj: "Arkivert" } : {}) })), [ruter.data]);
   const sjaforValg = useMemo(() => brukerValg(brukere.data), [brukere.data]);
   const stedValg = useMemo(
@@ -126,29 +133,39 @@ export function Turlogg() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Turlogg">
-        <p className="text-muted">Tidligere turer med spor og tider. Velg et sted for å se når det ble brøytet.</p>
+      <PageHeader title={turer.isSuccess ? `${sum.antall} ${sum.antall === 1 ? "tur" : "turer"}` : "Turlogg"}>
+        {sum.antall > 0 && (
+          <p className="tall text-muted">
+            {visMinutter(sum.min)}
+            {sum.km > 0 && ` · ${visMeter(sum.km)}`}
+          </p>
+        )}
       </PageHeader>
       <div className="flex flex-wrap items-end gap-3">
         <Segmenter etikett="Periode" valg={perioder} verdi={periode} onVelg={setPeriode} />
-        <div className="w-full sm:w-60">
+        <div className="w-[calc(50%-0.375rem)] sm:w-60">
           <Velger etikett="Rute" tomValg="Alle ruter" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={(v) => settAdresse({ rute: v })} />
         </div>
-        <div className="w-full sm:w-60">
+        <div className="w-[calc(50%-0.375rem)] sm:w-60">
           <Velger etikett="Sjåfør" tomValg="Alle" plassholder="Søk person" valg={sjaforValg} verdi={sjafor} onVelg={setSjafor} />
         </div>
         <div className="w-full sm:w-72">
           <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted eller kunde" valg={stedValg} verdi={sted} onVelg={(v) => settAdresse({ sted: v })} />
         </div>
+        {antallSjekk > 0 && (
+          <button
+            type="button"
+            aria-pressed={kunSjekk}
+            onClick={() => setBareSjekk(!kunSjekk)}
+            className={"inline-flex h-12 items-center gap-2 rounded-control border px-4 " + (kunSjekk ? "border-text bg-raised font-medium" : "border-line bg-bg hover:bg-raised")}
+          >
+            Bør sjekkes
+            <span className="tall font-semibold text-warn">{antallSjekk}</span>
+          </button>
+        )}
         {filtrert && <TextButton onClick={nullstill}>Nullstill</TextButton>}
       </div>
-      {turer.isSuccess && sum.antall > 0 && (
-        <p className="tall text-sm text-muted">
-          {sum.antall} {sum.antall === 1 ? "tur" : "turer"} · {visMinutter(sum.min)}
-          {sum.km > 0 && ` · ${visMeter(sum.km)}`}
-          {sum.antall === MAKS_TURER && ` · bare de ${MAKS_TURER} nyeste vises, velg kortere periode eller en rute`}
-        </p>
-      )}
+      {turer.data?.length === MAKS_TURER && <p className="text-sm text-muted">Bare de {MAKS_TURER} nyeste vises. Velg kortere periode eller en rute.</p>}
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[1_1_380px] space-y-4">
           <ErrorText>{turer.error?.message}</ErrorText>
@@ -278,14 +295,13 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
             <Ikon navn="dokument" />
             Turrapport
           </SecondaryButton>
-          <SecondaryButton
-            type="button"
+          <TextButton
             onClick={() =>
               lagreFil(new Blob([turSomCsv(t)], { type: "text/csv;charset=utf-8" }), `tur-${iso(new Date(t.started_at))}-${t.user_name}.csv`.replaceAll(" ", "-"))
             }
           >
-            Last ned som regneark (CSV)
-          </SecondaryButton>
+            Regneark
+          </TextButton>
         </div>
       )}
       {!t.ended_at && (
@@ -312,6 +328,9 @@ export const sjekkTekst = {
 } as const;
 
 function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) {
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
   if (tur.stops.length === 0) return <Empty>Turen hadde ingen steder.</Empty>;
   return (
     <ol className="divide-y divide-line overflow-hidden rounded-card">
@@ -324,6 +343,7 @@ function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) 
               {[stedTypeNavn(s.kind), s.address, ...s.activities.map((a) => aktivitetNavn[a])].filter(Boolean).join(" · ")}
             </div>
             {s.check && <p className="mt-1 text-sm">{sjekkTekst[s.check]}</p>}
+            {leder && s.check && s.check !== "gps_mangler" && <Svar turId={tur.id} stopp={s} />}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             <Badge tone={stoppTone[s.status]}>{stoppTekst[s.status]}</Badge>
@@ -349,5 +369,19 @@ function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) 
         </li>
       ))}
     </ol>
+  );
+}
+
+/** «Ble det kjørt?» rett på stedet, så lederen slipper å gå til Hjem for å svare. */
+function Svar({ turId, stopp }: { turId: string; stopp: Tur["stops"][number] }) {
+  const { feil, knapper } = useAvklar(turId, stopp);
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium">Ble det kjørt?</span>
+        {knapper}
+      </div>
+      <ErrorText>{feil}</ErrorText>
+    </div>
   );
 }

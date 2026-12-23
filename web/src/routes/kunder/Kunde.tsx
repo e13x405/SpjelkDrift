@@ -3,10 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Ikon } from "../../ikoner";
+import { Adressesok } from "../../kart/Adressesok";
 import { useApper } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { alleKunderQuery, avtalerQuery, kunderQuery, lagreKunde, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
-import { linjeTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
+import { linjeTekst, ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
 import { kundeRoute } from "../../router";
 import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom } from "../../ui";
@@ -47,6 +48,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const [type, setType] = useState<KundeT["kind"]>(kunde?.kind ?? "privat");
   // Kjente kunder vises til å lese; skjemaet åpnes med «Endre kunden».
   const [endrer, setEndrer] = useState(!kunde);
+  const [adresse, setAdresse] = useState(kunde?.address ?? "");
 
   const lagre = useMutation({
     meta: { melding: "Kunden er lagret" },
@@ -70,7 +72,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       contact_name: tekst("contact_name"),
       email: tekst("email"),
       phone: tekst("phone"),
-      address: tekst("address"),
+      address: adresse.trim() || null,
       note: tekst("note"),
       archived: kunde?.archived ?? false,
     });
@@ -96,7 +98,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
         <Field label={type === "privat" ? "Kontaktperson (hvis det er en annen)" : "Kontaktperson"} name="contact_name" maxLength={120} defaultValue={kunde?.contact_name ?? ""} />
         <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
         <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
-        <Field label="Fakturaadresse" name="address" defaultValue={kunde?.address ?? ""} />
+        <Adressesok etikett={kunde || type !== "privat" ? "Fakturaadresse" : "Adresse"} verdi={adresse} onEndre={setAdresse} />
         <details open={!!kunde?.customer_number || !!kunde?.note}>
           <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Kundenummer og notat</summary>
           <div className="space-y-4 pt-2">
@@ -130,7 +132,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
           </SecondaryButton>
         )}
         {kunde && (
-          <SecondaryButton className="w-full" onClick={() => setEndrer(false)}>
+          <SecondaryButton className="w-full" onClick={() => (setAdresse(kunde.address ?? ""), setEndrer(false))}>
             Avbryt
           </SecondaryButton>
         )}
@@ -256,7 +258,7 @@ function KundensSteder({ kunde, steder, lastet }: { kunde: KundeT; steder: Sted[
                   <span className="block truncate font-semibold">{s.name}</span>
                   <span className="block truncate text-sm text-muted">
                     {stedTypeNavn(s.kind)}
-                    {ruter.isSuccess && (mine.length > 0 ? ` · Rute ${mine.join(", ")}` : <span className="text-warn"> · Ikke på rute</span>)}
+                    {ruter.isSuccess && (mine.length > 0 ? ` · ${ruteTekst(mine)}` : <span className="text-warn"> · Ikke på rute</span>)}
                   </span>
                 </span>
                 <span className={"tall shrink-0 text-sm " + (s.last_done_at ? "" : "text-muted")}>
