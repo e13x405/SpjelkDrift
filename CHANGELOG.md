@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Kjøretid til neste sted
+- På turen står det hvor lang tid det er til neste sted, ved siden av avstanden.
+- Dra opp arket, så ser du omtrent når hele turen er ferdig. Det krever dekning og at stedene har en kjent tid.
+- Kartverkets kart er dempet når telefonen står i mørk modus, så det ikke blender om natten.
+
 ### Appen er jevnere og roligere
 - Arket nederst på kartet glir til ny høyde når noe skifter, for eksempel når du er ferdig med et sted.
 - Alle undersider har samme topp, med tilbakeknapp og navn på samme sted. Klokkeslett skrives likt overalt («04.30»).

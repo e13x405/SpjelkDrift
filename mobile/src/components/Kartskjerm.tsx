@@ -9,7 +9,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from "react-native";
-import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
+import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "./AvsluttOversikt";
 import { BilMarkor } from "./BilMarkor";
@@ -41,9 +41,11 @@ import { erFramme, forlatt, harVaertPaa, kamera, klartUnna, peiling, stedetHer, 
 import { lagOmrader, omradeKamera } from "../lib/omrade";
 import { synkNa } from "../lib/synk";
 import { useKartglid, type Kartvisning } from "../lib/useKartglid";
+import { useFerdigTid } from "../lib/useFerdigTid";
 import { useKjorer } from "../lib/useKjorer";
 import { useOmrade } from "../lib/useOmrade";
 import { useVei } from "../lib/useVei";
+import { klokke } from "../lib/klokke";
 import { langs, punkterKamera, veiKamera } from "../lib/vei";
 import { spor, vedEndring } from "../lib/lager";
 import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
@@ -78,6 +80,14 @@ if (Platform.OS === "ios") KARTLAG.apple = { navn: "Apple Maps", maksZoom: 19 };
 // Få valg: med satellitt trengs ikke gråtonene.
 const kartlagListe = (["kart", HAR_SATELLITT ? "apple" : "graatone", "satellitt", "flyfoto"] as Kartlag[]).filter((k) => KARTLAG[k]);
 
+/** Hele Norge med hav rundt. Dempes når Kartverkets lyse kart brukes i mørk modus. */
+const DEMPET = [
+  { latitude: 50, longitude: -15 },
+  { latitude: 82, longitude: -15 },
+  { latitude: 82, longitude: 50 },
+  { latitude: 50, longitude: 50 },
+];
+
 /** Plass til logo og kildehenvisning over arket, så bilen ikke havner bak dem. */
 const FOT = 34;
 
@@ -95,11 +105,13 @@ function visAvstand(m: number) {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
 
+const visMinutter = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} t ${min % 60} min`);
+
 const tilKart = (p: { lat: number; lon: number }) => ({ latitude: p.lat, longitude: p.lon });
 
 function visVarighet(fraIso: string, tilIso: string) {
   const min = Math.max(0, Math.round((Date.parse(tilIso) - Date.parse(fraIso)) / 60_000));
-  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} t ${min % 60} min`;
+  return visMinutter(min);
 }
 
 function visTid(fraIso: string, na: number) {
@@ -128,6 +140,8 @@ export function Kartskjerm() {
   const lag = valgtLag && KARTLAG[valgtLag] ? valgtLag : scheme === "dark" && KARTLAG.apple ? "apple" : "kart";
   const kilde = KARTLAG[lag] ?? KARTLAG.kart!;
   const foto = !!kilde.foto;
+  /** Kartverkets kart er lyst, og blender i en mørk bil. */
+  const demp = scheme === "dark" && !!kilde.url && !foto;
   const [visMerker, setVisMerker] = useVisMerker();
   const [visLag, setVisLag] = useState(false);
   const [folg, setFolg] = useState(true);
@@ -286,6 +300,9 @@ export function Kartskjerm() {
   const ruteveier = useMemo(() => (omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning), [omrade?.veiId, ruteTegning]);
   // Langs veien når vi har den, ellers i luftlinje.
   const avstandNeste = vei?.m ?? (neste && posisjon ? tilSted(posisjon, neste) : null);
+  /** «4 min». Under ett minutt sier avstanden nok. */
+  const minutterNeste = !framme && vei?.sek != null && vei.sek >= 45 ? visMinutter(Math.round(vei.sek / 60)) : null;
+  const ferdigTid = useFerdigTid(ark, gjenstar, steder, framme ? 0 : (vei?.sek ?? null));
   /** Bilen er inne på området til stedet arket viser. */
   const paaOmradet = !!omrade && !!neste && omrade.siteId === neste.site_id;
   const paaStedet = framme || paaOmradet;
@@ -599,6 +616,8 @@ export function Kartskjerm() {
         {kilde.url && (
           <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         )}
+        {/* Kartverket har ikke et mørkt kart. Står alltid her, også gjennomsiktig: iPhone legger det som kommer sist, øverst, og da ville rutene blitt dempet. */}
+        <Polygon coordinates={DEMPET} fillColor={demp ? c.bg + "73" : "transparent"} strokeColor="transparent" strokeWidth={0} zIndex={-1} />
         <RuteTegning foto={foto} dempet={!!linje} veier={ruteveier} />
         {omrade && <OmradeTegning foto={foto} omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
         {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={foto ? paaFoto.ok + "B3" : c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
@@ -833,7 +852,10 @@ export function Kartskjerm() {
               </View>
             )}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.avstand, { color: c.text }]}>{avstandNeste != null ? visAvstand(avstandNeste) : "Neste"}</Text>
+              <Text style={[styles.avstand, { color: c.text }]}>
+                {avstandNeste != null ? visAvstand(avstandNeste) : "Neste"}
+                {minutterNeste && <Text style={[styles.minutter, { color: c.muted }]}>  {minutterNeste}</Text>}
+              </Text>
               <Text style={{ color: c.text, fontSize: 20, fontWeight: "500" }} numberOfLines={1}>{neste.name}</Text>
               {/* Porten kommer før stedet, så koden må synes mens bilen ruller fram. */}
               {!!portkode && <Text style={[styles.kode, { color: c.text }]} numberOfLines={1}>Portkode {portkode}</Text>}
@@ -856,7 +878,7 @@ export function Kartskjerm() {
                     {hjelper ? `Hjelper ${hjelper.navn} · ` : ""}
                     {!neste
                       ? stops.length > 0 ? tur.route_name ?? "Turen" : "Tur uten rute"
-                      : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
+                      : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}${minutterNeste ? ` · ${minutterNeste}` : ""}`}
                   </Text>
                   <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={paaStedet ? 2 : 1}>{neste?.name ?? (stops.length > 0 ? "Alle steder er ferdige" : "Turen registreres")}</Text>
                   {!!portkode && (
@@ -891,6 +913,11 @@ export function Kartskjerm() {
                     <Knapp variant="sekundar" ikon="hopp" tekst="Hopp over" etikett={`Hopp over ${neste.name}`} onPress={() => hoppOver(neste)} />
                   </View>
                 </View>
+              )}
+              {ferdigTid && (
+                <Text style={{ color: c.muted, fontSize: 16, paddingHorizontal: 4 }}>
+                  {igjen === 1 ? "1 sted" : `${igjen} steder`} igjen · ferdig ca. {klokke(ferdigTid)}
+                </Text>
               )}
               <Steder
                 // Det som gjenstår står øverst.
@@ -974,6 +1001,7 @@ const styles = StyleSheet.create({
   iFart: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 20, paddingBottom: 6 },
   pil: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },
   avstand: { fontSize: 44, fontWeight: "600", letterSpacing: -1.2, fontVariant: ["tabular-nums"] },
+  minutter: { fontSize: 24, fontWeight: "500", letterSpacing: -0.4 },
   kode: { fontSize: 17, paddingHorizontal: 2, fontWeight: "600", fontVariant: ["tabular-nums"] },
   stedPrikk: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
 });

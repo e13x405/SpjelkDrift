@@ -11,13 +11,15 @@ const VENT_MS = 15_000;
 const VENT_FEIL_MS = 5 * 60_000;
 
 export function useVei(pos: P | null, maal: (P & { site_id: string }) | null) {
-  const [funnet, setFunnet] = useState<{ id: string; vei: P[] } | null>(null);
+  const [funnet, setFunnet] = useState<{ id: string; vei: P[]; m: number; sek: number | null } | null>(null);
   const neste = useRef({ id: "", t: 0 });
   const id = maal?.site_id ?? "";
   const rest = useMemo(() => {
     if (!pos || !funnet || funnet.id !== id) return null;
     const r = resten(funnet.vei, pos);
-    return r.avvikM <= AVVIK_M ? r : null;
+    if (r.avvikM > AVVIK_M) return null;
+    // Resten av tiden følger resten av veien.
+    return { ...r, sek: funnet.sek !== null && funnet.m > 0 ? (funnet.sek * r.m) / funnet.m : null };
   }, [funnet, pos, id]);
 
   useEffect(() => {
@@ -28,7 +30,11 @@ export function useVei(pos: P | null, maal: (P & { site_id: string }) | null) {
     neste.current = { id, t: naa + VENT_MS };
     sesongdrift
       .vei([pos, maal])
-      .then((vei) => vei.length > 1 && setFunnet({ id, vei: [...vei, maal] }))
+      .then(({ vei, sek }) => {
+        if (vei.length < 2) return;
+        const hele = [...vei, maal];
+        setFunnet({ id, vei: hele, m: resten(hele, hele[0]).m, sek });
+      })
       .catch((e) => {
         if (e instanceof ApiFeil) neste.current = { id: "", t: Date.now() + VENT_FEIL_MS };
       });
