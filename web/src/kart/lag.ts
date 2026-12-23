@@ -92,7 +92,73 @@ export function liveStedLag(prefix: string): Lag[] {
   ];
 }
 
-/** Lagene som er klikkbare i stedLag. */
+/**
+ * Steder og streker på rutesidene. `tilstand`: «med» er på ruta man ser på, «ferdig» er alt kjørt på turen som pågår,
+ * «oversikt» når ingen rute er valgt, «uten» står ikke på noen rute, og «andre» er dempet.
+ */
+export function ruteStedLag(prefix: string): Lag[] {
+  const f = kartfarger();
+  const velg = (med: unknown, ferdig: unknown, oversikt: unknown, uten: unknown, andre: unknown) =>
+    ["match", ["get", "tilstand"], "med", med, "ferdig", ferdig, "oversikt", oversikt, "uten", uten, andre] as unknown as string;
+  const tall = velg as unknown as (...v: number[]) => number;
+  const strek = velg(f.action, f.ok, f.text, f.warn, f.muted);
+  return [
+    {
+      id: `${prefix}-flate`,
+      type: "fill",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": strek, "fill-opacity": tall(0.25, 0.25, 0.12, 0.2, 0.08) },
+    },
+    {
+      id: `${prefix}-kant`,
+      type: "line",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "line-color": strek, "line-width": tall(3, 3, 2, 3, 1.5), "line-opacity": tall(1, 1, 0.7, 1, 0.6) },
+    },
+    {
+      id: `${prefix}-vei`,
+      type: "line",
+      filter: ["==", ["geometry-type"], "LineString"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": strek, "line-width": tall(6, 6, 4, 6, 4), "line-opacity": tall(1, 1, 0.7, 1, 0.45) },
+    },
+    {
+      id: `${prefix}-punkt`,
+      type: "circle",
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        "circle-radius": tall(7, 7, 4.5, 7, 5),
+        "circle-color": velg(f.action, f.ok, f.text, f.bg, f.bg),
+        "circle-stroke-color": velg(f.onAction, f.bg, f.bg, f.warn, f.muted),
+        "circle-stroke-width": tall(2.5, 2, 1.5, 3.5, 2),
+      },
+    },
+  ];
+}
+
+/** Streken gjennom stedene på hver rute. Den valgte er blå, og en bred usynlig strek gjør dem lette å treffe. */
+export function ruteStrekLag(prefix: string): Lag[] {
+  const f = kartfarger();
+  const med = ["==", ["get", "tilstand"], "med"] as unknown as string;
+  const hvis = (ja: unknown, nei: unknown) => ["case", med, ja, nei];
+  const rund = { "line-cap": "round", "line-join": "round" } as const;
+  return [
+    { id: `${prefix}-treff`, type: "line", layout: rund, paint: { "line-color": f.text, "line-width": 18, "line-opacity": 0 } },
+    { id: `${prefix}-under`, type: "line", filter: med as never, layout: rund, paint: { "line-color": f.bg, "line-width": 8 } },
+    {
+      id: `${prefix}-strek`,
+      type: "line",
+      layout: rund,
+      paint: {
+        "line-color": hvis(f.action, f.text) as unknown as string,
+        "line-width": hvis(4.5, 2) as unknown as number,
+        "line-opacity": ["match", ["get", "tilstand"], "med", 1, "oversikt", 0.45, 0.12] as unknown as number,
+      },
+    },
+  ];
+}
+
+/** Lagene som er klikkbare i stedLag og ruteStedLag. */
 export const klikkbareStedLag = (prefix: string) => [`${prefix}-flate`, `${prefix}-vei`, `${prefix}-punkt`];
 
 /** Det som tegnes nå: tykk Miami-blå strek og knekkpunkter som kan sees på alle grunnkart. */

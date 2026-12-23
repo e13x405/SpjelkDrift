@@ -110,7 +110,7 @@ function Fakta({ sted }: { sted: Sted }) {
         mine.map((r, i) => (
           <Fragment key={r.id}>
             {i > 0 && ", "}
-            <Link to="/ruter/$id" params={{ id: r.id }} className="text-link hover:underline">
+            <Link to="/ruter" search={{ rute: r.id }} className="text-link hover:underline">
               {r.name}
             </Link>
           </Fragment>

@@ -1,96 +1,152 @@
-// Rutene med sjåføren sin. Navnet åpner ruta i kartet, og sjåføren byttes rett i listen.
+// Alle rutene i ett kart, med listen ved siden av. Velger man en rute, i listen eller i kartet, åpnes den på samme
+// plass: hvem som kjører de neste dagene, og stedene i rekkefølge. Tegning og rekkefølge endres i RuteEditor.
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { Ikon } from "../../ikoner";
-import { ruterDatoQuery, turloggQuery } from "../../lib/drift";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { liveQuery, ruterDatoQuery, stederQuery, turloggQuery } from "../../lib/drift";
+import { erGlemt } from "../../lib/live";
+import { orgQuery } from "../../lib/queries";
+import { stedPunkt } from "../../lib/rute";
 import { useSnarvei } from "../../lib/snarvei";
-import { sistTekst, visMinutter } from "../../lib/tekst";
 import { sesongStart } from "../../lib/timer";
-import type { Rute } from "../../lib/typer";
-import { ErrorText, hovedKnappKlasse, Laster, PageHeader, Tom } from "../../ui";
-import { ByttSjafor } from "../oversikt/RuteRad";
+import type { LiveTur } from "../../lib/typer";
+import { appRoute, ruterRoute } from "../../router";
+import { ErrorText, Laster, PageHeader, Tom } from "../../ui";
 import { iDag } from "./RodeRapport";
+import { RuteDetalj } from "./RuteDetalj";
+import { NyRute, RuteListe } from "./RuteListe";
+import { Ruteoversikt } from "./Ruteoversikt";
+import { UtenRute } from "./UtenRute";
 
 export function Ruter() {
-  const tilNy = useNavigate();
-  useSnarvei("n", () => tilNy({ to: "/ruter/$id", params: { id: "ny" } }));
+  const { rute: valgtId, vis } = ruterRoute.useSearch();
+  const naviger = useNavigate();
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
   const ruter = useQuery(ruterDatoQuery(iDag()));
-  const aktive = (ruter.data ?? []).filter((r) => !r.archived);
+  const steder = useQuery(stederQuery);
+  const live = useQuery({ ...liveQuery, enabled: leder });
   const turer = useQuery(turloggQuery(sesongStart(), iDag()));
+
+  const aktive = useMemo(() => (ruter.data ?? []).filter((r) => !r.archived), [ruter.data]);
+  const stedkart = useMemo(() => new Map((steder.data ?? []).map((s) => [s.id, s])), [steder.data]);
+  const utenRute = useMemo(() => {
+    const paRute = new Set(aktive.flatMap((r) => r.site_ids));
+    return (steder.data ?? []).filter((s) => !s.archived && !paRute.has(s.id));
+  }, [aktive, steder.data]);
   const sist = useMemo(() => {
     const m = new Map<string, string>();
     for (const t of turer.data ?? []) if (t.route_id && t.started_at > (m.get(t.route_id) ?? "")) m.set(t.route_id, t.started_at);
     return m;
   }, [turer.data]);
-  const nyRute = (
-    <Link to="/ruter/$id" params={{ id: "ny" }} className={hovedKnappKlasse}>
-      <Ikon navn="pluss" />
-      Ny rute
-    </Link>
-  );
+  // Den som eier ruta teller, ikke en kollega som hjelper til.
+  const ute = useMemo(() => {
+    const m = new Map<string, LiveTur>();
+    for (const t of live.data ?? []) if (t.route_id && !t.helps_trip_id && !erGlemt(t)) m.set(t.route_id, t);
+    return m;
+  }, [live.data]);
+
+  const valgt = aktive.find((r) => r.id === valgtId) ?? null;
+  const visUten = vis === "uten-rute";
+  const apen = valgt?.id ?? (visUten ? "uten-rute" : null);
+
+  // Raden musa er over, og stedet man har trykket på.
+  const [pekt, setPekt] = useState<string | null>(null);
+  const [sted, setSted] = useState<string | null>(null);
+  const [sok, setSok] = useState("");
+
+  // Listen står der man forlot den når man går tilbake til den. På telefon blar hele siden, ellers bare panelet.
+  const panel = useRef<HTMLDivElement>(null);
+  const plass = useRef(0);
+  const ruller = () => (window.matchMedia("(min-width: 64rem)").matches ? panel.current : panel.current?.closest("main"));
+  const ga = (search: { rute?: string; vis?: "uten-rute" }, stedId: string | null = null) => {
+    if (!apen) plass.current = ruller()?.scrollTop ?? 0;
+    setPekt(null);
+    setSted(stedId);
+    void naviger({ to: "/ruter", search });
+  };
+  useLayoutEffect(() => {
+    ruller()?.scrollTo(0, apen ? 0 : plass.current);
+  }, [apen]);
+
+  useSnarvei("n", () => leder && naviger({ to: "/ruter/$id", params: { id: "ny" } }));
+  const tilbake = useRef(() => {});
+  tilbake.current = () => apen && ga({});
+  useEffect(() => {
+    const tast = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement | null)?.closest("input, [role=alertdialog], dialog")) tilbake.current();
+    };
+    window.addEventListener("keydown", tast);
+    return () => window.removeEventListener("keydown", tast);
+  }, []);
 
   if (ruter.isSuccess && aktive.length === 0)
     return (
       <div className="max-w-4xl space-y-5">
         <PageHeader title="Ruter" />
-        <Tom ikon="rute" tittel="Lag den første ruta" handling={nyRute}>
+        <Tom ikon="rute" tittel="Lag den første ruta" handling={leder && <NyRute />}>
           En rute er stedene én sjåfør tar på en tur, i rekkefølge.
         </Tom>
       </div>
     );
 
+  const velgSted = (id: string | null) => setSted((s) => (s === id ? null : id));
   return (
-    <div className="max-w-4xl space-y-5">
-      <PageHeader title={ruter.isSuccess ? `${aktive.length} ${aktive.length === 1 ? "rute" : "ruter"}` : "Ruter"}>{nyRute}</PageHeader>
-      <ErrorText>{ruter.error?.message}</ErrorText>
-      {ruter.isPending ? (
-        <Laster />
-      ) : (
-        <ul className="divide-y divide-line rounded-card bg-surface">
-          {aktive.map((r) => (
-            <Rad key={r.id} rute={r} sist={sist.get(r.id)} turerKlare={turer.isSuccess} />
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function Rad({ rute: r, sist, turerKlare }: { rute: Rute; sist?: string; turerKlare: boolean }) {
-  const [bytter, setBytter] = useState(false);
-  const idag = r.assignment_for_date ?? r.assignment;
-  const byttet = idag.user_id !== r.assignment.user_id;
-  const e = r.estimate;
-  const om = [
-    `${r.site_ids.length} ${r.site_ids.length === 1 ? "sted" : "steder"}`,
-    e.sites_with_time > 0 && e.sites_with_time === e.sites_total && `ca. ${visMinutter(e.minutes)}`,
-    turerKlare && (sist ? `sist kjørt ${sistTekst(sist)}` : "ikke kjørt i vinter"),
-  ].filter(Boolean);
-  return (
-    <li>
-      <div className="flex items-stretch">
-        <Link to="/ruter/$id" params={{ id: r.id }} className="flex min-h-18 min-w-0 flex-1 flex-col justify-center px-4 py-3 hover:bg-raised">
-          <span className="block truncate font-semibold">{r.name}</span>
-          <span className="tall block truncate text-sm text-muted">{om.join(" · ")}</span>
-        </Link>
-        <button
-          type="button"
-          aria-expanded={bytter}
-          aria-label={`Sjåfør på ${r.name}: ${idag.user_name ?? "ingen"}`}
-          onClick={() => setBytter((v) => !v)}
-          className="flex w-36 shrink-0 items-center gap-2 px-4 text-left hover:bg-raised sm:w-56"
-        >
-          <span className="min-w-0 flex-1">
-            <span className={"block truncate " + (idag.user_name ? "" : "text-crit")}>{idag.user_name ?? "Ingen sjåfør"}</span>
-            {(byttet || idag.equipment_name) && (
-              <span className="block truncate text-sm text-muted">{[byttet && "bare i dag", idag.equipment_name].filter(Boolean).join(" · ")}</span>
-            )}
-          </span>
-          <Ikon navn={bytter ? "opp" : "ned"} className="shrink-0 text-muted" />
-        </button>
+    <div className="flex flex-col gap-5 lg:grid lg:h-full lg:min-h-[30rem] lg:grid-cols-[25rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] 2xl:grid-cols-[28rem_minmax(0,1fr)]">
+      <div ref={panel} className="order-2 min-w-0 lg:order-1 lg:-mx-2 lg:overflow-y-auto lg:px-2">
+        <ErrorText>{ruter.error?.message ?? steder.error?.message}</ErrorText>
+        {ruter.isPending || steder.isPending || org.isPending || live.isLoading ? (
+          <Laster />
+        ) : valgt ? (
+          <RuteDetalj
+            key={valgt.id}
+            rute={valgt}
+            ruter={aktive}
+            steder={stedkart}
+            utenRute={utenRute}
+            tur={ute.get(valgt.id)}
+            sist={sist.get(valgt.id)}
+            leder={leder}
+            apentSted={sted}
+            onSted={velgSted}
+            tilbake={() => ga({})}
+          />
+        ) : visUten ? (
+          <UtenRute uten={utenRute} ruter={aktive} steder={stedkart} leder={leder} apentSted={sted} onSted={velgSted} onPek={setPekt} tilbake={() => ga({})} />
+        ) : (
+          <RuteListe
+            ruter={aktive}
+            steder={stedkart}
+            ute={ute}
+            sist={sist}
+            turerKlare={turer.isSuccess}
+            antallUten={utenRute.length}
+            leder={leder}
+            sok={sok}
+            setSok={setSok}
+            pekt={pekt}
+            onPek={setPekt}
+            onVelg={(id) => ga({ rute: id })}
+            onUten={() => ga({ vis: "uten-rute" })}
+          />
+        )}
       </div>
-      {bytter && <ByttSjafor rute={r} naar={byttet ? "idag" : "fast"} lukk={() => setBytter(false)} />}
-    </li>
+      <Ruteoversikt
+        className="order-1 h-60 shrink-0 sm:h-80 lg:order-2 lg:h-auto"
+        klar={ruter.isSuccess && steder.isSuccess}
+        ruter={aktive}
+        steder={stedkart}
+        utenRute={utenRute}
+        valgt={valgt}
+        visUten={visUten}
+        tur={valgt ? ute.get(valgt.id) : undefined}
+        pekt={pekt}
+        onPek={setPekt}
+        apentSted={sted && stedPunkt(stedkart.get(sted)) ? sted : null}
+        onRute={(id, stedId) => (id === valgt?.id ? setSted(stedId) : ga({ rute: id }, stedId))}
+        onUten={(stedId) => (visUten ? setSted(stedId) : ga({ vis: "uten-rute" }, stedId))}
+      />
+    </div>
   );
 }
