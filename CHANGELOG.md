@@ -9,6 +9,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   Er de kalt ut, svarer de rett på siden. Før sto det «Får ikke kontakt med serveren».
 - «Live» vises bare i menyen til ledere, for bare de har tilgang til den.
 
+### Steder, ruter og turlogg for dem som ikke er ledere
+- «Steder og kunder» heter «Steder» og viser stedene med rute og når de sist ble brøytet. Før kom det en feilmelding.
+- Knapper og felter som bare ledere kan bruke, er borte: endre sted, ny kunde, portkode, turrapport og valg av sjåfør.
+- Sjåføren kan fortsatt merke hindre og snøplass på stedet, og rette det hen selv har lagt inn.
+
 ### Appen har fått et løft i utseendet
 - Stedene på kartet har samme nummer som i listen, så du ser rekkefølgen før du starter. Ferdige steder får grønn hake.
 - Ruta og veien er tydeligere på kartet, og «47 min» og en strek viser hvor langt du er kommet på turen.

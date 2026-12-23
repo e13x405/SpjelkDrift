@@ -110,11 +110,11 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
     },
     {
       id: "steder",
-      navn: "Steder og kunder",
+      navn: leder ? "Steder og kunder" : "Steder",
       ikon: "punkt",
       valg: har("sesongdrift")
-        ? // Én liste: kundene, med stedene sine under seg.
-          valg("Steder og kunder", [{ til: "/kunder", navn: "Steder og kunder" }], ["/steder"])
+        ? // Én liste: kundene, med stedene sine under seg. Bare ledere ser kundene.
+          valg(leder ? "Steder og kunder" : "Steder", [{ til: "/kunder", navn: leder ? "Steder og kunder" : "Steder" }], ["/steder"])
         : [],
     },
     {

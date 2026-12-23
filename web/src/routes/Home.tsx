@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { tilgjengeligeKort, useHjemKort } from "../lib/hjem";
-import { useApper, type Apper } from "../lib/apper";
+import { useApper, useRolle, type Apper } from "../lib/apper";
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
 import { Card, PageHeader } from "../ui";
@@ -22,7 +22,7 @@ export function Home() {
   const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
   const sesongdrift = !!org.data?.modules.some((m) => m.module === "sesongdrift" && m.enabled);
   const timer = !!org.data?.modules.some((m) => m.module === "timer" && m.enabled);
-  const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
+  const { leder, kanKjore } = useRolle();
   const apper = useApper();
   const moduler = org.data?.modules.filter((m) => m.enabled).map((m) => m.module) ?? [];
   const kort = useHjemKort(me.user.id, orgId ?? "", tilgjengeligeKort(apper, leder));
@@ -40,7 +40,7 @@ export function Home() {
   );
   if (orgId && !leder && apper.sesong)
     return (
-      <HjemArbeider megId={me.user.id} kanKjore={org.data?.role === "feltarbeider" || org.data?.role === "leverandor"}>
+      <HjemArbeider megId={me.user.id} kanKjore={kanKjore}>
         {saker}
       </HjemArbeider>
     );
