@@ -12,7 +12,7 @@ import { Platform, Pressable, StyleSheet, Switch, Text, useWindowDimensions, Vie
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "./AvsluttOversikt";
-import { BilMarkor, GLI_MS } from "./BilMarkor";
+import { BilMarkor } from "./BilMarkor";
 import { hentBilde } from "./Bilder";
 import { Knapp } from "./Knapp";
 import { HoldKnapp } from "./HoldKnapp";
@@ -38,6 +38,7 @@ import { useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, harVaertPaa, kamera, klartUnna, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
 import { lagOmrader, omradeKamera } from "../lib/omrade";
 import { synkNa } from "../lib/synk";
+import { useKartglid, type Kartvisning } from "../lib/useKartglid";
 import { useKjorer } from "../lib/useKjorer";
 import { useOmrade } from "../lib/useOmrade";
 import { useVei } from "../lib/useVei";
@@ -267,6 +268,9 @@ export function Kartskjerm() {
     () => (!neste || !posisjon || framme ? null : (vei?.vei ?? [{ lat: posisjon.lat, lon: posisjon.lon }, { lat: neste.lat, lon: neste.lon }])),
     [vei, posisjon, neste?.site_id, framme],
   );
+  const linjeKart = useMemo(() => linje?.map(tilKart) ?? [], [linje]);
+  // Området bilen er på, tegnes for seg.
+  const ruteveier = useMemo(() => (omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning), [omrade?.veiId, ruteTegning]);
   // Langs veien når vi har den, ellers i luftlinje.
   const avstandNeste = vei?.m ?? (neste && posisjon ? tilSted(posisjon, neste) : null);
   /** Bilen er inne på området til stedet arket viser. */
@@ -297,30 +301,30 @@ export function Kartskjerm() {
     kart.current?.animateCamera(mot, { duration: 600 });
   }, [!!tur, folg, ark, rutepunkter, harPosisjon, stops, arkHoyde, kortHoyde, skjermHoyde, skjermBredde]);
 
+  // Som i Apple Maps: kartet følger bilen og snur seg etter kjøreretningen. På et område står det i ro med nord opp,
+  // og før sjåføren har kjørt i vei, viser det hele veien.
   const sisteRetning = useRef(0);
-  const sisteOmradeKamera = useRef("");
-  useEffect(() => {
-    // Som i Apple Maps: kartet følger bilen og snur seg etter kjøreretningen. Kameraet glir like lenge
-    // som pilen, så de holder følge.
-    if (retning != null) sisteRetning.current = retning;
-    if (!tur || !folg || !posisjon) {
-      sisteOmradeKamera.current = "";
-      return;
+  if (retning != null) sisteRetning.current = retning;
+  const fart = kjorer ? (posisjon?.fart ?? 0) : 0;
+  const bil = useMemo(() => posisjon && { lat: posisjon.lat, lon: posisjon.lon, retning, fart }, [posisjon, retning, fart]);
+  const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde };
+  const visning = ((): Kartvisning | null => {
+    if (!tur || !folg || !posisjon) return null;
+    const plass = Object.values(skjerm).join();
+    if (omrade) return { nokkel: `omrade ${omrade.id} ${plass}`, kamera: (b) => omradeKamera(omrade.flater, b, skjerm) };
+    if (oversikt && linje) {
+      const k = veiKamera(linje, skjerm);
+      // Står i ro til bilen har flyttet seg omtrent 100 meter, i stedet for å justere seg for hvert punkt.
+      const fra = `${posisjon.lat.toFixed(3)} ${posisjon.lon.toFixed(3)}`;
+      return { nokkel: `vei ${neste?.site_id} ${!!vei} ${fra} ${plass}`, kamera: () => k };
     }
-    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde };
-    const k = omrade
-      ? omradeKamera(omrade.flater, posisjon, skjerm)
-      : oversikt && linje
-        ? veiKamera(linje, skjerm)
-        : kamera(posisjon, sisteRetning.current, kjorer ? (posisjon.fart ?? 0) : 0, skjerm);
-    // På et område står kartet i ro. Flyttes det til samme sted hvert sekund, rykker det i sporet.
-    const nokkel = omrade ? JSON.stringify(k) : "";
-    if (nokkel && nokkel === sisteOmradeKamera.current) return;
-    sisteOmradeKamera.current = nokkel;
-    setMPerPunkt(k.mPerPunkt);
-    const { mPerPunkt: _, ...mot } = k;
-    kart.current?.animateCamera(mot, { duration: GLI_MS });
-  }, [!!tur, folg, posisjon, retning, kjorer, omrade, oversikt, linje, arkHoyde, kortHoyde, skjermHoyde, skjermBredde]);
+    return { nokkel: `bil ${retning != null} ${plass}`, kamera: (b) => kamera(b, b.retning ?? 0, b.fart, skjerm) };
+  })();
+  const glid = useKartglid(kart, bil, visning);
+  useEffect(() => {
+    // Bredden på sporet i området følger hvor nært kartet står.
+    if (omrade && posisjon && visning) setMPerPunkt(omradeKamera(omrade.flater, posisjon, skjerm).mPerPunkt);
+  }, [visning?.nokkel]);
 
   // Et lite dunk når bilen er framme, så sjåføren slipper å følge med på skjermen.
   useEffect(() => {
@@ -551,20 +555,27 @@ export function Kartskjerm() {
         showsPointsOfInterests={false}
         toolbarEnabled={false}
         onPanDrag={() => setFolg(false)}
-        onRegionChangeComplete={(r) => omrade && setMPerPunkt((r.latitudeDelta * 111_320) / skjermHoyde)}
+        // Kartet slipper taket mens fingrene legges på, så det ikke drar imot. To fingre er zoom.
+        onTouchStart={(e) => (e.nativeEvent.touches.length > 1 ? setFolg(false) : glid.pause())}
+        // Mens kartet følger bilen, kommer dette for hvert bilde, så her gjelder det bare når sjåføren har flyttet det.
+        onRegionChangeComplete={(r) => {
+          if (visning) return;
+          void glid.kartetFlyttet();
+          if (omrade) setMPerPunkt((r.latitudeDelta * 111_320) / skjermHoyde);
+        }}
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
         {kilde.url && (
           <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
         )}
-        <RuteTegning foto={foto} dempet={!!linje} veier={omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning} />
+        <RuteTegning foto={foto} dempet={!!linje} veier={ruteveier} />
         {omrade && <OmradeTegning foto={foto} omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
         {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={foto ? paaFoto.ok + "B3" : c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
         {/* Veien til neste sted er det tydeligste på kartet. */}
         {linje && !omrade && (
           <>
-            {(vei || foto) && <Polyline coordinates={linje.map(tilKart)} strokeColor={foto ? paaFoto.kant : flis.bla} strokeWidth={vei ? (foto ? 12 : 10) : 8} lineCap="round" lineJoin="round" zIndex={3} />}
-            <Polyline coordinates={linje.map(tilKart)} strokeColor={c.action} strokeWidth={vei ? 8 : 5} lineDashPattern={vei ? undefined : [10, 10]} lineCap="round" lineJoin="round" zIndex={4} />
+            {(vei || foto) && <Polyline coordinates={linjeKart} strokeColor={foto ? paaFoto.kant : flis.bla} strokeWidth={vei ? (foto ? 12 : 10) : 8} lineCap="round" lineJoin="round" zIndex={3} />}
+            <Polyline coordinates={linjeKart} strokeColor={c.action} strokeWidth={vei ? 8 : 5} lineDashPattern={vei ? undefined : [10, 10]} lineCap="round" lineJoin="round" zIndex={4} />
           </>
         )}
         {neste && linje && !omrade && (
@@ -596,7 +607,7 @@ export function Kartskjerm() {
           </Marker>
         ))}
         <StedPunkter punkter={punkter} />
-        {posisjon && <BilMarkor pos={posisjon} retning={retning} />}
+        {posisjon && <BilMarkor glid={glid} />}
       </MapView>
 
       {/* Øverst: tid og hvor mange steder som er ferdige. Til høyre: kartlag og følg bilen. */}
