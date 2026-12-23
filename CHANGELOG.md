@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Appen er jevnere og roligere
+- Arket nederst på kartet glir til ny høyde når noe skifter, for eksempel når du er ferdig med et sted.
+- Alle undersider har samme topp, med tilbakeknapp og navn på samme sted. Klokkeslett skrives likt overalt («04.30»).
+- Når siste sted er ferdig, står det «Alle steder er ferdige» øverst, med «Avslutt turen» rett under.
+- Kartvalget dekker ikke lenger dekning og GPS, og lange rutenavn vises helt når du kaller ut.
+
 ### Slett en rute
 - «Slett ruta» står nederst på ruta. Stedene, kjørte turer og rapporter beholdes, og ruta kan hentes tilbake nederst på
   Ruter-siden. En rute som kjøres eller er kalt ut akkurat nå, kan ikke slettes.

@@ -20,6 +20,7 @@ import { HoldKnapp } from "./HoldKnapp";
 import { HjelpSporsmal } from "./HjelpSporsmal";
 import { OmradeTegning } from "./OmradeTegning";
 import { RuteTegning, tegningspunkter } from "./RuteTegning";
+import { MyktArk } from "./MyktArk";
 import { MerkPunkt } from "./MerkPunkt";
 import { NyttSted } from "./NyttSted";
 import { Skuff } from "./Skuff";
@@ -287,6 +288,7 @@ export function Kartskjerm() {
   const avstandNeste = vei?.m ?? (neste && posisjon ? tilSted(posisjon, neste) : null);
   /** Bilen er inne på området til stedet arket viser. */
   const paaOmradet = !!omrade && !!neste && omrade.siteId === neste.site_id;
+  const paaStedet = framme || paaOmradet;
 
   // Før sjåføren har kjørt i vei mot stedet, viser kartet hele veien dit. Etterpå følger det bilen.
   const [paaVei, setPaaVei] = useState<string | null>(null);
@@ -462,6 +464,11 @@ export function Kartskjerm() {
     if (vises && ledig < 200) setArk(false);
   }
 
+  /** Hva arket viser. Skifter det, glir arket til den nye høyden. */
+  const arkNokkel = !tur
+    ? (valg.ubesvarteUtkall[0]?.id ?? (ferdigTur ? "ferdig" : "start"))
+    : bekreftNa ? "bekreft" : sporOm && !hoppet ? "sporsmal" : hoppet ? "hoppet" : enkel ? "fart" : `sted-${neste?.site_id}-${paaStedet}`;
+
   const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth };
   const graa = { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.glove };
   const ikonknapp = (navn: IkonNavn, etikett: string, onPress: () => void, aktiv = false) => (
@@ -534,7 +541,6 @@ export function Kartskjerm() {
     });
   }
 
-  const paaStedet = framme || paaOmradet;
   // «Ferdig» trengs bare der jobben gjøres, eller når GPS-en ikke kan si hvor bilen er. Ellers krysses det av i listen.
   const visFerdig = !!neste && (paaStedet || gps !== "god");
 
@@ -672,7 +678,7 @@ export function Kartskjerm() {
       </View>}
 
       {visLag && !opptattKort && !hjelpVises && (
-        <View style={[styles.lagmeny, flate, { top: inn.top + 8, right: 12 + size.touchTarget + 10, borderRadius: radius.card }]}>
+        <View style={[styles.lagmeny, flate, { top: inn.top + 8 + kortHoyde + 8, right: 12 + size.touchTarget + 10, borderRadius: radius.card }]}>
           <Text style={[styles.overskrift, { color: c.muted }]}>Velg kart</Text>
           {kartlagListe.map((k) => (
             <Pressable
@@ -732,7 +738,7 @@ export function Kartskjerm() {
       )}
 
       {/* Bunnark: neste sted og hovedhandlingen. Skjult mens et nytt sted lagres eller noe merkes. */}
-      {!opptattKort && <View pointerEvents="box-none" style={styles.bunn}>
+      {!opptattKort && <MyktArk nokkel={arkNokkel} style={styles.bunn}>
         {/* Ligger over arket i samme kolonne, så den følger med når arket dras og aldri havner oppå det. */}
         <View pointerEvents="none" onLayout={(e) => setFotHoyde(e.nativeEvent.layout.height)} style={styles.kartfot}>
           {/* I fart er det bare veien som teller. Apples kart har sin egen logo her. */}
@@ -849,10 +855,10 @@ export function Kartskjerm() {
                   <Text style={[styles.overskrift, { color: c.link }]} numberOfLines={1}>
                     {hjelper ? `Hjelper ${hjelper.navn} · ` : ""}
                     {!neste
-                      ? stops.length > 0 ? "Alle steder er ferdige" : "Tur uten rute"
+                      ? stops.length > 0 ? tur.route_name ?? "Turen" : "Tur uten rute"
                       : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}`}
                   </Text>
-                  <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={paaStedet ? 2 : 1}>{neste?.name ?? "GPS registrerer turen"}</Text>
+                  <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={paaStedet ? 2 : 1}>{neste?.name ?? (stops.length > 0 ? "Alle steder er ferdige" : "Turen registreres")}</Text>
                   {!!portkode && (
                     <Text style={[styles.kode, { color: c.text }]} numberOfLines={1}>
                       Portkode {portkode}
@@ -912,8 +918,10 @@ export function Kartskjerm() {
             </View>
           </Skuff>
         )}
+        {/* Fyller under arket mens det glir ned til en lavere høyde. */}
+        <View pointerEvents="none" style={[styles.under, { backgroundColor: c.surface }]} />
         </View>
-      </View>}
+      </MyktArk>}
 
       {/* Etter arket, så kortet ligger øverst også når arket er dratt opp på en liten telefon. */}
       {tur && !opptattKort && <HjelpSporsmal topp={inn.top + 8} onVises={visHjelp} />}
@@ -944,6 +952,7 @@ const styles = StyleSheet.create({
   merkevalg: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   overskrift: { fontSize: 15, fontWeight: "600", paddingHorizontal: 2 },
   bunn: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  under: { position: "absolute", top: "100%", left: 0, right: 0, height: 600 },
   ark: { paddingHorizontal: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   kartfot: { marginHorizontal: 8, marginBottom: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6 },
   logo: { paddingLeft: 5, paddingRight: 8, paddingVertical: 4, borderRadius: 8 },

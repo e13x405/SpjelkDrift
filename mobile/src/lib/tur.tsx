@@ -12,6 +12,7 @@ import { meld } from "./melding";
 import { punkterPaa, type PunktType, type StedPunkt } from "./stedsinfo";
 import { ApiFeil, sesongdrift, type Aktivitet, type Grunn, type Rute, type Sted, type Stopp } from "./sesongdrift";
 import { hentStopp, synkNa } from "./synk";
+import { klokke } from "./klokke";
 
 /** Turen til kollegaen som har sagt ja til hjelp. */
 export type Hjelper = { tripId: string; navn: string };
@@ -80,7 +81,7 @@ async function naarFerdig(turId: string): Promise<number> {
   const sist = Math.max((await lager.sistKjort(turId)) ?? na, trykk?.tur === turId ? trykk.t : 0);
   if (na - sist < ETTER_MIN * 60_000) return na;
   const d = new Date(sist);
-  const kl = d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+  const kl = klokke(d);
   const dag = d.toDateString() === new Date(na).toDateString() ? "" : `${d.toLocaleDateString("nb-NO", { weekday: "long" })} `;
   return new Promise((svar) =>
     Alert.alert(
