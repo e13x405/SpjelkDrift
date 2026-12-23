@@ -15,7 +15,7 @@ export interface UtkallRad {
   sjaforId: string | null;
   sjafor: string | null;
   tilstand: UtkallTilstand;
-  /** Kort setning om hvor det står, f.eks. «Klar 02:40». */
+  /** Kort setning om hvor det står, f.eks. «Klar 02.40». */
   tekst: string;
   /** Lederen bør ringe eller gi ruten til en annen. */
   haster: boolean;
@@ -24,7 +24,7 @@ export interface UtkallRad {
 /** Så lenge etter avtalt tid regner vi med at noe er galt. */
 const SEN_MS = 20 * 60_000;
 
-const klokke = (iso: string) => new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+const klokke = (iso: string) => new Date(iso).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
 
 function status(u: Utkall, svar: Svar | undefined, tur: Tur | null | undefined, sjaforId: string | null, naa: number): Pick<UtkallRad, "tilstand" | "tekst" | "haster"> {
   if (tur) {

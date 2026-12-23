@@ -12,6 +12,7 @@ import { api, useSession } from "./session";
 import { useTur } from "./tur";
 import { useMeg } from "./useMeg";
 import { harSvart, meldSett, mittSvar, svarPaaUtkall, taValget } from "./utkall";
+import { klokke } from "./klokke";
 
 const SIST_RUTE = "sd.sist.rute";
 const POSISJON_VIST = "posisjon_vist";
@@ -194,5 +195,5 @@ export function naar(iso: string): string {
   const dag = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const dager = Math.round((dag(new Date()) - dag(t)) / 86_400_000);
   if (dager > 1) return t.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
-  return `${dager === 1 ? "i går" : "i dag"} kl. ${t.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}`;
+  return `${dager === 1 ? "i går" : "i dag"} kl. ${klokke(t)}`;
 }

@@ -61,8 +61,7 @@ export default function Objekt() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>{navn}</Text>
+        <Tilbake tittel={navn} />
         {o && (
           <Text style={{ color: c.muted, fontSize: 16 }}>
             {[o.site_name, o.location, o.category].filter(Boolean).join(" · ")}
@@ -134,7 +133,6 @@ export default function Objekt() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   overskrift: { fontSize: 14, fontWeight: "500" },
   kort: { borderWidth: 1, padding: 14, gap: 2, marginTop: 8 },
   rad: { borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },

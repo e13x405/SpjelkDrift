@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Sted } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
+import { klokke } from "../lib/klokke";
 
 type Nytt = { name: string; address: string | null; lat: number; lon: number; add_to_route: boolean };
 
@@ -62,9 +63,8 @@ export function NyttSted({ her, ruteNavn, steder, onLagre, onAvbryt }: {
   async function lagre() {
     if (lagrer) return;
     setLagrer(true);
-    const klokke = new Date().toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
     await onLagre({
-      name: navn.trim() || `Nytt sted kl. ${klokke}`,
+      name: navn.trim() || `Nytt sted kl. ${klokke(new Date())}`,
       address: adresse,
       lat: her.lat,
       lon: her.lon,

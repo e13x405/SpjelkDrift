@@ -4,6 +4,17 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Kjøretid til neste sted
+- På turen står det hvor lang tid det er til neste sted, ved siden av avstanden.
+- Dra opp arket, så ser du omtrent når hele turen er ferdig. Det krever dekning og at stedene har en kjent tid.
+- Kartverkets kart er dempet når telefonen står i mørk modus, så det ikke blender om natten.
+
+### Appen er jevnere og roligere
+- Arket nederst på kartet glir til ny høyde når noe skifter, for eksempel når du er ferdig med et sted.
+- Alle undersider har samme topp, med tilbakeknapp og navn på samme sted. Klokkeslett skrives likt overalt («04.30»).
+- Når siste sted er ferdig, står det «Alle steder er ferdige» øverst, med «Avslutt turen» rett under.
+- Kartvalget dekker ikke lenger dekning og GPS, og lange rutenavn vises helt når du kaller ut.
+
 ### Ny innloggingsside på web
 - Skjemaet står til venstre og brøyteskjæret på veien til høyre. Invitasjon og nytt passord har fått samme utseende.
 - Koden fra autentiseringsappen og «Glemt passord?» er egne steg. E-posten følger med, og koden sendes av seg selv når

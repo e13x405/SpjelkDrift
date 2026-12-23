@@ -26593,12 +26593,18 @@
         "type": "object",
         "required": [
           "geometry",
-          "distance_m"
+          "distance_m",
+          "duration_s"
         ],
         "properties": {
           "distance_m": {
             "type": "number",
             "format": "double"
+          },
+          "duration_s": {
+            "type": "number",
+            "format": "double",
+            "description": "Kjøretid i sekunder, uten kø og føre."
           },
           "geometry": {
             "type": "object",

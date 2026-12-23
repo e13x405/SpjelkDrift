@@ -70,8 +70,7 @@ export default function Kolleger() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>Hjelp en kollega</Text>
+        <Tilbake tittel="Hjelp en kollega" />
         {!kolleger && !feil && <ActivityIndicator color={c.muted} style={{ marginTop: 40 }} />}
         {feil && <Text style={{ color: c.crit, fontSize: 15 }}>{feil}</Text>}
         {tur && <Text style={{ color: c.muted, fontSize: 15 }}>Avslutt turen din før du hjelper en annen.</Text>}
@@ -107,8 +106,7 @@ export default function Kolleger() {
 }
 
 const styles = StyleSheet.create({
-  innhold: { padding: 16, gap: 10 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
+  innhold: { padding: 16, paddingTop: 4, gap: 10 },
   kort: { padding: 16, gap: 8 },
   hvem: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

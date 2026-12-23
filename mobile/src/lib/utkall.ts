@@ -59,5 +59,3 @@ export async function hentSjaforer() {
     .filter((p) => !p.disabled && ["administrator", "driftsleder", "feltarbeider", "leverandor"].includes(p.role))
     .sort((a, b) => a.name.localeCompare(b.name, "nb"));
 }
-
-export const klokke = (t: string | Date) => new Date(t).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });

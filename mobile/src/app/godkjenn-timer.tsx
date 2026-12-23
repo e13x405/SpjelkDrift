@@ -9,6 +9,7 @@ import { hent } from "../lib/sesongdrift";
 import { api } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { Tilbake } from "../components/Tilbake";
+import { klokke } from "../lib/klokke";
 
 type Time = Schemas["TimeEntry"];
 
@@ -16,7 +17,6 @@ const UKER = 4;
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const varighet = (min: number) => `${Math.floor(min / 60)} t ${String(min % 60).padStart(2, "0")} min`;
-const klokke = (s: string) => new Date(s).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
 const dag = (s: string) => new Date(s).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 
 export default function GodkjennTimer() {
@@ -60,8 +60,7 @@ export default function GodkjennTimer() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>Godkjenn timer</Text>
+        <Tilbake tittel="Godkjenn timer" />
         <Text style={{ color: c.muted, fontSize: 15 }}>Ugodkjente timer de siste {UKER} ukene. Rett timer på web.</Text>
 
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
@@ -121,7 +120,6 @@ export default function GodkjennTimer() {
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4, paddingBottom: 32 },
   tilbake: { minHeight: 48, justifyContent: "center" },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   hode: { flexDirection: "row", alignItems: "center", gap: 12 },
   knapp: { minHeight: 48, paddingHorizontal: 16, justifyContent: "center" },
   rad: { borderWidth: 1, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },

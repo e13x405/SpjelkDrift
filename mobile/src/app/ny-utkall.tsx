@@ -16,7 +16,8 @@ import { hent, type Aktivitet, type Rute } from "../lib/sesongdrift";
 import { api } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { antallSteder, tildeling } from "../lib/useStart";
-import { hentSjaforer, klokke } from "../lib/utkall";
+import { hentSjaforer } from "../lib/utkall";
+import { klokke } from "../lib/klokke";
 
 type Person = Schemas["Member"];
 const HALVTIME = 30 * 60_000;
@@ -130,8 +131,7 @@ export default function NyttUtkall() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <Tilbake />
-        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>Kall ut</Text>
+        <Tilbake tittel="Kall ut" />
         <Segment<Aktivitet>
           valg={[
             { verdi: "broyting", navn: "Brøyting" },
@@ -177,7 +177,7 @@ export default function NyttUtkall() {
                     >
                       <View style={[styles.boks, { borderColor: pa ? c.action : c.muted, backgroundColor: pa ? c.action : "transparent" }]}>{pa && <Ikon navn="hake" farge={c.onAction} str={16} />}</View>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: pa ? c.text : c.muted, fontSize: 17 }} numberOfLines={1}>{r.name}</Text>
+                        <Text style={{ color: pa ? c.text : c.muted, fontSize: 17 }} numberOfLines={2}>{r.name}</Text>
                         <Text style={{ color: c.muted, fontSize: 15 }} numberOfLines={1}>{dekket[r.id] ?? antallSteder(r)}</Text>
                       </View>
                     </Pressable>
@@ -243,10 +243,9 @@ export default function NyttUtkall() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 12 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   felt: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, fontSize: 17 },
   rute: { flexDirection: "row", alignItems: "center" },
-  ruteNavn: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16 },
+  ruteNavn: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingVertical: 8 },
   boks: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   sjafor: { maxWidth: "46%", flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 12, paddingRight: 16 },
   person: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
