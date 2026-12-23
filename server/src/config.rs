@@ -78,6 +78,28 @@ pub struct Config {
     #[arg(long, env = "INNLOGGING_URL")]
     pub innlogging_url: Option<String>,
 
+    /// Innlogging med Google. Nøklene lages i Google Cloud Console (se deploy/README.md). Uten dem er knappen skjult.
+    #[arg(long, env = "GOOGLE_CLIENT_ID")]
+    pub google_client_id: Option<String>,
+
+    #[arg(long, env = "GOOGLE_CLIENT_SECRET")]
+    pub google_client_secret: Option<String>,
+
+    /// Adressene hos Google. Byttes bare i tester.
+    #[arg(
+        long,
+        env = "GOOGLE_AUTH_URL",
+        default_value = "https://accounts.google.com/o/oauth2/v2/auth"
+    )]
+    pub google_auth_url: String,
+
+    #[arg(
+        long,
+        env = "GOOGLE_TOKEN_URL",
+        default_value = "https://oauth2.googleapis.com/token"
+    )]
+    pub google_token_url: String,
+
     /// Nettsidene som får sende «Book demo»-skjemaet hit, kommaseparert.
     /// For eksempel https://spjelkdrift.no,https://www.spjelkdrift.no.
     #[arg(long, env = "LEADS_ORIGINS", value_delimiter = ',')]

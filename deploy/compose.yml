@@ -35,6 +35,9 @@ services:
       APP_URL: ${APP_URL:-}
       # Passnøkler (Face ID) bindes til domenet. Byttes det, må alle legge til passnøkkelen på nytt.
       INNLOGGING_URL: https://${DOMAIN}
+      # Valgfri innlogging med Google.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Valgfri e-post (invitasjoner, svar til kunder).
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-}

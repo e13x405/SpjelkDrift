@@ -24,8 +24,11 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/logg-inn",
   component: Login,
-  // `til`: siden brukeren skulle til, f.eks. fra en QR-etikett. Bare stier i appen.
-  validateSearch: (s: Record<string, unknown>): { til?: string } => (typeof s.til === "string" && s.til.startsWith("/") && !s.til.startsWith("//") ? { til: s.til } : {}),
+  // `til`: siden brukeren skulle til, f.eks. fra en QR-etikett. Bare stier i appen. `google`: svaret fra innlogging med Google.
+  validateSearch: (s: Record<string, unknown>): { til?: string; google?: string } => ({
+    ...(typeof s.til === "string" && s.til.startsWith("/") && !s.til.startsWith("//") ? { til: s.til } : {}),
+    ...(typeof s.google === "string" ? { google: s.google } : {}),
+  }),
 });
 
 // Offentlig: kunden signerer en avtale fra en lenke, uten innlogging.
@@ -256,6 +259,8 @@ const bedriftRoute = createRoute({
 const kontoRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/innstillinger/konto",
+  // Svaret når man kommer tilbake fra Google.
+  validateSearch: (s: Record<string, unknown>): { google?: string } => (typeof s.google === "string" ? { google: s.google } : {}),
   component: lazyRouteComponent(() => import("./routes/Konto"), "Konto"),
 });
 
@@ -344,4 +349,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, ruterRoute, signerRoute, stedEditorRoute, turRoute };
+export { appRoute, byggetRoute, invitasjonRoute, kontoRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, ruterRoute, signerRoute, stedEditorRoute, turRoute };

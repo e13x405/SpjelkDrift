@@ -6,11 +6,7 @@
 //!
 //! Domenet kommer fra `INNLOGGING_URL` (eller `APP_URL`). Uten https er alt her slått av, og klientene viser ingen knapp.
 
-use std::{
-    collections::HashMap,
-    sync::{LazyLock, Mutex},
-    time::{Duration, Instant},
-};
+use std::sync::LazyLock;
 
 use axum::{
     Json,
@@ -32,14 +28,14 @@ use super::auth::{LoginResponse, UserDto, confirm_identity, start_session};
 use crate::{
     app::AppState,
     audit,
-    auth::{Client, CurrentUser},
+    auth::{Client, CurrentUser, pending::Pending},
     config::Config,
     db::scoped_tx,
     error::{AppError, AppResult, ErrorBody},
 };
 
-/// Adressen passnøklene er bundet til, eller `None` når de er av.
-fn address(cfg: &Config) -> Option<Url> {
+/// Adressen folk logger inn på, eller `None` når den ikke er trygg (https). Da er passnøkler og Google av.
+pub(super) fn address(cfg: &Config) -> Option<Url> {
     let sett = |v: &Option<String>| v.as_deref().map(str::trim).filter(|v| !v.is_empty()).map(String::from);
     let url = Url::parse(&sett(&cfg.innlogging_url).or_else(|| sett(&cfg.app_url))?).ok()?;
     let domene = url.domain()?;
@@ -54,37 +50,18 @@ fn webauthn(cfg: &Config) -> AppResult<Webauthn> {
         .map_err(|e| AppError::Other(anyhow::anyhow!("passnøkkel-oppsettet: {e}")))
 }
 
-/// Det som venter på svar fra enheten. Holdes i minnet, som tellingen av feilede innlogginger: en omstart betyr bare
-/// at man må trykke én gang til.
+/// Det som venter på svar fra enheten.
 enum Waiting {
     Login(DiscoverableAuthentication),
     Register(Uuid, PasskeyRegistration),
 }
 
-static WAITING: LazyLock<Mutex<HashMap<Uuid, (Instant, Waiting)>>> = LazyLock::new(Default::default);
-const GYLDIG: Duration = Duration::from_secs(5 * 60);
-/// Hvem som helst kan be om å logge inn, så listen kan ikke få vokse fritt.
-const MAKS_VENTER: usize = 10_000;
+static WAITING: LazyLock<Pending<Uuid, Waiting>> = LazyLock::new(Default::default);
 
 fn park(w: Waiting) -> Uuid {
-    let mut map = WAITING.lock().unwrap_or_else(|e| e.into_inner());
-    if map.len() >= MAKS_VENTER {
-        map.retain(|_, (t, _)| t.elapsed() < GYLDIG);
-        if map.len() >= MAKS_VENTER
-            && let Some(eldst) = map.iter().min_by_key(|(_, (t, _))| *t).map(|(id, _)| *id)
-        {
-            map.remove(&eldst);
-        }
-    }
     let id = Uuid::new_v4();
-    map.insert(id, (Instant::now(), w));
+    WAITING.put(id, w);
     id
-}
-
-/// Henter og fjerner, så hvert svar bare kan brukes én gang.
-fn take(id: Uuid) -> Option<Waiting> {
-    let (t, w) = WAITING.lock().unwrap_or_else(|e| e.into_inner()).remove(&id)?;
-    (t.elapsed() < GYLDIG).then_some(w)
 }
 
 fn expired() -> AppError {
@@ -103,6 +80,8 @@ fn to_json(v: impl Serialize) -> AppResult<Value> {
 pub struct LoginMethods {
     /// Adressen passnøkler virker på. Tom når de er av.
     pub passkey_url: Option<String>,
+    /// Google er satt opp.
+    pub google: bool,
 }
 
 /// Hvilke måter å logge inn på som er satt opp, i tillegg til passord.
@@ -111,6 +90,7 @@ pub struct LoginMethods {
 pub async fn methods(State(state): State<AppState>) -> Json<LoginMethods> {
     Json(LoginMethods {
         passkey_url: address(&state.cfg).map(|u| u.origin().ascii_serialization()),
+        google: super::google::setup(&state.cfg).is_some(),
     })
 }
 
@@ -158,7 +138,7 @@ pub async fn login_finish(
     Json(req): Json<PasskeyLogin>,
 ) -> AppResult<(CookieJar, Json<LoginResponse>)> {
     let webauthn = webauthn(&state.cfg)?;
-    let Some(Waiting::Login(venter)) = take(req.id) else {
+    let Some(Waiting::Login(venter)) = WAITING.take(&req.id) else {
         return Err(expired());
     };
     let svar: PublicKeyCredential = parse(req.credential)?;
@@ -301,7 +281,7 @@ pub async fn register_finish(
     Json(req): Json<PasskeyRegister>,
 ) -> AppResult<Json<PasskeyDto>> {
     let webauthn = webauthn(&state.cfg)?;
-    let venter = match take(req.id) {
+    let venter = match WAITING.take(&req.id) {
         Some(Waiting::Register(hvem, venter)) if hvem == user.id => venter,
         _ => return Err(expired()),
     };
