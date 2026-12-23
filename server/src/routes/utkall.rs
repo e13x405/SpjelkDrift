@@ -32,7 +32,7 @@ const REMIND_MIN: i32 = 5;
 const REMIND_LATER_MIN: i32 = 30;
 const SOON_HOURS: i64 = 2;
 /// Så lenge etter start gjelder utkallet. Deretter er natta over, enten alle svarte eller ikke.
-const VALID_HOURS: i64 = 12;
+pub const VALID_HOURS: i64 = 12;
 
 #[derive(Serialize, Deserialize, ToSchema, Clone, Copy, PartialEq, Eq, Debug)]
 #[serde(rename_all = "lowercase")]

@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Slett en rute
+- «Slett ruta» står nederst på ruta. Stedene, kjørte turer og rapporter beholdes, og ruta kan hentes tilbake nederst på
+  Ruter-siden. En rute som kjøres eller er kalt ut akkurat nå, kan ikke slettes.
+
 ### Ruter: alle rutene i ett kart
 - Ruter-siden er bygget på nytt. Kartet viser alle rutene med navn, og listen står ved siden av. Rutene som mangler
   sjåfør i dag, står øverst, så de som kjøres nå, med hvor langt de er kommet.

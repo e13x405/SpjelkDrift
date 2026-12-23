@@ -107,7 +107,7 @@ export function Turlogg() {
   const antallSjekk = (turer.data ?? []).filter((t) => t.to_check > 0).length;
   const kunSjekk = bareSjekk && antallSjekk > 0;
   const liste = useMemo(() => (turer.data ?? []).filter((t) => !kunSjekk || t.to_check > 0), [turer.data, kunSjekk]);
-  const ruteValg = useMemo(() => (ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name, ...(r.archived ? { detalj: "Arkivert" } : {}) })), [ruter.data]);
+  const ruteValg = useMemo(() => (ruter.data ?? []).map((r) => ({ id: r.id, navn: r.name, ...(r.archived ? { detalj: "Slettet" } : {}) })), [ruter.data]);
   const sjaforValg = useMemo(() => brukerValg(brukere.data), [brukere.data]);
   const stedValg = useMemo(
     () => (steder.data ?? []).map((s) => ({ id: s.id, navn: s.name, detalj: [s.customer_name, s.address].filter(Boolean).join(" · ") })),

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM callout_routes cr JOIN callouts c ON c.id = cr.callout_id\n                WHERE cr.route_id = $1 AND c.cancelled_at IS NULL\n                  AND now() < GREATEST(c.created_at, c.start_at) + make_interval(hours => $2)\n                  AND NOT EXISTS (SELECT 1 FROM trips t\n                                   WHERE t.route_id = $1 AND t.ended_at > c.created_at\n                                     AND t.started_at > c.created_at - make_interval(hours => $2))) AS \"x!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "x!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "404669ac644d14d487a193e9249bac5503b705b6e041c1450ddf3d82680ff3ee"
+}

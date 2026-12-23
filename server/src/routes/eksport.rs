@@ -74,9 +74,13 @@ const TABLES: &[(&str, &[&str], &str)] = &[
     ),
     (
         "ruter.csv",
-        &["rute", "nr", "sted"],
-        "SELECT r.name, (rs.position + 1)::text, s.name FROM routes r JOIN route_sites rs ON rs.route_id = r.id \
-         JOIN sites s ON s.id = rs.site_id ORDER BY r.name, rs.position",
+        &["rute", "nr", "sted", "arkivert"],
+        concat!(
+            "SELECT r.name, (rs.position + 1)::text, s.name, ",
+            t!("r.archived_at"),
+            " FROM routes r JOIN route_sites rs ON rs.route_id = r.id JOIN sites s ON s.id = rs.site_id ",
+            "ORDER BY r.name, r.id, rs.position"
+        ),
     ),
     (
         "objekter.csv",

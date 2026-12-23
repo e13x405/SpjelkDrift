@@ -433,7 +433,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   });
 
   const lagre = useMutation({
-    meta: { melding: (arkiv) => (arkiv ? "Ruten er arkivert" : "Ruten er lagret") },
+    meta: { melding: (arkiv) => (arkiv ? "Ruta er slettet" : "Ruten er lagret") },
     mutationFn: (archived: boolean) => lagreRute(rute?.id ?? null, {
         name: navn.trim(),
         site_ids: valgte,
@@ -857,7 +857,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                       </p>
                       <label className="flex min-h-12 items-center gap-2">
                         <input type="checkbox" checked={arkiverSammenslatt} onChange={(e) => setArkiverSammenslatt(e.target.checked)} />
-                        Arkiver «{sammenslatt.navn}» når jeg lagrer
+                        Slett «{sammenslatt.navn}» når jeg lagrer
                       </label>
                     </div>
                   )}
@@ -865,7 +865,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
               )}
               {rute && (
                 <SecondaryButton onClick={() => lagre.mutate(true)} disabled={lagre.isPending}>
-                  Arkiver ruten
+                  Slett ruta
                 </SecondaryButton>
               )}
               {rute && <RodeRapport ruteId={rute.id} ruteNavn={rute.name} />}

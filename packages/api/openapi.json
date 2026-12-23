@@ -11967,6 +11967,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Ruta kjøres eller er kalt ut, og kan ikke arkiveres nå",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }

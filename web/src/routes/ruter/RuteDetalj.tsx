@@ -2,6 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { Ikon } from "../../ikoner";
+import { bekreft } from "../../lib/bekreft";
 import { visMeter } from "../../lib/geo";
 import { avstandTil, naermesteRuter, stedPunkt, type Stedkart } from "../../lib/rute";
 import { sistTekst, visMinutter } from "../../lib/tekst";
@@ -11,6 +12,7 @@ import { Velger } from "../../Velger";
 import { useFlyttSted, useLeggPaRute } from "../kunder/leggPaRute";
 import { HvemKjorer } from "./HvemKjorer";
 import { Framdrift } from "./RuteListe";
+import { useSlettRute } from "./slettRute";
 
 /** Så nær må et sted uten rute ligge for at vi foreslår det her. */
 const NAER_M = 1000;
@@ -146,6 +148,34 @@ export function RuteDetalj({
           </ul>
         </section>
       )}
+
+      {leder && <Slett rute={r} tur={tur} ferdig={tilbake} />}
+    </div>
+  );
+}
+
+function Slett({ rute: r, tur, ferdig }: { rute: Rute; tur?: LiveTur; ferdig: () => void }) {
+  const slett = useSlettRute();
+  if (tur) return <p className="px-4 text-sm text-muted">Ruta kan slettes når {tur.user_name} er ferdig med turen.</p>;
+  const sjafor = (r.assignment_for_date ?? r.assignment).user_name;
+  const n = r.site_ids.length;
+  const detalj = [
+    n > 0 && (n === 1 ? "Stedet beholdes og kan legges på en annen rute." : `De ${n} stedene beholdes og kan legges på en annen rute.`),
+    sjafor && `${sjafor} ser den ikke lenger i appen.`,
+    "Kjørte turer og rapporter blir stående. Du kan hente ruta tilbake nederst på Ruter-siden.",
+  ];
+  return (
+    <div className="space-y-2">
+      <TextButton
+        className="text-crit!"
+        disabled={slett.isPending}
+        onClick={async () => {
+          if (await bekreft({ tekst: `Slette ${r.name}?`, detalj: detalj.filter(Boolean).join(" "), ja: "Slett ruta" })) slett.mutate(r, { onSuccess: ferdig });
+        }}
+      >
+        Slett ruta
+      </TextButton>
+      <ErrorText>{slett.error?.message}</ErrorText>
     </div>
   );
 }

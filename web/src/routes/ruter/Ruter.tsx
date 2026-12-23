@@ -16,6 +16,7 @@ import { iDag } from "./RodeRapport";
 import { RuteDetalj } from "./RuteDetalj";
 import { NyRute, RuteListe } from "./RuteListe";
 import { Ruteoversikt } from "./Ruteoversikt";
+import { SlettedeRuter } from "./SlettedeRuter";
 import { UtenRute } from "./UtenRute";
 
 export function Ruter() {
@@ -88,6 +89,7 @@ export function Ruter() {
         <Tom ikon="rute" tittel="Lag den første ruta" handling={leder && <NyRute />}>
           En rute er stedene én sjåfør tar på en tur, i rekkefølge.
         </Tom>
+        {leder && <SlettedeRuter />}
       </div>
     );
 
