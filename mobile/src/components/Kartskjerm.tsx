@@ -33,9 +33,9 @@ import { PosisjonVarsel } from "./PosisjonVarsel";
 import { erExpoGo } from "../lib/gps";
 import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
 import { lukkMelding, meld } from "../lib/melding";
-import { hvaErFeil } from "../lib/posisjonstilgang";
+import { hvaErFeil, kanLeses } from "../lib/posisjonstilgang";
 import { HAR_SATELLITT, useKartvalg, useVisMerker, type Kartlag } from "../lib/kartvalg";
-import { useKartPosisjon } from "../lib/kartposisjon";
+import { meter, useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, harVaertPaa, kamera, klartUnna, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
 import { lagOmrader, omradeKamera } from "../lib/omrade";
 import { synkNa } from "../lib/synk";
@@ -77,6 +77,9 @@ if (Platform.OS === "ios") KARTLAG.apple = { navn: "Apple Maps", maksZoom: 19 };
 // Få valg: med satellitt trengs ikke gråtonene.
 const kartlagListe = (["kart", HAR_SATELLITT ? "apple" : "graatone", "satellitt", "flyfoto"] as Kartlag[]).filter((k) => KARTLAG[k]);
 
+/** Så nær ruten må bilen være for at begge skal vises før turen. Lenger unna ville ruten blitt for liten. */
+const VIS_BILEN_M = 10_000;
+
 const NORGE = { latitude: 63.43, longitude: 10.4, latitudeDelta: 8, longitudeDelta: 8 };
 
 /** Så bredt tegnes sporet på området (m), før usikkerheten i GPS-en. */
@@ -107,14 +110,14 @@ const INGEN_VEIER: Rute["roads"] = [];
 export function Kartskjerm() {
   const { c, flis, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { tur, ruter, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { klar, tur, ruter, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
   const { ettKart } = useMeg();
   const valg = useStart();
   const { tilgang } = valg;
   /** Turen som nettopp ble avsluttet, med stedene slik de ble. */
   const [ferdigTur, setFerdigTur] = useState<(FerdigTur & { ruteId: string | null; stops: Stopp[] }) | null>(null);
   const kart = useRef<MapView>(null);
-  const { pos: posisjon, retning } = useKartPosisjon();
+  const { pos: posisjon, retning } = useKartPosisjon({ utenTur: klar && !tur, lov: !!tilgang && kanLeses(tilgang) });
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
   const [valgtLag, setLag] = useKartvalg();
   // Til sjåføren velger selv, følger kartet lys og mørk modus.
@@ -145,7 +148,7 @@ export function Kartskjerm() {
   useEffect(() => () => clearTimeout(arkVent.current), []);
   // Feltet øverst vokser når dekningen er borte, så kartet må vite hvor høyt det er.
   const [kortHoyde, setKortHoyde] = useState(70);
-  const kjorer = useKjorer(posisjon);
+  const kjorer = useKjorer(tur ? posisjon : null);
   // Sjåføren (eller passasjeren) kan åpne hele arket i fart. Det gjelder til bilen stopper.
   const [apnet, setApnet] = useState(false);
   // Steder bilen har kjørt fra uten at de er markert ferdig.
@@ -286,7 +289,7 @@ export function Kartskjerm() {
   useEffect(() => setFolg(true), [neste?.site_id]);
   const oversikt = !!linje && paaVei !== neste?.site_id;
 
-  // Før turen står kartet i ro med nord opp og viser hele ruten. Uten rute vises området rundt bilen.
+  // Før turen står kartet i ro med nord opp og viser hele ruten, og bilen når den er i nærheten. Uten rute vises området rundt bilen.
   const rutepunkter = useMemo(
     () => (tur || (!kartRute && !ferdigTur) ? [] : [...stops.map((s) => ({ lat: s.lat, lon: s.lon })), ...tegningspunkter(ruteTegning).map((p) => ({ lat: p.latitude, lon: p.longitude }))]),
     [tur, kartRute, ferdigTur, stops, ruteTegning],
@@ -296,7 +299,8 @@ export function Kartskjerm() {
     // Arket kan dras opp uten at kartet hopper: ruten vises for det lave arket.
     if (tur || !folg || arkHoyde === 0 || ark) return;
     const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde };
-    const punkter = rutepunkter.length > 0 ? rutepunkter : posisjon ? [posisjon] : stops;
+    const naerRuten = !!posisjon && rutepunkter.some((p) => meter(posisjon, p) < VIS_BILEN_M);
+    const punkter = rutepunkter.length > 0 ? (naerRuten ? [...rutepunkter, posisjon] : rutepunkter) : posisjon ? [posisjon] : stops;
     if (punkter.length === 0) return;
     const { mPerPunkt: _, ...mot } = punkterKamera(punkter, skjerm);
     kart.current?.animateCamera(mot, { duration: 600 });
