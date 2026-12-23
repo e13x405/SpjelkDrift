@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useApper } from "../lib/apper";
 import { api, orgStore } from "../lib/api";
+import { kollegerQuery, lagreTelefon } from "../lib/brukere";
 import { krev } from "../lib/drift";
 import { rolleTekst } from "../lib/kjerne";
 import { appRoute } from "../router";
@@ -36,7 +37,8 @@ function initialer(navn: string) {
 }
 
 export function Konto() {
-  const { me } = appRoute.useRouteContext();
+  const { me, orgId } = appRoute.useRouteContext();
+  const bedrift = me.organizations.find((o) => o.organization_id === orgId);
   const visKalender = me.organizations.some((o) => o.role !== "kunde");
   // Kalenderen viser oppgaver, og de hører til Bygg.
   const { bygg } = useApper();
@@ -70,6 +72,7 @@ export function Konto() {
                 <div className="truncate text-muted">{me.user.email}</div>
               </div>
             </div>
+            {bedrift && bedrift.role !== "kunde" && <MinTelefon id={me.user.id} bedrift={bedrift.organization_name} />}
             <h2 className="mt-6 mb-2 text-sm text-muted">Du er med i</h2>
             <ul className="divide-y divide-line">
               {me.organizations.map((o) => (
@@ -92,6 +95,48 @@ export function Konto() {
         {valgt === "konto" && <SlettKonto />}
       </Deler>
     </div>
+  );
+}
+
+/** Nummeret kollegene ser. Det gjelder bare bedriften man er inne i. */
+function MinTelefon({ id, bedrift }: { id: string; bedrift: string }) {
+  const qc = useQueryClient();
+  const kolleger = useQuery(kollegerQuery);
+  const lagret = kolleger.data?.find((k) => k.id === id)?.phone ?? "";
+  const [skrevet, setSkrevet] = useState<string | null>(null);
+  const verdi = skrevet ?? lagret;
+  const lagre = useMutation({
+    meta: { melding: "Nummeret er lagret" },
+    mutationFn: () => lagreTelefon(id, verdi),
+    onSuccess: async () => {
+      void qc.invalidateQueries({ queryKey: ["medlemmer"] });
+      await qc.invalidateQueries({ queryKey: ["kolleger"] });
+      setSkrevet(null);
+    },
+  });
+  // SpjelkDrift-support får ikke se numre.
+  if (!kolleger.isSuccess) return null;
+  return (
+    <form
+      className="mt-6 space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        lagre.mutate();
+      }}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-[1_1_220px] sm:max-w-xs">
+          <Field label="Telefon" type="tel" autoComplete="tel" value={verdi} onChange={(e) => (lagre.reset(), setSkrevet(e.target.value))} />
+        </div>
+        {verdi.trim() !== lagret && (
+          <SecondaryButton type="submit" disabled={lagre.isPending}>
+            Lagre
+          </SecondaryButton>
+        )}
+      </div>
+      <p className="text-sm text-muted">Ansatte i {bedrift} ser nummeret og kan ringe deg. Kunder ser det ikke.</p>
+      <ErrorText>{lagre.error?.message}</ErrorText>
+    </form>
   );
 }
 

@@ -107,6 +107,8 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
   const [kunde, setKunde] = useState(sted?.customer_id ?? kundeId ?? "");
   const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
   const [notat, setNotat] = useState(sted?.note ?? "");
+  const [kontakt, setKontakt] = useState(sted?.contact_name ?? "");
+  const [kontaktTlf, setKontaktTlf] = useState(sted?.contact_phone ?? "");
   const [tid, setTid] = useState(sted?.plan_minutes ? String(sted.plan_minutes) : "");
   // Adressen er nok til å plassere stedet. Tegner man i kartet, er det tegningen som gjelder.
   const [adressepunkt, setAdressepunkt] = useState<[number, number] | null>(null);
@@ -118,7 +120,7 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
     () => (ruter.data ?? []).filter((r) => !r.archived).map((r) => ({ id: r.id, navn: r.name, detalj: [r.assignment.user_name, `${r.site_ids.length} steder`].filter(Boolean).join(" · ") })),
     [ruter.data],
   );
-  const bilde = JSON.stringify([navn, type, adresse, kunde, rute, radius, notat, tid, tegning.geometri]);
+  const bilde = JSON.stringify([navn, type, adresse, kunde, rute, radius, notat, kontakt, kontaktTlf, tid, tegning.geometri]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
   const [leggTilNeste, setLeggTilNeste] = useState(false);
@@ -195,6 +197,8 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
         address: adresse.trim() || null,
         customer_id: kunde || null,
         radius_m: Number(radius) || null,
+        contact_name: kontakt.trim() || null,
+        contact_phone: kontaktTlf.trim() || null,
         note: notat.trim() || null,
         plan_minutes: Number(tid) || null,
         geometry: { ...g },
@@ -226,6 +230,8 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
         address: sted!.address,
         customer_id: sted!.customer_id,
         radius_m: sted!.radius_m,
+        contact_name: sted!.contact_name,
+        contact_phone: sted!.contact_phone,
         note: sted!.note,
         plan_minutes: sted!.plan_minutes,
         geometry: sted!.geometry,
@@ -387,6 +393,14 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
           />
           <ErrorText>{nyKunde.error?.message}</ErrorText>
           {!sted && ruteValg.length > 0 && <Velger etikett="Rute" husk="rute" tomValg="Velg senere" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={setRute} />}
+          <details open={!!sted?.contact_phone}>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Egen kontaktperson for stedet</summary>
+            <div className="flex flex-col gap-4 pt-2">
+              <Field label="Navn" value={kontakt} maxLength={120} placeholder="F.eks. vaktmesteren" onChange={(e) => setKontakt(e.target.value)} />
+              <Field label="Telefon" type="tel" value={kontaktTlf} required={!!kontakt.trim()} onChange={(e) => setKontaktTlf(e.target.value)} />
+              <p className="text-sm text-muted">Sjåføren kan ringe rett fra appen. Er feltene tomme, brukes kontaktpersonen til kunden.</p>
+            </div>
+          </details>
           <details className="group" open={!!sted?.note || !!sted?.plan_minutes}>
             <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">
               Notat og flere valg

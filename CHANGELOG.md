@@ -24,6 +24,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   punktet eller tegne veien eller plassen.
 - Har en privatkunde adresse, er stedet ferdig utfylt når du kommer til det.
 - Velg ruta mens du lager stedet. «Lagre og legg til neste» gir et tomt skjema med samme kunde og rute.
+### Lettere å ringe rett person
+- Ansatte kan legge inn telefonnummeret sitt og se numrene til hverandre. I appen ligger «Ring en kollega» under «Meg»,
+  også uten datadekning. Lederen kan legge inn numre under Folk på web. Kunder og innleide ser dem ikke.
+- Kunden kan ha en kontaktperson, og et sted kan ha sin egen, for eksempel en vaktmester. Sjåføren ringer rett fra
+  stedet eller fra infoen på turen.
 
 ### Kortere vei inn i appen
 - Nytt passord skrives én gang, med «Vis» ved siden av, i stedet for to ganger.

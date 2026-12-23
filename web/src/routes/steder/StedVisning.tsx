@@ -11,7 +11,7 @@ import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { avtalerQuery, ruterQuery } from "../../lib/drift";
 import { sistTekst, stedMal, stedTypeNavn, visMinutter } from "../../lib/tekst";
 import type { Sted } from "../../lib/typer";
-import { ErrorText, MedSidekolonne, PageHeader, SecondaryButton } from "../../ui";
+import { ErrorText, MedSidekolonne, PageHeader, SecondaryButton, Telefon } from "../../ui";
 import { Historikk } from "../Historikk";
 import { useLeggPaRute } from "../kunder/leggPaRute";
 import { BrannvernPanel } from "./BrannvernPanel";
@@ -138,6 +138,14 @@ function Fakta({ sted }: { sted: Sted }) {
       ) : null,
     ],
     ["Kunde", sted.customer_id ? null : mangler("Ingen kunde er valgt")],
+    [
+      "Kontakt",
+      sted.contact && (
+        <>
+          {sted.contact.name} <Telefon nr={sted.contact.phone} />
+        </>
+      ),
+    ],
     ["Adresse", sted.address],
     ["Type", [stedTypeNavn(sted.kind), stedMal(sted)].filter(Boolean).join(", ")],
     ["Tar vanligvis", tid ? visMinutter(tid) : null],

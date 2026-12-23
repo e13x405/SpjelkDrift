@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE memberships m SET phone = $3\n             FROM memberships f\n            WHERE f.organization_id = m.organization_id AND f.user_id = m.user_id\n              AND m.organization_id = $1 AND m.user_id = $2 AND m.role <> 'kunde'\n        RETURNING f.phone IS DISTINCT FROM m.phone AS \"changed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "changed!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9ab8df9a07b8f546a110646daa58d4980c65e2df6fe9c5b1cb0a1f628ec58c86"
+}

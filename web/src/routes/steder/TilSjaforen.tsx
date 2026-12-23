@@ -243,6 +243,8 @@ function Notat({ sted }: { sted: Sted }) {
         name: sted.name,
         kind: sted.kind,
         address: sted.address,
+        contact_name: sted.contact_name,
+        contact_phone: sted.contact_phone,
         customer_id: sted.customer_id,
         radius_m: sted.radius_m,
         note: note || null,

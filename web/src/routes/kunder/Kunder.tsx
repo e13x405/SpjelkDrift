@@ -96,7 +96,7 @@ export function Kunder() {
           if (aktuelle.length === 0) return [];
         }
         const kundeTekst = kunde
-          ? [kunde.name, kunde.address, kunde.customer_number, kunde.email, kunde.phone, kunde.note, kundeTyper.find((t) => t.verdi === kunde.kind)?.navn, avtalt].filter(Boolean).join(" ")
+          ? [kunde.name, kunde.address, kunde.customer_number, kunde.contact_name, kunde.email, kunde.phone, kunde.note, kundeTyper.find((t) => t.verdi === kunde.kind)?.navn, avtalt].filter(Boolean).join(" ")
           : "Uten kunde";
         const smalt = vis === "uten-rute" || arkiv;
         const hele = { kunde, steder: aktuelle, antall: mine.length, avtalt, apen: smalt };
@@ -106,7 +106,7 @@ export function Kunder() {
         if (paNavn.length > 0) return [{ ...hele, steder: paNavn, apen: true }];
         if (passer({ id: "", navn: kundeTekst }, sok)) return [hele];
         const treff = aktuelle.filter((s) =>
-          passer({ id: s.id, navn: s.name, detalj: [kundeTekst, s.address, s.note, stedTypeNavn(s.kind), ...(ruterPerSted.get(s.id) ?? [])].filter(Boolean).join(" ") }, sok),
+          passer({ id: s.id, navn: s.name, detalj: [kundeTekst, s.address, s.contact_name, s.contact_phone, s.note, stedTypeNavn(s.kind), ...(ruterPerSted.get(s.id) ?? [])].filter(Boolean).join(" ") }, sok),
         );
         return treff.length > 0 ? [{ ...hele, steder: treff, apen: true }] : [];
       }),
