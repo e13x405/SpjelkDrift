@@ -1,4 +1,5 @@
-// Ett kart i fullskjerm, før, under og etter turen. Uten tur viser det hele ruten i ro, og arket har «Start tur» (StartArk).
+// Ett kart i fullskjerm, før, under og etter turen. Uten tur viser det hele ruten i ro med «Start tur» nederst (StartArk),
+// som spør om jobben og ruten (StartFlyt).
 // Når turen starter, zoomer det samme kartet inn på bilen og viser veien til neste sted.
 // Det er ingen meny. Appen spør selv når bilen kjører fra et sted, aktiviteten velges før turen starter, og
 // kamera og pluss ligger på kartet. Arket nederst er lavt; dratt opp viser det søk, stedene og «Avslutt turen».
@@ -27,6 +28,7 @@ import { Skuff } from "./Skuff";
 import { StedInfo } from "./StedInfo";
 import { StedPunkter } from "./StedPunkter";
 import { StartArk, type FerdigTur } from "./StartArk";
+import { StartFlyt } from "./StartFlyt";
 import { Steder } from "./TurArk";
 import { StoppMarkor } from "./StoppMarkor";
 import { MykInn } from "./MykInn";
@@ -136,6 +138,8 @@ export function Kartskjerm() {
   const { tilgang } = valg;
   /** Turen som nettopp ble avsluttet, med stedene slik de ble. */
   const [ferdigTur, setFerdigTur] = useState<(FerdigTur & { ruteId: string | null; stops: Stopp[] }) | null>(null);
+  /** Velger sjåføren jobb og rute? Ligger oppå kartet til turen er i gang. */
+  const [startes, setStartes] = useState(false);
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon({ utenTur: klar && !tur, lov: !!tilgang && kanLeses(tilgang) });
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -501,6 +505,9 @@ export function Kartskjerm() {
     ? (valg.ubesvarteUtkall[0]?.id ?? (ferdigTur ? "ferdig" : "start"))
     : bekreftNa ? "bekreft" : sporOm && !hoppet ? "sporsmal" : hoppet ? "hoppet" : enkel ? "fart" : `sted-${neste?.site_id}-${paaStedet}`;
 
+  /** Før turen ligger bare knappen oppå kartet, uten ark. */
+  const bareKnapp = arkNokkel === "start";
+
   const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth };
   const graa = { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.glove };
   const ikonknapp = (navn: IkonNavn, etikett: string, onPress: () => void, aktiv = false) => (
@@ -794,9 +801,9 @@ export function Kartskjerm() {
             <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
           )}
         </View>
-        <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
+        <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[bareKnapp ? styles.bareKnapp : [styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }], { paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         {!tur ? (
-          <StartArk valg={valg} ferdig={ferdigTur} onSettFerdig={() => setFerdigTur(null)} apen={ark} onApen={setArk} maksHoyde={skjermHoyde * 0.34} />
+          <StartArk valg={valg} ferdig={ferdigTur} onSettFerdig={() => setFerdigTur(null)} onStart={() => setStartes(true)} />
         ) : bekreftNa ? (
           <View style={styles.sporsmal}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Du er ikke ved</Text>
@@ -965,7 +972,7 @@ export function Kartskjerm() {
           </Skuff>
         )}
         {/* Fyller under arket mens det glir ned til en lavere høyde. */}
-        <View pointerEvents="none" style={[styles.under, { backgroundColor: c.surface }]} />
+        {!bareKnapp && <View pointerEvents="none" style={[styles.under, { backgroundColor: c.surface }]} />}
         </View>
       </MyktArk>}
 
@@ -980,6 +987,8 @@ export function Kartskjerm() {
           onAvslutt={() => void avsluttTuren()}
         />
       )}
+
+      {startes && <StartFlyt valg={valg} fraY={skjermHoyde - Math.max(inn.bottom, 12) - 8 - size.primaryButton} onLukk={() => setStartes(false)} />}
     </View>
   );
 }
@@ -1002,6 +1011,7 @@ const styles = StyleSheet.create({
   bunn: { position: "absolute", left: 0, right: 0, bottom: 0 },
   under: { position: "absolute", top: "100%", left: 0, right: 0, height: 600 },
   ark: { borderCurve: "continuous", paddingHorizontal: 20, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  bareKnapp: { paddingHorizontal: 16 },
   kartfot: { marginHorizontal: 8, marginBottom: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6 },
   logo: { paddingLeft: 5, paddingRight: 8, paddingVertical: 4, borderRadius: 8 },
   kreditering: { flexShrink: 1, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },

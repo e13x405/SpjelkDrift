@@ -4,9 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
-### Lettere å velge jobb og rute før turen
-- Brøyting, strøing og annet står framme som tydelige valg, og startknappen sier hva du starter, for eksempel «Start strøing».
-- «Bytt rute» står rett ved navnet på ruten. Bildet ditt, som åpner «Meg», er flyttet opp til knappene på kartet.
+### Ny start på turen i appen
+- Kartet har bare «Start tur». Så spør appen om én ting om gangen: hva du skal gjøre, og hvilken rute. Trykk på ruten, så
+  er turen i gang.
+- Traktoren på bildene brøyter eller strør, og kjører fram den neste siden. Bildet av ruten vokser og blir kartet.
+- Rutene vises med kart, og ruten din ligger øverst. Bildet ditt, som åpner «Meg», ligger blant knappene på kartet.
 
 ### Appen har fått et løft i utseendet
 - Stedene på kartet har samme nummer som i listen, så du ser rekkefølgen før du starter. Ferdige steder får grønn hake.

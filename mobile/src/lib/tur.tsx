@@ -36,8 +36,8 @@ type TurTilstand = {
   /** Det turen gjelder. Velges før start, gjelder hele turen og huskes til neste. */
   aktivitet: Aktivitet;
   velgAktivitet: (a: Aktivitet) => Promise<void>;
-  /** Starter turen. `maal` er et sted sjåføren vil kjøre til utenom ruta. */
-  start: (rute: Rute | null, maal?: Sted, hjelper?: Hjelper) => Promise<string | null>;
+  /** Starter turen. `maal` er et sted sjåføren vil kjøre til utenom ruta. `jobb` trengs når den velges i samme trykk. */
+  start: (rute: Rute | null, maal?: Sted, hjelper?: Hjelper, jobb?: Aktivitet) => Promise<string | null>;
   /** Kollegaen turen hjelper, eller null. */
   hjelper: Hjelper | null;
   /** Stedet sjåføren har valgt som neste, når hen ikke følger rekkefølgen. */
@@ -273,7 +273,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         velgSted(sted.id);
       },
       hjelper: hjelping && hjelping.egen === tur?.id ? hjelping : null,
-      async start(rute, maal, hjelper) {
+      async start(rute, maal, hjelper, jobb = aktivitet) {
         const ny: lager.LokalTur = {
           id: Crypto.randomUUID(),
           started_at: new Date().toISOString(),
@@ -288,7 +288,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         if (!gps.ok) return gps.melding;
         setModus(gps.modus);
         // Starten i køen først. Finnes turen uten den, tror synken at serveren kjenner turen, og punktene blir avvist.
-        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: aktivitet, helps: hjelper?.tripId });
+        await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: jobb, helps: hjelper?.tripId });
         await lager.lagreTur(ny);
         const kollega = hjelper ? { ...hjelper, egen: ny.id } : null;
         setHjelping(kollega);
