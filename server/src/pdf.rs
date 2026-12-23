@@ -37,6 +37,7 @@ pub mod color {
     pub const MUTED: &str = "#666A70";
     pub const LINE: &str = "#E4E6EA";
     pub const ACTION: &str = "#0AA2D0";
+    pub const ON_ACTION: &str = "#04212C";
     /// Lysegrå flate, brukt bak tabelloverskrifter.
     pub const SURFACE: &str = "#F7F8FA";
     pub const LINK: &str = "#006E8F";
@@ -213,6 +214,8 @@ pub struct MapDrawing {
     pub gaps: Vec<Vec<(f32, f32)>>,
     /// Merker med nummer eller uten tekst.
     pub markers: Vec<(f32, f32, String)>,
+    /// Skjæret der bilen sist var: et punkt litt før, som gir retningen, og selve punktet.
+    pub blade: Option<((f32, f32), (f32, f32))>,
     /// Hvor mange meter kartet er bredt, til målestokken.
     pub width_m: f32,
 }
@@ -313,6 +316,7 @@ pub struct Pdf {
     y: f32,
     org_logo: Option<OrgLogo>,
     branded: bool,
+    blade: bool,
 }
 
 fn rgb(hex: &str) -> rgb::Color {
@@ -338,6 +342,7 @@ impl Pdf {
             y: TOP,
             org_logo: None,
             branded: true,
+            blade: false,
         }
     }
 
@@ -572,13 +577,28 @@ impl Pdf {
         }
         self.y = y0 + left_h.max(y - y0) + 14.0;
         let y = self.y;
-        self.ops().push(Op::Rect {
-            x: MARGIN,
-            y,
-            w: CONTENT_W,
-            h: 1.5,
-            color: color::ACTION,
-        });
+        if self.blade {
+            let (mid, gap) = (MARGIN + CONTENT_W / 2.0, 18.0);
+            for x in [MARGIN, mid + gap] {
+                self.ops().push(Op::Rect {
+                    x,
+                    y,
+                    w: CONTENT_W / 2.0 - gap,
+                    h: 1.5,
+                    color: color::ACTION,
+                });
+            }
+            let blade = blade_mark(mid, y + 0.75, 10.0, 0.0, color::ACTION);
+            self.ops().push(blade);
+        } else {
+            self.ops().push(Op::Rect {
+                x: MARGIN,
+                y,
+                w: CONTENT_W,
+                h: 1.5,
+                color: color::ACTION,
+            });
+        }
         self.y += 22.0;
     }
 
@@ -752,6 +772,13 @@ impl Pdf {
     /// bunntekst med sidetall. Den profilerte malen er standard (`branded` er bare igjen for lesbarhetens skyld).
     pub fn branded(&mut self) {
         self.branded = true;
+    }
+
+    /// Profilen med skjæret: bedriften står alene øverst, skjæret fra logoen står i streken under, og
+    /// SpjelkDrift-logoen står i bunnteksten. Må kalles før `letterhead`.
+    pub fn blade(&mut self) {
+        self.branded = false;
+        self.blade = true;
     }
 
     /// Uten stripe og logo, for etiketter og andre ark som skal skjæres eller limes.
@@ -978,6 +1005,14 @@ impl Pdf {
                 color: color::BG,
                 text: label.clone(),
             });
+        }
+        if let Some((from, to)) = map.blade {
+            let (x, y) = (x0 + to.0 * w, y0 + to.1 * h);
+            let angle = ((to.0 - from.0) * w).atan2((from.1 - to.1) * h);
+            for (r, color) in [(9.0, color::BG), (7.8, color::ACTION)] {
+                ops.push(Op::Dot { x, y, r, color });
+            }
+            ops.push(blade_mark(x, y, 4.2, angle, color::ON_ACTION));
         }
         // Målestokk: en rund lengde på høyst 90 punkter.
         let max_m = 90.0 * map.width_m / w;
@@ -1273,6 +1308,28 @@ impl Pdf {
                 draw(&mut s, &fonts, &logo, &icon, self.org_logo.as_ref(), op);
             }
             let page_no = format!("Side {} av {}", i + 1, total);
+            let mut footer = self.footer.clone();
+            if self.blade
+                && let Some((before, after)) = self.footer.split_once("SpjelkDrift")
+            {
+                // Logoen står der navnet ellers står i bunnteksten.
+                let h = 15.0;
+                let x = MARGIN + text_width(before, Weight::Regular, 8.0) + 3.0;
+                let w = h * LOGO_SIZE.0 / LOGO_SIZE.1;
+                let y = PAGE_H - 36.0;
+                draw(&mut s, &fonts, &logo, &icon, None, &Op::Logo { x, y: y - 10.5, h });
+                let text = after.trim_start().to_string();
+                let after = Op::Text {
+                    x: x + w + 5.0,
+                    y,
+                    weight: Weight::Regular,
+                    size: 8.0,
+                    color: color::MUTED,
+                    text,
+                };
+                draw(&mut s, &fonts, &logo, &icon, None, &after);
+                footer = before.to_string();
+            }
             for op in [
                 Op::Text {
                     x: MARGIN,
@@ -1280,7 +1337,7 @@ impl Pdf {
                     weight: Weight::Regular,
                     size: 8.0,
                     color: color::MUTED,
-                    text: self.footer.clone(),
+                    text: footer,
                 },
                 Op::Text {
                     x: PAGE_W - MARGIN - text_width(&page_no, Weight::Regular, 8.0),
@@ -1297,6 +1354,21 @@ impl Pdf {
             page.finish();
         }
         doc.finish().map_err(|e| anyhow::anyhow!("kunne ikke lage PDF: {e:?}"))
+    }
+}
+
+/// Skjæret fra logoen, `half` punkter til hver side og dreid `angle` radianer med klokka fra rett opp.
+fn blade_mark(x: f32, y: f32, half: f32, angle: f32, color: &'static str) -> Op {
+    let (sin, cos) = angle.sin_cos();
+    let line = [(-1.0, 0.43), (0.0, -0.43), (1.0, 0.43)]
+        .map(|(dx, dy)| (dx * half, dy * half))
+        .map(|(dx, dy)| (x + dx * cos - dy * sin, y + dx * sin + dy * cos));
+    Op::Lines {
+        lines: vec![line.to_vec()],
+        width: half * 0.42,
+        color,
+        opacity: 1.0,
+        dashed: false,
     }
 }
 
@@ -1498,6 +1570,7 @@ mod tests {
             ("muted", color::MUTED),
             ("line", color::LINE),
             ("action", color::ACTION),
+            ("onAction", color::ON_ACTION),
             ("surface", color::SURFACE),
             ("link", color::LINK),
             ("ok", color::OK),

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { Knapp } from "../components/Knapp";
-import { Logo } from "../components/Logo";
+import { Logo, SkjaerScene } from "../components/Logo";
 import { PassordFelt } from "../components/PassordFelt";
 import { api, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
@@ -59,6 +59,10 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.screen, { backgroundColor: c.bg }]}>
+      {/* Krymper når tastaturet eller en beskjed trenger plassen. */}
+      <View style={[styles.scene, { backgroundColor: c.accentBg }]}>
+        <SkjaerScene />
+      </View>
       <View style={styles.form}>
         <View style={styles.topp}>
           <Logo hoyde={44} />
@@ -120,9 +124,10 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: "center", padding: 24 },
-  form: { gap: 16, width: "100%", maxWidth: 440, alignSelf: "center" },
-  topp: { marginBottom: 24 },
+  screen: { flex: 1 },
+  scene: { flex: 1, maxHeight: 300, overflow: "hidden" },
+  form: { gap: 16, width: "100%", maxWidth: 488, alignSelf: "center", padding: 24, paddingBottom: 32 },
+  topp: { marginBottom: 8 },
   tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8 },
   felt: { gap: 6 },
   etikett: { fontSize: 14, fontWeight: "600" },

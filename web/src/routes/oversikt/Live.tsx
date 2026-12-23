@@ -1,5 +1,6 @@
 // Sesong › Live: hvem er ute, hva gjenstår og hva er forsinket. Oppdateres av seg selv (polling).
 // Hovedhandlingen er «Kall ut sjåfører». Det som trenger lederen ellers, ligger på Hjem.
+import { kartmerke } from "@spjelkdrift/theme";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { FeatureCollection, Geometry } from "geojson";
@@ -17,6 +18,7 @@ import { ErrorText, hovedKnappKlasse, Laster, PageHeader } from "../../ui";
 import { stedGeometri } from "../steder/felles";
 import { FerdigeTurer, IkkeStartet, IngenUte, TurRad } from "./LiveListe";
 import { initialer } from "../../Profilbilde";
+import { retningFraSpor } from "../../lib/retning";
 
 /** Ruter uten tur så lenge regnes som ikke startet, og turer så gamle hører til i Turlogg. */
 const VAKT_MS = 12 * 60 * 60_000;
@@ -204,19 +206,35 @@ function stederMedTilstand(steder: Sted[], turer: LiveTur[], valgt: LiveTur | nu
 
 const ringFarge = { ok: "border-bg", warn: "border-warn", crit: "border-crit" } as const;
 
+/** Skjæret foran sirkelen, i enheter der 1 er én piksel fra midten av bilen. */
+const SKJAER = "M-14 -20L0 -32L14 -20";
+const SKJAER_VALGT = "M-14 -24L0 -36L14 -24";
+
 function Bil({ tur, valgt }: { tur: LiveTur; valgt: boolean }) {
   const v = varsel(tur);
+  const spor = useQuery(sporQuery(tur.trip_id));
+  const retning = retningFraSpor(spor.data?.geometry as Geometry | null | undefined);
+  // Kjører bilen sørover, står skjæret under sirkelen. Da flyttes navnet over.
+  const sorover = retning != null && retning > 90 && retning < 270;
   return (
     // Bare sirkelen teller når markøren plasseres, så den står midt på bilen. Navnet henger under.
     <div className="relative">
+      {retning != null && (
+        <svg aria-hidden="true" viewBox="-40 -40 80 80" className="pointer-events-none absolute top-1/2 left-1/2 size-20 -translate-1/2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <g transform={`rotate(${Math.round(retning)})`}>
+            <path d={valgt ? SKJAER_VALGT : SKJAER} stroke={kartmerke.dempet} strokeWidth="10" />
+            <path d={valgt ? SKJAER_VALGT : SKJAER} className="stroke-on-action" strokeWidth="5.5" />
+          </g>
+        </svg>
+      )}
       <span
         className={
-          "grid place-items-center rounded-full border-[3px] bg-action font-semibold text-on-action " + ringFarge[v?.tone ?? "ok"] + (valgt ? " size-12" : " size-10 text-sm")
+          "relative grid place-items-center rounded-full border-[3px] bg-action font-semibold text-on-action " + ringFarge[v?.tone ?? "ok"] + (valgt ? " size-12" : " size-10 text-sm")
         }
       >
         {initialer(tur.user_name)}
       </span>
-      <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded-full bg-bg px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-text">
+      <span className={"absolute left-1/2 -translate-x-1/2 rounded-full bg-bg px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-text " + (sorover ? "bottom-full mb-1" : "top-full mt-1")}>
         {tur.user_name.split(" ")[0]}
         {tur.activity && tur.activity !== "broyting" ? ` · ${aktivitetNavn[tur.activity]}` : ""}
       </span>

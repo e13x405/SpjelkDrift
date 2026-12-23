@@ -3,6 +3,7 @@ import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { meQuery } from "../lib/queries";
+import { SkjaerScene } from "../Skjaer";
 import { ErrorText, Field, PrimaryButton, SecondaryButton } from "../ui";
 
 export function Login() {
@@ -60,8 +61,9 @@ export function Login() {
   }
 
   return (
-    <main className="grid min-h-full place-items-center p-6">
-      <div className="w-full max-w-sm space-y-3">
+    <main className="flex min-h-full flex-col">
+      <SkjaerScene className="h-36 shrink-0 sm:h-52" />
+      <div className="mx-auto w-full max-w-sm space-y-3 px-6 py-8 sm:px-0 sm:py-12">
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
         <h1 className="mb-6">
           <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />

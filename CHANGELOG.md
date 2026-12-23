@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Logoen og skjæret flere steder
+- Bilen i kartet er nå skjæret fra logoen, og det peker dit bilen kjører. På web har hver sjåfør skjæret foran seg.
+- Siden kunden åpner og turrapporten har skjæret øverst og logoen nederst. Bedriftens navn står alene på toppen.
+- Logoen står i hjørnet av kartet i appen og øverst på web. Innloggingen har fått skjæret over seg.
+
 ### Kartet følger bilen uten å hakke
 - Kart og bilmerke beveger seg i samme takt hele veien, også når du svinger og når farten endrer seg.
 - På iPhone peker bilmerket nå riktig vei når kartet står med nord opp, som inne på en plass.

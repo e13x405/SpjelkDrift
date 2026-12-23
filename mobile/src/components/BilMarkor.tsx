@@ -1,4 +1,4 @@
-// Bilen på kartet: en pil som viser kjøreretningen (en prikk til vi vet retningen). Flyttes i samme takt som
+// Bilen på kartet: skjæret fra logoen, vendt dit bilen kjører (en prikk til vi vet retningen). Flyttes i samme takt som
 // kartet (useKartglid.ts). Egen komponent, så bare den tegnes på nytt mens den glir.
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
@@ -12,7 +12,7 @@ import { paaFoto, useTheme } from "../lib/theme";
 const DREI_SELV = Platform.OS === "ios";
 
 export function BilMarkor({ glid }: { glid: Kartglid }) {
-  const { flis } = useTheme();
+  const { c, flis } = useTheme();
   const [vist, setVist] = useState<{ bil: Bil; kartretning: number } | null>(null);
   useEffect(() => glid.lytt((bil, kartretning) => setVist({ bil, kartretning })), [glid]);
   if (!vist) return null;
@@ -22,7 +22,7 @@ export function BilMarkor({ glid }: { glid: Kartglid }) {
   const grader = bil.retning ?? 0;
   return (
     <Marker
-      key={harRetning ? "pil" : "prikk"}
+      key={harRetning ? "skjaer" : "prikk"}
       coordinate={{ latitude: bil.lat, longitude: bil.lon }}
       anchor={{ x: 0.5, y: 0.5 }}
       flat
@@ -32,9 +32,9 @@ export function BilMarkor({ glid }: { glid: Kartglid }) {
     >
       <View style={DREI_SELV && harRetning && { transform: [{ rotate: `${grader - kartretning}deg` }] }}>
         {harRetning ? (
-          <Svg width={40} height={40} viewBox="0 0 40 40">
-            <Circle cx={20} cy={20} r={19} fill={paaFoto.kant} stroke={flis.bla} strokeWidth={0.75} />
-            <Path d="M20 7.5 L29 29 L20 24.5 L11 29 Z" fill={flis.bla} strokeLinejoin="round" />
+          <Svg width={48} height={48} viewBox="0 0 48 48">
+            <Circle cx={24} cy={24} r={22} fill={c.action} stroke={paaFoto.kant} strokeWidth={3} />
+            <Path d="M13 29 L24 18.5 L35 29" fill="none" stroke={c.onAction} strokeWidth={5.5} strokeLinecap="round" strokeLinejoin="round" />
           </Svg>
         ) : (
           <Svg width={24} height={24} viewBox="0 0 24 24">
