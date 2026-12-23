@@ -87,8 +87,7 @@ export default function Ring() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <Tilbake />
-        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>{innleid ? "Nummeret ditt" : "Ring en kollega"}</Text>
+        <Tilbake tittel={innleid ? "Nummeret ditt" : "Ring en kollega"} />
         {!innleid && alle && grupper.length === 0 && (
           <Tom ikon="telefon" tittel="Ingen numre ennå" tekst="Kollegene legger inn nummeret sitt her, eller lederen gjør det på web." />
         )}
@@ -134,7 +133,6 @@ export default function Ring() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8, paddingHorizontal: 4 },
   felt: { paddingHorizontal: 16, fontSize: 17 },
   note: { fontSize: 15, paddingHorizontal: 16, marginTop: 8 },
 });

@@ -42,8 +42,7 @@ export default function Varsler() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold} refreshControl={<RefreshControl refreshing={laster} onRefresh={hent} />}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>Varsler</Text>
+        <Tilbake tittel="Varsler" />
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
         {liste?.items.length === 0 && <Tom ikon="bjelle" tittel="Ingen varsler" />}
         {!!liste?.items.length && (
@@ -71,7 +70,6 @@ export default function Varsler() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 8 },
-  tittel: { fontSize: 34, fontWeight: "700", letterSpacing: -0.8, marginBottom: 4 },
   prikk: { width: 10, height: 10, borderRadius: 5 },
   merknad: { padding: 12, fontSize: 15 },
 });

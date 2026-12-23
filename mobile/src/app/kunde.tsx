@@ -15,6 +15,7 @@ import { apneFil, apnePdf } from "../lib/pdf";
 import { registrerPush } from "../lib/push";
 import { api, baseUrl, hentLegitimasjon, useSession } from "../lib/session";
 import { useTheme } from "../lib/theme";
+import { klokke } from "../lib/klokke";
 
 type Side = Schemas["CustomerPage"];
 type Type = "ekstra_tur" | "melding";
@@ -23,10 +24,10 @@ function naar(iso: string): string {
   const d = new Date(iso);
   const idag = new Date();
   const igaar = new Date(idag.getTime() - 86_400_000);
-  const klokke = d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
-  if (d.toDateString() === idag.toDateString()) return `i dag kl. ${klokke}`;
-  if (d.toDateString() === igaar.toDateString()) return `i går kl. ${klokke}`;
-  return `${d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${klokke}`;
+  const kl = klokke(d);
+  if (d.toDateString() === idag.toDateString()) return `i dag kl. ${kl}`;
+  if (d.toDateString() === igaar.toDateString()) return `i går kl. ${kl}`;
+  return `${d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${kl}`;
 }
 
 function dato(iso: string): string {

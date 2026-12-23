@@ -8,7 +8,7 @@ import { AKTIVITETER, sesongdrift, type Kollega, type Sted } from "../lib/sesong
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
-import { klokke, mittSvar } from "../lib/utkall";
+import { mittSvar } from "../lib/utkall";
 import { antallSteder, naar, omRuten, ruteMerke, tildeling, type useStart } from "../lib/useStart";
 import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
@@ -17,6 +17,7 @@ import { Rad } from "./Liste";
 import { Profilbilde } from "./Profilbilde";
 import { Skuff } from "./Skuff";
 import { UtkallSvar } from "./UtkallSvar";
+import { klokke } from "../lib/klokke";
 
 /** Turen som nettopp ble avsluttet. */
 export type FerdigTur = { navn: string; om: string };

@@ -54,8 +54,7 @@ export default function HendelseSkjerm() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Tilbake />
-        <Text style={[styles.tittel, { color: c.text }]}>{h?.title ?? "Hendelse"}</Text>
+        <Tilbake tittel={h?.title ?? "Hendelse"} />
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
         {h && (
           <>
@@ -77,6 +76,5 @@ export default function HendelseSkjerm() {
 
 const styles = StyleSheet.create({
   innhold: { padding: 16, paddingTop: 4, gap: 4 },
-  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
   merknad: { padding: 12, fontSize: 15, marginTop: 8 },
 });

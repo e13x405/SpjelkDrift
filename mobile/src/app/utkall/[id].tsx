@@ -19,7 +19,8 @@ import { api } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
 import { useMeg } from "../../lib/useMeg";
 import { minDel } from "../../lib/useStart";
-import { harSvart, hentSjaforer, klokke, meldSett, mittSvar, svarPaaUtkall } from "../../lib/utkall";
+import { harSvart, hentSjaforer, meldSett, mittSvar, svarPaaUtkall } from "../../lib/utkall";
+import { klokke } from "../../lib/klokke";
 
 type Utkall = Schemas["Callout"];
 
@@ -82,8 +83,7 @@ export default function UtkallSkjerm() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={styles.innhold}>
-        <Tilbake />
-        <Text accessibilityRole="header" style={[styles.tittel, { color: c.text }]}>{tittel}</Text>
+        <Tilbake tittel={tittel} />
         {feil && <Text style={[styles.merknad, { color: c.crit, backgroundColor: c.critBg, borderRadius: radius.control }]}>{feil}</Text>}
         {!u && !feil && <ActivityIndicator color={c.muted} style={{ marginTop: 40 }} />}
         {u && (
@@ -232,8 +232,7 @@ function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; m
 }
 
 const styles = StyleSheet.create({
-  innhold: { padding: 16, paddingTop: 4, gap: 4 },
-  tittel: { fontSize: 28, fontWeight: "700", letterSpacing: -0.6 },
+  innhold: { padding: 16, paddingTop: 4, paddingBottom: 24, gap: 4 },
   merknad: { padding: 12, fontSize: 15, marginTop: 8 },
   bunn: { padding: 16, paddingBottom: 8, gap: 12 },
   valg: { paddingHorizontal: 12, paddingBottom: 12, gap: 4 },
