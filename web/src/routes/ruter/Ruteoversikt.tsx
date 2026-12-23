@@ -36,7 +36,8 @@ export function Ruteoversikt({
   utenRute: Sted[];
   valgt: Rute | null;
   visUten: boolean;
-  tur?: LiveTur;
+  /** Turen som pågår på den valgte ruta, så det som er kjørt blir grønt. */
+  tur?: { stops: (Pick<LiveTur["stops"][number], "site_id" | "status"> & { here?: boolean })[] };
   pekt: string | null;
   onPek: (id: string | null) => void;
   apentSted: string | null;
@@ -86,7 +87,7 @@ export function Ruteoversikt({
     [valgt],
   );
 
-  const geometrier = (r: Rute) => [...r.site_ids.map((id) => stedGeometri(steder.get(id)!)), ...r.roads.map((v) => v.geometry as unknown as Geometry)];
+  const geometrier = (r: Rute) => [...r.site_ids.flatMap((id) => steder.get(id) ?? []).map(stedGeometri), ...r.roads.map((v) => v.geometry as unknown as Geometry)];
   const alt = useMemo(() => (klar ? avgrensning([...ruter.flatMap(geometrier), ...utenRute.map(stedGeometri)]) : null), [klar, ruter, steder, utenRute]);
   const zoomTil = useMemo(() => {
     const punkt = apentSted && !valgt ? stedPunkt(steder.get(apentSted)) : null;

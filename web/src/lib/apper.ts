@@ -31,3 +31,16 @@ export function useByggtillegg() {
   const t = { brannvern: har("brannvern"), vedlikehold: har("vedlikehold"), feilmelding: har("feilmelding") };
   return { ...t, noen: t.brannvern || t.vedlikehold || t.feilmelding };
 }
+
+/** Hva rollen får gjøre. Serveren håndhever det samme; her brukes det til å ikke vise eller hente det som er sperret. */
+export function useRolle() {
+  const { orgId } = appRoute.useRouteContext();
+  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
+  const rolle = org.data?.role;
+  const leder = erLeder(rolle);
+  const feltet = rolle === "feltarbeider" || rolle === "leverandor";
+  // Rapporten for et sted viser alles arbeid, og de i felten ser bare sitt eget.
+  return { klar: !org.isPending, leder, kanKjore: leder || feltet, kanLageRapport: !!rolle && !feltet };
+}
+
+export const erLeder = (rolle: string | undefined) => rolle === "administrator" || rolle === "driftsleder";

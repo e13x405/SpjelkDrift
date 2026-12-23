@@ -3,13 +3,14 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
 import { aFakturereQuery, snofallQuery } from "./afakturere";
-import { appeneFra } from "./apper";
+import { appeneFra, erLeder } from "./apper";
 import { profilQuery } from "./avtaler";
 import { invitasjonerQuery, medlemmerQuery } from "./brukere";
 import {
   alleKunderQuery,
   alleRuterQuery,
   alleStederQuery,
+  aktivTurQuery,
   avtalerQuery,
   heltSporQuery,
   kunderQuery,
@@ -33,32 +34,37 @@ interface Sted {
 
 const dag = (n = 0) => isoDato(plussDager(new Date(), n));
 
+/** Kunder, avtaler, Live og brukerlisten er bare for ledere. Før rollen er lest hentes de ikke på forhånd. */
+const forLeder = (qc: QueryClient, orgId: string) => erLeder(qc.getQueryData(orgQuery(orgId).queryKey)?.role);
+
 /** Uten bedrift (ny bruker, support som er avsluttet) er det ingenting å hente. */
 const naar = (hent: (qc: QueryClient, s: Sted, orgId: string) => void) => (s: Sted) => {
   if (s.context.orgId) hent(s.context.queryClient, s, s.context.orgId);
 };
 
-function kundelister(qc: QueryClient) {
-  void qc.prefetchQuery(kunderQuery);
+function kundelister(qc: QueryClient, _s: Sted, orgId: string) {
   void qc.prefetchQuery(stederQuery);
-  void qc.prefetchQuery(avtalerQuery);
   void qc.prefetchQuery(ruterQuery);
+  if (!forLeder(qc, orgId)) return;
+  void qc.prefetchQuery(kunderQuery);
+  void qc.prefetchQuery(avtalerQuery);
 }
 
 export const forhand = {
   hjem: naar((qc, _s, orgId) => {
-    // Hjem ser ulik ut etter hva bedriften bruker. Bare siden for Sesong hentes på forhånd.
+    // Hjem ser ulik ut etter hva bedriften bruker. Bare sidene for Sesong hentes på forhånd.
     void qc
       .ensureQueryData(orgQuery(orgId))
       .then((org) => {
         const a = appeneFra(org.modules);
-        if (!a.sesong || a.bygg || a.penger || a.mannskap) return;
-        void qc.prefetchQuery(liveQuery);
+        const leder = erLeder(org.role);
+        if (!a.sesong || (leder && (a.bygg || a.penger || a.mannskap))) return;
         void qc.prefetchQuery(ruterDatoQuery(dag()));
         void qc.prefetchQuery(turloggQuery(dag(-6), dag()));
-        if (org.role !== "administrator" && org.role !== "driftsleder") return;
         void qc.prefetchQuery(utkallQuery(dag(-1)));
         void qc.prefetchQuery(stederQuery);
+        if (!leder) return void qc.prefetchQuery(aktivTurQuery);
+        void qc.prefetchQuery(liveQuery);
         void qc.prefetchQuery(kunderQuery);
         void qc.prefetchQuery(avtalerQuery);
       })
@@ -70,14 +76,16 @@ export const forhand = {
     void qc.prefetchQuery(ruterDatoQuery(dag()));
     void qc.prefetchQuery(turloggQuery(dag(-1), dag()));
   }),
-  utkall: naar((qc) => {
+  utkall: naar((qc, _s, orgId) => {
     void qc.prefetchQuery(utkallQuery(dag(-7)));
+    if (!forLeder(qc, orgId)) return;
     void qc.prefetchQuery(liveQuery);
     void qc.prefetchQuery(ruterDatoQuery(dag()));
   }),
-  ruter: naar((qc) => {
+  ruter: naar((qc, _s, orgId) => {
     void qc.prefetchQuery(ruterDatoQuery(dag()));
     void qc.prefetchQuery(stederQuery);
+    if (!forLeder(qc, orgId)) return;
     void qc.prefetchQuery(liveQuery);
     void qc.prefetchQuery(turloggQuery(sesongStart(), dag()));
     void qc.prefetchQuery(brukereQuery);
@@ -89,10 +97,10 @@ export const forhand = {
     void qc.prefetchQuery(medlemmerQuery);
     void qc.prefetchQuery(maskinerQuery);
   }),
-  turlogg: naar((qc, { location: { search } }) => {
+  turlogg: naar((qc, { location: { search } }, orgId) => {
     const tekst = (v: unknown) => (typeof v === "string" ? v : undefined);
     void qc.prefetchQuery(turloggQuery(dag(-6), dag(), { rute: tekst(search.rute), sted: tekst(search.sted) }));
-    void qc.prefetchQuery(brukereQuery);
+    if (forLeder(qc, orgId)) void qc.prefetchQuery(brukereQuery);
     void qc.prefetchQuery(stederQuery);
     void qc.prefetchQuery(alleRuterQuery);
     const id = tekst(search.id);
@@ -107,8 +115,8 @@ export const forhand = {
       .then(([siste]) => siste && qc.prefetchQuery(aFakturereQuery(siste.from, siste.to)))
       .catch(() => {});
   }),
-  kunder: naar((qc, { location: { search } }) => {
-    if (search.vis !== "arkiv") return kundelister(qc);
+  kunder: naar((qc, s, orgId) => {
+    if (s.location.search.vis !== "arkiv" || !forLeder(qc, orgId)) return kundelister(qc, s, orgId);
     void qc.prefetchQuery(alleKunderQuery);
     void qc.prefetchQuery(alleStederQuery);
     void qc.prefetchQuery(avtalerQuery);

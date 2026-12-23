@@ -95,7 +95,7 @@ export function RuteListe({
           <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
             {g.rader.map(({ r, sted }) => (
               <li key={r.id}>
-                <Rad rute={r} sted={sted} tur={ute.get(r.id)} sist={sist.get(r.id)} turerKlare={turerKlare} pekt={pekt === r.id} onPek={onPek} onVelg={onVelg} />
+                <Rad rute={r} leder={leder} sted={sted} tur={ute.get(r.id)} sist={sist.get(r.id)} turerKlare={turerKlare} pekt={pekt === r.id} onPek={onPek} onVelg={onVelg} />
               </li>
             ))}
           </ul>
@@ -109,6 +109,7 @@ export function RuteListe({
 
 function Rad({
   rute: r,
+  leder,
   sted,
   tur,
   sist,
@@ -118,6 +119,7 @@ function Rad({
   onVelg,
 }: {
   rute: Rute;
+  leder: boolean;
   sted?: string;
   tur?: LiveTur;
   sist?: string;
@@ -150,7 +152,7 @@ function Rad({
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{r.name}</span>
           <span className={"block truncate text-sm " + (navn ? "text-muted" : "text-crit")}>
-            {sted ? `Har ${sted}` : `${navn ?? "Velg sjåfør"}${byttet && navn ? ", bare i dag" : ""}`}
+            {sted ? `Har ${sted}` : `${navn ?? (leder ? "Velg sjåfør" : "Ingen sjåfør")}${byttet && navn ? ", bare i dag" : ""}`}
           </span>
         </span>
         <span className="tall shrink-0 text-right text-sm text-muted">

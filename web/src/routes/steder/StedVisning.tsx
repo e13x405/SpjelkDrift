@@ -6,7 +6,7 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { stedLag } from "../../kart/lag";
 import { StedMerker } from "../../kart/StedMerker";
-import { useApper, useByggtillegg } from "../../lib/apper";
+import { useApper, useByggtillegg, useRolle } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { avtalerQuery, ruterQuery } from "../../lib/drift";
 import { sistTekst, stedMal, stedTypeNavn, visMinutter } from "../../lib/tekst";
@@ -27,6 +27,7 @@ import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
 
 export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane: StedFane; endre: () => void }) {
   const { bygg } = useApper();
+  const { leder, kanLageRapport } = useRolle();
   const tillegg = useByggtillegg();
   // En fane som hører til noe bedriften ikke har, faller tilbake til oversikten.
   const fane = (valgtFane === "dokumenter" && !bygg) || (valgtFane === "aktivitet" && !tillegg.noen) ? "oversikt" : valgtFane;
@@ -35,22 +36,22 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
     <div className="space-y-5">
       <PageHeader
         over={
-          sted.customer_id ? (
+          leder && sted.customer_id ? (
             <Link to="/kunder/$id" params={{ id: sted.customer_id }} className="inline-flex min-h-12 items-center text-link hover:underline">
               ‹ {sted.customer_name}
             </Link>
           ) : (
             <Link to="/kunder" className="inline-flex min-h-12 items-center text-link hover:underline">
-              ‹ Steder og kunder
+              ‹ {leder ? "Steder og kunder" : "Steder"}
             </Link>
           )
         }
         title={sted.name}
       >
-        <SecondaryButton onClick={endre}>Endre stedet</SecondaryButton>
+        {leder && <SecondaryButton onClick={endre}>Endre stedet</SecondaryButton>}
       </PageHeader>
       <StedFaner stedId={sted.id} aktiv={fane} />
-      {sted.archived && <p className="rounded-control bg-warn-bg px-4 py-3 text-sm text-warn">Stedet er arkivert. Velg «Endre stedet» for å hente det fram igjen.</p>}
+      {sted.archived && <p className="rounded-control bg-warn-bg px-4 py-3 text-sm text-warn">Stedet er arkivert.{leder && " Velg «Endre stedet» for å hente det fram igjen."}</p>}
 
       {fane === "oversikt" && (
         <MedSidekolonne
@@ -64,10 +65,12 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
                   <ByggetPanel stedId={sted.id} />
                 </div>
               )}
-              <div className="space-y-4 rounded-card bg-surface p-5">
-                <Rapport stedId={sted.id} stedNavn={sted.name} />
-                <Historikk entity="site" id={sted.id} />
-              </div>
+              {kanLageRapport && (
+                <div className="space-y-4 rounded-card bg-surface p-5">
+                  <Rapport stedId={sted.id} stedNavn={sted.name} />
+                  <Historikk entity="site" id={sted.id} />
+                </div>
+              )}
             </>
           }
         >
@@ -93,7 +96,8 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
 }
 
 function Fakta({ sted }: { sted: Sted }) {
-  const avtaler = useQuery(avtalerQuery);
+  const { leder } = useRolle();
+  const avtaler = useQuery({ ...avtalerQuery, enabled: leder });
   const ruter = useQuery(ruterQuery);
   const legg = useLeggPaRute();
   const aktive = (ruter.data ?? []).filter((r) => !r.archived);
@@ -118,7 +122,7 @@ function Fakta({ sted }: { sted: Sted }) {
       ) : ruter.isSuccess && !sted.archived ? (
         <span className="flex flex-wrap items-center gap-3">
           {mangler("Ikke på rute")}
-          {aktive.length > 0 && (
+          {leder && aktive.length > 0 && (
             <select
               aria-label="Legg på rute"
               value=""
@@ -137,7 +141,8 @@ function Fakta({ sted }: { sted: Sted }) {
         </span>
       ) : null,
     ],
-    ["Kunde", sted.customer_id ? null : mangler("Ingen kunde er valgt")],
+    // Lederen har kunden som lenke øverst på siden.
+    ["Kunde", !leder ? sted.customer_name : sted.customer_id ? null : mangler("Ingen kunde er valgt")],
     [
       "Kontakt",
       sted.contact && (

@@ -6,14 +6,20 @@ import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
 import { stedLag } from "../../kart/lag";
 import { PunktIkon, PunktPrikk, StedMerker } from "../../kart/StedMerker";
+import { useRolle } from "../../lib/apper";
 import { bekreft } from "../../lib/bekreft";
 import { lagreSted, leggIListe } from "../../lib/drift";
 import { lagrePortkode, lagrePunkt, portkoderQuery, punktTekst, punktType, punktTyper, slettPunkt, visSkjulte, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
 import type { Sted } from "../../lib/typer";
+import { appRoute } from "../../router";
 import { ErrorText, SecondaryButton, TextArea, TextButton } from "../../ui";
 import { stederSomGeoJson } from "./felles";
 
 export function TilSjaforen({ sted }: { sted: Sted }) {
+  const { me } = appRoute.useRouteContext();
+  const { leder, kanKjore } = useRolle();
+  // Sjåføren kan merke noe nytt, men bare rette det hen selv har lagt inn.
+  const kanRette = (p: StedPunkt) => leder || (kanKjore && p.created_by === me.user.id);
   const qc = useQueryClient();
   const [verktoy, setVerktoy] = useState<PunktType | null>(null);
   const [valgt, setValgt] = useState<string | null>(null);
@@ -60,7 +66,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
   return (
     <div className="flex min-h-0 flex-1 flex-wrap items-stretch gap-5">
       <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-3 self-start sm:sticky sm:top-0">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-card bg-surface p-2">
+        {kanKjore && <div className="flex flex-wrap items-center gap-1.5 rounded-card bg-surface p-2">
           {punktTyper.map((t) => (
             <button
               key={t.verdi}
@@ -76,7 +82,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
           <p className="w-full px-2 pb-1 text-[13px] leading-5 text-muted" aria-live="polite">
             {verktoy ? `${punktType(verktoy).hjelp} Det lagres med en gang.` : "Velg hva du vil merke, og klikk i kartet. Trykk på et merke for å se eller endre det, og dra det for å flytte det."}
           </p>
-        </div>
+        </div>}
         <div className="relative flex h-[calc(100vh-17rem)] min-h-[400px] flex-col">
           <Kart className="flex-1" avgrens={omfang} markor={verktoy ? "crosshair" : undefined}>
             <GeoJsonLag id="stedet" data={flate} lag={stedLag("stedet")} />
@@ -85,6 +91,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
               punkter={sted.points}
               valgt={valgt}
               onVelg={setValgt}
+              kanFlytte={kanRette}
               onFlytt={(p, lon, lat) => {
                 settPunkter((l) => l.map((x) => (x.id === p.id ? { ...x, lon, lat } : x)));
                 lagre.mutate({ id: p.id, body: { kind: p.kind, note: p.note, lat, lon } });
@@ -96,6 +103,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
             <PunktKort
               key={valgtPunkt.id}
               punkt={valgtPunkt}
+              kanRette={kanRette(valgtPunkt)}
               opptatt={lagre.isPending || slett.isPending}
               onLagre={(note) => lagre.mutate({ id: valgtPunkt.id, body: { kind: valgtPunkt.kind, lat: valgtPunkt.lat, lon: valgtPunkt.lon, note } })}
               onSlett={async () => {
@@ -108,8 +116,17 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
       </div>
 
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 self-start xl:max-w-md">
-        <Notat key={`notat-${sted.id}`} sted={sted} />
-        <Portkode key={sted.id} stedId={sted.id} />
+        {leder ? (
+          <Notat key={`notat-${sted.id}`} sted={sted} />
+        ) : (
+          sted.note && (
+            <section className="rounded-card bg-surface p-4">
+              <h2 className="font-semibold">Notat</h2>
+              <p className="mt-1 whitespace-pre-line">{sted.note}</p>
+            </section>
+          )
+        )}
+        {kanKjore && <Portkode key={sted.id} stedId={sted.id} kanEndre={leder} />}
         <section className="rounded-card bg-surface p-4">
           <h2 className="font-semibold">Merket i kartet</h2>
           <ErrorText>{lagre.error?.message ?? slett.error?.message}</ErrorText>
@@ -135,7 +152,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
           <ErrorText>{vis.error?.message}</ErrorText>
           <p className="mt-1 text-sm text-muted">
             {fraVegvesenet.length > 0
-              ? "Prikkene er registrert på veiene her, men ikke sett over. Sjåføren ser dem også. Trykk på en prikk for å bekrefte eller skjule den. Kummene er mest sluk, og noen kan mangle."
+              ? `Prikkene er registrert på veiene her, men ikke sett over. ${leder ? "Sjåføren ser dem også. Trykk på en prikk for å bekrefte eller skjule den. " : ""}Kummene er mest sluk, og noen kan mangle.`
               : "Fartshumper og kummer på veiene hentes av seg selv, i løpet av et par minutter etter at stedet er lagret. Det er ingen her nå som ikke er sett over."}
           </p>
           {fraVegvesenet.length > 0 && (
@@ -151,7 +168,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
               })}
             </ul>
           )}
-          {sted.hidden_points > 0 && (
+          {leder && sted.hidden_points > 0 && (
             <div className="mt-1 flex items-center justify-between gap-3">
               <span className="text-sm text-muted">{sted.hidden_points} skjult</span>
               <TextButton onClick={() => vis.mutate()} disabled={vis.isPending}>
@@ -184,7 +201,7 @@ function VisValgt({ punkt }: { punkt?: StedPunkt }) {
 }
 
 /** Det valgte merket, oppå kartet: hva det er, hvem som la det inn, og forklaringen sjåføren får. */
-function PunktKort({ punkt, opptatt, onLagre, onSlett, onLukk }: { punkt: StedPunkt; opptatt: boolean; onLagre: (note: string) => void; onSlett: () => void; onLukk: () => void }) {
+function PunktKort({ punkt, kanRette, opptatt, onLagre, onSlett, onLukk }: { punkt: StedPunkt; kanRette: boolean; opptatt: boolean; onLagre: (note: string) => void; onSlett: () => void; onLukk: () => void }) {
   const [tekst, setTekst] = useState(punkt.note ?? "");
   const type = punktType(punkt.kind);
   const endret = tekst.trim() !== (punkt.note ?? "");
@@ -202,7 +219,8 @@ function PunktKort({ punkt, opptatt, onLagre, onSlett, onLukk }: { punkt: StedPu
           <Ikon navn="fjern" />
         </button>
       </div>
-      <input
+      {!kanRette && punkt.note && <p className="mt-2">{punkt.note}</p>}
+      {kanRette && <><input
         aria-label={`Forklaring til ${type.navn}`}
         value={tekst}
         maxLength={200}
@@ -227,7 +245,7 @@ function PunktKort({ punkt, opptatt, onLagre, onSlett, onLukk }: { punkt: StedPu
             Stemmer
           </SecondaryButton>
         )}
-      </div>
+      </div></>}
     </section>
   );
 }
@@ -271,7 +289,7 @@ function Notat({ sted }: { sted: Sted }) {
 }
 
 /** Koden er skjult til man ber om den, så den ikke står på skjermen når noen ser over skulderen. */
-function Portkode({ stedId }: { stedId: string }) {
+function Portkode({ stedId, kanEndre }: { stedId: string; kanEndre: boolean }) {
   const qc = useQueryClient();
   const koder = useQuery(portkoderQuery);
   const lagret = koder.data?.find((k) => k.site_id === stedId)?.code ?? "";
@@ -316,15 +334,18 @@ function Portkode({ stedId }: { stedId: string }) {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="tall min-w-0 flex-1 text-lg font-semibold break-all">{vis ? lagret : "••••"}</span>
           <TextButton onClick={() => setVis((v) => !v)}>{vis ? "Skjul" : "Vis"}</TextButton>
-          <TextButton onClick={() => setNy(lagret)}>Endre</TextButton>
+          {kanEndre && <TextButton onClick={() => setNy(lagret)}>Endre</TextButton>}
         </div>
       ) : (
-        koder.isSuccess && (
+        koder.isSuccess &&
+        (kanEndre ? (
           <SecondaryButton className="mt-3" onClick={() => setNy("")}>
             <Ikon navn="pluss" />
             Legg til kode
           </SecondaryButton>
-        )
+        ) : (
+          <p className="mt-2">Ingen kode er lagt inn.</p>
+        ))
       )}
     </section>
   );
