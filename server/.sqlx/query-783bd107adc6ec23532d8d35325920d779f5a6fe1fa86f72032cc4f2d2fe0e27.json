@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO route_nights (organization_id, route_id, night, user_id, equipment_id)\n           SELECT $1, r.id, $3, $4, CASE WHEN n.route_id IS NULL THEN r.default_equipment_id ELSE n.equipment_id END\n             FROM routes r LEFT JOIN route_nights n ON n.route_id = r.id AND n.night = $3\n            WHERE r.id = $2\n              AND CASE WHEN n.route_id IS NULL THEN r.default_user_id ELSE n.user_id END IS DISTINCT FROM $4\n           ON CONFLICT (route_id, night) DO UPDATE SET user_id = excluded.user_id\n           RETURNING route_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "route_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "783bd107adc6ec23532d8d35325920d779f5a6fe1fa86f72032cc4f2d2fe0e27"
+}

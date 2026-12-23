@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE callout_answers SET escalated_at = now()\n            WHERE callout_id = $1 AND user_id = ANY($2) AND escalated_at IS NULL\n              AND reminded_at <= now() - make_interval(mins => $3)\n        RETURNING user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f13288351aff33cca1513b1017c4181dfe32bf8105934fa420a58c632d925651"
+}

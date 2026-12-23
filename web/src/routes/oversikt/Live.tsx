@@ -52,8 +52,11 @@ export const Oppdatert = ({ tid }: { tid: number }) => (
   </span>
 );
 
-/** Tallene, kartet og listene. Brukes av Live og av Hjem mens det brøytes. `forst` står øverst ved siden av kartet. */
-export function LiveInnhold({ turer, leder, forst }: { turer: LiveTur[]; leder: boolean; forst?: ReactNode }) {
+/**
+ * Tallene, kartet og listene. Brukes av Live og av Hjem mens det brøytes. `forst` står øverst ved siden av kartet, og
+ * `iUtkall` er rutene som alt vises der.
+ */
+export function LiveInnhold({ turer, leder, forst, iUtkall = [] }: { turer: LiveTur[]; leder: boolean; forst?: ReactNode; iUtkall?: string[] }) {
   const steder = useQuery(stederQuery);
   const ruter = useQuery({ ...ruterDatoQuery(dato(new Date())), refetchInterval: 60_000 });
   const siste = useQuery({ ...turloggQuery(dato(new Date(Date.now() - 864e5)), dato(new Date())), refetchInterval: 60_000 });
@@ -131,7 +134,7 @@ export function LiveInnhold({ turer, leder, forst }: { turer: LiveTur[]; leder: 
             </section>
           )}
           {turer.length === 0 && <IngenUte siste={ferdige.length > 0 ? [] : (siste.data ?? []).slice(0, 5)} />}
-          {vaktIGang && <IkkeStartet ruter={ikkeStartet} leder={leder} />}
+          {vaktIGang && <IkkeStartet ruter={ikkeStartet.filter((r) => !iUtkall.includes(r.id))} leder={leder} />}
           <FerdigeTurer turer={ferdige} />
         </div>
       </div>

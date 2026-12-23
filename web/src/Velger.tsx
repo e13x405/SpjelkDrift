@@ -66,6 +66,7 @@ export function Velger({
   plassholder = "Søk …",
   tomEtterValg = false,
   autoFocus,
+  skjulEtikett = false,
 }: {
   etikett: string;
   valg: Valg[];
@@ -83,6 +84,8 @@ export function Velger({
   /** For «legg til»-felt: tøm og bli stående etter valg, så neste kan velges med en gang. */
   tomEtterValg?: boolean;
   autoFocus?: boolean;
+  /** Når raden rundt alt sier hva feltet er. Skjermlesere får etiketten uansett. */
+  skjulEtikett?: boolean;
 }) {
   const id = useId();
   const listeId = `${id}-liste`;
@@ -192,7 +195,7 @@ export function Velger({
   return (
     <div className="relative">
       <label className="block" htmlFor={id}>
-        <span className="mb-1 block text-sm text-muted">{etikett}</span>
+        <span className={skjulEtikett ? "sr-only" : "mb-1 block text-sm text-muted"}>{etikett}</span>
       </label>
       <div className="relative">
         <input

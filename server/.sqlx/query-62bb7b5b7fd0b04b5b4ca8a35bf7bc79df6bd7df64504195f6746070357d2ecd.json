@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.message, c.activity, c.start_at, c.cancelled_at, c.created_at,\n                  u.name AS \"created_by_name?\", c.route_id, r.name AS \"route_name?\",\n                  ARRAY(SELECT s.name FROM sites s WHERE s.id = ANY(c.site_ids) ORDER BY s.name) AS \"site_names!\"\n             FROM callouts c\n             LEFT JOIN users u ON u.id = c.created_by\n             LEFT JOIN routes r ON r.id = c.route_id\n            WHERE ($1::uuid IS NULL OR c.id = $1)\n              AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM callout_answers a WHERE a.callout_id = c.id AND a.user_id = $2))\n              -- Et avlyst utkall skal ikke dukke opp hos sjåføren, men varselet om det kan åpnes.\n              AND ($1::uuid IS NOT NULL OR $2::uuid IS NULL OR c.cancelled_at IS NULL)\n              AND ($3::date IS NULL OR (c.created_at AT TIME ZONE 'Europe/Oslo')::date >= $3)\n              AND ($4::date IS NULL OR (c.created_at AT TIME ZONE 'Europe/Oslo')::date <= $4)\n            ORDER BY c.created_at DESC\n            LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "message",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "activity",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "start_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 4,
+        "name": "cancelled_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "created_by_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "route_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 8,
+        "name": "route_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "site_names!",
+        "type_info": "TextArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "62bb7b5b7fd0b04b5b4ca8a35bf7bc79df6bd7df64504195f6746070357d2ecd"
+}

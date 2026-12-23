@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM memberships m JOIN users u ON u.id = m.user_id\n            WHERE m.organization_id = $1 AND m.user_id = ANY($2) AND u.disabled_at IS NULL\n              AND m.role IN ('administrator', 'driftsleder', 'feltarbeider', 'leverandor')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9715d24276a9714286b23bf9a718128bdb338c2c131e42cfc5ff6fb734997414"
+}

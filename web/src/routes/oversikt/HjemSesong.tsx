@@ -1,4 +1,5 @@
 // Hjem for bedrifter som bare har Sesong. Siden følger det som skjer, uten at den lastes på nytt:
+// - Er noen kalt ut, står rutene med svarene øverst til alle er ute.
 // - Er noen ute, er den som Live: hvordan går det, kartet og sjåførene.
 // - Er ingen ute, handler den om å være klar til neste snøfall: det som bør ordnes, hvem som kjører, og siste brøyting.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,10 +12,13 @@ import { erGlemt, overskrift, sorterTurer, visMinutter } from "../../lib/live";
 import { klokke, visBelop } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { TurOppsummering } from "../../lib/typer";
+import { utkallMangler, utkallOverskrift, utkallRader } from "@spjelkdrift/api";
+import { utkallQuery } from "../../lib/utkall";
 import { ErrorText, hovedKnappKlasse, Laster, PageHeader, TextButton } from "../../ui";
 import { Hurtiglenker } from "./Hurtiglenker";
 import { KomIGang } from "./KomIGang";
 import { LiveInnhold, Oppdatert } from "./Live";
+import { Tavle } from "../utkall/Tavle";
 import { FerdigRad, Gruppe, radKlasse } from "./LiveListe";
 import { OppgaveListe, useOppgaver } from "./Oppgaver";
 import { RuteRad } from "./RuteRad";
@@ -40,7 +44,10 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
 
   const ute = useMemo(() => sorterTurer((live.data ?? []).filter((t) => !erGlemt(t))), [live.data]);
   const glemte = useMemo(() => (live.data ?? []).filter(erGlemt), [live.data]);
-  const o = useOppgaver({ ute, glemte, turer: logg.data ?? [], visMangler: !deler.skjult("uten-rute"), pa: leder });
+  const utkall = useQuery({ ...utkallQuery(isoDato(plussDager(new Date(), -1))), enabled: leder });
+  // Utkall som pågår, med det som ennå ikke er ute på veien. Når alle kjører, er det kartet som teller.
+  const pagar = (utkall.data ?? []).filter((u) => u.active).map((u) => ({ u, rader: utkallRader(u) })).filter((x) => x.rader.some((r) => r.tilstand !== "ute" && r.tilstand !== "ferdig"));
+  const o = useOppgaver({ glemte, turer: logg.data ?? [], visMangler: !deler.skjult("uten-rute"), pa: leder });
 
   // Når noen starter eller avslutter, er turloggen ny også.
   const antall = live.data?.length;
@@ -51,8 +58,11 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
   }, [antall, qc]);
 
   const aktive = (ruter.data ?? []).filter((r) => !r.archived);
+  // Rutene i et utkall står i tavla med sjåføren sin.
+  const iUtkall = pagar.flatMap((x) => x.u.routes.map((r) => r.route_id));
+  const kjorer = aktive.filter((r) => !iUtkall.includes(r.id));
   const broytes = ute.length > 0;
-  const klar = live.isFetched && ruter.isFetched && logg.isFetched && (broytes || !leder || o.klar);
+  const klar = live.isFetched && ruter.isFetched && logg.isFetched && (!leder || utkall.isFetched) && (broytes || !leder || o.klar);
   const ordnes = leder && o.antall > 0;
   const ny = ruter.isSuccess && aktive.length === 0;
   const tittel = !klar
@@ -60,7 +70,9 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
     : live.isError
       ? "Får ikke kontakt med serveren"
       : broytes
-        ? overskrift(ute)
+        ? (utkallMangler(pagar.flatMap((x) => x.rader)) ?? overskrift(ute))
+        : pagar.length > 0
+          ? utkallOverskrift(pagar.flatMap((x) => x.rader))
         : !leder
           ? "Ingen er ute nå"
           : ny
@@ -78,6 +90,10 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
               <Link to="/ruter/$id" params={{ id: "ny" }} className={hovedKnappKlasse}>
                 Ny rute
               </Link>
+            ) : pagar.length > 0 ? (
+              <Link to="/utkall" search={{ nytt: true } as never} className="inline-flex h-14 items-center rounded-control border border-line bg-bg px-6 font-medium hover:bg-raised">
+                Kall ut flere
+              </Link>
             ) : (
               <Link to="/utkall" className={hovedKnappKlasse}>
                 Kall ut sjåfører
@@ -89,18 +105,35 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
       {!klar ? (
         <Laster />
       ) : broytes ? (
-        <LiveInnhold turer={ute} leder={leder} forst={leder && <OppgaveListe o={o} bareHaster />} />
+        <LiveInnhold
+          turer={ute}
+          leder={leder}
+          iUtkall={iUtkall}
+          forst={
+            leder && (
+              <>
+                {pagar.map((x) => (
+                  <Tavle key={x.u.id} u={x.u} bareVenter />
+                ))}
+                <OppgaveListe o={o} bareHaster />
+              </>
+            )
+          }
+        />
       ) : (
         <>
+          {pagar.map((x) => (
+            <Tavle key={x.u.id} u={x.u} />
+          ))}
           <Hurtiglenker />
           {ny && leder && <KomIGang orgId={orgId} />}
           <div className={"grid items-start gap-5 " + (ordnes ? "lg:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]" : "")}>
             {ordnes && <OppgaveListe o={o} />}
             {/* Ved siden av «Bør ordnes» står de under hverandre, og på stor skjerm i hver sin kolonne. */}
             <div className={"grid min-w-0 items-start gap-5 " + (ordnes ? "2xl:contents" : "lg:grid-cols-2")}>
-              {!deler.skjult("kjorer") && aktive.length > 0 && (
+              {!deler.skjult("kjorer") && kjorer.length > 0 && (
                 <Gruppe tittel="Hvem kjører">
-                  {aktive.map((r) => (
+                  {kjorer.map((r) => (
                     <RuteRad key={r.id} rute={r} leder={leder} />
                   ))}
                 </Gruppe>

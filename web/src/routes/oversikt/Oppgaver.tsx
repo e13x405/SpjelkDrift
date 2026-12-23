@@ -8,7 +8,6 @@ import { avsluttTur, avtalerQuery, kunderQuery, ruterDatoQuery, stederQuery, tur
 import { klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { LiveTur, Rute, Sted, Tur, TurOppsummering } from "../../lib/typer";
-import { utkallQuery, type Utkall } from "../../lib/utkall";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
 import { useLeggPaRute } from "../kunder/leggPaRute";
@@ -29,8 +28,6 @@ export interface Oppgaver {
   klar: boolean;
   antall: number;
   glemte: LiveTur[];
-  /** Utkall med dem som verken har svart eller kjørt ut. */
-  ubesvart: { u: Utkall; venter: string[] }[];
   utenSjafor: Rute[];
   sjekk: Stopp[];
   utenRute: Sted[];
@@ -39,10 +36,9 @@ export interface Oppgaver {
 }
 
 /** Samler det som bør ordnes. Steder uten rute og kunder uten avtale kan slås av i «Tilpass». */
-export function useOppgaver({ ute, glemte, turer, visMangler, pa }: { ute: LiveTur[]; glemte: LiveTur[]; turer: TurOppsummering[]; visMangler: boolean; pa: boolean }): Oppgaver {
+export function useOppgaver({ glemte, turer, visMangler, pa }: { glemte: LiveTur[]; turer: TurOppsummering[]; visMangler: boolean; pa: boolean }): Oppgaver {
   const ruter = useQuery({ ...ruterDatoQuery(isoDato(new Date())), enabled: pa });
   const steder = useQuery({ ...stederQuery, enabled: pa });
-  const utkall = useQuery({ ...utkallQuery(isoDato(plussDager(new Date(), -1))), enabled: pa });
   const kunder = useQuery({ ...kunderQuery, enabled: pa && visMangler });
   const avtaler = useQuery({ ...avtalerQuery, enabled: pa && visMangler });
   // Hvilke steder det gjelder står bare i selve turen.
@@ -50,14 +46,8 @@ export function useOppgaver({ ute, glemte, turer, visMangler, pa }: { ute: LiveT
 
   const aktive = (ruter.data ?? []).filter((r) => !r.archived && r.site_ids.length > 0);
   const paRute = new Set((ruter.data ?? []).filter((r) => !r.archived).flatMap((r) => r.site_ids));
-  const grense = Date.now() - 12 * 3600_000;
   const ut = {
     glemte,
-    ubesvart: (utkall.data ?? [])
-      .filter((u) => new Date(u.created_at).getTime() > grense)
-      // Den som alt er ute, trenger ikke å svare.
-      .map((u) => ({ u, venter: u.answers.filter((a) => a.answer === "venter" && !ute.some((t) => t.user_id === a.user_id)).map((a) => a.name.split(" ")[0]) }))
-      .filter((x) => x.venter.length > 0),
     utenSjafor: aktive.filter((r) => !r.assignment.user_id && !r.assignment_for_date?.user_id),
     sjekk: detaljer.flatMap(({ data: tur }) => (tur ? tur.stops.filter((s) => s.check && s.check !== "gps_mangler").map((stopp) => ({ tur, stopp })) : [])),
     // Uten ruter er det ruta som mangler, ikke stedene.
@@ -67,16 +57,15 @@ export function useOppgaver({ ute, glemte, turer, visMangler, pa }: { ute: LiveT
   };
   return {
     ...ut,
-    klar: ruter.isFetched && steder.isFetched && utkall.isFetched && (!visMangler || (kunder.isFetched && avtaler.isFetched)) && detaljer.every((d) => d.isFetched),
-    antall: ut.glemte.length + ut.ubesvart.length + ut.utenSjafor.length + ut.sjekk.length + (ut.utenRute.length > 0 ? 1 : 0) + (ut.utenAvtale > 0 ? 1 : 0),
+    klar: ruter.isFetched && steder.isFetched && (!visMangler || (kunder.isFetched && avtaler.isFetched)) && detaljer.every((d) => d.isFetched),
+    antall: ut.glemte.length + ut.utenSjafor.length + ut.sjekk.length + (ut.utenRute.length > 0 ? 1 : 0) + (ut.utenAvtale > 0 ? 1 : 0),
   };
 }
 
-/** Mens det brøytes, vises bare det som haster: utkall uten svar og turer som aldri ble avsluttet. */
+/** Mens det brøytes, vises bare det som haster: turer som aldri ble avsluttet. */
 export function OppgaveListe({ o, bareHaster = false }: { o: Oppgaver; bareHaster?: boolean }) {
   const [alle, setAlle] = useState(false);
   const rader = [
-    ...o.ubesvart.map((x) => <UtkallRad key={x.u.id} {...x} />),
     ...o.glemte.map((t) => <GlemtRad key={t.trip_id} t={t} />),
     ...(bareHaster
       ? []
@@ -131,16 +120,6 @@ function UtenAvtaleRad({ antall }: { antall: number }) {
     <Rad ikon="signer" tittel={`${antall} ${antall === 1 ? "kunde" : "kunder"} mangler avtale`} under="Ingen avtale som gjelder nå">
       <Link to="/kunder" search={{ vis: "uten-avtale" }} className="inline-flex h-12 items-center rounded-control border border-line bg-bg px-5 font-medium hover:bg-raised">
         Se kundene
-      </Link>
-    </Rad>
-  );
-}
-
-function UtkallRad({ u, venter }: { u: Utkall; venter: string[] }) {
-  return (
-    <Rad ikon="bjelle" tittel={`${venter.length} av ${u.answers.length} har ikke svart på utkallet`} under={`${venter.join(", ")} · sendt ${klokke(u.created_at)}`}>
-      <Link to="/utkall" search={{ id: u.id } as never} className="inline-flex h-12 items-center rounded-control border border-line bg-bg px-5 font-medium hover:bg-raised">
-        Se svarene
       </Link>
     </Rad>
   );

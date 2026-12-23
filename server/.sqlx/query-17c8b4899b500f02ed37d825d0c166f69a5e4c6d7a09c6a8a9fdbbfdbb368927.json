@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE callout_answers SET answer = $3, answered_at = now(), ready_at = $4, seen_at = COALESCE(seen_at, now())\n                WHERE callout_id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "17c8b4899b500f02ed37d825d0c166f69a5e4c6d7a09c6a8a9fdbbfdbb368927"
+}
