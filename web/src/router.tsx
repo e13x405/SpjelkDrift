@@ -9,9 +9,11 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { orgStore, supportStore } from "./lib/api";
+import { forhand } from "./lib/forhand";
 import { meQuery } from "./lib/queries";
 import { AppShell } from "./routes/AppShell";
 import { Login } from "./routes/Login";
+import { SideOmriss } from "./ui";
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Outlet,
@@ -87,7 +89,7 @@ const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
   beforeLoad: async ({ context, location }) => {
-    const me = await context.queryClient.ensureQueryData(meQuery);
+    const me = await context.queryClient.ensureQueryData({ ...meQuery, revalidateIfStale: true });
     if (!me) throw redirect({ to: "/logg-inn", search: location.href === "/" ? {} : { til: location.href } });
     // Support-modus: plattform-administratoren er inne hos en kunde som har gitt tilgang.
     const support = me.platform_admin ? supportStore.get() : null;
@@ -104,9 +106,11 @@ const appRoute = createRoute({
     return { me, orgId };
   },
   component: AppShell,
+  // Omrisset hører hjemme inne i menyen, ikke alene på en tom side før brukeren er lest.
+  pendingMs: Infinity,
 });
 
-const homeRoute = createRoute({ getParentRoute: () => appRoute, path: "/", component: lazyRouteComponent(() => import("./routes/Home"), "Home") });
+const homeRoute = createRoute({ getParentRoute: () => appRoute, path: "/", loader: forhand.hjem, component: lazyRouteComponent(() => import("./routes/Home"), "Home") });
 
 // Gamle adresser til sidene som nå er deler av Bedriften. Lenker og bokmerker virker fortsatt.
 const tilBedrift = (hash: string) => () => {
@@ -126,6 +130,7 @@ const stederRoute = createRoute({
 const stedEditorRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/steder/$id",
+  loader: forhand.sted,
   component: lazyRouteComponent(() => import("./routes/steder/StedEditor"), "StedEditor"),
   // ?kunde=… fyller inn kunden når stedet lages fra kundesiden.
   validateSearch: (s: Record<string, unknown>): { kunde?: string; fane?: "oversikt" | "sjafor" | "aktivitet" | "dokumenter" } => ({
@@ -141,20 +146,21 @@ const byggetRoute = createRoute({
 });
 // Kontroll: byggene med utstyr, status og vei til tegningene.
 const kontrollRoute = createRoute({ getParentRoute: () => appRoute, path: "/kontroll", component: lazyRouteComponent(() => import("./routes/kjerne/Kontroll"), "Kontroll"), validateSearch: (s: Record<string, unknown>): { vis?: "rapporter" } => (s.vis === "rapporter" ? { vis: "rapporter" } : {}) });
-const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter") });
-const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
+const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", loader: forhand.ruter, component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter") });
+const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", loader: forhand.rute, component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
 const kunderRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/kunder",
+  loader: forhand.kunder,
   component: lazyRouteComponent(() => import("./routes/kunder/Kunder"), "Kunder"),
   // ?vis=… viser bare det som mangler noe, f.eks. fra kortet «Må ryddes» på Hjem.
   validateSearch: (s: Record<string, unknown>): { vis?: "uten-rute" | "uten-avtale" | "uten-kunde" | "arkiv" } =>
     s.vis === "uten-rute" || s.vis === "uten-avtale" || s.vis === "uten-kunde" || s.vis === "arkiv" ? { vis: s.vis } : {},
 });
-const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/$id", component: lazyRouteComponent(() => import("./routes/kunder/Kunde"), "Kunde") });
+const kundeRoute = createRoute({ getParentRoute: () => appRoute, path: "/kunder/$id", loader: forhand.kunde, component: lazyRouteComponent(() => import("./routes/kunder/Kunde"), "Kunde") });
 
 // Hva hver kunde skal betale etter snøfallet. Hører til Sesong og trenger ikke appen Penger.
-const aFakturereRoute = createRoute({ getParentRoute: () => appRoute, path: "/a-fakturere", component: lazyRouteComponent(() => import("./routes/faktura/AFakturere"), "AFakturere") });
+const aFakturereRoute = createRoute({ getParentRoute: () => appRoute, path: "/a-fakturere", loader: forhand.aFakturere, component: lazyRouteComponent(() => import("./routes/faktura/AFakturere"), "AFakturere") });
 const fakturaRoute = createRoute({ getParentRoute: () => appRoute, path: "/fakturagrunnlag", component: lazyRouteComponent(() => import("./routes/faktura/Fakturagrunnlag"), "Fakturagrunnlag") });
 
 // Kjernen: oppgaver, avvik, objekter og sjekklister.
@@ -169,7 +175,7 @@ const objektLenkeRoute = createRoute({
     throw redirect({ to: "/objekter", search: { id: kortIdTilUuid(params.id) ?? params.id } });
   },
 });
-const brukereRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/brukere", component: lazyRouteComponent(() => import("./routes/Brukere"), "Brukere") });
+const brukereRoute = createRoute({ getParentRoute: () => appRoute, path: "/innstillinger/brukere", loader: forhand.brukere, component: lazyRouteComponent(() => import("./routes/Brukere"), "Brukere") });
 const vedlikeholdRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/vedlikehold",
@@ -182,7 +188,7 @@ const brannvernRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/kjerne/Brannvern"), "Brannvern"),
   validateSearch: (s: Record<string, unknown>): { sted?: string } => (typeof s.sted === "string" ? { sted: s.sted } : {}),
 });
-const liveRoute = createRoute({ getParentRoute: () => appRoute, path: "/live", component: lazyRouteComponent(() => import("./routes/oversikt/Live"), "Live") });
+const liveRoute = createRoute({ getParentRoute: () => appRoute, path: "/live", loader: forhand.live, component: lazyRouteComponent(() => import("./routes/oversikt/Live"), "Live") });
 const sakerRoute = createRoute({ getParentRoute: () => appRoute, path: "/saker", component: lazyRouteComponent(() => import("./routes/kjerne/Saker"), "Saker") });
 const manedenRoute = createRoute({ getParentRoute: () => appRoute, path: "/maneden", component: lazyRouteComponent(() => import("./routes/faktura/Maneden"), "Maneden") });
 const timerRoute = createRoute({ getParentRoute: () => appRoute, path: "/timer", component: lazyRouteComponent(() => import("./routes/timer/Timer"), "Timer") });
@@ -190,12 +196,14 @@ const arshjulRoute = createRoute({ getParentRoute: () => appRoute, path: "/arshj
 const utkallRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/utkall",
+  loader: forhand.utkall,
   component: lazyRouteComponent(() => import("./routes/utkall/Utkall"), "Utkall"),
   validateSearch: (s: Record<string, unknown>): { id?: string } => (typeof s.id === "string" ? { id: s.id } : {}),
 });
 const turloggRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/turlogg",
+  loader: forhand.turlogg,
   component: lazyRouteComponent(() => import("./routes/oversikt/Turlogg"), "Turlogg"),
   validateSearch: (s: Record<string, unknown>): { id?: string; sted?: string; rute?: string } => ({
     ...(typeof s.id === "string" ? { id: s.id } : {}),
@@ -232,6 +240,7 @@ const sjekklisterRoute = createRoute({ getParentRoute: () => appRoute, path: "/s
 const bedriftRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/innstillinger/bedrift",
+  loader: forhand.bedrift,
   component: lazyRouteComponent(() => import("./routes/Bedrift"), "Bedrift"),
 });
 
@@ -305,7 +314,17 @@ const routeTree = rootRoute.addChildren([
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {
-  return createRouter({ routeTree, context: { queryClient }, defaultPreload: "intent" });
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    // Kode og data hentes når musa er over lenken (se lib/forhand.ts). React Query avgjør hva som er ferskt.
+    defaultPreload: "intent",
+    defaultPreloadStaleTime: 0,
+    // Er siden ikke klar etter 200 ms, vises et stille omriss. Raske sider byttes rett over, uten animasjon.
+    defaultPendingComponent: SideOmriss,
+    defaultPendingMs: 200,
+    defaultPendingMinMs: 300,
+  });
 }
 
 declare module "@tanstack/react-router" {

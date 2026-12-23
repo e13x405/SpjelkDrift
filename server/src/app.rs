@@ -1,6 +1,12 @@
 use std::sync::Arc;
 
-use axum::{Json, Router, http::HeaderValue, routing::get};
+use axum::{
+    Json, Router,
+    http::{HeaderValue, header::CACHE_CONTROL},
+    middleware::map_response,
+    response::Response,
+    routing::get,
+};
 use sqlx::PgPool;
 use tower_http::{
     cors::{AllowOrigin, CorsLayer},
@@ -322,7 +328,15 @@ pub fn router(state: AppState) -> Router {
     if let Some(dist) = &state.cfg.web_dist {
         // Web-appen: statiske filer, og index.html for alle andre stier (klientruting).
         let index = dist.join("index.html");
-        app = app.fallback_service(ServeDir::new(dist).fallback(ServeFile::new(index)));
+        // Filene i /assets har innholdet i navnet, så nettleseren kan beholde dem. En fil som er borte etter en
+        // utrulling, gir 404 og ikke index.html, så web-appen skjønner at den må lastes på nytt. Resten sjekkes hver gang.
+        let assets = Router::new()
+            .fallback_service(ServeDir::new(dist.join("assets")))
+            .layer(map_response(async |r| behold(r, "public, max-age=31536000, immutable")));
+        let resten = Router::new()
+            .fallback_service(ServeDir::new(dist).fallback(ServeFile::new(index)))
+            .layer(map_response(async |r| behold(r, "no-cache")));
+        app = app.nest("/assets", assets).fallback_service(resten);
     }
 
     // Nettsiden (eget domene) får sende «Book demo»-skjemaet. Uten cookies, så innloggede kall
@@ -347,4 +361,12 @@ pub fn router(state: AppState) -> Router {
         HeaderValue::from_static("nosniff"),
     ))
     .layer(TraceLayer::new_for_http())
+}
+
+/// Sier hvor lenge nettleseren kan beholde filen. Feilsvar skal aldri beholdes.
+fn behold(mut res: Response, verdi: &'static str) -> Response {
+    let ok = res.status().is_success() || res.status() == axum::http::StatusCode::NOT_MODIFIED;
+    let verdi = if ok { verdi } else { "no-store" };
+    res.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static(verdi));
+    res
 }

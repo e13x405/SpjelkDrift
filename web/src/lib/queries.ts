@@ -10,6 +10,8 @@ export const meQuery = queryOptions({
     return data;
   },
   staleTime: 60_000,
+  // Alle sidebytter spør om brukeren. Uten dette ble svaret glemt etter fem minutter, og neste klikk måtte vente.
+  gcTime: Infinity,
 });
 
 export const orgQuery = (orgId: string) =>

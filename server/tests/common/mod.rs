@@ -28,8 +28,14 @@ struct TestCli {
 }
 
 pub fn app(pool: PgPool) -> Router {
+    app_med_web(pool, None)
+}
+
+/// Serveren med en ferdig bygget web-app i mappen `dist`.
+pub fn app_med_web(pool: PgPool, dist: Option<std::path::PathBuf>) -> Router {
     // Testene skal ikke hente kartfliser fra nettet.
-    let cfg = TestCli::parse_from(["test", "--cookie-secure", "false", "--kart-flis-url", ""]).cfg;
+    let mut cfg = TestCli::parse_from(["test", "--cookie-secure", "false", "--kart-flis-url", ""]).cfg;
+    cfg.web_dist = dist;
     router(AppState {
         pool,
         cfg: Arc::new(cfg),

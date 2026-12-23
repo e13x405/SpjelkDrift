@@ -17,6 +17,7 @@ import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
 import { aktivitetNavn, grunnNavn, klokke, stedTypeNavn } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
+import { sesongStart } from "../../lib/timer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 import { appRoute } from "../../router";
@@ -61,8 +62,7 @@ function fraDato(p: Periode): string {
   const d = new Date();
   if (p === "uke") d.setDate(d.getDate() - 6);
   if (p === "maned") d.setDate(d.getDate() - 29);
-  // Sesongen starter 1. oktober.
-  if (p === "sesong") return `${d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1}-10-01`;
+  if (p === "sesong") return sesongStart();
   return iso(d);
 }
 

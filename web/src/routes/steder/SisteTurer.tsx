@@ -3,12 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { turloggQuery } from "../../lib/drift";
 import { klokke } from "../../lib/tekst";
+import { sesongStart } from "../../lib/timer";
 
 const iso = (d: Date) => d.toLocaleDateString("sv-SE");
-const sesongStart = () => {
-  const d = new Date();
-  return `${d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1}-10-01`;
-};
 const dag = (t: string) => new Date(t).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
 
 export function SisteTurer({ stedId }: { stedId: string }) {
