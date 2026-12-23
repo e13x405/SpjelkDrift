@@ -100,8 +100,10 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
   const [kunde, setKunde] = useState(sted?.customer_id ?? kundeId ?? "");
   const [radius, setRadius] = useState(String(sted?.radius_m ?? 25));
   const [notat, setNotat] = useState(sted?.note ?? "");
+  const [kontakt, setKontakt] = useState(sted?.contact_name ?? "");
+  const [kontaktTlf, setKontaktTlf] = useState(sted?.contact_phone ?? "");
   const [tid, setTid] = useState(sted?.plan_minutes ? String(sted.plan_minutes) : "");
-  const bilde = JSON.stringify([navn, type, adresse, kunde, radius, notat, tid, tegning.geometri]);
+  const bilde = JSON.stringify([navn, type, adresse, kunde, radius, notat, kontakt, kontaktTlf, tid, tegning.geometri]);
   const [forste] = useState(bilde);
   const ulagret = useUlagret(bilde !== forste);
   const [leggTilNeste, setLeggTilNeste] = useState(false);
@@ -164,6 +166,8 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
         address: adresse.trim() || null,
         customer_id: kunde || null,
         radius_m: Number(radius) || null,
+        contact_name: kontakt.trim() || null,
+        contact_phone: kontaktTlf.trim() || null,
         note: notat.trim() || null,
         plan_minutes: Number(tid) || null,
         geometry: { ...g },
@@ -192,6 +196,8 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
         address: sted!.address,
         customer_id: sted!.customer_id,
         radius_m: sted!.radius_m,
+        contact_name: sted!.contact_name,
+        contact_phone: sted!.contact_phone,
         note: sted!.note,
         plan_minutes: sted!.plan_minutes,
         geometry: sted!.geometry,
@@ -339,6 +345,14 @@ function Skjema({ sted, kundeId, ferdig, andre }: { sted: Sted | null; kundeId?:
               if (tegning.verktoy === "punkt" && tegning.tom) tegning.klikk([t.lon, t.lat]);
             }}
           />
+          <details open={!!sted?.contact_phone}>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Egen kontaktperson for stedet</summary>
+            <div className="flex flex-col gap-4 pt-2">
+              <Field label="Navn" value={kontakt} maxLength={120} placeholder="F.eks. vaktmesteren" onChange={(e) => setKontakt(e.target.value)} />
+              <Field label="Telefon" type="tel" value={kontaktTlf} required={!!kontakt.trim()} onChange={(e) => setKontaktTlf(e.target.value)} />
+              <p className="text-sm text-muted">Sjåføren kan ringe rett fra appen. Er feltene tomme, brukes kontaktpersonen til kunden.</p>
+            </div>
+          </details>
           <details className="group" open={!!sted?.note || !!sted?.plan_minutes}>
             <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">
               Notat og flere valg

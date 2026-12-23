@@ -17,6 +17,7 @@ import { frist, useOppgaver } from "../../lib/useOppgaver";
 import { Tilbake } from "../../components/Tilbake";
 import { PunktIkon } from "../../components/StedPunkter";
 import { punkterPaa, punktType } from "../../lib/stedsinfo";
+import { ring, somKontakt } from "../../lib/ring";
 import { Segment } from "../../components/Segment";
 import { Knapp } from "../../components/Knapp";
 import * as runde from "../../lib/runde";
@@ -40,6 +41,7 @@ export default function Sted() {
   const [paagar, setPaagar] = useState<runde.LokalRunde | null>(null);
   const sted = steder.find((s) => s.id === id);
   const kode = portkoder[id];
+  const kontakt = somKontakt(sted);
   // Kartet viser også fartshumpene fra Vegvesenet. Listen har det noen har lagt inn eller sett over.
   const merket = punkterPaa(sted).filter((p) => p.confirmed !== false);
   const paaKartet = punkterPaa(sted).filter((p) => p.confirmed !== false || p.kind !== "kum");
@@ -100,6 +102,17 @@ export default function Sted() {
             {!!sted.note && <Text style={{ color: c.text, fontSize: 16, marginTop: 6 }}>{sted.note}</Text>}
             </View>}
           </View>
+        )}
+
+        {kontakt && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Ring ${kontakt.navn}`} onPress={() => ring(kontakt.nr)} style={rad}>
+            <Ikon navn="telefon" farge={c.muted} str={22} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{kontakt.navn}</Text>
+              <Text style={{ color: c.muted, fontSize: 15 }}>{kontakt.nr}</Text>
+            </View>
+            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Ring</Text>
+          </Pressable>
         )}
 
         {!!kode && (

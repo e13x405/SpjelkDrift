@@ -9,7 +9,7 @@ import { alleKunderQuery, avtalerQuery, kunderQuery, lagreKunde, leggIListe, rut
 import { linjeTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
 import { kundeRoute } from "../../router";
-import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, TextArea, TextButton, Tom } from "../../ui";
+import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom } from "../../ui";
 import { orgQuery } from "../../lib/queries";
 import { api } from "../../lib/api";
 import { lagreFil } from "../../lib/kjerne";
@@ -66,6 +66,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       name: String(f.get("name")).trim(),
       kind: type,
       customer_number: tekst("customer_number"),
+      contact_name: tekst("contact_name"),
       email: tekst("email"),
       phone: tekst("phone"),
       address: tekst("address"),
@@ -91,8 +92,9 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       <form onSubmit={onSubmit} className="max-w-xl space-y-4 rounded-card bg-surface p-5">
         <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
         <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
-        <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
+        <Field label={type === "privat" ? "Kontaktperson (hvis det er en annen)" : "Kontaktperson"} name="contact_name" maxLength={120} defaultValue={kunde?.contact_name ?? ""} />
         <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
+        <Field label="E-post" name="email" type="email" defaultValue={kunde?.email ?? ""} />
         <Field label="Fakturaadresse" name="address" defaultValue={kunde?.address ?? ""} />
         <details open={!!kunde?.customer_number || !!kunde?.note}>
           <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Kundenummer og notat</summary>
@@ -114,6 +116,7 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
                 name: kunde.name,
                 kind: kunde.kind,
                 customer_number: kunde.customer_number,
+                contact_name: kunde.contact_name,
                 email: kunde.email,
                 phone: kunde.phone,
                 address: kunde.address,
@@ -329,8 +332,9 @@ function Opplysninger({ kunde }: { kunde: KundeT }) {
   const rader: [string, ReactNode][] = [
     ["Type", kundeTyper.find((t) => t.verdi === kunde.kind)?.navn],
     ["Kundenr.", kunde.customer_number ?? (penger && <span className="text-warn">Mangler</span>)],
+    ["Person", kunde.contact_name],
+    ["Telefon", kunde.phone && <Telefon nr={kunde.phone} />],
     ["E-post", kunde.email && <a className="text-link hover:underline" href={`mailto:${kunde.email}`}>{kunde.email}</a>],
-    ["Telefon", kunde.phone && <a className="text-link hover:underline" href={`tel:${kunde.phone.replace(/\s/g, "")}`}>{kunde.phone}</a>],
     ["Adresse", kunde.address],
   ];
   return (
@@ -368,6 +372,7 @@ function Varsel({ kunde }: { kunde: KundeT }) {
         name: kunde.name,
         kind: kunde.kind,
         customer_number: kunde.customer_number,
+        contact_name: kunde.contact_name,
         email: kunde.email,
         phone: kunde.phone,
         address: kunde.address,

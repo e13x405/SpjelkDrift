@@ -10,6 +10,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Portkoden vises rett på stedet, uten å trykke «Vis» først.
 - Varsler, «Kall ut» og svar på utkall er rolige lister, og nye varsler har en blå prikk.
 
+### Lettere å ringe rett person
+- Ansatte kan legge inn telefonnummeret sitt og se numrene til hverandre. I appen ligger «Ring en kollega» under «Meg»,
+  også uten datadekning. Lederen kan legge inn numre under Folk på web. Kunder og innleide ser dem ikke.
+- Kunden kan ha en kontaktperson, og et sted kan ha sin egen, for eksempel en vaktmester. Sjåføren ringer rett fra
+  stedet eller fra infoen på turen.
+
 ### Kortere vei inn i appen
 - Nytt passord skrives én gang, med «Vis» ved siden av, i stedet for to ganger.
 - Telefonen spør om én ting om gangen etter innlogging: først posisjon, så varsler. Låsing med Face ID tilbys neste

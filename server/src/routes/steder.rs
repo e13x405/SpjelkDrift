@@ -20,9 +20,20 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{SiteKind, clean, required_name},
+    kinds::{SiteKind, clean, contact_name, phone, required_name},
+    roles::Role,
     routes::stedsinfo::SitePoint,
 };
+
+/// Den man ringer om stedet: stedets egen kontaktperson, eller kundens når stedet ikke har en.
+#[derive(Serialize, ToSchema)]
+pub struct SiteContact {
+    /// Kontaktpersonen, eller navnet på kunden når ingen person er lagt inn.
+    pub name: Option<String>,
+    pub phone: String,
+    /// Kontakten er kundens, ikke stedets egen.
+    pub from_customer: bool,
+}
 
 #[derive(Serialize, ToSchema)]
 pub struct Site {
@@ -42,6 +53,11 @@ pub struct Site {
     pub radius_m: i32,
     pub customer_id: Option<Uuid>,
     pub customer_name: Option<String>,
+    /// Stedets egen kontaktperson. Se `contact` for hvem man skal ringe.
+    pub contact_name: Option<String>,
+    pub contact_phone: Option<String>,
+    /// Hvem man ringer om stedet. Tom når ingen har et nummer, og for rollen leser.
+    pub contact: Option<SiteContact>,
     pub note: Option<String>,
     /// Tiden stedet tar, satt for hånd (minutter).
     pub plan_minutes: Option<i32>,
@@ -72,6 +88,10 @@ pub struct SiteInput {
     /// Hvor nær bilen må være for at stedet regnes som besøkt. Standard 30 m.
     pub radius_m: Option<i32>,
     pub customer_id: Option<Uuid>,
+    /// Kontaktperson for stedet, når det er en annen enn kundens.
+    pub contact_name: Option<String>,
+    /// Må fylles ut når `contact_name` er det.
+    pub contact_phone: Option<String>,
     pub note: Option<String>,
     /// Tiden stedet vanligvis tar, i minutter (1–1440). Tom: bruk typisk tid fra turene.
     pub plan_minutes: Option<i32>,
@@ -94,6 +114,8 @@ struct Checked {
     point: Option<(f64, f64)>,
     geometry: Option<String>,
     radius_m: i32,
+    contact_name: Option<String>,
+    contact_phone: Option<String>,
 }
 
 fn check(input: &SiteInput) -> AppResult<Checked> {
@@ -134,7 +156,14 @@ fn check(input: &SiteInput) -> AppResult<Checked> {
     if !(5..=500).contains(&radius_m) {
         return Err(AppError::BadRequest("Radius må være mellom 5 og 500 meter".into()));
     }
+    let contact_name = contact_name(input.contact_name.clone())?;
+    let contact_phone = phone(input.contact_phone.clone())?;
+    if contact_name.is_some() && contact_phone.is_none() {
+        return Err(AppError::BadRequest("Skriv telefonnummeret til kontaktpersonen".into()));
+    }
     Ok(Checked {
+        contact_name,
+        contact_phone,
         name,
         point,
         geometry,
@@ -161,7 +190,8 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                        THEN ST_Length(s.shape::geography) END AS length_m,
                   CASE WHEN GeometryType(s.shape) IN ('POLYGON', 'MULTIPOLYGON')
                        THEN ST_Area(s.shape::geography) END AS area_m2,
-                  s.radius_m, s.customer_id, c.name AS "customer_name?", s.note, s.plan_minutes,
+                  s.radius_m, s.customer_id, c.name AS "customer_name?", s.contact_name, s.contact_phone,
+                  c.contact_name AS "customer_contact?", c.phone AS "customer_phone?", s.note, s.plan_minutes,
                   CASE WHEN t.n >= 2 THEN GREATEST(1, round(t.median / 60.0))::int END AS typical_minutes,
                   t.n AS "visits_counted!",
                   (SELECT max(COALESCE(v.status_at, v.left_at)) FROM site_visits v
@@ -196,6 +226,19 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
     .await?;
     rows.into_iter()
         .map(|r| {
+            let contact = match (&r.contact_phone, r.customer_phone) {
+                (Some(phone), _) => Some(SiteContact {
+                    name: r.contact_name.clone(),
+                    phone: phone.clone(),
+                    from_customer: false,
+                }),
+                (None, Some(phone)) => Some(SiteContact {
+                    name: r.customer_contact.or_else(|| r.customer_name.clone()),
+                    phone,
+                    from_customer: true,
+                }),
+                (None, None) => None,
+            };
             Ok(Site {
                 id: r.id,
                 name: r.name,
@@ -209,6 +252,9 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                 radius_m: r.radius_m,
                 customer_id: r.customer_id,
                 customer_name: r.customer_name,
+                contact_name: r.contact_name,
+                contact_phone: r.contact_phone,
+                contact,
                 note: r.note,
                 plan_minutes: r.plan_minutes,
                 typical_minutes: r.typical_minutes,
@@ -228,6 +274,8 @@ fn without_points(site: &Site) -> Value {
     if let Some(o) = v.as_object_mut() {
         o.remove("points");
         o.remove("hidden_points");
+        // Følger av stedets eller kundens kontaktperson.
+        o.remove("contact");
     }
     v
 }
@@ -247,8 +295,14 @@ pub async fn list(
 ) -> AppResult<Json<Vec<Site>>> {
     ctx.require_staff()?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let list = fetch(&mut tx, None, q.arkiverte).await?;
+    let mut list = fetch(&mut tx, None, q.arkiverte).await?;
     tx.commit().await?;
+    // En leser kan være utenfor bedriften og trenger ikke ringe kundene.
+    if ctx.role == Role::Leser {
+        for s in &mut list {
+            (s.contact_name, s.contact_phone, s.contact) = (None, None, None);
+        }
+    }
     Ok(Json(list))
 }
 
@@ -267,10 +321,10 @@ pub async fn create(
     let id = sqlx::query_scalar!(
         r#"WITH g AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON($8::text), 4326) AS shape)
            INSERT INTO sites (organization_id, customer_id, name, kind, address, position, shape, radius_m, note,
-                              archived_at, plan_minutes)
+                              archived_at, plan_minutes, contact_name, contact_phone)
            SELECT $1, $2, $3, $4, $5,
                   COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326), ST_PointOnSurface(g.shape)),
-                  g.shape, $9, $10, CASE WHEN $11 THEN now() END, $12
+                  g.shape, $9, $10, CASE WHEN $11 THEN now() END, $12, $13, $14
              FROM g
            RETURNING id"#,
         ctx.org_id,
@@ -285,6 +339,8 @@ pub async fn create(
         clean(input.note),
         input.archived,
         input.plan_minutes,
+        c.contact_name,
+        c.contact_phone,
     )
     .fetch_one(&mut *tx)
     .await
@@ -320,6 +376,7 @@ pub async fn update(
                   position = COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326),
                                       ST_PointOnSurface(g.shape)),
                   shape = g.shape, radius_m = $9, note = $10, plan_minutes = $12,
+                  contact_name = $13, contact_phone = $14,
                   archived_at = CASE WHEN $11 THEN COALESCE(s.archived_at, now()) END
              FROM g
             WHERE s.id = $1"#,
@@ -335,6 +392,8 @@ pub async fn update(
         clean(input.note),
         input.archived,
         input.plan_minutes,
+        c.contact_name,
+        c.contact_phone,
     )
     .execute(&mut *tx)
     .await
