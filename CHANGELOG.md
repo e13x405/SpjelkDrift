@@ -4,6 +4,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ingenting forsvinner i en travel brøytenatt
+- Bytter du telefon midt i turen, fortsetter turen på den nye, og alt den gamle hadde lagret, kommer med når den får strøm.
+- Går klokka på telefonen feil, venter turen på telefonen i stedet for å bli avvist, og du får beskjed.
+- Avslutter lederen turen mens du er uten dekning, får du vite det, og posisjonen slås av.
+- Glemte du å avslutte, spør appen når du var ferdig, så ikke hele natta blir til timer.
+- Å kjøre forbi et sted teller ikke lenger som et besøk. Bilen må ha vært der i minst ett minutt.
+
 ### Færre trykk etter turen og i listene
 - Er flere steder ikke markert når du avslutter, kan du svare «Ferdig med de 3 der bilen var» med ett trykk.
 - Er en kollega fortsatt ute, sender «Tilby Ola hjelp» spørsmålet med en gang.

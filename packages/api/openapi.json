@@ -11799,7 +11799,7 @@
         "tags": [
           "sesongdrift"
         ],
-        "summary": "Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen\ntur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.",
+        "summary": "Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en eldre tur som aldri ble\navsluttet, avsluttes den ved siste kjente posisjon. Er det denne som er eldst (telefonen var uten strøm eller\ndekning da en ny tur ble startet på en annen), er den allerede over, og den nye får stå.",
         "operationId": "tur_start",
         "parameters": [
           {
@@ -12057,7 +12057,7 @@
         "tags": [
           "sesongdrift"
         ],
-        "summary": "Avslutt turen. Idempotent: en avsluttet tur forblir som den er.",
+        "summary": "Avslutt turen. Idempotent: en avsluttet tur forblir som den er, men har serveren avsluttet den selv, gjelder\nsjåførens tid når den kommer.",
         "operationId": "tur_end",
         "parameters": [
           {
@@ -22969,6 +22969,14 @@
           "stops"
         ],
         "properties": {
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Satt når turen er avsluttet på serveren. Lederen kan ha gjort det, eller sjåføren har startet en ny på en\nannen telefon, så appen må få vite det."
+          },
           "received": {
             "type": "integer",
             "format": "int64",

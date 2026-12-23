@@ -2482,8 +2482,9 @@ export interface paths {
         get: operations["tur_list"];
         put?: never;
         /**
-         * Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en annen
-         *     tur som aldri ble avsluttet, avsluttes den ved siste kjente posisjon.
+         * Start en tur. Idempotent: samme id to ganger gir samme tur. Har sjåføren en eldre tur som aldri ble
+         *     avsluttet, avsluttes den ved siste kjente posisjon. Er det denne som er eldst (telefonen var uten strøm eller
+         *     dekning da en ny tur ble startet på en annen), er den allerede over, og den nye får stå.
          */
         post: operations["tur_start"];
         delete?: never;
@@ -2551,7 +2552,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Avslutt turen. Idempotent: en avsluttet tur forblir som den er. */
+        /**
+         * Avslutt turen. Idempotent: en avsluttet tur forblir som den er, men har serveren avsluttet den selv, gjelder
+         *     sjåførens tid når den kommer.
+         */
         post: operations["tur_end"];
         delete?: never;
         options?: never;
@@ -5509,6 +5513,12 @@ export interface components {
             points: components["schemas"]["GpsPoint"][];
         };
         PointsResult: {
+            /**
+             * Format: date-time
+             * @description Satt når turen er avsluttet på serveren. Lederen kan ha gjort det, eller sjåføren har startet en ny på en
+             *     annen telefon, så appen må få vite det.
+             */
+            ended_at?: string | null;
             /**
              * Format: int64
              * @description Antall nye punkter. Punkter som var mottatt fra før, eller som er utenfor turen, telles ikke.

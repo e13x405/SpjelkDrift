@@ -128,9 +128,7 @@ pub async fn set(
     let now = Utc::now();
     let at = input.at.unwrap_or(now);
     if at > now + Duration::minutes(10) {
-        return Err(AppError::BadRequest(
-            "Tidspunktet er i fremtiden. Sjekk klokka på telefonen.".into(),
-        ));
+        return Err(AppError::ClockAhead);
     }
     let mut tx = ctx.begin(&state.pool).await?;
     let trip = load_own(&mut tx, &ctx, id).await?;

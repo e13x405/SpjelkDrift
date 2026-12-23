@@ -144,7 +144,7 @@ async fn bytte_til_stroing_underveis(pool: PgPool) {
         &punkter,
         Some(&sjafor),
         o,
-        Some(json!({ "points": [pt(base, 15, 59.9, 10.71), pt(base, 20, 59.9, 10.71)] })),
+        Some(json!({ "points": (15..=20).map(|m| pt(base, m, 59.9, 10.71)).collect::<Vec<_>>() })),
     )
     .await;
     assert_eq!(res["stops"][0]["activities"], json!(["broyting"]));

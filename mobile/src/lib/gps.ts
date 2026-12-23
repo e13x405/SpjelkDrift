@@ -23,7 +23,7 @@ import * as lager from "./lager";
 import { beOmTilgang, erExpoGo, harSpurtOmAlltid, lesTilgang } from "./posisjonstilgang";
 import type { Punkt } from "./sesongdrift";
 import { vurder, type Maaling } from "./sporfilter";
-import { synkInnimellom } from "./synk";
+import { synkInnimellom, vedAvsluttetAvAndre } from "./synk";
 
 export const GPS_OPPGAVE = "spjelkdrift-gps";
 export type GpsModus = "bakgrunn" | "forgrunn";
@@ -218,6 +218,8 @@ function startBakgrunn() {
     },
   });
 }
+
+vedAvsluttetAvAndre(stoppGps);
 
 export async function stoppGps() {
   aktivTurId = null;

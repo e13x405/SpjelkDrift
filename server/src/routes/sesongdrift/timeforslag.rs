@@ -97,10 +97,11 @@ pub fn split_trip(
 
 async fn suggest(tx: &mut Tx, trip: &TripRow) -> AppResult<Vec<TimeLine>> {
     let visits = sqlx::query!(
-        r#"SELECT v.site_id, v.arrived_at AS "arrived_at!", v.left_at AS "left_at!"
+        // Et sted som er gjort på under ett minutt, eller uten GPS, har bare tidspunktet sjåføren markerte det.
+        r#"SELECT v.site_id, COALESCE(v.arrived_at, v.status_at) AS "arrived_at!", COALESCE(v.left_at, v.status_at) AS "left_at!"
              FROM site_visits v
-            WHERE v.trip_id = $1 AND v.arrived_at IS NOT NULL AND v.left_at IS NOT NULL
-              AND v.status IS DISTINCT FROM 'hoppet_over'"#,
+            WHERE v.trip_id = $1 AND v.status IS DISTINCT FROM 'hoppet_over'
+              AND (v.arrived_at IS NOT NULL OR v.status = 'ferdig')"#,
         trip.id,
     )
     .fetch_all(&mut **tx)

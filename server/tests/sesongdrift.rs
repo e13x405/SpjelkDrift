@@ -259,12 +259,14 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
         pt(base, 6, 59.90005, 10.70005),
         pt(base, 10, 59.9, 10.705),
         pt(base, 15, 59.90005, 10.711),
+        pt(base, 17, 59.90005, 10.711),
+        pt(base, 19, 59.9, 10.7115),
         pt(base, 20, 59.9, 10.7115),
     ] });
     let url = format!("/api/sesongdrift/turer/{tur_id}/punkter");
     let (s, res) = call(&app, "POST", &url, Some(&sjafor), o, Some(punkter.clone())).await;
     assert_eq!(s, StatusCode::OK, "{res}");
-    assert_eq!(res["received"], 6);
+    assert_eq!(res["received"], 8);
     assert_eq!(statuser(&json!({ "stops": res["stops"] })), vec!["besokt", "besokt"]);
     let (_, res) = call(&app, "POST", &url, Some(&sjafor), o, Some(punkter.clone())).await;
     assert_eq!(res["received"], 0, "samme punkter to ganger lagres én gang");
@@ -288,7 +290,7 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
     assert_eq!(live[0]["done"], 2);
     assert_eq!(live[0]["total"], 2);
     assert!((live[0]["lon"].as_f64().unwrap() - 10.7115).abs() < 1e-6);
-    // De to siste punktene (minutt 15 og 20) ligger innenfor 30 m: bilen har stått siden minutt 15.
+    // De fire siste punktene (minutt 15 til 20) ligger innenfor 30 m: bilen har stått siden minutt 15.
     let tid = |v: &Value| v.as_str().unwrap().parse::<DateTime<Utc>>().unwrap();
     assert_eq!(tid(&live[0]["still_since"]), tid(&punkter["points"][4]["t"]), "{live}");
 
@@ -325,7 +327,7 @@ async fn tur_med_gps_timeforslag_og_timer(pool: PgPool) {
         Some(json!({ "status": "ferdig", "at": ts(Utc::now(), 120) })),
     )
     .await;
-    assert_eq!(s, StatusCode::BAD_REQUEST, "{feil}");
+    assert_eq!(s, StatusCode::TOO_EARLY, "{feil}");
     let status_at: DateTime<Utc> =
         sqlx::query_scalar("SELECT status_at FROM site_visits WHERE trip_id = $1::uuid AND site_id = $2::uuid")
             .bind(tur_id)
