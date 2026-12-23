@@ -21,6 +21,7 @@ pub mod leads;
 pub mod lonn;
 pub mod maskiner;
 pub mod org;
+pub mod passnokkel;
 pub mod passord;
 pub mod plattform;
 pub mod profil;

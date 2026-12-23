@@ -14,13 +14,14 @@ import { Ikon } from "../ikoner";
 import { ProfilbildeRediger } from "../Profilbilde";
 import { Deler, useDel, type Del } from "./Deler";
 import { kopier } from "../lib/kopier";
+import { Passnokler } from "./Passnokler";
 import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
 
 const MIN = 8;
 
 const deler: Del[] = [
   { id: "profil", navn: "Profil", hjelp: "Bildet ditt og hvor du er med" },
-  { id: "sikkerhet", navn: "Sikkerhet", hjelp: "Passord og tofaktor" },
+  { id: "sikkerhet", navn: "Sikkerhet", hjelp: "Passnøkkel, passord og tofaktor" },
   { id: "kalender", navn: "Kalender", hjelp: "Oppgavene dine i kalenderen" },
   { id: "hurtiglenker", navn: "Hurtiglenker", hjelp: "Snarveier på Hjem" },
   { id: "konto", navn: "Konto", hjelp: "Slett kontoen din" },
@@ -80,6 +81,7 @@ export function Konto() {
         )}
         {valgt === "sikkerhet" && (
           <>
+            <Passnokler />
             <Tofaktor />
             <ByttPassord />
           </>

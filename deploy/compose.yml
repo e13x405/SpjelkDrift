@@ -33,6 +33,8 @@ services:
       VARSEL_NTFY_URL: ${VARSEL_NTFY_URL:-}
       VARSEL_EPOST: ${VARSEL_EPOST:-}
       APP_URL: ${APP_URL:-}
+      # Passnøkler (Face ID) bindes til domenet. Byttes det, må alle legge til passnøkkelen på nytt.
+      INNLOGGING_URL: https://${DOMAIN}
       # Valgfri e-post (invitasjoner, svar til kunder).
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-}

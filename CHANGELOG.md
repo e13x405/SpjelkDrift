@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Logg inn med Face ID på web
+- Legg til en passnøkkel, så logger du inn på web med Face ID, Touch ID, Windows Hello eller en sikkerhetsnøkkel. Du blir
+  spurt etter innlogging, og finner den under Min konto, Sikkerhet. Passordet virker fortsatt.
+- Passnøkkelen erstatter også koden fra autentiseringsappen, fordi enheten selv sjekker at det er deg.
+
 ### Ny innloggingsside på web
 - Skjemaet står til venstre og brøyteskjæret på veien til høyre. Invitasjon og nytt passord har fått samme utseende.
 - Koden fra autentiseringsappen og «Glemt passord?» er egne steg. E-posten følger med, og koden sendes av seg selv når

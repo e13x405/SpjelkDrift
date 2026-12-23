@@ -41,10 +41,12 @@ usvg = "0.47"
 utoipa = { version = "5", features = ["uuid", "chrono"] }
 utoipa-axum = "0.2"
 uuid = { version = "1", features = ["v4", "serde"] }
+webauthn-rs = { version = "0.6.3", default-features = false, features = ["conditional-ui"] }  # passnøkler (Face ID, Touch ID, Windows Hello)
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
+p256 = "0.14"  # en liksom-enhet som lager passnøkler i testene
 tower = { version = "0.5", features = ["util"] }
 
 [profile.release]

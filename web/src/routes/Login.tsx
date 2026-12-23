@@ -1,10 +1,12 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Innloggingsramme } from "../Innloggingsramme";
+import { Ikon } from "../ikoner";
 import { api } from "../lib/api";
+import { enhet, ikkeTilbyIgjen, kanBrukes, leggTilPassnokkel, loggInnMedPassnokkel, metoderQuery, skalTilbys } from "../lib/passnokkel";
 import { meQuery } from "../lib/queries";
-import { ErrorText, Field, PassordFelt, PrimaryButton, TextButton } from "../ui";
+import { ErrorText, Field, PassordFelt, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 
 const INGEN_KONTAKT = "Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.";
 
@@ -14,7 +16,7 @@ export function Login() {
   const { til } = useSearch({ from: "/logg-inn" });
   const queryClient = useQueryClient();
   // Koden er et eget steg, og kommer bare når kontoen har tofaktor.
-  const [steg, setSteg] = useState<"passord" | "kode" | "glemt">("passord");
+  const [steg, setSteg] = useState<"passord" | "kode" | "glemt" | "tilbud">("passord");
   const [epost, setEpost] = useState("");
   const [passord, setPassord] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,8 +27,63 @@ export function Login() {
     setSteg(til);
   }
 
+  const passnokkelUrl = useQuery(metoderQuery).data?.passkey_url;
+  const medPassnokkel = kanBrukes(passnokkelUrl);
+  const venter = useRef<AbortController | null>(null);
+
+  // Nettleseren foreslår passnøkkelen i e-postfeltet. Spørsmålet varer i fem minutter hos serveren, så det fornyes før det.
+  useEffect(() => {
+    if (!medPassnokkel || steg !== "passord" || busy) return;
+    let av = false;
+    async function lytt() {
+      if (!(await PublicKeyCredential.isConditionalMediationAvailable?.()) || av) return;
+      while (!av) {
+        const forsok = new AbortController();
+        venter.current = forsok;
+        const klokke = setTimeout(() => forsok.abort(), 4 * 60_000);
+        try {
+          if (await loggInnMedPassnokkel(forsok.signal, true)) {
+            if (!av) await inne(false);
+            return;
+          }
+          // Avbrutt av klokka: spør på nytt. Avbrutt av noe annet: la være.
+          if (!forsok.signal.aborted) return;
+        } catch (e) {
+          if (!av) setError(e instanceof Error ? e.message : INGEN_KONTAKT);
+          return;
+        } finally {
+          clearTimeout(klokke);
+        }
+      }
+    }
+    void lytt();
+    return () => {
+      av = true;
+      venter.current?.abort();
+    };
+  }, [medPassnokkel, steg, busy]);
+
+  async function brukPassnokkel() {
+    // Bare ett spørsmål om gangen til nettleseren.
+    venter.current?.abort();
+    setBusy(true);
+    setError(null);
+    try {
+      if (await loggInnMedPassnokkel(new AbortController().signal)) await inne(false);
+    } catch (e) {
+      setError(e instanceof TypeError ? INGEN_KONTAKT : e instanceof Error ? e.message : INGEN_KONTAKT);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function videre() {
+    if (til) router.history.push(til);
+    else navigate({ to: "/" });
+  }
+
   /** Serveren har sluppet oss inn. Hent brukeren og gå videre. */
-  async function inne() {
+  async function inne(tilby: boolean) {
     await queryClient.invalidateQueries({ queryKey: ["me"] });
     // Hvis nettleseren ikke lagret innloggingen (f.eks. Secure-cookie over http), si fra i stedet for å stå stille.
     const me = await queryClient.fetchQuery(meQuery);
@@ -35,8 +92,8 @@ export function Login() {
         "Innloggingen ble ikke lagret i nettleseren. Over vanlig http må serveren ha COOKIE_SECURE=false.",
       );
     }
-    if (til) router.history.push(til);
-    else navigate({ to: "/" });
+    if (tilby && !me.must_change_password && (await skalTilbys(passnokkelUrl))) bytt("tilbud");
+    else videre();
   }
 
   async function loggInn(totp: string | null) {
@@ -46,7 +103,7 @@ export function Login() {
       const { error } = await api.POST("/api/auth/login", {
         body: { email: epost, password: passord, client: "web", totp },
       });
-      if (!error) await inne();
+      if (!error) await inne(true);
       else if (error.code === "totp_required") bytt("kode");
       else if (error.code === "too_many_requests")
         setError(
@@ -74,7 +131,7 @@ export function Login() {
           }}
         >
           <Tittel>{til ? "Logg inn for å fortsette" : "Logg inn"}</Tittel>
-          <Field label="E-post eller brukernavn" name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" autoFocus required value={epost} onChange={(e) => setEpost(e.target.value)} />
+          <Field label="E-post eller brukernavn" name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete={medPassnokkel ? "username webauthn" : "username"} autoFocus required value={epost} onChange={(e) => setEpost(e.target.value)} />
           <div className="relative">
             <PassordFelt label="Passord" name="password" autoComplete="current-password" required value={passord} onChange={(e) => setPassord(e.target.value)} />
             <button type="button" onClick={() => bytt("glemt")} className="absolute -top-2.5 right-0 h-10 text-sm font-medium text-link hover:underline">
@@ -82,13 +139,22 @@ export function Login() {
             </button>
           </div>
           <ErrorText>{error}</ErrorText>
-          <PrimaryButton type="submit" disabled={busy}>
-            {busy ? "Logger inn …" : "Logg inn"}
-          </PrimaryButton>
+          <div className="space-y-3">
+            <PrimaryButton type="submit" disabled={busy}>
+              {busy ? "Logger inn …" : "Logg inn"}
+            </PrimaryButton>
+            {medPassnokkel && (
+              <SecondaryButton className="h-14 w-full" disabled={busy} onClick={brukPassnokkel}>
+                <Ikon navn="passnokkel" />
+                Logg inn med passnøkkel
+              </SecondaryButton>
+            )}
+          </div>
           <p className="text-sm text-muted">Har du ikke konto? Lederen din lager den for deg.</p>
         </form>
       )}
       {steg === "kode" && <Kode busy={busy} error={error} onKode={loggInn} onTilbake={() => bytt("passord")} />}
+      {steg === "tilbud" && <Tilbud onFerdig={videre} />}
       {steg === "glemt" && <GlemtPassord epost={epost} onTilbake={() => bytt("passord")} />}
     </Innloggingsramme>
   );
@@ -149,6 +215,48 @@ function Kode({ busy, error, onKode, onTilbake }: { busy: boolean; error: string
         Tilbake
       </TextButton>
     </form>
+  );
+}
+
+/** Vises én gang etter innlogging med passord, på enheter som har Face ID eller lignende. */
+function Tilbud({ onFerdig }: { onFerdig: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { metode } = enhet();
+  async function leggTil() {
+    setBusy(true);
+    setError(null);
+    try {
+      if (await leggTilPassnokkel()) return onFerdig();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : INGEN_KONTAKT);
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <Tittel>Logg inn uten passord neste gang</Tittel>
+        <p className="text-muted">Bruk {metode}. Passordet virker fortsatt.</p>
+      </div>
+      <ErrorText>{error}</ErrorText>
+      <div className="space-y-3">
+        <PrimaryButton onClick={leggTil} disabled={busy}>
+          {busy ? "Venter på enheten …" : "Legg til passnøkkel"}
+        </PrimaryButton>
+        <SecondaryButton
+          className="h-14 w-full"
+          disabled={busy}
+          onClick={() => {
+            ikkeTilbyIgjen();
+            onFerdig();
+          }}
+        >
+          Ikke nå
+        </SecondaryButton>
+      </div>
+      <p className="text-sm text-muted">Du finner den igjen under Min konto, Sikkerhet.</p>
+    </div>
   );
 }
 

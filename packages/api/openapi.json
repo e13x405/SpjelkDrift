@@ -185,6 +185,118 @@
         }
       }
     },
+    "/api/auth/metoder": {
+      "get": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Hvilke måter å logge inn på som er satt opp, i tillegg til passord.",
+        "operationId": "auth_methods",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginMethods"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/auth/passnokkel": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Logg inn med svaret fra enheten.",
+        "operationId": "passkey_login_finish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/auth/passnokkel/start": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Start innlogging med passnøkkel. Personen trenger ikke å skrive e-posten; enheten vet hvem det er.",
+        "operationId": "passkey_login_start",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/avvik": {
       "get": {
         "tags": [
@@ -5636,6 +5748,215 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/passnokler": {
+      "get": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Passnøklene mine.",
+        "operationId": "passkey_list",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Lagre passnøkkelen enheten har laget.",
+        "operationId": "passkey_register_finish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegister"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/passnokler/start": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Start på å legge til en passnøkkel.",
+        "operationId": "passkey_register_start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegisterStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/passnokler/{id}": {
+      "delete": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Fjern en passnøkkel. Den kan ikke brukes til å logge inn mer.",
+        "operationId": "passkey_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "",
             "content": {
               "application/json": {
@@ -22544,6 +22865,18 @@
           }
         }
       },
+      "LoginMethods": {
+        "type": "object",
+        "properties": {
+          "passkey_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Adressen passnøkler virker på. Tom når de er av."
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "required": [
@@ -24361,6 +24694,109 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "PasskeyChallenge": {
+        "type": "object",
+        "required": [
+          "id",
+          "options"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sendes tilbake sammen med svaret fra enheten."
+          },
+          "options": {
+            "type": "object",
+            "description": "`publicKey`-valgene til `navigator.credentials`, i JSON-formen til WebAuthn."
+          }
+        }
+      },
+      "PasskeyDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "description": "Enheten den ble laget på."
+          }
+        }
+      },
+      "PasskeyLogin": {
+        "type": "object",
+        "required": [
+          "id",
+          "credential"
+        ],
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/Client"
+          },
+          "credential": {
+            "type": "object",
+            "description": "Svaret fra enheten, i JSON-formen til WebAuthn."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Fra `start`."
+          }
+        }
+      },
+      "PasskeyRegister": {
+        "type": "object",
+        "required": [
+          "id",
+          "credential",
+          "name"
+        ],
+        "properties": {
+          "credential": {
+            "type": "object",
+            "description": "Svaret fra enheten, i JSON-formen til WebAuthn."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Fra `start`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Hva den skal hete i listen, f.eks. «iPhone»."
+          }
+        }
+      },
+      "PasskeyRegisterStart": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Passordet, som bekreftelse. Trengs bare når det er en stund siden innloggingen (svaret er da 403\n`password_required`)."
           }
         }
       },
