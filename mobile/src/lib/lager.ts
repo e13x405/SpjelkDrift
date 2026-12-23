@@ -114,6 +114,14 @@ export async function avsluttLokalt(id: string, ended_at: string) {
   varsle();
 }
 
+/** Fjerner en tur som ble startet ved en feil, før noe er sendt. */
+export async function forkastTur(id: string) {
+  const d = await db();
+  for (const tabell of ["ko", "punkt"]) await d.runAsync(`DELETE FROM ${tabell} WHERE trip_id = ?`, id);
+  await d.runAsync("DELETE FROM tur WHERE id = ?", id);
+  varsle();
+}
+
 export async function leggIKo(trip_id: string, kind: KoRad["kind"], body: unknown) {
   await (await db()).runAsync("INSERT INTO ko (trip_id, kind, body) VALUES (?, ?, ?)", trip_id, kind, JSON.stringify(body));
   varsle();

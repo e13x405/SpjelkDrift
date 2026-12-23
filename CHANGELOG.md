@@ -9,6 +9,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Koden fra autentiseringsappen har fått sitt eget steg, og sendes av seg selv når alle seks sifrene er skrevet.
 - «Glemt passord?» åpner en egen side der du ser hvilken e-post lenken sendes til.
 
+### Start turen rett fra kartet
+- Appen åpner på kartet med ruten din klar. Trykk «Brøyt» eller «Strø», så er turen i gang. Høvling, bortkjøring og annet
+  ligger under «Annen jobb».
+- Trykk på rutenavnet øverst for å bytte rute. Rutene vises med kart, og den du velger, vokser til kartet.
+- Trykket du feil, ligger «Angre» øverst de første sekundene. Da blir det ingen tur.
+
 ### Nye avvik på Hjem
 - Avvik sjåførene tar bilde av, står under «Bør ordnes» på Hjem med bildet, stedet og en lenke til turen. Trykk «Ordnet»
   når det er fulgt opp. I Turlogg kan du åpne det igjen.
