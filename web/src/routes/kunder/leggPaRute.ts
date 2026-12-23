@@ -1,16 +1,47 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { lagreRute, leggIListe, ruterQuery } from "../../lib/drift";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { lagreRute, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
+import { visMelding } from "../../lib/melding";
+import { leggInn, taUt } from "../../lib/rute";
 
-/** Legger stedet sist på ruta. */
+/** Ruta slik den er nå. Hele rekkefølgen lagres, så en gammel utgave ville slettet det andre har endret. */
+export async function hentRute(qc: QueryClient, id: string) {
+  const r = (await qc.fetchQuery({ ...ruterQuery, staleTime: 0 })).find((x) => x.id === id);
+  if (!r) throw new Error("Fant ikke ruta. Last siden på nytt.");
+  return r;
+}
+
+async function leggPa(qc: QueryClient, ruteId: string, stedId: string) {
+  const [r, steder] = await Promise.all([hentRute(qc, ruteId), qc.ensureQueryData(stederQuery)]);
+  if (r.site_ids.includes(stedId)) return { rute: r, nummer: null };
+  const { body, nummer } = leggInn(r, stedId, new Map(steder.map((s) => [s.id, s])));
+  return { rute: await lagreRute(r.id, body), nummer };
+}
+
+/** Legger stedet på ruta, der det gir minst omvei. */
 export function useLeggPaRute() {
   const qc = useQueryClient();
-  const ruter = useQuery(ruterQuery);
   return useMutation({
-    meta: { melding: "Stedet er lagt på ruta" },
-    mutationFn: ({ ruteId, stedId }: { ruteId: string; stedId: string }) => {
-      const r = ruter.data!.find((x) => x.id === ruteId)!;
-      return lagreRute(r.id, { name: r.name, site_ids: [...r.site_ids, stedId], steps: [...r.steps, { kind: "sted", index: r.site_ids.length }] });
+    mutationFn: ({ ruteId, stedId }: { ruteId: string; stedId: string }) => leggPa(qc, ruteId, stedId),
+    onSuccess: ({ rute, nummer }) => {
+      leggIListe(qc, "ruter", rute);
+      visMelding(nummer ? `Lagt på ${rute.name} som nummer ${nummer}` : `Står alt på ${rute.name}`);
     },
-    onSuccess: (r) => leggIListe(qc, "ruter", r),
+  });
+}
+
+/** Flytter stedet til en annen rute, eller bare tar det ut når `til` er null. */
+export function useFlyttSted() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ stedId, fra, til }: { stedId: string; fra: string; til: string | null }) => {
+      // Først inn på den nye. Stopper det halvveis, står stedet på begge rutene i stedet for på ingen.
+      const ny = til ? await leggPa(qc, til, stedId) : null;
+      const gammel = await hentRute(qc, fra);
+      return { ny, gammel: await lagreRute(fra, taUt(gammel, stedId)) };
+    },
+    onSuccess: ({ ny, gammel }) => {
+      visMelding(ny ? `Flyttet til ${ny.rute.name}${ny.nummer ? ` som nummer ${ny.nummer}` : ""}` : `Tatt ut av ${gammel.name}`);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["ruter"] }),
   });
 }

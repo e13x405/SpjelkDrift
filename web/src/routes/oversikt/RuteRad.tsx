@@ -7,6 +7,7 @@ import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { visMinutter } from "../../lib/live";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { Rute } from "../../lib/typer";
+import { hentRute } from "../kunder/leggPaRute";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 
@@ -18,14 +19,13 @@ export function useSjaforer() {
   return brukerValg((brukere.data ?? []).filter((b) => b.role === "feltarbeider" || b.role === "driftsleder" || b.role === "administrator"));
 }
 
-/** Lagrer fast sjåfør, eller bytte for én dag. */
+/** Lagrer sjåføren for én dag (YYYY-MM-DD), eller fast når `dato` er null. */
 export function useSettSjafor() {
   const qc = useQueryClient();
   return useMutation({
     meta: { melding: "Sjåføren er lagret" },
-    mutationFn: async ({ rute, sjafor, naar }: { rute: Rute; sjafor: string | null; naar: Naar }) => {
-      if (naar === "fast") return void (await settFastSjafor(rute, sjafor));
-      const dato = isoDato(plussDager(new Date(), naar === "idag" ? 0 : 1));
+    mutationFn: async ({ rute, sjafor, dato }: { rute: Rute; sjafor: string | null; dato: string | null }) => {
+      if (!dato) return void (await settFastSjafor(await hentRute(qc, rute.id), sjafor));
       // Et bytte erstatter hele tildelingen den dagen, så maskinen må være med.
       const na = rute.nights.find((n) => n.date === dato)?.assignment ?? rute.assignment;
       const maskin = na.equipment_id ?? null;
@@ -80,12 +80,12 @@ export function RuteRad({ rute, leder }: { rute: Rute; leder: boolean }) {
   );
 }
 
-/** `naar`: hvor lenge byttet gjelder når skjemaet åpnes. */
-export function ByttSjafor({ rute, naar: start = "idag", lukk }: { rute: Rute; naar?: Naar; lukk: () => void }) {
+function ByttSjafor({ rute, lukk }: { rute: Rute; lukk: () => void }) {
   const sjaforer = useSjaforer();
-  const [naar, setNaar] = useState<Naar>(start);
+  const [naar, setNaar] = useState<Naar>("idag");
   const [sjafor, setSjafor] = useState((rute.assignment_for_date ?? rute.assignment).user_id ?? "");
   const sett = useSettSjafor();
+  const dato = naar === "fast" ? null : isoDato(plussDager(new Date(), naar === "idag" ? 0 : 1));
   return (
     <div className="space-y-3 px-4 pt-1 pb-4">
       <Velger etikett="Sjåfør" plassholder="Søk person" tomValg="Ingen sjåfør" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} />
@@ -101,7 +101,7 @@ export function ByttSjafor({ rute, naar: start = "idag", lukk }: { rute: Rute; n
       />
       <ErrorText>{sett.error?.message}</ErrorText>
       <div className="flex flex-wrap items-center gap-2">
-        <SecondaryButton disabled={sett.isPending} onClick={() => sett.mutate({ rute, sjafor: sjafor || null, naar }, { onSuccess: lukk })}>
+        <SecondaryButton disabled={sett.isPending} onClick={() => sett.mutate({ rute, sjafor: sjafor || null, dato }, { onSuccess: lukk })}>
           Lagre
         </SecondaryButton>
         <TextButton onClick={lukk}>Avbryt</TextButton>

@@ -115,7 +115,7 @@ export function NattKort() {
             const kjorer = r.assignment_for_date ?? r.assignment;
             return (
               <li key={r.id}>
-                <Link to="/ruter" className="flex min-h-14 items-center justify-between gap-4 border-t border-line py-2 first:border-t-0 hover:bg-raised">
+                <Link to="/ruter" search={{ rute: r.id }} className="flex min-h-14 items-center justify-between gap-4 border-t border-line py-2 first:border-t-0 hover:bg-raised">
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{r.name}</span>
                     <span className="block truncate text-sm text-muted">

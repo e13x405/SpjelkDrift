@@ -4,6 +4,16 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Ruter: alle rutene i ett kart
+- Ruter-siden er bygget på nytt. Kartet viser alle rutene med navn, og listen står ved siden av. Rutene som mangler
+  sjåfør i dag, står øverst, så de som kjøres nå, med hvor langt de er kommet.
+- Trykk på en rute i listen eller kartet, så åpnes den på samme side: hvem som kjører de neste sju dagene, og stedene i
+  rekkefølge. Trykk på en dag for å bytte sjåfør bare den dagen. Du ser hvem som er ledig.
+- Steder som ikke står på noen rute, er merket i kartet, med forslag til nærmeste rute. Når et sted legges på en rute,
+  havner det der det gir minst omvei, ikke sist.
+- Flytt et sted til en annen rute rett fra ruta. Søket finner ruta også på sted, kunde og sjåfør.
+- Når du endrer en rute, står alt i ett panel ved siden av kartet i stedet for i bokser oppå det.
+
 ### Kartet viser hvor du er før turen starter
 - Appen sto på «Søker GPS» til turen var i gang. Nå ser du bilen i kartet med en gang, sammen med ruten når den er nær.
 - Posisjonen vises bare på skjermen. Den lagres og sendes fortsatt bare mens en tur pågår.

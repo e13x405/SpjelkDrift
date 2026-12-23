@@ -82,7 +82,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
       ...(kunder.data ?? []).filter((k) => !k.archived).map((k) => ({ id: k.id, navn: k.name, detalj: [k.customer_number && `kundenr. ${k.customer_number}`, k.address].filter(Boolean).join(" · ") || "Kunde", ikon: "kunder" as const, til: "/kunder/$id", params: { id: k.id } })),
       ...(oppgaver.data ?? []).map((o) => ({ id: o.id, navn: o.title, detalj: ["Oppgave", o.site_name, o.assigned_name].filter(Boolean).join(" · "), ikon: "oppgave" as const, til: "/oppgaver", search: { id: o.id } })),
       ...(avvik.data ?? []).map((a) => ({ id: a.id, navn: a.title, detalj: ["Avvik", a.site_name].filter(Boolean).join(" · "), ikon: "avvik" as const, til: "/avvik", search: { id: a.id } })),
-      ...(ruter.data ?? []).filter((r) => !r.archived).map((r) => ({ id: r.id, navn: r.name, detalj: `Rute · ${r.site_ids.length} steder`, ikon: "rute" as const, til: "/ruter/$id", params: { id: r.id } })),
+      ...(ruter.data ?? []).filter((r) => !r.archived).map((r) => ({ id: r.id, navn: r.name, detalj: `Rute · ${r.site_ids.length} steder`, ikon: "rute" as const, til: "/ruter", search: { rute: r.id } })),
     ],
     [handlinger, sider, steder.data, kunder.data, ruter.data, oppgaver.data, avvik.data],
   );

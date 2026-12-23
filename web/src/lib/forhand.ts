@@ -77,6 +77,8 @@ export const forhand = {
   }),
   ruter: naar((qc) => {
     void qc.prefetchQuery(ruterDatoQuery(dag()));
+    void qc.prefetchQuery(stederQuery);
+    void qc.prefetchQuery(liveQuery);
     void qc.prefetchQuery(turloggQuery(sesongStart(), dag()));
     void qc.prefetchQuery(brukereQuery);
   }),

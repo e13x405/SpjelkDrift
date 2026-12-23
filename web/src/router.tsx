@@ -146,7 +146,15 @@ const byggetRoute = createRoute({
 });
 // Kontroll: byggene med utstyr, status og vei til tegningene.
 const kontrollRoute = createRoute({ getParentRoute: () => appRoute, path: "/kontroll", component: lazyRouteComponent(() => import("./routes/kjerne/Kontroll"), "Kontroll"), validateSearch: (s: Record<string, unknown>): { vis?: "rapporter" } => (s.vis === "rapporter" ? { vis: "rapporter" } : {}) });
-const ruterRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter", loader: forhand.ruter, component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter") });
+const ruterRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/ruter",
+  loader: forhand.ruter,
+  component: lazyRouteComponent(() => import("./routes/ruter/Ruter"), "Ruter"),
+  // ?rute= åpner ruta ved siden av kartet, og ?vis=uten-rute stedene som ikke står på noen.
+  validateSearch: (s: Record<string, unknown>): { rute?: string; vis?: "uten-rute" } =>
+    typeof s.rute === "string" ? { rute: s.rute } : s.vis === "uten-rute" ? { vis: s.vis } : {},
+});
 const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", loader: forhand.rute, component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
 const kunderRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -333,4 +341,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, signerRoute, stedEditorRoute, turRoute };
+export { appRoute, byggetRoute, invitasjonRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, ruterRoute, signerRoute, stedEditorRoute, turRoute };

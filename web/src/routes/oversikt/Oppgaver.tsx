@@ -150,7 +150,7 @@ function UtenSjaforRad({ r }: { r: Rute }) {
   return (
     <Rad ikon="rute" feil={sett.error?.message} tittel={`${r.name} har ingen sjåfør`} under={`${r.site_ids.length} ${r.site_ids.length === 1 ? "sted" : "steder"} · den du velger blir fast sjåfør`}>
       <div className="w-60 max-w-full">
-        <Velger etikett="Velg sjåfør" plassholder="Søk person" valg={sjaforer} verdi="" onVelg={(id) => id && sett.mutate({ rute: r, sjafor: id, naar: "fast" })} />
+        <Velger etikett="Velg sjåfør" plassholder="Søk person" valg={sjaforer} verdi="" onVelg={(id) => id && sett.mutate({ rute: r, sjafor: id, dato: null })} />
       </div>
     </Rad>
   );

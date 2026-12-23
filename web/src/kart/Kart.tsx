@@ -47,8 +47,12 @@ export function Kart({
   const [kart, setKart] = useState<MlMap | null>(null);
   const [grunnkart, setGrunnkart] = useState<Grunnkart>(lagretGrunnkart);
   const zoomet = useRef(false);
-  // Søkefeltet dekker toppen av kartet, så innholdet må ned under det.
-  const marg = (m: number) => ({ top: sok ? Math.max(m, 100) : m, right: m, bottom: m, left: m });
+  // Søkefeltet dekker toppen av kartet og kartvalget bunnen, så innholdet må mellom dem.
+  const marg = (onsket: number) => {
+    // På et lavt kart (telefon) ville full marg presset innholdet sammen til en liten klump.
+    const m = Math.min(onsket, (boks.current?.clientHeight ?? Infinity) * 0.15);
+    return { top: sok ? Math.max(m, 100) : m, right: m, bottom: Math.max(m, 64), left: m };
+  };
 
   useEffect(() => {
     const m = new maplibregl.Map({
