@@ -171,7 +171,7 @@ fn check(input: &AgreementInput) -> AppResult<String> {
     required_name(&input.name, "Avtalen")
 }
 
-async fn set_lines(tx: &mut Tx, org_id: Uuid, agreement_id: Uuid, lines: &[AgreementLine]) -> AppResult<()> {
+pub(super) async fn set_lines(tx: &mut Tx, org_id: Uuid, agreement_id: Uuid, lines: &[AgreementLine]) -> AppResult<()> {
     sqlx::query!("DELETE FROM agreement_lines WHERE agreement_id = $1", agreement_id)
         .execute(&mut **tx)
         .await?;

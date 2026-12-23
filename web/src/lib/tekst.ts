@@ -40,6 +40,8 @@ export const visMinutter = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m
 
 const helKr = new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 });
 export const visKroner = (ore: number) => kr.format(ore / 100);
+/** Uten «,00» når beløpet er i hele kroner. */
+export const visBelop = (ore: number) => (ore % 100 === 0 ? helKr.format(ore / 100) : visKroner(ore));
 
 export const linjeTyper: { verdi: Avtalelinje["kind"]; navn: string }[] = [
   { verdi: "fastpris", navn: "Fastpris" },
@@ -72,7 +74,7 @@ export function linjeTekst(l: Avtalelinje): string {
 
 function linjeTekstUtenAktivitet(l: Avtalelinje): string {
   // Avtaler er nesten alltid i hele kroner, og da er «,00» bare støy.
-  const belop = l.amount_ore % 100 === 0 ? helKr.format(l.amount_ore / 100) : visKroner(l.amount_ore);
+  const belop = visBelop(l.amount_ore);
   switch (l.kind) {
     case "fastpris":
       return `Fastpris ${belop}`;

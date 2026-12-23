@@ -223,6 +223,16 @@ async fn bytte_til_stroing_underveis(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{timer}");
     assert_eq!(timer.as_array().unwrap().last().unwrap()["activity"], "stroing");
 
+    // Sjåføren markerte ikke stedene. Lederen svarer at de ble kjørt, så de kan faktureres.
+    for sted in res["stops"].as_array().unwrap() {
+        let url = format!(
+            "/api/sesongdrift/turer/{tur_id}/steder/{}/avklar",
+            sted["site_id"].as_str().unwrap()
+        );
+        let (s, svar) = call(&app, "PUT", &url, Some(&leder), o, Some(json!({ "done": true }))).await;
+        assert_eq!(s, StatusCode::OK, "{svar}");
+    }
+
     // Fakturagrunnlag: én brøytetur (nord) og én strøtur (sør).
     let (s, grunnlag) = call(
         &app,

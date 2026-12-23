@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_visits SET billed_minutes = $3 WHERE trip_id = $1 AND site_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "834c62e6fe277d2593251e10fb5a7a345a0bad419fa38d882480eda068f05607"
+}

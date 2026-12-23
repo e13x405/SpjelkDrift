@@ -225,6 +225,10 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::sesongdrift::timeforslag::save))
         .routes(routes!(routes::sesongdrift::live::live))
         .routes(routes!(routes::sesongdrift::fakturagrunnlag::get))
+        .routes(routes!(routes::sesongdrift::a_fakturere::get))
+        .routes(routes!(routes::sesongdrift::a_fakturere::snowfalls))
+        .routes(routes!(routes::sesongdrift::a_fakturere::set_time))
+        .routes(routes!(routes::sesongdrift::a_fakturere::set_price))
         .routes(routes!(
             routes::sesongdrift::dokumenter::list,
             routes::sesongdrift::dokumenter::upload

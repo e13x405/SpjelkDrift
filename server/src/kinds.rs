@@ -156,6 +156,35 @@ text_enum!(
 );
 
 text_enum!(
+    /// Hva som må avklares før summen til kunden er riktig.
+    InvoiceIssueKind {
+        /// Ingen avtale har pris for stedet eller aktiviteten den dagen.
+        ManglerPris => "mangler_pris",
+        /// Stedet er ikke knyttet til noen kunde.
+        UtenKunde => "uten_kunde",
+        /// Besøket står under «Bør sjekkes».
+        BorSjekkes => "bor_sjekkes",
+        /// Priset per time, men tiden er ikke godkjent.
+        ManglerTid => "mangler_tid",
+        /// Fastpris uten startdato, så vi vet ikke når den skal faktureres.
+        ManglerStartdato => "mangler_startdato",
+        /// To like priser gjelder for det samme besøket. Begge er tatt med.
+        ToPriser => "to_priser",
+        /// Utført jobb (oppgave) uten pris.
+        JobbUtenPris => "jobb_uten_pris",
+    }
+);
+
+text_enum!(
+    /// Hvorfor et besøk ikke gir en egen sum.
+    IncludedReason {
+        Fastpris => "fastpris",
+        /// Avtalen har pris per tur først etter et antall turer.
+        UnderTerskel => "under_terskel",
+    }
+);
+
+text_enum!(
     TimeStatus {
         Lagret => "lagret",
         Godkjent => "godkjent",

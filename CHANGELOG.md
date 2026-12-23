@@ -4,6 +4,15 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Å fakturere: hva hver kunde skal betale
+- Ny side under Sesong. Etter et snøfall ser lederen summen per kunde, regnet ut fra avtalen og turene. Trykk på en
+  kunde for å se turene bak summen. Bytt til måned eller sesong, og last ned som PDF eller til Excel.
+- Mangler det pris, tid eller en kunde, eller er det uklart om stedet ble kjørt, står det øverst. Lederen svarer rett
+  i raden, og summen retter seg.
+- Hjem viser summen for det siste snøfallet.
+- Steder bilen bare kjørte forbi, blir ikke lenger med i fakturagrunnlaget. Hjelper to sjåfører hverandre på samme
+  rute, betaler kunden for ett besøk.
+
 ### Ingenting forsvinner i en travel brøytenatt
 - Bytter du telefon midt i turen, fortsetter turen på den nye, og alt den gamle hadde lagret, kommer med når den får strøm.
 - Går klokka på telefonen feil, venter turen på telefonen i stedet for å bli avvist, og du får beskjed.
