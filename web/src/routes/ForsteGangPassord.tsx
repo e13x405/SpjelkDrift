@@ -5,6 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { krev } from "../lib/drift";
+import { Innloggingsramme } from "../Innloggingsramme";
 import { ErrorText, Field, PrimaryButton } from "../ui";
 
 const MIN = 8;
@@ -32,13 +33,11 @@ export function ForsteGangPassord({ navn }: { navn: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-full max-w-sm flex-col gap-5 px-4 py-8 sm:py-12">
-      <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-9 self-start dark:hidden" />
-      <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-9 self-start dark:block" />
+    <Innloggingsramme>
       <form onSubmit={send} className="space-y-4">
         <header className="space-y-1">
-          <h1 className="text-2xl font-semibold break-words">Hei, {navn.split(" ")[0]}</h1>
-          <p className="text-muted">Du logget inn med et midlertidig passord. Velg ditt eget før du går videre.</p>
+          <h1 className="text-3xl font-semibold tracking-tight break-words">Velg ditt eget passord</h1>
+          <p className="text-muted">{navn}, du logget inn med et midlertidig passord. Lag ditt eget før du går videre.</p>
         </header>
         <Field label="Det midlertidige passordet" type="password" autoComplete="current-password" value={naa} onChange={(e) => setNaa(e.target.value)} required autoFocus />
         <Field label={`Nytt passord (minst ${MIN} tegn)`} type="password" autoComplete="new-password" value={nytt} onChange={(e) => setNytt(e.target.value)} required />
@@ -48,6 +47,6 @@ export function ForsteGangPassord({ navn }: { navn: string }) {
           {bytt.isPending ? "Lagrer …" : "Lagre passordet"}
         </PrimaryButton>
       </form>
-    </main>
+    </Innloggingsramme>
   );
 }

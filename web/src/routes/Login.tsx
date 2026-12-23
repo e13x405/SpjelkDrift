@@ -1,53 +1,32 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Innloggingsramme } from "../Innloggingsramme";
 import { api } from "../lib/api";
 import { meQuery } from "../lib/queries";
-import { SkjaerScene } from "../Skjaer";
-import { ErrorText, Field, PrimaryButton, SecondaryButton } from "../ui";
+import { ErrorText, Field, PassordFelt, PrimaryButton, TextButton } from "../ui";
+
+const INGEN_KONTAKT = "Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.";
 
 export function Login() {
   const navigate = useNavigate();
   const router = useRouter();
   const { til } = useSearch({ from: "/logg-inn" });
   const queryClient = useQueryClient();
+  // Koden er et eget steg, og kommer bare når kontoen har tofaktor.
+  const [steg, setSteg] = useState<"passord" | "kode" | "glemt">("passord");
+  const [epost, setEpost] = useState("");
+  const [passord, setPassord] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Vises når kontoen har tofaktor og serveren ber om koden.
-  const [needsCode, setNeedsCode] = useState(false);
-  const [glemt, setGlemt] = useState(false);
-  const [visPassord, setVisPassord] = useState(false);
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    setBusy(true);
+  function bytt(til: typeof steg) {
     setError(null);
-    const totp = form.get("totp");
-    let error;
-    try {
-      ({ error } = await api.POST("/api/auth/login", {
-        body: {
-          email: String(form.get("email")),
-          password: String(form.get("password")),
-          client: "web",
-          totp: totp ? String(totp) : null,
-        },
-      }));
-    } catch {
-      setBusy(false);
-      return setError("Får ikke kontakt med serveren. Sjekk at den kjører, og prøv igjen.");
-    }
-    setBusy(false);
-    if (error?.code === "totp_required") {
-      setNeedsCode(true);
-      return;
-    }
-    if (error?.code === "too_many_requests")
-      return setError("For mange forsøk med feil passord. Vent et kvarter og prøv igjen, eller be lederen din om en lenke til nytt passord.");
-    if (error?.code === "bad_credentials")
-      return setError("E-posten eller passordet stemmer ikke. Sjekk og prøv igjen, eller trykk «Glemt passord?» under.");
-    if (error) return setError(error.message);
+    setSteg(til);
+  }
+
+  /** Serveren har sluppet oss inn. Hent brukeren og gå videre. */
+  async function inne() {
     await queryClient.invalidateQueries({ queryKey: ["me"] });
     // Hvis nettleseren ikke lagret innloggingen (f.eks. Secure-cookie over http), si fra i stedet for å stå stille.
     const me = await queryClient.fetchQuery(meQuery);
@@ -60,61 +39,123 @@ export function Login() {
     else navigate({ to: "/" });
   }
 
+  async function loggInn(totp: string | null) {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error } = await api.POST("/api/auth/login", {
+        body: { email: epost, password: passord, client: "web", totp },
+      });
+      if (!error) await inne();
+      else if (error.code === "totp_required") bytt("kode");
+      else if (error.code === "too_many_requests")
+        setError(
+          totp
+            ? "For mange feil koder. Vent et kvarter og prøv igjen."
+            : "For mange forsøk med feil passord. Vent et kvarter og prøv igjen, eller be lederen din om en lenke til nytt passord.",
+        );
+      else if (error.code === "bad_credentials") setError("E-posten eller passordet stemmer ikke.");
+      else setError(error.message);
+    } catch {
+      setError(INGEN_KONTAKT);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <main className="flex min-h-full flex-col">
-      <SkjaerScene className="h-36 shrink-0 sm:h-52" />
-      <div className="mx-auto w-full max-w-sm space-y-3 px-6 py-8 sm:px-0 sm:py-12">
-      <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4">
-        <h1 className="mb-6">
-          <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-10 dark:hidden" />
-          <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-10 dark:block" />
-        </h1>
-        <div>
-          <p className="text-2xl font-semibold tracking-tight">{til ? "Logg inn for å fortsette" : "Velkommen tilbake"}</p>
-          <p className="mt-1 text-muted">Bruk e-posten og passordet du fikk av lederen din.</p>
-        </div>
-        <Field label="E-post eller brukernavn" name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" autoFocus required />
-        <div className="relative">
-          <Field label="Passord" name="password" type={visPassord ? "text" : "password"} autoComplete="current-password" required />
-          <button
-            type="button"
-            onClick={() => setVisPassord(!visPassord)}
-            aria-pressed={visPassord}
-            className="absolute right-1 bottom-0 h-12 rounded-control px-3 text-sm font-semibold text-link hover:bg-raised"
-          >
-            {visPassord ? "Skjul" : "Vis"}
-          </button>
-        </div>
-        {needsCode && (
-          <Field
-            label="Kode fra autentiseringsappen"
-            name="totp"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9 ]{6,7}"
-            autoFocus
-            required
-          />
-        )}
-        {needsCode && <p className="-mt-2 text-sm text-muted">Kontoen din er beskyttet med to trinn. Åpne autentiseringsappen på telefonen og skriv inn tallene som vises.</p>}
-        <ErrorText>{error}</ErrorText>
-        <PrimaryButton type="submit" disabled={busy}>
-          {busy ? "Logger inn …" : "Logg inn"}
-        </PrimaryButton>
-      </form>
-      <button type="button" className="min-h-12 text-sm font-semibold text-link underline-offset-2 hover:underline" onClick={() => setGlemt(!glemt)}>
-        Glemt passord?
-      </button>
-      {glemt && <GlemtPassord />}
+    <Innloggingsramme>
+      {steg === "passord" && (
+        <form
+          className="space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loggInn(null);
+          }}
+        >
+          <Tittel>{til ? "Logg inn for å fortsette" : "Logg inn"}</Tittel>
+          <Field label="E-post eller brukernavn" name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" autoFocus required value={epost} onChange={(e) => setEpost(e.target.value)} />
+          <div className="relative">
+            <PassordFelt label="Passord" name="password" autoComplete="current-password" required value={passord} onChange={(e) => setPassord(e.target.value)} />
+            <button type="button" onClick={() => bytt("glemt")} className="absolute -top-2.5 right-0 h-10 text-sm font-medium text-link hover:underline">
+              Glemt passord?
+            </button>
+          </div>
+          <ErrorText>{error}</ErrorText>
+          <PrimaryButton type="submit" disabled={busy}>
+            {busy ? "Logger inn …" : "Logg inn"}
+          </PrimaryButton>
+          <p className="text-sm text-muted">Har du ikke konto? Lederen din lager den for deg.</p>
+        </form>
+      )}
+      {steg === "kode" && <Kode busy={busy} error={error} onKode={loggInn} onTilbake={() => bytt("passord")} />}
+      {steg === "glemt" && <GlemtPassord epost={epost} onTilbake={() => bytt("passord")} />}
+    </Innloggingsramme>
+  );
+}
+
+function Tittel({ children }: { children: ReactNode }) {
+  return <h1 className="text-3xl font-semibold tracking-tight">{children}</h1>;
+}
+
+/** Steg to for kontoer med tofaktor. Sendes av seg selv når alle seks sifrene er på plass. */
+function Kode({ busy, error, onKode, onTilbake }: { busy: boolean; error: string | null; onKode: (kode: string) => Promise<void>; onTilbake: () => void }) {
+  const [kode, setKode] = useState("");
+  const felt = useRef<HTMLDivElement>(null);
+  const sifre = kode.replace(/\D/g, "");
+
+  async function send(k: string) {
+    if (busy || k.length !== 6) return;
+    await onKode(k);
+    // Er vi fortsatt her, var koden feil: klar for neste.
+    setKode("");
+    felt.current?.querySelector("input")?.focus();
+  }
+
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send(sifre);
+      }}
+    >
+      <div className="space-y-2">
+        <Tittel>Skriv inn koden</Tittel>
+        <p className="text-muted">Åpne autentiseringsappen på telefonen. Koden har seks sifre.</p>
       </div>
-    </main>
+      <div ref={felt}>
+        <Field
+          label="Kode"
+          name="totp"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={7}
+          autoFocus
+          required
+          value={kode}
+          onChange={(e) => {
+            setKode(e.target.value);
+            const nye = e.target.value.replace(/\D/g, "");
+            if (nye.length === 6 && nye !== sifre) void send(nye);
+          }}
+        />
+      </div>
+      <ErrorText>{error}</ErrorText>
+      <PrimaryButton type="submit" disabled={busy || sifre.length !== 6}>
+        {busy ? "Logger inn …" : "Logg inn"}
+      </PrimaryButton>
+      <TextButton className="-ml-3" onClick={onTilbake}>
+        Tilbake
+      </TextButton>
+    </form>
   );
 }
 
 // Sender en lenke for nytt passord på e-post. Svaret sier ikke om kontoen finnes.
-function GlemtPassord() {
-  const [epost, setEpost] = useState("");
-  const [svar, setSvar] = useState<string | null>(null);
+function GlemtPassord({ epost: skrevet, onTilbake }: { epost: string; onTilbake: () => void }) {
+  const [epost, setEpost] = useState(skrevet);
+  const [sendt, setSendt] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function send(e: FormEvent<HTMLFormElement>) {
@@ -125,20 +166,37 @@ function GlemtPassord() {
       const { data, error } = await api.POST("/api/auth/glemt-passord", { body: { email: epost.trim() } });
       if (error) setFeil(error.code === "too_many_requests" ? "For mange forsøk. Vent litt og prøv igjen." : error.message);
       else if (data && !data.email_enabled) setFeil("E-post er ikke satt opp ennå. Be driftslederen din om en lenke for nytt passord.");
-      else setSvar("Finnes kontoen, får du en e-post med en lenke for nytt passord. Lenken varer i én time.");
+      else setSendt(true);
     } catch {
-      setFeil("Får ikke kontakt med serveren. Prøv igjen.");
+      setFeil(INGEN_KONTAKT);
     }
     setBusy(false);
   }
-  if (svar) return <p className="rounded-card bg-surface p-4">{svar}</p>;
+  const tilbake = (
+    <TextButton className="-ml-3" onClick={onTilbake}>
+      Tilbake til innlogging
+    </TextButton>
+  );
+  if (sendt)
+    return (
+      <div className="space-y-5">
+        <Tittel>Sjekk e-posten</Tittel>
+        <p className="text-muted">Finnes det en konto for {epost.trim()}, ligger det snart en lenke for nytt passord der. Den virker i én time.</p>
+        {tilbake}
+      </div>
+    );
   return (
-    <form onSubmit={send} className="space-y-3 rounded-card bg-surface p-4">
-      <Field label="E-post for kontoen" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" value={epost} onChange={(e) => setEpost(e.target.value)} required autoFocus />
+    <form onSubmit={send} className="space-y-5">
+      <div className="space-y-2">
+        <Tittel>Nytt passord</Tittel>
+        <p className="text-muted">Vi sender deg en lenke på e-post.</p>
+      </div>
+      <Field label="E-post" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" value={epost} onChange={(e) => setEpost(e.target.value)} required autoFocus />
       <ErrorText>{feil}</ErrorText>
-      <SecondaryButton type="submit" disabled={busy || !epost.trim()}>
+      <PrimaryButton type="submit" disabled={busy || !epost.trim()}>
         {busy ? "Sender …" : "Send lenke"}
-      </SecondaryButton>
+      </PrimaryButton>
+      {tilbake}
     </form>
   );
 }

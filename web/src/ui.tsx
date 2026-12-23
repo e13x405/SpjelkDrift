@@ -20,15 +20,34 @@ export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   );
 }
 
-export function Field({ label, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+export function Field({ label, className = "", ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm text-muted">{label}</span>
       <input
         {...input}
-        className="h-12 w-full rounded-control border border-line bg-bg px-4 text-text outline-none placeholder:text-muted focus:border-text"
+        className={"h-12 w-full rounded-control border border-line bg-bg px-4 text-text outline-none placeholder:text-muted focus:border-text " + className}
       />
     </label>
+  );
+}
+
+/** Passordfelt med «Vis», så man kan sjekke det man skrev. */
+export function PassordFelt(props: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  const [vis, setVis] = useState(false);
+  return (
+    <div className="relative">
+      <Field {...props} type={vis ? "text" : "password"} className="pr-18" />
+      <button
+        type="button"
+        onClick={() => setVis(!vis)}
+        aria-pressed={vis}
+        aria-label={vis ? "Skjul passordet" : "Vis passordet"}
+        className="absolute right-1 bottom-1 h-10 rounded-control px-3 text-sm font-medium text-link hover:bg-raised"
+      >
+        {vis ? "Skjul" : "Vis"}
+      </button>
+    </div>
   );
 }
 

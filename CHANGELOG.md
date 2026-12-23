@@ -15,6 +15,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Når siste sted er ferdig, står det «Alle steder er ferdige» øverst, med «Avslutt turen» rett under.
 - Kartvalget dekker ikke lenger dekning og GPS, og lange rutenavn vises helt når du kaller ut.
 
+### Ny innloggingsside på web
+- Skjemaet står til venstre og brøyteskjæret på veien til høyre. Invitasjon og nytt passord har fått samme utseende.
+- Koden fra autentiseringsappen og «Glemt passord?» er egne steg. E-posten følger med, og koden sendes av seg selv når
+  alle seks sifrene er skrevet.
+
 ### Slett en rute
 - «Slett ruta» står nederst på ruta. Stedene, kjørte turer og rapporter beholdes, og ruta kan hentes tilbake nederst på
   Ruter-siden. En rute som kjøres eller er kalt ut akkurat nå, kan ikke slettes.
