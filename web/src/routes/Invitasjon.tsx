@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { api, orgStore } from "../lib/api";
 import { krev } from "../lib/drift";
+import { Innloggingsramme } from "../Innloggingsramme";
 import { meQuery } from "../lib/queries";
 import { invitasjonRoute } from "../router";
 import { ErrorText, Field, PrimaryButton } from "../ui";
@@ -65,14 +66,11 @@ export function Invitasjon() {
   }
 
   return (
-    <main className="mx-auto flex min-h-full max-w-sm flex-col gap-5 px-4 py-8 sm:py-12">
-      <img src="/ordmerke-lys.svg" alt="SpjelkDrift" className="h-9 self-start dark:hidden" />
-      <img src="/ordmerke-mork.svg" alt="SpjelkDrift" className="hidden h-9 self-start dark:block" />
-
+    <Innloggingsramme>
       {info.isPending && <p className="text-muted">Henter …</p>}
       {info.isError && (
         <div className="space-y-2 rounded-card bg-surface p-5">
-          <h1 className="text-2xl font-semibold">Lenken virker ikke</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Lenken virker ikke</h1>
           <p className="text-muted">Den kan være brukt, utløpt eller trukket tilbake. Be om en ny invitasjon.</p>
         </div>
       )}
@@ -80,7 +78,7 @@ export function Invitasjon() {
       {d && (
         <form onSubmit={onSubmit} className="space-y-4">
           <header className="space-y-1">
-            <h1 className="text-2xl font-semibold break-words">Bli med i {d.organization_name}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight break-words">Bli med i {d.organization_name}</h1>
             <p className="text-muted">
               Du er invitert som {rolleTekst[d.role] ?? d.role}
               {d.customer_name ? ` for ${d.customer_name}` : ""}.
@@ -136,6 +134,6 @@ export function Invitasjon() {
           </PrimaryButton>
         </form>
       )}
-    </main>
+    </Innloggingsramme>
   );
 }
