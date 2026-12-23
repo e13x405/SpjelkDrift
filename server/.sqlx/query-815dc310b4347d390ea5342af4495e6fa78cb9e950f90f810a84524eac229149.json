@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE callout_routes SET user_id = $3 WHERE callout_id = $1 AND route_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "815dc310b4347d390ea5342af4495e6fa78cb9e950f90f810a84524eac229149"
+}

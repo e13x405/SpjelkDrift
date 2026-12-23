@@ -3491,8 +3491,79 @@ export interface paths {
         /** Utkall i perioden. Ledere ser alle, andre bare de de er kalt ut i. */
         get: operations["utkall_list"];
         put?: never;
-        /** Send et utkall. Hver mottaker får push og svarer ja eller nei. */
+        /** Send et utkall. Hver sjåfør får push med sin rute, og svarer ja eller nei. */
         post: operations["utkall_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/utkall/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ett utkall. Sjåføren ser bare sine egne, også når det er avlyst. */
+        get: operations["utkall_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/utkall/{id}/avlys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Avlys utkallet. De som ikke har sagt nei og ikke har begynt å kjøre, får beskjed. */
+        post: operations["utkall_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/utkall/{id}/rute/{route_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Gi en rute i utkallet til en annen sjåfør. Den nye blir spurt med push. Den som ble spurt først og ikke har sagt
+         *     nei, får vite at han slipper.
+         */
+        put: operations["utkall_set_driver"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/utkall/{id}/sett": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sjåføren har åpnet utkallet. Da vet lederen at varselet kom fram, selv om svaret ikke er gitt ennå. */
+        post: operations["utkall_seen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3508,7 +3579,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Svar på et utkall: ja (drar nå) eller nei. Kan endres. Den som sendte utkallet får push. */
+        /**
+         * Svar på et utkall: ja, med når du er klar, eller nei. Kan endres. Lederen får push med en gang når noen ikke
+         *     kan, og ellers når alle har svart.
+         */
         post: operations["utkall_answer"];
         delete?: never;
         options?: never;
@@ -3773,6 +3847,11 @@ export interface components {
         };
         AnswerInput: {
             answer: components["schemas"]["CalloutAnswer"];
+            /**
+             * Format: date-time
+             * @description Når sjåføren er klar til å kjøre. Et klokkeslett og ikke minutter, for svaret kan ha ligget i køen.
+             */
+            ready_at?: string | null;
         };
         AuditEntry: {
             action: string;
@@ -3838,28 +3917,99 @@ export interface components {
             webcal_url?: string | null;
         };
         Callout: {
+            /** @description Utkallet pågår: det er ikke avlyst eller for gammelt, og ikke alle er ferdige med å kjøre. */
+            active: boolean;
+            activity: components["schemas"]["TripActivity"];
             /** @description Ledere ser alle svarene, sjåføren bare sitt eget. */
             answers: components["schemas"]["CalloutReply"][];
+            /** Format: date-time */
+            cancelled_at?: string | null;
             /** Format: date-time */
             created_at: string;
             created_by_name?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description Beskjeden fra lederen, ellers det samme som `title`. */
             message: string;
-            /** Format: uuid */
+            /** @description Beskjeden fra lederen, hvis det er skrevet en. */
+            note?: string | null;
+            /**
+             * Format: uuid
+             * @description Den første ruten i `routes`. For sjåføren er det hans egen.
+             */
             route_id?: string | null;
             route_name?: string | null;
+            /** @description Rutene som skal kjøres. Ledere ser alle, sjåføren bare sine egne. */
+            routes: components["schemas"]["CalloutRoute"][];
             site_names: string[];
+            /**
+             * Format: date-time
+             * @description Når arbeidet skal starte. Tom: med en gang.
+             */
+            start_at?: string | null;
+            /** @description Hva det gjelder i én linje, for eksempel «Brøyting nå» eller «Strøing fra kl. 04.00». */
+            title: string;
         };
         /** @enum {string} */
         CalloutAnswer: "venter" | "ja" | "nei";
+        CalloutDriverInput: {
+            /** Format: uuid */
+            user_id: string;
+        };
         CalloutReply: {
             answer: components["schemas"]["CalloutAnswer"];
             /** Format: date-time */
             answered_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Når sjåføren sist ble spurt.
+             */
+            asked_at: string;
             name: string;
+            /**
+             * Format: date-time
+             * @description Når sjåføren sier at han er klar til å kjøre.
+             */
+            ready_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Når serveren purret, hvis den har gjort det.
+             */
+            reminded_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Når sjåføren først så utkallet i appen.
+             */
+            seen_at?: string | null;
+            trip?: null | components["schemas"]["CalloutTrip"];
             /** Format: uuid */
             user_id: string;
+        };
+        CalloutRoute: {
+            name: string;
+            /** Format: uuid */
+            route_id: string;
+            /** Format: int64 */
+            site_count: number;
+            trip?: null | components["schemas"]["CalloutTrip"];
+            /**
+             * Format: uuid
+             * @description Den som er spurt om å kjøre ruten.
+             */
+            user_id?: string | null;
+            user_name?: string | null;
+        };
+        /** @description Turen som ble kjørt etter utkallet. */
+        CalloutTrip: {
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: uuid */
+            user_id: string;
+            user_name: string;
         };
         CheckInput: {
             /** @description Bare punktene med avvik (`ok: false`), med avviks-id, notat og «fikset på stedet». Tom: alt i orden. */
@@ -5370,16 +5520,35 @@ export interface components {
             planned_year?: number | null;
         };
         NewCallout: {
+            activity?: null | components["schemas"]["TripActivity"];
             /**
              * Format: uuid
              * @description Lages av klienten, så samme utkall sendt to ganger bare gir én push.
              */
             id: string;
-            message: string;
+            /** @description Valgfri beskjed til sjåførene. */
+            message?: string;
             /** Format: uuid */
             route_id?: string | null;
+            /**
+             * @description Rutene som skal kjøres, med sjåføren som spørres. Er det en annen enn den som er satt opp, blir det et
+             *     bytte for den dagen.
+             */
+            routes?: components["schemas"]["NewCalloutRoute"][];
             site_ids?: string[];
-            user_ids: string[];
+            /**
+             * Format: date-time
+             * @description Når arbeidet skal starte. Tom: nå.
+             */
+            start_at?: string | null;
+            /** @description Sjåfører som kalles ut uten en bestemt rute. */
+            user_ids?: string[];
+        };
+        NewCalloutRoute: {
+            /** Format: uuid */
+            route_id: string;
+            /** Format: uuid */
+            user_id: string;
         };
         NewDeviation: {
             checklist_item_id?: string | null;
@@ -17377,6 +17546,177 @@ export interface operations {
             };
         };
     };
+    utkall_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Callout"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    utkall_cancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Callout"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    utkall_set_driver: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+                route_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalloutDriverInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Callout"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    utkall_seen: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     utkall_answer: {
         parameters: {
             query?: never;
@@ -17412,6 +17752,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

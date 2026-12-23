@@ -27,10 +27,23 @@ pub struct Push {
 
 /// Legger varselet i køen. Kalles i samme transaksjon som endringen.
 pub async fn enqueue(tx: &mut Tx, org_id: Uuid, push: &Push) -> sqlx::Result<()> {
+    insert(tx, org_id, push, false).await
+}
+
+/// Som [`enqueue`], for det som haster (utkall): telefonen vekkes med en gang, og varselet kan vises selv om
+/// den står på «Ikke forstyrr», når appen har lov til det.
+pub async fn enqueue_urgent(tx: &mut Tx, org_id: Uuid, push: &Push) -> sqlx::Result<()> {
+    insert(tx, org_id, push, true).await
+}
+
+async fn insert(tx: &mut Tx, org_id: Uuid, push: &Push, urgent: bool) -> sqlx::Result<()> {
     if push.user_ids.is_empty() {
         return Ok(());
     }
-    let payload = serde_json::to_value(push).unwrap_or(Value::Null);
+    let mut payload = serde_json::to_value(push).unwrap_or(Value::Null);
+    if urgent {
+        payload["urgent"] = json!(true);
+    }
     sqlx::query!(
         "INSERT INTO jobs (organization_id, kind, payload) VALUES ($1, $2, $3)",
         org_id,
@@ -105,6 +118,7 @@ struct ExpoResponse {
 /// Sender et varsel fra køen. Kalles av arbeideren.
 pub async fn send(pool: &PgPool, payload: &Value) -> anyhow::Result<()> {
     let push: Push = serde_json::from_value(payload.clone())?;
+    let urgent = payload["urgent"].as_bool().unwrap_or(false);
     let tokens = sqlx::query_scalar!("SELECT token FROM push_tokens WHERE user_id = ANY($1)", &push.user_ids)
         .fetch_all(pool)
         .await?;
@@ -117,13 +131,18 @@ pub async fn send(pool: &PgPool, payload: &Value) -> anyhow::Result<()> {
         let messages: Vec<Value> = chunk
             .iter()
             .map(|to| {
-                json!({
+                let mut message = json!({
                     "to": to,
                     "title": push.title,
                     "body": push.body,
                     "sound": "default",
                     "data": { "path": push.path },
-                })
+                });
+                if urgent {
+                    message["priority"] = json!("high");
+                    message["interruptionLevel"] = json!("time-sensitive");
+                }
+                message
             })
             .collect();
         let res: ExpoResponse = client

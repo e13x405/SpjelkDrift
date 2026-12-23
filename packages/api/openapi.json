@@ -16853,7 +16853,7 @@
         "tags": [
           "sesongdrift"
         ],
-        "summary": "Send et utkall. Hver mottaker får push og svarer ja eller nei.",
+        "summary": "Send et utkall. Hver sjåfør får push med sin rute, og svarer ja eller nei.",
         "operationId": "utkall_create",
         "parameters": [
           {
@@ -16914,12 +16914,294 @@
         }
       }
     },
+    "/api/utkall/{id}": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Ett utkall. Sjåføren ser bare sine egne, også når det er avlyst.",
+        "operationId": "utkall_get",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Callout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/utkall/{id}/avlys": {
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Avlys utkallet. De som ikke har sagt nei og ikke har begynt å kjøre, får beskjed.",
+        "operationId": "utkall_cancel",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Callout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/utkall/{id}/rute/{route_id}": {
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Gi en rute i utkallet til en annen sjåfør. Den nye blir spurt med push. Den som ble spurt først og ikke har sagt\nnei, får vite at han slipper.",
+        "operationId": "utkall_set_driver",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalloutDriverInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Callout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/utkall/{id}/sett": {
+      "post": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Sjåføren har åpnet utkallet. Da vet lederen at varselet kom fram, selv om svaret ikke er gitt ennå.",
+        "operationId": "utkall_seen",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/utkall/{id}/svar": {
       "post": {
         "tags": [
           "sesongdrift"
         ],
-        "summary": "Svar på et utkall: ja (drar nå) eller nei. Kan endres. Den som sendte utkallet får push.",
+        "summary": "Svar på et utkall: ja, med når du er klar, eller nei. Kan endres. Lederen får push med en gang når noen ikke\nkan, og ellers når alle har svart.",
         "operationId": "utkall_answer",
         "parameters": [
           {
@@ -16977,6 +17259,16 @@
             }
           },
           "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "",
             "content": {
               "application/json": {
@@ -17955,6 +18247,14 @@
         "properties": {
           "answer": {
             "$ref": "#/components/schemas/CalloutAnswer"
+          },
+          "ready_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når sjåføren er klar til å kjøre. Et klokkeslett og ikke minutter, for svaret kan ha ligget i køen."
           }
         }
       },
@@ -18157,18 +18457,36 @@
         "type": "object",
         "required": [
           "id",
+          "title",
           "message",
+          "activity",
           "created_at",
+          "active",
+          "routes",
           "site_names",
           "answers"
         ],
         "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Utkallet pågår: det er ikke avlyst eller for gammelt, og ikke alle er ferdige med å kjøre."
+          },
+          "activity": {
+            "$ref": "#/components/schemas/TripActivity"
+          },
           "answers": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CalloutReply"
             },
             "description": "Ledere ser alle svarene, sjåføren bare sitt eget."
+          },
+          "cancelled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "created_at": {
             "type": "string",
@@ -18185,14 +18503,23 @@
             "format": "uuid"
           },
           "message": {
-            "type": "string"
+            "type": "string",
+            "description": "Beskjeden fra lederen, ellers det samme som `title`."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Beskjeden fra lederen, hvis det er skrevet en."
           },
           "route_id": {
             "type": [
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Den første ruten i `routes`. For sjåføren er det hans egen."
           },
           "route_name": {
             "type": [
@@ -18200,11 +18527,30 @@
               "null"
             ]
           },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalloutRoute"
+            },
+            "description": "Rutene som skal kjøres. Ledere ser alle, sjåføren bare sine egne."
+          },
           "site_names": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "start_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når arbeidet skal starte. Tom: med en gang."
+          },
+          "title": {
+            "type": "string",
+            "description": "Hva det gjelder i én linje, for eksempel «Brøyting nå» eller «Strøing fra kl. 04.00»."
           }
         }
       },
@@ -18216,12 +18562,25 @@
           "nei"
         ]
       },
+      "CalloutDriverInput": {
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "CalloutReply": {
         "type": "object",
         "required": [
           "user_id",
           "name",
-          "answer"
+          "answer",
+          "asked_at"
         ],
         "properties": {
           "answer": {
@@ -18234,12 +18593,130 @@
             ],
             "format": "date-time"
           },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Når sjåføren sist ble spurt."
+          },
           "name": {
             "type": "string"
+          },
+          "ready_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når sjåføren sier at han er klar til å kjøre."
+          },
+          "reminded_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når serveren purret, hvis den har gjort det."
+          },
+          "seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når sjåføren først så utkallet i appen."
+          },
+          "trip": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CalloutTrip"
+              }
+            ]
           },
           "user_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CalloutRoute": {
+        "type": "object",
+        "required": [
+          "route_id",
+          "name",
+          "site_count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trip": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CalloutTrip"
+              }
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Den som er spurt om å kjøre ruten."
+          },
+          "user_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CalloutTrip": {
+        "type": "object",
+        "description": "Turen som ble kjørt etter utkallet.",
+        "required": [
+          "id",
+          "user_id",
+          "user_name",
+          "started_at"
+        ],
+        "properties": {
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_name": {
+            "type": "string"
           }
         }
       },
@@ -22687,18 +23164,28 @@
       "NewCallout": {
         "type": "object",
         "required": [
-          "id",
-          "message",
-          "user_ids"
+          "id"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Standard: brøyting."
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid",
             "description": "Lages av klienten, så samme utkall sendt to ganger bare gir én push."
           },
           "message": {
-            "type": "string"
+            "type": "string",
+            "description": "Valgfri beskjed til sjåførene."
           },
           "route_id": {
             "type": [
@@ -22707,6 +23194,13 @@
             ],
             "format": "uuid"
           },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewCalloutRoute"
+            },
+            "description": "Rutene som skal kjøres, med sjåføren som spørres. Er det en annen enn den som er satt opp, blir det et\nbytte for den dagen."
+          },
           "site_ids": {
             "type": "array",
             "items": {
@@ -22714,12 +23208,38 @@
               "format": "uuid"
             }
           },
+          "start_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Når arbeidet skal starte. Tom: nå."
+          },
           "user_ids": {
             "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
-            }
+            },
+            "description": "Sjåfører som kalles ut uten en bestemt rute."
+          }
+        }
+      },
+      "NewCalloutRoute": {
+        "type": "object",
+        "required": [
+          "route_id",
+          "user_id"
+        ],
+        "properties": {
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

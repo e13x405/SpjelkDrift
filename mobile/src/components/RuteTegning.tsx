@@ -1,5 +1,5 @@
 // Veiene og områdene som er tegnet i ruta, på kartet. Grønt er det som skal brøytes, grått er kjørevei.
-import { Fragment } from "react";
+import { Fragment, memo } from "react";
 import { Polygon, Polyline } from "react-native-maps";
 import type { Rute } from "../lib/sesongdrift";
 import { paaFoto, useTheme } from "../lib/theme";
@@ -24,7 +24,7 @@ export function tegningspunkter(veier: Rute["roads"]): LatLon[] {
 }
 
 /** `dempet` når en annen linje på kartet er viktigere, som veien til neste sted. */
-export function RuteTegning({ veier, dempet, foto }: { veier: Rute["roads"]; dempet?: boolean; foto?: boolean }) {
+export const RuteTegning = memo(function RuteTegning({ veier, dempet, foto }: { veier: Rute["roads"]; dempet?: boolean; foto?: boolean }) {
   const { c } = useTheme();
   // Mørkegrønt og grått forsvinner i skog og asfalt på flyfoto.
   const [ok, vei] = foto ? [paaFoto.ok, paaFoto.kant] : [c.ok, c.muted];
@@ -53,4 +53,4 @@ export function RuteTegning({ veier, dempet, foto }: { veier: Rute["roads"]; dem
       </Fragment>
     );
   });
-}
+});
