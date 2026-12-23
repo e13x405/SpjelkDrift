@@ -3,7 +3,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ikon } from "../../ikoner";
 import { Markor } from "../../kart/Markor";
 import { api } from "../../lib/api";
+import { useRolle } from "../../lib/apper";
 import { bekreft } from "../../lib/bekreft";
+import { settOrdnet, turAvvikQuery } from "../../lib/drift";
 import { avvikNavn, klokke } from "../../lib/tekst";
 import type { Tur } from "../../lib/typer";
 import { ErrorText, TextButton } from "../../ui";
@@ -46,14 +48,21 @@ export function BildeMerker({ tur }: { tur: Tur }) {
 
 export function TurBilder({ tur }: { tur: Tur }) {
   const qc = useQueryClient();
+  const { leder } = useRolle();
   const slett = useMutation({
     meta: { melding: "Bildet er slettet" },
     mutationFn: async (id: string) => {
       const { error, response } = await api.DELETE("/api/sesongdrift/bilder/{id}", { params: { path: { id } } });
       if (!response.ok) throw new Error(error?.message ?? "Kunne ikke slette bildet");
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tur", tur.id] }),
+    onSuccess: () => oppdater(),
   });
+  const apne = useMutation({
+    meta: { melding: "Avviket står på Hjem igjen" },
+    mutationFn: (id: string) => settOrdnet(id, false),
+    onSuccess: () => oppdater(),
+  });
+  const oppdater = () => Promise.all([qc.invalidateQueries({ queryKey: ["tur", tur.id] }), qc.invalidateQueries({ queryKey: turAvvikQuery.queryKey })]);
   if (tur.photos.length === 0) return null;
   return (
     <section className="space-y-2">
@@ -77,10 +86,20 @@ export function TurBilder({ tur }: { tur: Tur }) {
                 Slett
               </TextButton>
             </div>
+            {b.handled && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted">Ordnet</span>
+                {leder && (
+                  <TextButton disabled={apne.isPending} onClick={() => apne.mutate(b.id)}>
+                    Åpne igjen
+                  </TextButton>
+                )}
+              </div>
+            )}
           </li>
         ))}
       </ul>
-      <ErrorText>{slett.error?.message}</ErrorText>
+      <ErrorText>{slett.error?.message ?? apne.error?.message}</ErrorText>
     </section>
   );
 }

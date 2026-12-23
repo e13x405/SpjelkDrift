@@ -2566,6 +2566,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesongdrift/avvik": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avvikene ingen har ordnet, nyeste først. Bare for ledelsen. Bilder fra eldre utgaver av appen sier ikke hva de
+         *     viser, så de er ikke med. Høyst 100.
+         */
+        get: operations["tur_open_images"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesongdrift/bilder/{id}": {
         parameters: {
             query?: never;
@@ -2581,6 +2601,23 @@ export interface paths {
          *     «Angre» i appen kan sendes uten å vite om bildet kom fram.
          */
         delete: operations["tur_delete_image"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesongdrift/bilder/{id}/ordnet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lederen merker avviket som ordnet, eller åpner det igjen. */
+        put: operations["tur_handle_image"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5062,6 +5099,10 @@ export interface components {
              */
             timer: number;
         };
+        HandledInput: {
+            /** @description Usann åpner avviket igjen. */
+            handled: boolean;
+        };
         Health: {
             status: string;
             version: string;
@@ -6050,6 +6091,21 @@ export interface components {
             next_due?: string | null;
             next_due_title?: string | null;
             object: components["schemas"]["Objekt"];
+        };
+        /** @description Et avvik fra en tur som ikke er ordnet. */
+        OpenTripPhoto: {
+            /**
+             * Format: uuid
+             * @description Bildet hentes med `/api/bilder/{id}`.
+             */
+            id: string;
+            kind?: null | components["schemas"]["PhotoKind"];
+            site_name?: string | null;
+            /** Format: date-time */
+            taken_at: string;
+            /** Format: uuid */
+            trip_id: string;
+            user_name: string;
         };
         OpsStatus: {
             /** Format: int64 */
@@ -7336,6 +7392,8 @@ export interface components {
         TripActivity: "broyting" | "stroing" | "hovling" | "bortkjoring" | "annet";
         /** @description Et bilde fra turen. Selve bildet hentes med `/api/bilder/{id}`. */
         TripPhoto: {
+            /** @description Lederen har merket avviket som ordnet. */
+            handled: boolean;
             /** Format: uuid */
             id: string;
             kind?: null | components["schemas"]["PhotoKind"];
@@ -14910,6 +14968,36 @@ export interface operations {
             };
         };
     };
+    tur_open_images: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenTripPhoto"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     tur_delete_image: {
         parameters: {
             query?: never;
@@ -14923,6 +15011,48 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tur_handle_image: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Organisasjonen. Settes av API-klienten. */
+                "x-org-id"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandledInput"];
+            };
+        };
         responses: {
             204: {
                 headers: {

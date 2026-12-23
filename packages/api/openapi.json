@@ -11755,6 +11755,55 @@
         }
       }
     },
+    "/api/sesongdrift/avvik": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Avvikene ingen har ordnet, nyeste først. Bare for ledelsen. Bilder fra eldre utgaver av appen sier ikke hva de\nviser, så de er ikke med. Høyst 100.",
+        "operationId": "tur_open_images",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenTripPhoto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/bilder/{id}": {
       "delete": {
         "tags": [
@@ -11786,6 +11835,74 @@
             }
           }
         ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/bilder/{id}/ordnet": {
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Lederen merker avviket som ordnet, eller åpner det igjen.",
+        "operationId": "tur_handle_image",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandledInput"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": ""
@@ -21929,6 +22046,18 @@
           }
         }
       },
+      "HandledInput": {
+        "type": "object",
+        "required": [
+          "handled"
+        ],
+        "properties": {
+          "handled": {
+            "type": "boolean",
+            "description": "Usann åpner avviket igjen."
+          }
+        }
+      },
       "Health": {
         "type": "object",
         "required": [
@@ -24797,6 +24926,50 @@
           },
           "object": {
             "$ref": "#/components/schemas/Objekt"
+          }
+        }
+      },
+      "OpenTripPhoto": {
+        "type": "object",
+        "description": "Et avvik fra en tur som ikke er ordnet.",
+        "required": [
+          "id",
+          "trip_id",
+          "user_name",
+          "taken_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Bildet hentes med `/api/bilder/{id}`."
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoKind"
+              }
+            ]
+          },
+          "site_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_name": {
+            "type": "string"
           }
         }
       },
@@ -28635,9 +28808,14 @@
         "description": "Et bilde fra turen. Selve bildet hentes med `/api/bilder/{id}`.",
         "required": [
           "id",
-          "taken_at"
+          "taken_at",
+          "handled"
         ],
         "properties": {
+          "handled": {
+            "type": "boolean",
+            "description": "Lederen har merket avviket som ordnet."
+          },
           "id": {
             "type": "string",
             "format": "uuid"

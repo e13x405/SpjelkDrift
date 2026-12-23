@@ -275,6 +275,8 @@ pub fn api_router() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(routes::sesongdrift::turbilder::add))
         .routes(routes!(routes::sesongdrift::turbilder::delete))
+        .routes(routes!(routes::sesongdrift::turbilder::open))
+        .routes(routes!(routes::sesongdrift::turbilder::handle))
         .routes(routes!(
             routes::sesongdrift::roderapport::list_shares,
             routes::sesongdrift::roderapport::create_share

@@ -4,12 +4,13 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonNavn } from "../../ikoner";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
-import { avsluttTur, avtalerQuery, kunderQuery, ruterDatoQuery, stederQuery, turQuery } from "../../lib/drift";
-import { klokke } from "../../lib/tekst";
+import { avsluttTur, avtalerQuery, kunderQuery, ruterDatoQuery, settOrdnet, stederQuery, turAvvikQuery, turQuery } from "../../lib/drift";
+import { avvikNavn, klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
-import type { LiveTur, Rute, Sted, Tur, TurOppsummering } from "../../lib/typer";
+import type { LiveTur, Rute, Sted, Tur, TurAvvik, TurOppsummering } from "../../lib/typer";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
+import { Bilde } from "../kjerne/Bilder";
 import { useLeggPaRute } from "../kunder/leggPaRute";
 import { useAvklar } from "./Avklar";
 import { useSettSjafor, useSjaforer } from "./RuteRad";
@@ -30,6 +31,8 @@ export interface Oppgaver {
   glemte: LiveTur[];
   utenSjafor: Rute[];
   sjekk: Stopp[];
+  /** Avvik sjåførene har tatt bilde av. */
+  avvik: TurAvvik[];
   utenRute: Sted[];
   /** Kunder uten avtale som gjelder nå. */
   utenAvtale: number;
@@ -41,6 +44,7 @@ export function useOppgaver({ glemte, turer, visMangler }: { glemte: LiveTur[]; 
   const steder = useQuery(stederQuery);
   const kunder = useQuery({ ...kunderQuery, enabled: visMangler });
   const avtaler = useQuery({ ...avtalerQuery, enabled: visMangler });
+  const avvik = useQuery({ ...turAvvikQuery, refetchInterval: 60_000 });
   // Hvilke steder det gjelder står bare i selve turen.
   const detaljer = useQueries({ queries: turer.filter((t) => t.to_check > 0).map((t) => turQuery(t.id)) });
 
@@ -50,6 +54,7 @@ export function useOppgaver({ glemte, turer, visMangler }: { glemte: LiveTur[]; 
     glemte,
     utenSjafor: aktive.filter((r) => !r.assignment.user_id && !r.assignment_for_date?.user_id),
     sjekk: detaljer.flatMap(({ data: tur }) => (tur ? tur.stops.filter((s) => s.check && s.check !== "gps_mangler").map((stopp) => ({ tur, stopp })) : [])),
+    avvik: avvik.data ?? [],
     // Uten ruter er det ruta som mangler, ikke stedene.
     utenRute: visMangler && ruter.isSuccess && aktive.length > 0 ? (steder.data ?? []).filter((s) => !s.archived && !paRute.has(s.id)) : [],
     // Bruker de ikke avtaler i det hele tatt, er det ikke noe som mangler.
@@ -57,8 +62,8 @@ export function useOppgaver({ glemte, turer, visMangler }: { glemte: LiveTur[]; 
   };
   return {
     ...ut,
-    klar: ruter.isFetched && steder.isFetched && (!visMangler || (kunder.isFetched && avtaler.isFetched)) && detaljer.every((d) => d.isFetched),
-    antall: ut.glemte.length + ut.utenSjafor.length + ut.sjekk.length + (ut.utenRute.length > 0 ? 1 : 0) + (ut.utenAvtale > 0 ? 1 : 0),
+    klar: ruter.isFetched && steder.isFetched && avvik.isFetched && (!visMangler || (kunder.isFetched && avtaler.isFetched)) && detaljer.every((d) => d.isFetched),
+    antall: ut.glemte.length + ut.utenSjafor.length + ut.sjekk.length + ut.avvik.length + (ut.utenRute.length > 0 ? 1 : 0) + (ut.utenAvtale > 0 ? 1 : 0),
   };
 }
 
@@ -70,6 +75,7 @@ export function OppgaveListe({ o, bareHaster = false }: { o: Oppgaver; bareHaste
     ...(bareHaster
       ? []
       : [
+          ...o.avvik.map((a) => <AvvikRad key={a.id} a={a} />),
           ...o.utenSjafor.map((r) => <UtenSjaforRad key={r.id} r={r} />),
           ...o.sjekk.map((s) => <SjekkRad key={s.tur.id + s.stopp.site_id} {...s} />),
           ...(o.utenRute.length > 0 ? [<UtenRuteRad key="uten-rute" steder={o.utenRute} />] : []),
@@ -173,6 +179,37 @@ function SjekkRad({ tur, stopp }: Stopp) {
       }
     >
       {knapper}
+    </Rad>
+  );
+}
+
+/** Bildet åpnes stort ved trykk. Et avvik som er ordnet, kan åpnes igjen i Turlogg. */
+function AvvikRad({ a }: { a: TurAvvik }) {
+  const qc = useQueryClient();
+  const ordnet = useMutation({
+    meta: { melding: "Avviket er merket som ordnet" },
+    mutationFn: () => settOrdnet(a.id, true),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: turAvvikQuery.queryKey }), qc.invalidateQueries({ queryKey: turQuery(a.trip_id).queryKey })]),
+  });
+  const hva = a.kind && a.kind !== "annet" ? avvikNavn[a.kind] : "Avvik";
+  return (
+    <Rad
+      ikon="kamera"
+      feil={ordnet.error?.message}
+      tittel={a.site_name ? `${hva}: ${a.site_name}` : `${hva} underveis`}
+      under={
+        <>
+          {a.user_name.split(" ")[0]} {dag(a.taken_at)} {klokke(a.taken_at)},{" "}
+          <Link to="/turlogg" search={{ id: a.trip_id }} className="text-link hover:underline">
+            se turen
+          </Link>
+        </>
+      }
+    >
+      <Bilde id={a.id} className="h-12 w-16" />
+      <SecondaryButton disabled={ordnet.isPending} onClick={() => ordnet.mutate()}>
+        Ordnet
+      </SecondaryButton>
     </Rad>
   );
 }
