@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Logg inn med Google på web
+- Koble til Google-kontoen din under Min konto, Sikkerhet, så kan du logge inn med den. En Google-konto som ikke er koblet
+  til, slipper ikke inn, og har du tofaktor, må du fortsatt skrive koden. Knappen vises når Google er satt opp.
+
 ### Logg inn med Face ID på web
 - Legg til en passnøkkel, så logger du inn på web med Face ID, Touch ID, Windows Hello eller en sikkerhetsnøkkel. Du blir
   spurt etter innlogging, og finner den under Min konto, Sikkerhet. Passordet virker fortsatt.

@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT email::text AS \"email!\", name, platform_admin, totp_secret, totp_last_step\n             FROM users WHERE id = $1 AND disabled_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "platform_admin",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "totp_secret",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "totp_last_step",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "7d3a31485b9b8d911c2482ecdddbe5e328b56794d9dfa7dd9d92dba0c02f2e05"
+}

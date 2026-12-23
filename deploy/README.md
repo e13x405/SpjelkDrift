@@ -67,6 +67,19 @@ På en testmaskin med Tailscale gir `tailscale serve` gratis https inne på Tail
 3. Sett `INNLOGGING_URL=https://<maskin>.<nett>.ts.net` i `server/.env` og start serveren på nytt. `COOKIE_SECURE=false`
    kan bli stående, så den gamle http-adressen virker som før for appen.
 
+## Innlogging med Google
+
+Valgfritt og gratis. Uten nøklene er knappen skjult. Krever at `INNLOGGING_URL` er satt (se over). Folk kobler selv til
+Google-kontoen under Min konto, og en konto som ikke er koblet til, slipper ikke inn.
+
+1. Åpne https://console.cloud.google.com/auth/clients, lag et prosjekt («SpjelkDrift») og fyll ut appnavn og e-post.
+   Velg «External» som publikum.
+2. Legg til e-postadressene som skal prøve det, under Audience > Test users, så lenge appen står som «Testing».
+3. Clients > Create client > Web application. Legg inn `<INNLOGGING_URL>/api/auth/google/tilbake` under Authorized
+   redirect URIs, for eksempel `https://app.spjelkdrift.no/api/auth/google/tilbake`.
+4. Kopier Client ID og Client secret (vises bare én gang) til `GOOGLE_CLIENT_ID` og `GOOGLE_CLIENT_SECRET` i `.env`, og
+   start serveren på nytt.
+
 ## Utrulling
 
 Hver endring på `main` som består CI bygger et image (`ghcr.io/e13x405/spjelkdrift:<git-sha>`) og

@@ -8,26 +8,34 @@ import { enhet, ikkeTilbyIgjen, kanBrukes, leggTilPassnokkel, loggInnMedPassnokk
 import { meQuery } from "../lib/queries";
 import { ErrorText, Field, PassordFelt, PrimaryButton, SecondaryButton, TextButton } from "../ui";
 
+const googleFeil: Record<string, string> = {
+  ukjent: "Google-kontoen er ikke koblet til en konto her. Logg inn med passord, og koble den til under Min konto, Sikkerhet.",
+  feil: "Innloggingen med Google ble ikke fullført. Prøv igjen.",
+};
+
 const INGEN_KONTAKT = "Får ikke kontakt med serveren. Sjekk nettet og prøv igjen.";
 
 export function Login() {
   const navigate = useNavigate();
   const router = useRouter();
-  const { til } = useSearch({ from: "/logg-inn" });
+  const { til, google } = useSearch({ from: "/logg-inn" });
   const queryClient = useQueryClient();
   // Koden er et eget steg, og kommer bare når kontoen har tofaktor.
-  const [steg, setSteg] = useState<"passord" | "kode" | "glemt" | "tilbud">("passord");
+  const [steg, setSteg] = useState<"passord" | "kode" | "glemt" | "tilbud">(google === "kode" ? "kode" : "passord");
   const [epost, setEpost] = useState("");
   const [passord, setPassord] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>((google && googleFeil[google]) || null);
   const [busy, setBusy] = useState(false);
+  // Koden hører til innlogging med Google, ikke til e-post og passord.
+  const viaGoogle = google === "kode" && !passord;
 
   function bytt(til: typeof steg) {
     setError(null);
     setSteg(til);
   }
 
-  const passnokkelUrl = useQuery(metoderQuery).data?.passkey_url;
+  const metoder = useQuery(metoderQuery).data;
+  const passnokkelUrl = metoder?.passkey_url;
   const medPassnokkel = kanBrukes(passnokkelUrl);
   const venter = useRef<AbortController | null>(null);
 
@@ -101,9 +109,10 @@ export function Login() {
     setBusy(true);
     setError(null);
     try {
-      const { error } = await api.POST("/api/auth/login", {
-        body: { email: epost, password: passord, client: "web", totp },
-      });
+      const { error } =
+        viaGoogle && totp
+          ? await api.POST("/api/auth/google/kode", { body: { totp } })
+          : await api.POST("/api/auth/login", { body: { email: epost, password: passord, client: "web", totp } });
       if (!error) await inne(true);
       else if (error.code === "totp_required") bytt("kode");
       else if (error.code === "too_many_requests")
@@ -149,6 +158,15 @@ export function Login() {
                 <Ikon navn="passnokkel" />
                 Logg inn med passnøkkel
               </SecondaryButton>
+            )}
+            {metoder?.google && passnokkelUrl === window.location.origin && (
+              <a
+                href={"/api/auth/google/start" + (til ? `?til=${encodeURIComponent(til)}` : "")}
+                className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-control border border-line bg-bg px-5 font-medium text-text hover:bg-raised"
+              >
+                <img src="/google.svg" alt="" className="size-5" />
+                Logg inn med Google
+              </a>
             )}
           </div>
           <p className="text-sm text-muted">Har du ikke konto? Lederen din lager den for deg.</p>
