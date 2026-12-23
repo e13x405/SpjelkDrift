@@ -16,7 +16,7 @@ import { visAreal, visMeter } from "../../lib/geo";
 import { stedTyper, visMinutter } from "../../lib/tekst";
 import type { Kunde, Sted, StedType } from "../../lib/typer";
 import { stedEditorRoute } from "../../router";
-import { ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea } from "../../ui";
+import { ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, Utvid } from "../../ui";
 import { huskValg, Valgknapper, Velger } from "../../Velger";
 import { useLeggPaRute } from "../kunder/leggPaRute";
 import { stedGeometri, stederSomGeoJson } from "./felles";
@@ -393,18 +393,14 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
           />
           <ErrorText>{nyKunde.error?.message}</ErrorText>
           {!sted && ruteValg.length > 0 && <Velger etikett="Rute" husk="rute" tomValg="Velg senere" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={setRute} />}
-          <details open={!!sted?.contact_phone}>
-            <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">Egen kontaktperson for stedet</summary>
+          <Utvid tittel="Egen kontaktperson for stedet" open={!!sted?.contact_phone}>
             <div className="flex flex-col gap-4 pt-2">
               <Field label="Navn" value={kontakt} maxLength={120} placeholder="F.eks. vaktmesteren" onChange={(e) => setKontakt(e.target.value)} />
               <Field label="Telefon" type="tel" value={kontaktTlf} required={!!kontakt.trim()} onChange={(e) => setKontaktTlf(e.target.value)} />
               <p className="text-sm text-muted">Sjåføren kan ringe rett fra appen. Er feltene tomme, brukes kontaktpersonen til kunden.</p>
             </div>
-          </details>
-          <details className="group" open={!!sted?.note || !!sted?.plan_minutes}>
-            <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm font-medium text-muted">
-              Notat og flere valg
-            </summary>
+          </Utvid>
+          <Utvid tittel="Notat og flere valg" open={!!sted?.note || !!sted?.plan_minutes}>
             <div className="flex flex-col gap-4 pt-2">
               <div>
                 <Field
@@ -434,7 +430,7 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
                 onChange={(e) => setRadius(e.target.value)}
               />
             </div>
-          </details>
+          </Utvid>
           <ErrorText>{lagre.error?.message ?? arkiver.error?.message}</ErrorText>
           {!geometri && <p className="text-sm text-muted">Velg adressen fra listen, eller klikk i kartet der stedet er.</p>}
           <PrimaryButton type="submit" disabled={!kanLagre || lagre.isPending} onClick={() => setLeggTilNeste(false)}>

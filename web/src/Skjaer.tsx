@@ -64,3 +64,14 @@ export function SkjaerVei({ className = "" }: { className?: string }) {
     </div>
   );
 }
+
+/** Logoen nederst på sidene kunden ser. Forelderen er en kolonne som fyller skjermen, så den står helt nede. */
+export function LogoBunn({ children }: { children: string }) {
+  return (
+    <footer className="mt-auto flex items-center justify-center gap-2.5 pt-6 text-sm text-muted">
+      {children}
+      <img src="/logo-lys.svg" alt="SpjelkDrift" className="h-7 dark:hidden" />
+      <img src="/logo-mork.svg" alt="SpjelkDrift" className="hidden h-7 dark:block" />
+    </footer>
+  );
+}

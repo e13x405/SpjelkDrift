@@ -9,9 +9,9 @@ import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { liveStedLag, sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { heltSporQuery, liveQuery, ruterDatoQuery, sporQuery, stederQuery, turloggQuery } from "../../lib/drift";
-import { gjenstar, sorterTurer, varsel, visMinutter } from "../../lib/live";
+import { gjenstar, sorterTurer, varsel } from "../../lib/live";
 import { orgQuery } from "../../lib/queries";
-import { aktivitetNavn, klokke } from "../../lib/tekst";
+import { aktivitetNavn, klokke, visMinutter } from "../../lib/tekst";
 import type { LiveTur, Sted } from "../../lib/typer";
 import { appRoute } from "../../router";
 import { ErrorText, hovedKnappKlasse, Laster, PageHeader } from "../../ui";
@@ -47,7 +47,7 @@ export function Live() {
   );
 }
 
-/** «Oppdatert 14:03», så lederen ser at tallene er ferske. */
+/** «Oppdatert 14.03», så lederen ser at tallene er ferske. */
 export const Oppdatert = ({ tid }: { tid: number }) => (
   <span className="tall">
     {tid > 0 && `Oppdatert ${klokke(new Date(tid).toISOString())}`}

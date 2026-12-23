@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, supportStore } from "../../lib/api";
 import { Badge, Card, ErrorText, PrimaryButton } from "../../ui";
+import { datoOgKlokke } from "../../lib/tekst";
 
 type Lead = Schemas["LeadDto"];
 type LeadStatus = Schemas["LeadStatus"];
@@ -339,7 +340,7 @@ const JOBBNAVN: Record<string, string> = {
 };
 
 const storrelse = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
-const tidspunkt = (iso: string) => new Date(iso).toLocaleString("nb-NO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const tidspunkt = (iso: string) => datoOgKlokke(iso);
 
 /** Jobbkøen (push, e-post, påminnelser) og databasen: ser jeg noe som feiler uten å logge inn på serveren? */
 function Drift() {

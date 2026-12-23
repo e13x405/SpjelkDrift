@@ -216,10 +216,10 @@ pub async fn site_report(
             .map(|v| {
                 let fra = oslo(v.at);
                 let tid = match v.left_at.map(oslo) {
-                    Some(l) if l.format("%H:%M").to_string() != fra.format("%H:%M").to_string() => {
-                        format!("{}–{}", fra.format("%H:%M"), l.format("%H:%M"))
+                    Some(l) if l.format("%H.%M").to_string() != fra.format("%H.%M").to_string() => {
+                        format!("{}–{}", fra.format("%H.%M"), l.format("%H.%M"))
                     }
-                    _ => fra.format("%H:%M").to_string(),
+                    _ => fra.format("%H.%M").to_string(),
                 };
                 let status = match v.status.as_deref() {
                     Some("ferdig") => "Ferdig",

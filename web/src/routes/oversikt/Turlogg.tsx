@@ -9,13 +9,12 @@ import { sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { alleRuterQuery, avsluttTur, heltSporQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
-import { visMeter } from "../../lib/geo";
-import { visMinutter } from "../../lib/live";
+import { visKjort } from "../../lib/geo";
 import { orgQuery } from "../../lib/queries";
 import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
-import { aktivitetNavn, grunnNavn, klokke, stedTypeNavn } from "../../lib/tekst";
+import { aktivitetNavn, grunnNavn, klokke, stedTypeNavn, visMinutter } from "../../lib/tekst";
 import type { Tur, TurOppsummering } from "../../lib/typer";
 import { sesongStart } from "../../lib/timer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
@@ -137,19 +136,22 @@ export function Turlogg() {
         {sum.antall > 0 && (
           <p className="tall text-muted">
             {visMinutter(sum.min)}
-            {sum.km > 0 && ` · ${visMeter(sum.km)}`}
+            {sum.km > 0 && ` · ${visKjort(sum.km)}`}
           </p>
         )}
       </PageHeader>
       <div className="flex flex-wrap items-end gap-3">
-        <Segmenter etikett="Periode" valg={perioder} verdi={periode} onVelg={setPeriode} />
-        <div className="w-[calc(50%-0.375rem)] sm:w-60">
+        {/* Valgene er like høye som feltene ved siden av og står på samme linje. */}
+        <div className="w-full sm:-mb-1 sm:w-auto">
+          <Segmenter etikett="Periode" valg={perioder} verdi={periode} onVelg={setPeriode} />
+        </div>
+        <div className="w-[calc(50%-0.375rem)] sm:w-52">
           <Velger etikett="Rute" tomValg="Alle ruter" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={(v) => settAdresse({ rute: v })} />
         </div>
-        <div className="w-[calc(50%-0.375rem)] sm:w-60">
+        <div className="w-[calc(50%-0.375rem)] sm:w-52">
           <Velger etikett="Sjåfør" tomValg="Alle" plassholder="Søk person" valg={sjaforValg} verdi={sjafor} onVelg={setSjafor} />
         </div>
-        <div className="w-full sm:w-72">
+        <div className="w-full sm:w-60">
           <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted eller kunde" valg={stedValg} verdi={sted} onVelg={(v) => settAdresse({ sted: v })} />
         </div>
         {antallSjekk > 0 && (
@@ -175,7 +177,7 @@ export function Turlogg() {
             <Empty>{sted ? "Ingen turer innom dette stedet i perioden." : sjafor ? "Ingen turer med dette filteret i perioden." : rute ? "Ingen turer på denne ruta i perioden." : "Ingen turer i perioden."}</Empty>
           ) : (
             dager.map(([dag, liste]) => (
-              <section key={dag} className="space-y-2">
+              <section key={dag} className="@container space-y-2">
                 <h2 className="text-sm font-semibold text-muted">{dagNavn(dag)}</h2>
                 <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
                   {liste.map((t) => (
@@ -192,13 +194,13 @@ export function Turlogg() {
                           </div>
                           <div className="tall truncate text-sm text-muted">
                             {t.ended_at ? `${klokke(t.started_at)}–${klokke(t.ended_at)}` : `Startet ${klokke(t.started_at)}`} · {varighet(t.started_at, t.ended_at)}
-                            {t.distance_m != null && ` · ${visMeter(t.distance_m)}`}
+                            {t.distance_m != null && ` · ${visKjort(t.distance_m)}`}
                           </div>
                         </div>
-                        <div className="flex shrink-0 flex-col items-end gap-x-2 sm:flex-row sm:items-center">
+                        <div className="flex shrink-0 flex-col items-end gap-x-3 @2xl:flex-row @2xl:items-center">
                           {!t.ended_at && <Badge tone="info">Pågår</Badge>}
                           {t.to_check > 0 && <Badge tone="warn">Bør sjekkes</Badge>}
-                          {t.missing_m > 0 && <Badge tone="warn">GPS mangler {visMeter(t.missing_m)}</Badge>}
+                          {t.missing_m > 0 && <Badge tone="warn">GPS mangler {visKjort(t.missing_m)}</Badge>}
                           {t.total > 0 && (
                             <span className="tall text-right text-sm text-muted">
                               {t.visited < t.total ? `${t.visited} av ${t.total} steder` : `${t.total} ${t.total === 1 ? "sted" : "steder"}`}
@@ -335,11 +337,11 @@ function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) 
   return (
     <ol className="divide-y divide-line overflow-hidden rounded-card">
       {tur.stops.map((s, i) => (
-        <li key={s.site_id} className="flex min-h-12 items-center gap-3 px-4 py-2.5">
-          <span className="tall w-6 shrink-0 text-right text-sm text-muted">{i + 1}</span>
+        <li key={s.site_id} className="flex min-h-12 items-start gap-3 px-4 py-2.5">
+          <span className="tall w-6 shrink-0 pt-0.5 text-right text-sm text-muted">{i + 1}</span>
           <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold">{s.name}</div>
-            <div className="truncate text-sm text-muted">
+            <div className="font-semibold">{s.name}</div>
+            <div className="line-clamp-2 text-sm text-muted">
               {[stedTypeNavn(s.kind), s.address, ...s.activities.map((a) => aktivitetNavn[a])].filter(Boolean).join(" · ")}
             </div>
             {s.check && <p className="mt-1 text-sm">{sjekkTekst[s.check]}</p>}

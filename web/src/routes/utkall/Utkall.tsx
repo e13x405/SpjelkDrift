@@ -4,7 +4,7 @@ import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { utkallOverskrift, utkallRader } from "@spjelkdrift/api";
 import { orgQuery } from "../../lib/queries";
-import { klokke } from "../../lib/tekst";
+import { datoOgKlokke, klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import { useUtkall, utkallQuery, type Utkall as UtkallT } from "../../lib/utkall";
 import { appRoute } from "../../router";
@@ -13,7 +13,7 @@ import { Segmenter } from "../../Velger";
 import { NyttUtkall } from "./NyttUtkall";
 import { Tavle } from "./Tavle";
 
-const tid = (iso: string) => new Date(iso).toLocaleString("nb-NO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const tid = (iso: string) => datoOgKlokke(iso, { weekday: "short", day: "numeric", month: "short" });
 
 export function Utkall() {
   const { orgId, me } = appRoute.useRouteContext();
@@ -29,7 +29,7 @@ export function Utkall() {
   const visSkjema = leder && (pagar.length === 0 || nytt);
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <PageHeader title={!leder ? "Utkall" : pagar.length > 0 ? utkallOverskrift(pagar.flatMap((u) => utkallRader(u))) : "Kall ut sjåfører"} />
       <ErrorText>{liste.error?.message}</ErrorText>
       {!klar && !liste.isError && <Laster />}

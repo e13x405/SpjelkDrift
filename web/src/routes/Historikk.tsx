@@ -8,8 +8,9 @@ import { beskriv, emne, endredeFelt, hvem, endringsloggQuery, lenke, verdi, type
 import { orgQuery } from "../lib/queries";
 import { appRoute } from "../router";
 import { ErrorText, Laster, TextButton } from "../ui";
+import { datoOgKlokke } from "../lib/tekst";
 
-export const tid = (iso: string) => new Date(iso).toLocaleString("nb-NO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const tid = (iso: string) => datoOgKlokke(iso);
 
 export function Historikk({ entity, id }: { entity: string; id: string }) {
   const { orgId } = appRoute.useRouteContext();

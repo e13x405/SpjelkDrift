@@ -22,7 +22,7 @@ export function SideFilter() {
             aria-current={valgt ? "page" : undefined}
             className={
               "flex min-h-12 items-center rounded-control border px-4 text-[15px] whitespace-nowrap " +
-              (valgt ? "border-text bg-text font-medium text-bg" : "border-line bg-bg text-muted hover:bg-raised hover:text-text")
+              (valgt ? "border-text bg-raised font-medium" : "border-line bg-bg text-muted hover:bg-raised hover:text-text")
             }
           >
             {s.navn}
@@ -37,16 +37,16 @@ export function Toppmeny({ aktiv, hoyre }: { aktiv: Aktiv | null; hoyre: ReactNo
   const app = aktiv?.app;
   return (
     <header className="shrink-0 border-b border-line bg-bg">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-10">
-        <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-5">
-          <Link to="/" aria-label="SpjelkDrift, til Hjem" className="grid size-12 shrink-0 place-items-center rounded-control hover:bg-raised md:hidden">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 md:grid md:min-h-[78px] md:grid-cols-[1fr_auto_1fr] lg:px-10">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2 lg:gap-5">
+          <Link to="/" aria-label="SpjelkDrift, til Hjem" className="-ml-2 grid size-12 shrink-0 place-items-center rounded-control hover:bg-raised md:hidden">
             <img src="/favicon.svg" alt="" className="size-8" />
           </Link>
           <img src="/ordmerke-lys.svg" alt="" className="hidden h-10 shrink-0 lg:block dark:hidden" />
           <img src="/ordmerke-mork.svg" alt="" className="hidden h-10 shrink-0 dark:lg:block" />
-          <div className="min-w-0 truncate text-xl font-semibold">{app?.navn}</div>
+          <div className="min-w-0 truncate font-semibold tracking-tight sm:text-xl sm:tracking-normal">{app?.navn}</div>
         </div>
-        <div className="order-last w-full overflow-x-auto md:order-none md:w-auto">
+        <div className={"order-last w-full overflow-x-auto md:order-none md:block md:w-auto " + (app && app.valg.length > 1 ? "" : "hidden")}>
           {app && app.valg.length > 1 && (
             <nav aria-label={app.navn} className="inline-flex gap-0.5 rounded-control border border-line bg-surface p-0.5">
               {app.valg.map((v) => {

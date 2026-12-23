@@ -44,6 +44,26 @@ export function lagreGrunnkart(id: Grunnkart) {
   localStorage.setItem(LAGRET, id);
 }
 
+const UTSNITT = "sd.kartutsnitt";
+
+/** Der kartet sist sto. Da åpner neste kart i nærheten av arbeidet, ikke med hele landet. */
+export function sistUtsnitt(): { center: [number, number]; zoom: number } | null {
+  try {
+    const { center, zoom } = JSON.parse(localStorage.getItem(UTSNITT) ?? "null");
+    return [center[0], center[1], zoom].every(Number.isFinite) ? { center, zoom } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function lagreUtsnitt(center: [number, number], zoom: number) {
+  try {
+    localStorage.setItem(UTSNITT, JSON.stringify({ center, zoom }));
+  } catch {
+    // Uten lagring åpner kartet på Midt-Norge.
+  }
+}
+
 /** Midt-Norge som start når vi ikke har noe annet å vise. */
 export const NORGE = { center: [10.4, 63.4] as [number, number], zoom: 4.5 };
 

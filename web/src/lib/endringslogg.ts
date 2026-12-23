@@ -3,6 +3,7 @@ import { infiniteQueryOptions } from "@tanstack/react-query";
 import type { Schemas } from "@spjelkdrift/api";
 import { api } from "./api";
 import { krev } from "./drift";
+import { datoOgKlokke } from "./tekst";
 
 export type Logglinje = Schemas["AuditEntry"];
 
@@ -225,7 +226,7 @@ export function verdi(v: unknown): string {
   if (v === null || v === undefined || v === "") return "tomt";
   if (typeof v === "boolean") return v ? "ja" : "nei";
   if (typeof v === "string") {
-    if (/^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(v).toLocaleString("nb-NO", { dateStyle: "short", timeStyle: "short" });
+    if (/^\d{4}-\d{2}-\d{2}T/.test(v)) return datoOgKlokke(v, { dateStyle: "short" });
     return v.length > 120 ? v.slice(0, 117) + "…" : v;
   }
   if (typeof v === "number") return String(v);

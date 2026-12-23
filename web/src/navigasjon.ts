@@ -51,7 +51,7 @@ export function apper({ moduler, rolle, admin }: Tilgang): App[] {
       id: "hjem",
       navn: "Hjem",
       ikon: "oversikt",
-      valg: valg("I dag", [{ til: "/", navn: "I dag", exact: true }], visLive ? [] : ["/live", "/utkall"]),
+      valg: valg("I dag", [{ til: "/", navn: visLive ? "I dag" : "Hjem", exact: true }], visLive ? [] : ["/live", "/utkall"]),
     },
     {
       id: "broyting",

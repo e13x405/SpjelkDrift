@@ -19,7 +19,7 @@ export function SisteTurer({ stedId }: { stedId: string }) {
       </div>
       {turer.isSuccess && liste.length === 0 && <p className="text-sm text-muted">Ingen turer innom stedet denne sesongen.</p>}
       {liste.length > 0 && (
-        <ul className="space-y-1 text-sm">
+        <ul className="-mx-2 space-y-1 text-sm">
           {liste.slice(0, 3).map((t) => (
             <li key={t.id}>
               <Link

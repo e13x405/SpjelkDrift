@@ -6,11 +6,13 @@ import { useState, type ReactNode } from "react";
 import { Ikon } from "../../ikoner";
 import {
   aFakturereQuery,
+  antallSvar,
   manedPeriode,
   maSvares,
   sesongPeriode,
   snofallPeriode,
   snofallQuery,
+  stederUtenKunde,
   visDager,
   type AFakturere as AFakturereData,
   type Fakturabesok,
@@ -41,7 +43,7 @@ export function AFakturere() {
   const sum = useQuery({ ...aFakturereQuery(periode?.fra ?? "", periode?.til ?? ""), enabled: !!periode, placeholderData: keepPreviousData });
 
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Å fakturere">
         <Segmenter
           etikett="Periode"
@@ -86,7 +88,7 @@ export function AFakturere() {
 function Oppsummering({ periode, data, eldre, nyere }: { periode: Periode; data: AFakturereData; eldre?: () => void; nyere?: () => void }) {
   const pdf = useMutation({ mutationFn: async () => lagre(await fakturagrunnlagPdf(periode.fra, periode.til)) });
   const csv = useMutation({ mutationFn: async () => lagre(await fakturagrunnlagCsv(periode.fra, periode.til)) });
-  const mangler = data.customers.filter((k) => k.issues.some(maSvares)).length + data.without_customer.length;
+  const mangler = antallSvar(data);
   const utenPris = data.without_customer.length > 0 || data.customers.some((k) => k.issues.some((m) => m.kind === "mangler_pris"));
   const pil = "grid size-12 shrink-0 place-items-center rounded-control text-text hover:bg-raised disabled:opacity-30";
   return (
@@ -134,37 +136,49 @@ function Oppsummering({ periode, data, eldre, nyere }: { periode: Periode; data:
   );
 }
 
+const VIS_UTEN_KUNDE = 4;
+
 function Kundene({ data }: { data: AFakturereData }) {
   const trenger = data.customers.filter((k) => k.issues.some(maSvares));
   const klare = data.customers.filter((k) => !k.issues.some(maSvares));
+  const utenKunde = stederUtenKunde(data);
+  const [alle, setAlle] = useState(false);
+  const vist = alle || utenKunde.length <= VIS_UTEN_KUNDE + 1 ? utenKunde : utenKunde.slice(0, VIS_UTEN_KUNDE);
+  const sporsmal = trenger.length + utenKunde.length > 0;
   return (
-    <>
-      {trenger.length + data.without_customer.length > 0 && (
+    // Spørsmålene og det som er klart står ved siden av hverandre når det er plass.
+    <div className={"grid items-start gap-5 " + (sporsmal && klare.length > 0 ? "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "")}>
+      {sporsmal && (
         <Gruppe tittel="Trenger svar">
-          {data.without_customer.map((m) => (
-            <UtenKundeRad key={m.site_id} m={m} />
-          ))}
           {trenger.map((k) => (
             <KundeRad key={k.customer_id} k={k} />
           ))}
+          {vist.map((m) => (
+            <UtenKundeRad key={m.site_id} m={m} />
+          ))}
+          {vist.length < utenKunde.length && (
+            <li className="px-1 py-1 sm:px-3">
+              <TextButton onClick={() => setAlle(true)}>Vis {utenKunde.length - vist.length} steder til uten kunde</TextButton>
+            </li>
+          )}
         </Gruppe>
       )}
       {klare.length > 0 && (
-        <Gruppe tittel={trenger.length > 0 ? "Klare" : "Kunder"}>
+        <Gruppe tittel={sporsmal ? "Klare" : "Kunder"}>
           {klare.map((k) => (
             <KundeRad key={k.customer_id} k={k} />
           ))}
         </Gruppe>
       )}
-      {data.customers.length + data.without_customer.length === 0 && <p className="px-4 py-6 text-center text-muted">Ingenting å fakturere i perioden.</p>}
-    </>
+      {data.customers.length + utenKunde.length === 0 && <p className="px-4 py-6 text-center text-muted">Ingenting å fakturere i perioden.</p>}
+    </div>
   );
 }
 
 // Uten overflow-hidden: valglistene i radene må få stikke ut.
 function Gruppe({ tittel, children }: { tittel: string; children: ReactNode }) {
   return (
-    <section className="space-y-2">
+    <section className="min-w-0 space-y-2">
       <h2 className="px-4 text-sm font-semibold text-muted sm:px-6">{tittel}</h2>
       <ul className="divide-y divide-line rounded-card bg-surface">{children}</ul>
     </section>
