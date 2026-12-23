@@ -198,7 +198,7 @@ static TOTP_FEIL: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap
 const TOTP_MAKS_FEIL: usize = 5;
 const TOTP_VINDU: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 
-async fn check_totp(
+pub(super) async fn check_totp(
     state: &AppState,
     user_id: Uuid,
     secret: &str,

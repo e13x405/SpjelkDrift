@@ -14,6 +14,7 @@ import { Ikon } from "../ikoner";
 import { ProfilbildeRediger } from "../Profilbilde";
 import { Deler, useDel, type Del } from "./Deler";
 import { kopier } from "../lib/kopier";
+import { GoogleKobling } from "./GoogleKobling";
 import { Passnokler } from "./Passnokler";
 import { HurtiglenkerRediger } from "./oversikt/Hurtiglenker";
 import { datoOgKlokke } from "../lib/tekst";
@@ -84,6 +85,7 @@ export function Konto() {
         {valgt === "sikkerhet" && (
           <>
             <Passnokler />
+            <GoogleKobling />
             <Tofaktor />
             <ByttPassord />
           </>

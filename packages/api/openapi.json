@@ -119,6 +119,151 @@
         ]
       }
     },
+    "/api/auth/google/kode": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Siste steg for kontoer med tofaktor: koden fra autentiseringsappen.",
+        "operationId": "google_login_code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/auth/google/start": {
+      "get": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Send nettleseren til Google for å logge inn.",
+        "operationId": "google_login_start",
+        "parameters": [
+          {
+            "name": "til",
+            "in": "query",
+            "description": "Siden personen skal til etterpå.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/auth/google/tilbake": {
+      "get": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Google sender nettleseren hit. Svaret er alltid en side i web-appen.",
+        "operationId": "google_callback",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": ""
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -5748,6 +5893,140 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/google": {
+      "get": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Er en Google-konto koblet til meg?",
+        "operationId": "google_status",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Koble fra Google-kontoen. Den kan ikke brukes til å logge inn mer.",
+        "operationId": "google_unlink",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/google/start": {
+      "post": {
+        "tags": [
+          "innlogging"
+        ],
+        "summary": "Start på å koble til en Google-konto.",
+        "operationId": "google_link_start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLinkStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "",
             "content": {
               "application/json": {
@@ -21505,6 +21784,54 @@
           }
         }
       },
+      "GoogleCode": {
+        "type": "object",
+        "required": [
+          "totp"
+        ],
+        "properties": {
+          "totp": {
+            "type": "string",
+            "description": "Koden fra autentiseringsappen."
+          }
+        }
+      },
+      "GoogleLink": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Siden hos Google nettleseren skal til."
+          }
+        }
+      },
+      "GoogleLinkStart": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Passordet, som bekreftelse. Trengs bare når det er en stund siden innloggingen (svaret er da 403\n`password_required`)."
+          }
+        }
+      },
+      "GoogleStatus": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Google-kontoen som er koblet til. Tom når ingen er det."
+          }
+        }
+      },
       "GpsPoint": {
         "type": "object",
         "required": [
@@ -22867,7 +23194,14 @@
       },
       "LoginMethods": {
         "type": "object",
+        "required": [
+          "google"
+        ],
         "properties": {
+          "google": {
+            "type": "boolean",
+            "description": "Google er satt opp."
+          },
           "passkey_url": {
             "type": [
               "string",

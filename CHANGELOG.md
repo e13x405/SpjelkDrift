@@ -4,10 +4,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
-### Skjemaene på web har fått bedre plass
-- Prisavtalen viser hele teksten i feltene, og «Ny avtale» får navnet på vinteren vi er i, også etter nyttår.
-- Kundeskjemaet er halvert i høyden. «Arkiver kunden» står for seg selv.
-- Rollene under Folk beskrives med det bedriften bruker, ikke med apper den ikke har.
+### Logg inn med Google på web
+- Koble til Google-kontoen din under Min konto, Sikkerhet, så kan du logge inn med den. En Google-konto som ikke er koblet
+  til, slipper ikke inn, og har du tofaktor, må du fortsatt skrive koden. Knappen vises når Google er satt opp.
 
 ### Logg inn med Face ID på web
 - Legg til en passnøkkel, så logger du inn på web med Face ID, Touch ID, Windows Hello eller en sikkerhetsnøkkel. Du blir
@@ -23,6 +22,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Spørsmålene og kundene som er klare står ved siden av hverandre på stor skjerm. Bare de første stedene uten kunde vises.
 - Utkallet bruker hele bredden, med rutene til venstre og beskjeden og «Kall ut» til høyre.
 - Filtrene i Turlogg står på én linje, og stedsnavn på turen kuttes ikke på telefon.
+
+### Skjemaene på web har fått bedre plass
+- Prisavtalen viser hele teksten i feltene, og «Ny avtale» får navnet på vinteren vi er i, også etter nyttår.
+- Kundeskjemaet er halvert i høyden. «Arkiver kunden» står for seg selv.
+- Rollene under Folk beskrives med det bedriften bruker, ikke med apper den ikke har.
 
 ### Ryddigere rundt sidene på web
 - Klokkeslett skrives likt overalt, «04.30», også i turrapporten. Kjørte turer står i kilometer.

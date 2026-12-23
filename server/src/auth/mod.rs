@@ -6,6 +6,7 @@
 
 mod extract;
 mod password;
+pub mod pending;
 mod platform;
 pub mod totp;
 

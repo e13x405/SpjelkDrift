@@ -7,6 +7,7 @@ pub mod endringslogg;
 pub mod feilmelding;
 pub mod filer;
 pub mod fravaer;
+pub mod google;
 pub mod health;
 pub mod hms;
 pub mod hurtiglenker;
