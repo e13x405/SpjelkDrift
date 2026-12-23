@@ -37,6 +37,7 @@ const TABLES: &[(&str, &[&str], &str)] = &[
             "kundenummer",
             "navn",
             "type",
+            "kontaktperson",
             "e-post",
             "telefon",
             "adresse",
@@ -44,7 +45,7 @@ const TABLES: &[(&str, &[&str], &str)] = &[
             "arkivert",
         ],
         concat!(
-            "SELECT id::text, customer_number, name, kind, email, phone, address, note, ",
+            "SELECT id::text, customer_number, name, kind, contact_name, email, phone, address, note, ",
             t!("archived_at"),
             " FROM customers ORDER BY name"
         ),
@@ -59,12 +60,14 @@ const TABLES: &[(&str, &[&str], &str)] = &[
             "adresse",
             "breddegrad",
             "lengdegrad",
+            "kontaktperson",
+            "kontakttelefon",
             "notat",
             "arkivert",
         ],
         concat!(
             "SELECT s.id::text, s.name, s.kind, c.name, s.address, ST_Y(s.position)::text, ST_X(s.position)::text, ",
-            "s.note, ",
+            "s.contact_name, s.contact_phone, s.note, ",
             t!("s.archived_at"),
             " FROM sites s LEFT JOIN customers c ON c.id = s.customer_id ORDER BY s.name"
         ),

@@ -1,7 +1,7 @@
 // Hjelp en kollega: hvem som er ute, hvor mye som er igjen, og ett trykk for å spørre. Krever dekning.
-import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AktivitetValg } from "../components/AktivitetValg";
 import { Knapp } from "../components/Knapp";
@@ -20,6 +20,9 @@ export default function Kolleger() {
   const [kolleger, setKolleger] = useState<Kollega[] | null>(null);
   const [feil, setFeil] = useState<string | null>(null);
   const [opptatt, setOpptatt] = useState(false);
+  /** Turen sjåføren alt har trykket «Tilby hjelp» for på kartet. */
+  const { tilby } = useLocalSearchParams<{ tilby?: string }>();
+  const tilbudt = useRef(false);
 
   const les = useCallback(async () => {
     try {
@@ -44,6 +47,14 @@ export default function Kolleger() {
     setOpptatt(false);
   }
 
+  // Hjelpen er alt tilbudt på kartet, så spørsmålet sendes uten et trykk til.
+  useEffect(() => {
+    const k = kolleger?.find((x) => x.trip_id === tilby);
+    if (!k || tilbudt.current) return;
+    tilbudt.current = true;
+    if (!k.request && !tur) void spor(k);
+  }, [kolleger, tilby]);
+
   async function hjelp(k: Kollega) {
     const rute = ruter.find((r) => r.id === k.route_id);
     if (!rute) return setFeil("Ruta er ikke hentet ennå. Vent litt og prøv igjen.");
@@ -60,9 +71,10 @@ export default function Kolleger() {
       <ScrollView contentContainerStyle={styles.innhold}>
         <Tilbake />
         <Text style={[styles.tittel, { color: c.text }]}>Hjelp en kollega</Text>
+        {!kolleger && !feil && <ActivityIndicator color={c.muted} style={{ marginTop: 40 }} />}
         {feil && <Text style={{ color: c.crit, fontSize: 15 }}>{feil}</Text>}
         {tur && <Text style={{ color: c.muted, fontSize: 15 }}>Avslutt turen din før du hjelper en annen.</Text>}
-        {kolleger?.length === 0 && <Tom ikon="person" tittel="Ingen andre er ute" tekst="Kolleger som kjører en rute, dukker opp her." />}
+        {kolleger?.length === 0 && <Tom ikon="person" tittel="Ingen andre er ute" tekst="Er en kollega ute på en rute, kan du ta noen av stedene." />}
         {!tur && kolleger?.some((k) => k.request === "godtatt") && <AktivitetValg />}
         {kolleger?.map((k) => (
           <View key={k.trip_id} style={[styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.card }]}>

@@ -408,6 +408,8 @@ export function Kartskjerm() {
     const uten = gjenstar.filter((s) => !hjelper || s.status === "besokt");
     if (uten.length === 0) return void avsluttTuren();
     lukk();
+    // «Ferdig: …» fra siste sted skal ikke ligge oppå listen.
+    lukkMelding();
     setUmarkerte(uten.map((s) => s.site_id));
   }
 
@@ -505,7 +507,8 @@ export function Kartskjerm() {
   const visFerdig = !!neste && (paaStedet || gps !== "god");
 
   const om = omStedet(nesteSted);
-  const visInfo = !!(om.sno || om.passPaa || nesteSted?.note) && (naer || paaStedet || ark);
+  // Er det bare noen å ringe, vises det først når arket er åpent.
+  const visInfo = (!!(om.sno || om.passPaa || nesteSted?.note) && (naer || paaStedet || ark)) || (!!nesteSted?.contact && ark);
   const visFast = !neste || (visFerdig && !ark) || visInfo;
 
   /** Velger neste sted, fra listen eller kartet. Veien dit vises med en gang. */
@@ -855,7 +858,7 @@ export function Kartskjerm() {
       {umarkerte && (
         <AvsluttOversikt
           steder={stops.filter((s) => umarkerte.includes(s.site_id))}
-          onMarker={(s, status) => void settStatus(s.site_id, status, status === "ferdig" && s.left_at ? Date.parse(s.left_at) : undefined)}
+          onMarker={(s, status) => settStatus(s.site_id, status, status === "ferdig" && s.left_at ? Date.parse(s.left_at) : undefined)}
           onFortsett={() => setUmarkerte(null)}
           onAvslutt={() => void avsluttTuren()}
         />

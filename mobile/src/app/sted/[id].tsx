@@ -17,6 +17,7 @@ import { frist, useOppgaver } from "../../lib/useOppgaver";
 import { Tilbake } from "../../components/Tilbake";
 import { PunktIkon } from "../../components/StedPunkter";
 import { punkterPaa, punktType } from "../../lib/stedsinfo";
+import { ring, somKontakt } from "../../lib/ring";
 import { Segment } from "../../components/Segment";
 import { Knapp } from "../../components/Knapp";
 import * as runde from "../../lib/runde";
@@ -29,7 +30,6 @@ export default function Sted() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { c, radius, size, scheme } = useTheme();
   const { steder, portkoder } = useTur();
-  const [visKode, setVisKode] = useState(false);
   const { oppgaver } = useOppgaver();
   // Oppgaver, objekter, kontroll og avvik hører til appen Bygg. Med bare Sesong er stedet adresse, merknad og vei dit.
   const { org, modul, kanKjore } = useMeg();
@@ -41,6 +41,7 @@ export default function Sted() {
   const [paagar, setPaagar] = useState<runde.LokalRunde | null>(null);
   const sted = steder.find((s) => s.id === id);
   const kode = portkoder[id];
+  const kontakt = somKontakt(sted);
   // Kartet viser også fartshumpene fra Vegvesenet. Listen har det noen har lagt inn eller sett over.
   const merket = punkterPaa(sted).filter((p) => p.confirmed !== false);
   const paaKartet = punkterPaa(sted).filter((p) => p.confirmed !== false || p.kind !== "kum");
@@ -103,12 +104,23 @@ export default function Sted() {
           </View>
         )}
 
-        {!!kode && (
-          <Pressable accessibilityRole="button" accessibilityLabel={visKode ? `Portkode ${kode}. Skjul` : "Vis portkoden"} onPress={() => setVisKode((v) => !v)} style={rad}>
-            <Ikon navn="lås" farge={c.muted} str={22} />
-            <Text style={{ color: c.text, fontSize: 17, fontWeight: "600", flex: 1 }}>{visKode ? kode : "Portkode"}</Text>
-            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>{visKode ? "Skjul" : "Vis"}</Text>
+        {kontakt && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Ring ${kontakt.navn}`} onPress={() => ring(kontakt.nr)} style={rad}>
+            <Ikon navn="telefon" farge={c.muted} str={22} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>{kontakt.navn}</Text>
+              <Text style={{ color: c.muted, fontSize: 15 }}>{kontakt.nr}</Text>
+            </View>
+            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Ring</Text>
           </Pressable>
+        )}
+
+        {!!kode && (
+          <View style={rad}>
+            <Ikon navn="lås" farge={c.muted} str={22} />
+            <Text style={{ color: c.text, fontSize: 17, flex: 1 }}>Portkode</Text>
+            <Text selectable style={{ color: c.text, fontSize: 20, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{kode}</Text>
+          </View>
         )}
 
         {merket.length > 0 && (
@@ -181,14 +193,9 @@ export default function Sted() {
             onPress={() => router.push({ pathname: "/runde/[sted]", params: { sted: id } })}
           />
         )}
-        {harBygg && <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })}
-          style={[styles.sekundar, { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.touchTarget }]}
-        >
-          <Ikon navn="avvik" farge={c.text} str={20} />
-          <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Meld avvik her</Text>
-        </Pressable>}
+        {harBygg && (
+          <Knapp variant="sekundar" ikon="avvik" tekst="Meld avvik her" onPress={() => router.push({ pathname: "/avvik", params: { sted: id, navn: sted?.name ?? "" } })} />
+        )}
       </View>}
     </SafeAreaView>
   );
@@ -202,5 +209,4 @@ const styles = StyleSheet.create({
   rad: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   velger: { position: "absolute", top: 10, right: 10 },
   bunn: { padding: 16 },
-  sekundar: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
 });
