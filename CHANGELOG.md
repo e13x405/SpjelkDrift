@@ -11,6 +11,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Glemte du å avslutte, spør appen når du var ferdig, så ikke hele natta blir til timer.
 - Å kjøre forbi et sted teller ikke lenger som et besøk. Bilen må ha vært der i minst ett minutt.
 
+### Profilbilde
+- Legg inn et bilde av deg selv under «Min konto» på web, eller trykk på navnet ditt under «Meg» i appen. En leder kan
+  gjøre det for andre under Folk.
+- Bildet vises der initialene sto: ved ruten på kartet i appen, i Folk, i listen over sjåfører på Hjem når det brøytes,
+  «Ring en kollega» og «Hjelp en kollega». Kunder ser ikke bildene av de ansatte.
+
 ### Færre trykk etter turen og i listene
 - Er flere steder ikke markert når du avslutter, kan du svare «Ferdig med de 3 der bilen var» med ett trykk.
 - Er en kollega fortsatt ute, sender «Tilby Ola hjelp» spørsmålet med en gang.
