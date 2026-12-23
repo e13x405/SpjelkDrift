@@ -83,6 +83,8 @@ pub struct CalloutReply {
     pub asked_at: DateTime<Utc>,
     /// Når serveren purret, hvis den har gjort det.
     pub reminded_at: Option<DateTime<Utc>>,
+    /// Sjåføren har en telefon som tar imot varsler. Uten den ses utkallet først når appen åpnes.
+    pub can_notify: bool,
     pub trip: Option<CalloutTrip>,
 }
 
@@ -244,6 +246,7 @@ async fn fetch(
     let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
     let answers = sqlx::query!(
         r#"SELECT a.callout_id, a.user_id, u.name, a.answer, a.answered_at, a.ready_at, a.seen_at, a.asked_at, a.reminded_at,
+                  EXISTS (SELECT 1 FROM push_tokens p WHERE p.user_id = a.user_id) AS "can_notify!",
                   t.id AS "trip_id?", t.started_at AS "trip_started?", t.ended_at AS "trip_ended?"
              FROM callout_answers a
              JOIN callouts c ON c.id = a.callout_id
@@ -309,6 +312,7 @@ async fn fetch(
                     seen_at: a.seen_at,
                     asked_at: a.asked_at,
                     reminded_at: a.reminded_at,
+                    can_notify: a.can_notify,
                     trip: a.trip_id.zip(a.trip_started).map(|(id, started_at)| CalloutTrip {
                         id,
                         user_id: a.user_id,

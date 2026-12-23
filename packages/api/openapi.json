@@ -18580,7 +18580,8 @@
           "user_id",
           "name",
           "answer",
-          "asked_at"
+          "asked_at",
+          "can_notify"
         ],
         "properties": {
           "answer": {
@@ -18597,6 +18598,10 @@
             "type": "string",
             "format": "date-time",
             "description": "Når sjåføren sist ble spurt."
+          },
+          "can_notify": {
+            "type": "boolean",
+            "description": "Sjåføren har en telefon som tar imot varsler. Uten den ses utkallet først når appen åpnes."
           },
           "name": {
             "type": "string"

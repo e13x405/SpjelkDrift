@@ -39,6 +39,8 @@ function status(u: Utkall, svar: Svar | undefined, tur: Tur | null | undefined, 
     if (klar && naa - new Date(klar).getTime() > SEN_MS) return { tilstand: "kommer", tekst: `Skulle vært klar ${klokke(klar)}, men har ikke startet`, haster: true };
     return { tilstand: "kommer", tekst: klar ? `Klar ${klokke(klar)}` : "Kommer", haster: false };
   }
+  // Uten varsel på telefonen ligger utkallet usett til appen åpnes. Da nytter det ikke å vente på purringen.
+  if (!svar.can_notify && !svar.seen_at) return { tilstand: "venter", tekst: "Får ikke varsel på telefonen", haster: true };
   const deler = [svar.seen_at ? "Sett, men ikke svart" : "Ikke svart", svar.reminded_at ? `purret ${klokke(svar.reminded_at)}` : `spurt ${klokke(svar.asked_at)}`];
   return { tilstand: "venter", tekst: deler.join(" · "), haster: !!svar.reminded_at };
 }
@@ -60,6 +62,19 @@ export function utkallRader(u: Utkall, naa = Date.now()): UtkallRad[] {
       return { id: a.user_id, ruteId: null, rute: null, sjaforId: a.user_id, sjafor: a.name, ...s, haster: s.haster && s.tilstand !== "nei" };
     });
   return [...ruter, ...uten].sort((a, b) => Number(b.haster) - Number(a.haster) || REKKEFOLGE.indexOf(a.tilstand) - REKKEFOLGE.indexOf(b.tilstand));
+}
+
+/** Lederen bør nå sjåføren på telefon nå: han svarer ikke, eller skulle vært i gang. */
+export function boKontaktes(r: UtkallRad): boolean {
+  return r.haster && (r.tilstand === "venter" || r.tilstand === "kommer");
+}
+
+/** Ferdig tekst når lederen sender utkallet som SMS fra egen telefon. Sjåføren kan svare på meldingen. */
+export function utkallSms(u: Utkall, r: UtkallRad): string {
+  const mine = u.routes.filter((x) => x.user_id === r.sjaforId).map((x) => x.name);
+  const hva = [u.title, mine.join(", ")].filter(Boolean).join(": ");
+  const sporsmal = r.tilstand === "venter" ? "Kan du kjøre? Svar i SpjelkDrift eller her." : r.tilstand === "kommer" ? "Er du på vei?" : null;
+  return [`${hva}.`, u.note, sporsmal].filter(Boolean).join("\n");
 }
 
 /** Rutene ingen kommer til å kjøre slik det står nå, f.eks. «Rute Nord mangler sjåfør». */
