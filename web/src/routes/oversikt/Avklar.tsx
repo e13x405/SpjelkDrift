@@ -12,7 +12,8 @@ export function useAvklar(turId: string, stopp: Tur["stops"][number]) {
     mutationFn: (done: boolean) => avklarStopp(turId, stopp.site_id, done),
     onSuccess: (ny) => {
       qc.setQueryData(turQuery(turId).queryKey, ny);
-      return qc.invalidateQueries({ queryKey: ["turlogg"] });
+      // Svaret endrer også hva kunden skal betale.
+      return Promise.all(["turlogg", "a-fakturere", "fakturagrunnlag"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
     },
   });
   const ikkeKjort = async () => {
