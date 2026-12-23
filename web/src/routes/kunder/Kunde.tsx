@@ -7,8 +7,8 @@ import { Adressesok } from "../../kart/Adressesok";
 import { useApper } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { alleKunderQuery, avtalerQuery, kunderQuery, lagreKunde, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
-import { arbeidMerke, arbeidValg, linjeTekst, ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
-import type { Arbeid, Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
+import { arbeidMerke, linjeTekst, ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
+import type { Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
 import { kundeRoute } from "../../router";
 import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom, Utvid } from "../../ui";
 import { orgQuery } from "../../lib/queries";
@@ -47,7 +47,6 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const avtaler = useQuery(avtalerQuery);
   const [redigerer, setRedigerer] = useState<Avtale | "ny" | null>(null);
   const [type, setType] = useState<KundeT["kind"]>(kunde?.kind ?? "privat");
-  const [arbeid, setArbeid] = useState<Arbeid>("begge");
   // Kjente kunder vises til å lese; skjemaet åpnes med «Endre kunden».
   const [endrer, setEndrer] = useState(!kunde);
   const [adresse, setAdresse] = useState(kunde?.address ?? "");
@@ -77,8 +76,6 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       address: adresse.trim() || null,
       note: tekst("note"),
       archived: kunde?.archived ?? false,
-      // På en kjent kunde velges det rett på siden.
-      ...(kunde ? {} : { work: arbeid }),
     });
   }
 
@@ -99,7 +96,6 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       <form onSubmit={onSubmit} className="max-w-3xl space-y-4 rounded-card bg-surface p-5">
         <Field label="Navn" name="name" defaultValue={kunde?.name} required autoFocus={!kunde} />
         <Valgknapper etikett="Type" valg={kundeTyper} verdi={type} onVelg={setType} />
-        {!kunde && sesong && <Valgknapper etikett="Hva skal gjøres?" valg={arbeidValg} verdi={arbeid} onVelg={setArbeid} />}
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <Field label={type === "privat" ? "Kontaktperson (hvis det er en annen)" : "Kontaktperson"} name="contact_name" maxLength={120} defaultValue={kunde?.contact_name ?? ""} />
           <Field label="Telefon" name="phone" type="tel" defaultValue={kunde?.phone ?? ""} />
@@ -153,10 +149,19 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       <PageHeader over={tilListen} title={kunde.name}>
         <SecondaryButton onClick={() => setEndrer(true)}>Endre kunden</SecondaryButton>
       </PageHeader>
-      {avtalt && (
-        <p>
-          <span className="text-muted">Avtalt:</span> {avtalt}
-        </p>
+      {(avtalt || sesong) && (
+        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
+          {avtalt && (
+            <span>
+              <span className="text-muted">Avtalt:</span> {avtalt}
+            </span>
+          )}
+          {sesong && (
+            <span>
+              <span className="mr-1 text-muted">Skal ha:</span> <KundeArbeid kunde={kunde} />
+            </span>
+          )}
+        </div>
       )}
       <MedSidekolonne
         side={
@@ -166,7 +171,6 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
           </>
         }
       >
-            {sesong && <KundeArbeid kunde={kunde} steder={kundensSteder} />}
             <KundensSteder kunde={kunde} steder={kundensSteder} lastet={steder.isSuccess} />
             <Card>
               <div className="mb-2 flex min-h-12 items-center justify-between gap-3">

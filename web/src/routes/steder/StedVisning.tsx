@@ -27,7 +27,7 @@ import { TilSjaforen } from "./TilSjaforen";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
 
 export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane: StedFane; endre: () => void }) {
-  const { bygg, sesong } = useApper();
+  const { bygg } = useApper();
   const { leder, kanLageRapport } = useRolle();
   const tillegg = useByggtillegg();
   // En fane som hører til noe bedriften ikke har, faller tilbake til oversikten.
@@ -76,7 +76,6 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
           }
         >
           <Fakta sted={sted} />
-          {leder && sesong && !sted.archived && <StedArbeid sted={sted} />}
           <Stedskart sted={sted} />
         </MedSidekolonne>
       )}
@@ -99,6 +98,7 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
 
 function Fakta({ sted }: { sted: Sted }) {
   const { leder } = useRolle();
+  const { sesong } = useApper();
   const avtaler = useQuery({ ...avtalerQuery, enabled: leder });
   const ruter = useQuery(ruterQuery);
   const legg = useLeggPaRute();
@@ -110,6 +110,7 @@ function Fakta({ sted }: { sted: Sted }) {
   const rader: [string, ReactNode][] = [
     ["Sist brøytet", <span className="font-semibold">{sted.last_done_at ? sistTekst(sted.last_done_at, true).replace(/^i/, "I") : "Ikke ennå"}</span>],
     ["Avtalt", avtalt ?? (avtaler.isSuccess && sted.customer_id ? mangler("Mangler avtale") : null)],
+    ["Skal ha", sesong && (leder && !sted.archived ? <StedArbeid sted={sted} /> : arbeidMerke(sted))],
     [
       "Rute",
       mine.length > 0 ? (
@@ -153,8 +154,6 @@ function Fakta({ sted }: { sted: Sted }) {
         </>
       ),
     ],
-    // Lederen ser og endrer det i kortet under.
-    ["Skal ha", !leder ? arbeidMerke(sted) : null],
     ["Adresse", sted.address],
     ["Type", [stedTypeNavn(sted.kind), stedMal(sted)].filter(Boolean).join(", ")],
     ["Tar vanligvis", tid ? visMinutter(tid) : null],

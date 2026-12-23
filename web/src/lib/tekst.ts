@@ -10,12 +10,6 @@ export const stedTyper: { verdi: StedType; navn: string }[] = [
   { verdi: "annet", navn: "Annet" },
 ];
 
-export const arbeidValg: { verdi: Arbeid; navn: string }[] = [
-  { verdi: "begge", navn: "Begge" },
-  { verdi: "broyting", navn: "Brøyting" },
-  { verdi: "stroing", navn: "Strøing" },
-];
-
 export const arbeidNavn: Record<Arbeid, string> = { begge: "Brøyting og strøing", broyting: "Bare brøyting", stroing: "Bare strøing" };
 
 /** «Bare strøing» der det skiller seg ut. Begge deler er det vanlige og sies ikke. */

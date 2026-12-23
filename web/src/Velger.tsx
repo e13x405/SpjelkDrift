@@ -336,20 +336,17 @@ export function Segmenter<T extends string>({
   valg,
   verdi,
   onVelg,
-  paaFlate,
 }: {
   etikett: string;
   valg: { verdi: T; navn: string }[];
   verdi: T;
   onVelg: (v: T) => void;
-  /** Står i et kort, som har samme farge som sporet ellers har. */
-  paaFlate?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={etikett}
-      className={"grid w-full auto-cols-fr grid-flow-col gap-1 rounded-control p-1 " + (paaFlate ? "bg-raised" : "bg-surface sm:w-auto")}
+      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-control bg-surface p-1 sm:w-auto"
     >
       {valg.map((v) => {
         const pa = v.verdi === verdi;

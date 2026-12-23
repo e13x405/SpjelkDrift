@@ -5,7 +5,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ## Ikke utgitt
 
 ### Brøyting eller strøing per kunde
-- Velg på kunden om det skal brøytes, strøs eller begge deler. Ett trykk lagrer. Uten valg er det begge deler, som før.
+- «Skal ha» øverst på kunden sier om det skal brøytes, strøs eller begge deler. Trykk på det for å endre. Uten valg er
+  det begge deler, som før.
 - Et sted kan ha noe annet enn resten av kunden. Det velges på stedet.
 - Når sjåføren velger brøyting eller strøing, er bare stedene som skal ha det, med på turen. Hjem, turloggen, utkall og
   hjelp til en kollega teller de samme stedene.

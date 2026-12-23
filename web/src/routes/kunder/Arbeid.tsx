@@ -1,36 +1,92 @@
-// Brøyting, strøing eller begge deler: valget på kunden, og på et sted som skal ha noe annet enn resten.
-// Ett trykk lagrer. Når sjåføren velger brøyting eller strøing, viser appen bare stedene som skal ha det.
+// Brøyting, strøing eller begge deler: en rolig linje blant opplysningene om kunden eller stedet. Trykk på den åpner en
+// liten meny, og valget lagres med en gang. Sjåføren får bare stedene som skal ha det hen kjører.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Ikon } from "../../ikoner";
 import { kunderQuery, lagreKunde, lagreSted, leggIListe } from "../../lib/drift";
-import { arbeidNavn, arbeidValg } from "../../lib/tekst";
+import { arbeidNavn } from "../../lib/tekst";
 import type { Arbeid, Kunde, Sted } from "../../lib/typer";
 import { ErrorText } from "../../ui";
-import { Segmenter } from "../../Velger";
 
-function Kort({ tittel, verdi, onVelg, feil, children }: { tittel: string; verdi: Arbeid; onVelg: (a: Arbeid) => void; feil?: string; children: ReactNode }) {
-  const id = useId();
+const valgene: { verdi: Arbeid; naar: string }[] = [
+  { verdi: "begge", naar: "Alltid med på ruta" },
+  { verdi: "broyting", naar: "Med på ruta når det brøytes" },
+  { verdi: "stroing", naar: "Med på ruta når det strøs" },
+];
+
+function Meny({ verdi, onVelg, somKunden, feil }: { verdi: Arbeid; onVelg: (a: Arbeid) => void; /** Det resten av kunden har. */ somKunden?: Arbeid; feil?: string }) {
+  const [apen, setApen] = useState(false);
+  const boks = useRef<HTMLSpanElement>(null);
+  const knapp = useRef<HTMLButtonElement>(null);
+  const rader = () => [...(boks.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
+  useEffect(() => {
+    if (!apen) return;
+    boks.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    const utenfor = (e: PointerEvent) => !boks.current?.contains(e.target as Node) && setApen(false);
+    document.addEventListener("pointerdown", utenfor);
+    return () => document.removeEventListener("pointerdown", utenfor);
+  }, [apen]);
+  function lukk() {
+    setApen(false);
+    knapp.current?.focus();
+  }
+  function tast(e: KeyboardEvent) {
+    if (!apen) return;
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      lukk();
+    } else if (e.key === "Tab") setApen(false);
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const r = rader();
+      const her = r.indexOf(document.activeElement as HTMLElement);
+      r[(her + (e.key === "ArrowDown" ? 1 : -1) + r.length) % r.length]?.focus();
+    }
+  }
   return (
-    <section aria-labelledby={id} className="rounded-card bg-surface p-5">
-      <h2 id={id} className="mb-3 text-lg font-semibold">
-        {tittel}
-      </h2>
-      <Segmenter paaFlate etikett={tittel} valg={arbeidValg} verdi={verdi} onVelg={(v) => v !== verdi && onVelg(v)} />
-      <p className="mt-3 text-sm text-muted" aria-live="polite">
-        {children}
-      </p>
+    <span ref={boks} onKeyDown={tast} className="relative inline-block">
+      {/* Trykkflaten er 48 px uten at linjen blir høyere enn de andre. */}
+      <button
+        ref={knapp}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={apen}
+        aria-label={`Skal ha: ${arbeidNavn[verdi]}. Endre`}
+        onClick={() => setApen((v) => !v)}
+        className="-mx-2 -my-3 inline-flex min-h-12 items-center gap-1 rounded-control px-2 hover:text-link"
+      >
+        {arbeidNavn[verdi]}
+        <Ikon navn="ned" className="size-4 text-muted" />
+      </button>
+      {apen && (
+        <span role="menu" aria-label="Skal ha" className="absolute top-full -left-2 z-20 mt-2 block w-72 max-w-[calc(100vw-3rem)] overflow-hidden rounded-card border border-line bg-bg">
+          {valgene.map((v, i) => (
+            <button
+              key={v.verdi}
+              type="button"
+              role="menuitemradio"
+              aria-checked={v.verdi === verdi}
+              onClick={() => {
+                lukk();
+                if (v.verdi !== verdi) onVelg(v.verdi);
+              }}
+              className={"flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-raised " + (i > 0 ? "border-t border-line" : "")}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block">{arbeidNavn[v.verdi]}</span>
+                <span className="block text-sm text-muted">{v.verdi === somKunden ? "Som resten av kunden" : v.naar}</span>
+              </span>
+              {v.verdi === verdi && <Ikon navn="sjekk" className="size-5 shrink-0 text-link" />}
+            </button>
+          ))}
+        </span>
+      )}
       <ErrorText>{feil}</ErrorText>
-    </section>
+    </span>
   );
 }
 
-const forklaring: Record<Arbeid, string> = {
-  begge: "Med på ruta både når det brøytes og når det strøs.",
-  broyting: "Bare med på ruta når det brøytes.",
-  stroing: "Bare med på ruta når det strøs.",
-};
-
-export function KundeArbeid({ kunde, steder }: { kunde: Kunde; steder: Sted[] }) {
+export function KundeArbeid({ kunde }: { kunde: Kunde }) {
   const qc = useQueryClient();
   const lagre = useMutation({
     meta: { melding: (a) => `${kunde.name}: ${arbeidNavn[a as Arbeid].toLowerCase()}` },
@@ -53,15 +109,7 @@ export function KundeArbeid({ kunde, steder }: { kunde: Kunde; steder: Sted[] })
       void qc.invalidateQueries({ queryKey: ["steder"] });
     },
   });
-  const valgt = lagre.isPending ? lagre.variables : kunde.work;
-  const egne = steder.filter((s) => s.work !== "som_kunden" && s.work !== valgt);
-  return (
-    <Kort tittel="Hva skal gjøres?" verdi={valgt} onVelg={lagre.mutate} feil={lagre.error?.message}>
-      {forklaring[valgt]}
-      {egne.length === 1 && ` Unntak: ${egne[0].name}, ${arbeidNavn[egne[0].effective_work].toLowerCase()}.`}
-      {egne.length > 1 && ` ${egne.length} steder har eget valg.`}
-    </Kort>
-  );
+  return <Meny verdi={lagre.isPending ? lagre.variables : kunde.work} onVelg={lagre.mutate} feil={lagre.error?.message} />;
 }
 
 export function StedArbeid({ sted }: { sted: Sted }) {
@@ -90,11 +138,5 @@ export function StedArbeid({ sted }: { sted: Sted }) {
       }),
     onSuccess: (s) => leggIListe(qc, "steder", s),
   });
-  const valgt = lagre.isPending ? lagre.variables : sted.effective_work;
-  return (
-    <Kort tittel="Hva skal gjøres her?" verdi={valgt} onVelg={lagre.mutate} feil={lagre.error?.message}>
-      {forklaring[valgt]}
-      {kunden && kunden.work !== valgt && ` Resten av ${kunden.name}: ${arbeidNavn[kunden.work].toLowerCase()}.`}
-    </Kort>
-  );
+  return <Meny verdi={lagre.isPending ? lagre.variables : sted.effective_work} onVelg={lagre.mutate} somKunden={kunden?.work} feil={lagre.error?.message} />;
 }
