@@ -35,11 +35,13 @@ export function StedMerker({
   valgt,
   onVelg,
   onFlytt,
+  kanFlytte = () => true,
 }: {
   punkter: StedPunkt[];
   valgt?: string | null;
   onVelg?: (id: string) => void;
   onFlytt?: (p: StedPunkt, lon: number, lat: number) => void;
+  kanFlytte?: (p: StedPunkt) => boolean;
 }) {
   const kart = useKart();
   const [visKummer, setVisKummer] = useState(false);
@@ -64,7 +66,7 @@ export function StedMerker({
         lon={p.lon}
         lat={p.lat}
         onKlikk={onVelg && (() => onVelg(p.id))}
-        onFlytt={onFlytt && p.confirmed ? (lon, lat) => onFlytt(p, lon, lat) : undefined}
+        onFlytt={onFlytt && p.confirmed && kanFlytte(p) ? (lon, lat) => onFlytt(p, lon, lat) : undefined}
       >
         <span title={tekst} className={"grid place-items-center " + (p.confirmed ? "size-10" : "size-6")}>
           <span className={"grid place-items-center rounded-full " + (erValgt ? "p-1 ring-2 ring-text" : "")}>

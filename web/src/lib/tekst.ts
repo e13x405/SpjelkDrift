@@ -74,6 +74,14 @@ export const grunnNavn: Record<NonNullable<Tur["stops"][number]["skip_reason"]>,
   ikke_behov: "Ikke behov",
 };
 
+/** Hva bildet fra turen viser. Samme som i appen. */
+export const avvikNavn: Record<NonNullable<Tur["photos"][number]["kind"]>, string> = {
+  skade: "Skade",
+  bil_i_veien: "Bil i veien",
+  hinder: "Hinder",
+  annet: "Annet",
+};
+
 export function linjeTekst(l: Avtalelinje): string {
   const tekst = linjeTekstUtenAktivitet(l);
   return l.activity ? `${tekst} (${aktivitetNavn[l.activity].toLowerCase()})` : tekst;

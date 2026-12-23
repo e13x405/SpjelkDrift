@@ -7,6 +7,10 @@ const tilY = (lat: number) => (0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math
 /** Så mange punkter per enhet er omtrent én meter per punkt i Norge. Nærmere blir det ingen gater å se. */
 const MAKS = 156_543 / 2;
 
+export const tilVerden = (p: P) => ({ x: tilX(p.lon), y: tilY(p.lat) });
+/** Hvor mange punkter på skjermen en enhet er, når kartet viser så mange meter per punkt. */
+export const punkterPerEnhet = (lat: number, mPerPunkt: number) => (156_543 * Math.cos((lat * Math.PI) / 180)) / mPerPunkt;
+
 /** Midten av bildet og hvor mange punkter en enhet er. */
 export type Utsnitt = { x: number; y: number; skala: number };
 

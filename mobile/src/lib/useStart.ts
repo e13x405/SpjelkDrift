@@ -139,13 +139,13 @@ export function useStart() {
   // En rute som er borte (slettet) skal ikke bli stående valgt.
   const rute = ruter.find((r) => r.id === valgtRute);
 
-  /** Gir true når turen er i gang. Velges ruten eller jobben i samme trykk, sendes de med, for tilstanden er ikke oppdatert ennå. */
-  async function startTur(valgt: { rute?: Rute | null; jobb?: Aktivitet } = {}): Promise<boolean> {
-    const kjores = valgt.rute === undefined ? (rute ?? null) : valgt.rute;
+  /** Gir true når turen er i gang. Velges jobben i samme trykk, sendes den med, for tilstanden er ikke oppdatert ennå. */
+  async function startTur(valgt: { jobb?: Aktivitet; kanAngres?: boolean } = {}): Promise<boolean> {
+    const kjores = rute ?? null;
     if (!(await klarTilStart())) return false;
     setStarter(true);
     setFeil(null);
-    const melding = await start(kjores, undefined, undefined, valgt.jobb);
+    const melding = await start(kjores, undefined, undefined, valgt);
     if (!melding) {
       setSistRute(kjores?.id ?? null);
       void SecureStore.setItemAsync(SIST_RUTE, kjores?.id ?? "").catch(() => {});

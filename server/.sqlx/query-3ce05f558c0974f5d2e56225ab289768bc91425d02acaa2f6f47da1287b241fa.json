@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.file_id, p.trip_id, u.name AS user_name, s.name AS \"site_name?\", p.kind, p.taken_at\n             FROM trip_photos p\n             JOIN trips t ON t.id = p.trip_id\n             JOIN users u ON u.id = t.user_id\n             LEFT JOIN sites s ON s.id = p.site_id\n            WHERE p.handled_at IS NULL AND (p.kind IS NOT NULL OR p.lat IS NOT NULL)\n            ORDER BY p.taken_at DESC, p.file_id\n            LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "file_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "trip_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "user_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "site_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "taken_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "3ce05f558c0974f5d2e56225ab289768bc91425d02acaa2f6f47da1287b241fa"
+}

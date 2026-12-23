@@ -17,10 +17,10 @@ export interface HjemKort {
 
 // Rekkefølgen her er standard.
 export const ALLE_KORT: HjemKort[] = [
-  { id: "live", navn: "Live", app: "sesong", storrelse: "liten" },
+  { id: "live", navn: "Live", app: "sesong", storrelse: "liten", leder: true },
   { id: "siste", navn: "Siste natt", app: "sesong", storrelse: "liten", leder: true },
   { id: "oppfolging", navn: "Må ryddes", app: "sesong", storrelse: "liten", leder: true },
-  { id: "natt", navn: "Nattens ruter", app: "sesong", storrelse: "stor" },
+  { id: "natt", navn: "Nattens ruter", app: "sesong", storrelse: "stor", leder: true },
   { id: "trenger", navn: "Trenger deg", app: "felles", storrelse: "stor", leder: true },
   { id: "verdi", navn: "Klart til å sende", app: "felles", storrelse: "stor", leder: true, krever: ["bygg", "penger"] },
 ];

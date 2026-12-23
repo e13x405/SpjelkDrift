@@ -6,7 +6,7 @@ import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { klikkbareStedLag, stedLag } from "../../kart/lag";
-import { useApper } from "../../lib/apper";
+import { useApper, useRolle } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { alleKunderQuery, alleStederQuery, avtalerQuery, kunderQuery, ruterQuery, stederQuery } from "../../lib/drift";
 import { useSnarvei } from "../../lib/snarvei";
@@ -16,6 +16,7 @@ import { kunderRoute } from "../../router";
 import { Empty, ErrorText, hovedKnappKlasse, Laster, PageHeader, SecondaryButton, TextButton, Tom } from "../../ui";
 import { passer, Segmenter } from "../../Velger";
 import { stedGeometri, stederSomGeoJson } from "../steder/felles";
+import { Steder } from "../steder/Steder";
 import { StedImport } from "../steder/StedImport";
 import { kundeTyper } from "./felles";
 import { KundeImport } from "./KundeImport";
@@ -45,6 +46,12 @@ const useBred = () =>
   );
 
 export function Kunder() {
+  const { klar, leder } = useRolle();
+  if (!klar) return <Laster rader={6} />;
+  return leder ? <Kundeliste /> : <Steder />;
+}
+
+function Kundeliste() {
   const navigate = useNavigate();
   const { vis } = kunderRoute.useSearch();
   const { bygg } = useApper();
@@ -371,7 +378,7 @@ function KundeRad({ gruppe: { kunde, steder, antall, avtalt }, ett, paRute, avta
   );
 }
 
-const Sist = ({ sted }: { sted: string | null }) => (
+export const Sist = ({ sted }: { sted: string | null }) => (
   <span className={"tall shrink-0 text-right text-sm " + (sted ? "" : "text-muted")}>{sted ? sistTekst(sted).replace(/^i/, "I") : "Ikke ennå"}</span>
 );
 
@@ -399,7 +406,7 @@ function LeggPaRute({ sted, ruter, vis }: { sted: Sted; ruter: { id: string; nam
   );
 }
 
-function KlikkTilSted({ onVelg }: { onVelg: (id: string) => void }) {
+export function KlikkTilSted({ onVelg }: { onVelg: (id: string) => void }) {
   useKartKlikk((e) => {
     const id = e.features?.[0]?.properties?.id;
     if (typeof id === "string") onVelg(id);

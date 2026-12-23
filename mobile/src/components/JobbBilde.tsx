@@ -7,9 +7,11 @@ import { useTheme } from "../lib/theme";
 import { useRolig } from "../lib/useRolig";
 import { Traktor } from "./Traktor";
 
-/** Flaten bildet er tegnet på. Det skaleres til å dekke plassen, så litt av kantene kan falle utenfor. */
+/** Flaten bildet er tegnet på. */
 const B = 361;
 const H = 215;
+/** Delen som vises: traktoren og redskapet. Den skaleres til å dekke plassen, så litt av kantene kan falle utenfor. */
+const UTSNITT = { plog: 104, stroer: 112, y: 33, b: 214, h: 150 };
 /** Så langt bakken går før den gjentar seg. */
 const PERIODE = 420;
 /** Så lenge traktoren kjører før den står stille (ms). */
@@ -93,7 +95,7 @@ export const JobbBilde = memo(function JobbBilde({ redskap }: { redskap: "plog" 
     a.start();
     return () => a.stop();
   }, [rolig, plog]);
-  const k = Math.max(flate.w / B, flate.h / H);
+  const k = Math.max(flate.w / UTSNITT.b, flate.h / UTSNITT.h);
   const fast = { width: B * k, height: H * k, viewBox: `0 0 ${B} ${H}`, style: StyleSheet.absoluteFill };
   const lang = { width: PERIODE * 2 * k, height: H * k, viewBox: `0 0 ${PERIODE * 2} ${H}` };
   const glir = useMemo(() => [StyleSheet.absoluteFill, { transform: [{ translateX: bakke.interpolate({ inputRange: [0, 1], outputRange: [0, -PERIODE * 0.55 * k] }) }] }], [k]);
@@ -106,7 +108,7 @@ export const JobbBilde = memo(function JobbBilde({ redskap }: { redskap: "plog" 
       style={{ flex: 1, overflow: "hidden", backgroundColor: s.snoBunn }}
     >
       {k > 0 && (
-        <View style={{ position: "absolute", width: B * k, height: H * k, left: (flate.w - B * k) / 2, top: (flate.h - H * k) / 2 }}>
+        <View style={{ position: "absolute", width: B * k, height: H * k, left: (flate.w - UTSNITT.b * k) / 2 - UTSNITT[redskap] * k, top: (flate.h - UTSNITT.h * k) / 2 - UTSNITT.y * k }}>
           <Svg {...fast}>
             <Rect y={42} width={B} height={131} fill={plog ? s.sno : s.vei} />
             {plog && <Rect y={61} width={B} height={94} fill={s.vei} />}

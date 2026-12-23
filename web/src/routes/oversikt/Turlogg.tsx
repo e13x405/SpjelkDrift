@@ -7,10 +7,10 @@ import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart } from "../../kart/Kart";
 import { sporLag } from "../../kart/lag";
 import { Markor } from "../../kart/Markor";
+import { useRolle } from "../../lib/apper";
 import { brukereQuery, brukerValg } from "../../lib/kjerne";
 import { alleRuterQuery, avsluttTur, heltSporQuery, stederQuery, turloggQuery, turQuery } from "../../lib/drift";
 import { visKjort } from "../../lib/geo";
-import { orgQuery } from "../../lib/queries";
 import { lagreFil } from "../../lib/nedlasting";
 import { useRullTilValgt } from "../../lib/rull";
 import { useSnarvei } from "../../lib/snarvei";
@@ -19,9 +19,8 @@ import type { Tur, TurOppsummering } from "../../lib/typer";
 import { sesongStart } from "../../lib/timer";
 import { Badge, Empty, ErrorText, Laster, PageHeader, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
-import { appRoute } from "../../router";
 import { useAvklar } from "./Avklar";
-import { TurBilder } from "./TurBilder";
+import { BildeMerker, TurBilder } from "./TurBilder";
 import { Turrapport } from "./Turrapport";
 
 type Periode = "idag" | "uke" | "maned" | "sesong";
@@ -98,7 +97,9 @@ export function Turlogg() {
   const detaljRef = useRullTilValgt<HTMLDivElement>(valgtId ?? null);
 
   const turer = useQuery(turloggQuery(fraDato(periode), iso(new Date()), { rute, sjafor, sted }));
-  const brukere = useQuery(brukereQuery);
+  // Andre enn ledere får bare sine egne turer, og kan ikke velge sjåfør.
+  const { leder } = useRolle();
+  const brukere = useQuery({ ...brukereQuery, enabled: leder });
   const steder = useQuery(stederQuery);
   const ruter = useQuery(alleRuterQuery);
   // Bare turene der noe bør sjekkes. Slår seg av når alt er svart på.
@@ -148,9 +149,11 @@ export function Turlogg() {
         <div className="w-[calc(50%-0.375rem)] sm:w-52">
           <Velger etikett="Rute" tomValg="Alle ruter" plassholder="Søk rute" valg={ruteValg} verdi={rute} onVelg={(v) => settAdresse({ rute: v })} />
         </div>
-        <div className="w-[calc(50%-0.375rem)] sm:w-52">
-          <Velger etikett="Sjåfør" tomValg="Alle" plassholder="Søk person" valg={sjaforValg} verdi={sjafor} onVelg={setSjafor} />
-        </div>
+        {leder && (
+          <div className="w-[calc(50%-0.375rem)] sm:w-52">
+            <Velger etikett="Sjåfør" tomValg="Alle" plassholder="Søk person" valg={sjaforValg} verdi={sjafor} onVelg={setSjafor} />
+          </div>
+        )}
         <div className="w-full sm:w-60">
           <Velger etikett="Sted" tomValg="Alle steder" plassholder="Søk sted eller kunde" valg={stedValg} verdi={sted} onVelg={(v) => settAdresse({ sted: v })} />
         </div>
@@ -229,6 +232,7 @@ const stoppTone = { ferdig: "ok", besokt: "ok", hoppet_over: "warn", venter: "ne
 const stoppTekst = { ferdig: "Ferdig", besokt: "Besøkt", hoppet_over: "Hoppet over", venter: "Ikke besøkt" } as const;
 
 function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => void }) {
+  const { leder } = useRolle();
   const tur = useQuery(turQuery(id));
   const spor = useQuery(heltSporQuery(id));
   const geometri = spor.data?.geometry as Geometry | null | undefined;
@@ -285,6 +289,7 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
             </span>
           </Markor>
         ))}
+        <BildeMerker tur={t} />
       </Kart>
       {!!spor.data?.gaps.length && (
         <p className="rounded-card bg-warn-bg p-4 text-sm">
@@ -293,10 +298,12 @@ function TurDetalj({ id, sted, lukk }: { id: string; sted: string; lukk: () => v
       )}
       {t.stops.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          <SecondaryButton type="button" onClick={() => setRapport(sted)}>
-            <Ikon navn="dokument" />
-            Turrapport
-          </SecondaryButton>
+          {leder && (
+            <SecondaryButton type="button" onClick={() => setRapport(sted)}>
+              <Ikon navn="dokument" />
+              Turrapport
+            </SecondaryButton>
+          )}
           <TextButton
             onClick={() =>
               lagreFil(new Blob([turSomCsv(t)], { type: "text/csv;charset=utf-8" }), `tur-${iso(new Date(t.started_at))}-${t.user_name}.csv`.replaceAll(" ", "-"))
@@ -330,9 +337,7 @@ export const sjekkTekst = {
 } as const;
 
 function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) {
-  const { orgId } = appRoute.useRouteContext();
-  const org = useQuery({ ...orgQuery(orgId ?? ""), enabled: !!orgId });
-  const leder = org.data?.role === "administrator" || org.data?.role === "driftsleder";
+  const { leder } = useRolle();
   if (tur.stops.length === 0) return <Empty>Turen hadde ingen steder.</Empty>;
   return (
     <ol className="divide-y divide-line overflow-hidden rounded-card">
@@ -359,15 +364,17 @@ function Stopp({ tur, rapport }: { tur: Tur; rapport: (sted: string) => void }) 
               </span>
             )}
           </div>
-          <button
-            type="button"
-            aria-label={`Rapport for ${s.name}`}
-            title="Rapport til kunden"
-            onClick={() => rapport(s.site_id)}
-            className="-mr-2 grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised hover:text-text"
-          >
-            <Ikon navn="dokument" />
-          </button>
+          {leder && (
+            <button
+              type="button"
+              aria-label={`Rapport for ${s.name}`}
+              title="Rapport til kunden"
+              onClick={() => rapport(s.site_id)}
+              className="-mr-2 grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised hover:text-text"
+            >
+              <Ikon navn="dokument" />
+            </button>
+          )}
         </li>
       ))}
     </ol>

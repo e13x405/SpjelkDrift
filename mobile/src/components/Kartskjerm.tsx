@@ -1,5 +1,5 @@
-// Ett kart i fullskjerm, før, under og etter turen. Uten tur viser det hele ruten i ro med «Start tur» nederst (StartArk),
-// som spør om jobben og ruten (StartFlyt).
+// Ett kart i fullskjerm, før, under og etter turen. Uten tur viser det hele ruten i ro, med rutenavnet øverst
+// og «Brøyt» og «Strø» nederst (StartArk). Bytte av rute og andre jobber åpnes over kartet (StartSider).
 // Når turen starter, zoomer det samme kartet inn på bilen og viser veien til neste sted.
 // Det er ingen meny. Appen spør selv når bilen kjører fra et sted, aktiviteten velges før turen starter, og
 // kamera og pluss ligger på kartet. Arket nederst er lavt; dratt opp viser det søk, stedene og «Avslutt turen».
@@ -14,12 +14,14 @@ import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "./AvsluttOversikt";
 import { BilMarkor } from "./BilMarkor";
-import { hentBilde } from "./Bilder";
+import { AvvikBilde, type NyttAvviksbilde } from "./AvvikBilde";
+import { AvvikMerker } from "./AvvikMerker";
 import { Knapp } from "./Knapp";
 import { Logo } from "./Logo";
 import { HoldKnapp } from "./HoldKnapp";
 import { HjelpSporsmal } from "./HjelpSporsmal";
 import { OmradeTegning } from "./OmradeTegning";
+import { rutepunkter as punkterFor } from "./RuteBilde";
 import { RuteTegning, tegningspunkter } from "./RuteTegning";
 import { MyktArk } from "./MyktArk";
 import { MerkPunkt } from "./MerkPunkt";
@@ -28,7 +30,7 @@ import { Skuff } from "./Skuff";
 import { StedInfo } from "./StedInfo";
 import { StedPunkter } from "./StedPunkter";
 import { StartArk, type FerdigTur } from "./StartArk";
-import { StartFlyt } from "./StartFlyt";
+import { JobbValg, RuteValg, type Kartutsnitt } from "./StartSider";
 import { Steder } from "./TurArk";
 import { StoppMarkor } from "./StoppMarkor";
 import { MykInn } from "./MykInn";
@@ -38,7 +40,7 @@ import { DekningMerke, GpsMerke, type GpsStatus } from "./NettBanner";
 import { Profilbilde } from "./Profilbilde";
 import { PosisjonVarsel } from "./PosisjonVarsel";
 import { erExpoGo } from "../lib/gps";
-import { lagreTurbilde, slettTurbilde } from "../lib/kjerne";
+import { lagreTurbilde, lesTuravvik, slettTurbilde, taVarePaBilde, type LagretAvvik } from "../lib/kjerne";
 import { lukkMelding, meld } from "../lib/melding";
 import { hvaErFeil, kanLeses } from "../lib/posisjonstilgang";
 import { HAR_SATELLITT, useKartvalg, useVisMerker, type Kartlag } from "../lib/kartvalg";
@@ -54,12 +56,13 @@ import { useVei } from "../lib/useVei";
 import { klokke } from "../lib/klokke";
 import { langs, punkterKamera, veiKamera } from "../lib/vei";
 import { spor, vedEndring } from "../lib/lager";
-import { AKTIVITETER, GRUNNER, type Rute, type Stopp } from "../lib/sesongdrift";
+import { stederMedJobb } from "../lib/jobb";
+import { AKTIVITETER, avvikNavn, GRUNNER, type Aktivitet, type Rute, type Stopp } from "../lib/sesongdrift";
 import { naermesteSted, omStedet, punkterRundt, punktType, VIS_KODE_M, type PunktType } from "../lib/stedsinfo";
 import { paaFoto, useTheme } from "../lib/theme";
 import { tilStopp, useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
-import { useStart } from "../lib/useStart";
+import { omRuten, useStart } from "../lib/useStart";
 
 // Kartverkets åpne WMTS-cache (gratis, krever kreditering «© Kartverket»).
 /** Uten url er det kartet som følger med telefonen. */
@@ -132,14 +135,16 @@ const INGEN_VEIER: Rute["roads"] = [];
 export function Kartskjerm() {
   const { c, flis, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { klar, tur, ruter, steder, ventende, tilkoblet, modus, avslutt, settStatus, aktivitet, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { klar, tur, ruter, steder, ventende, tilkoblet, modus, avslutt, angreStart, settStatus, aktivitet, velgAktivitet, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
   const { ettKart, me } = useMeg();
   const valg = useStart();
   const { tilgang } = valg;
   /** Turen som nettopp ble avsluttet, med stedene slik de ble. */
   const [ferdigTur, setFerdigTur] = useState<(FerdigTur & { ruteId: string | null; stops: Stopp[] }) | null>(null);
-  /** Velger sjåføren jobb og rute? Ligger oppå kartet til turen er i gang. */
-  const [startes, setStartes] = useState(false);
+  /** Siden som er åpen over kartet før turen. */
+  const [startside, setStartside] = useState<"rute" | "jobb" | null>(null);
+  /** Jobben som nettopp ble trykket. Stedene som ikke skal ha den, forsvinner fra kartet før turen starter. */
+  const [valgtJobb, setValgtJobb] = useState<Aktivitet | null>(null);
   const kart = useRef<MapView>(null);
   const { pos: posisjon, retning } = useKartPosisjon({ utenTur: klar && !tur, lov: !!tilgang && kanLeses(tilgang) });
   const [sporet, setSporet] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -162,6 +167,10 @@ export function Kartskjerm() {
   const [nyttHer, setNyttHer] = useState<{ lat: number; lon: number } | null>(null);
   // Det samme når noe skal merkes: der bilen sto da knappen ble trykket.
   const [merkHer, setMerkHer] = useState<{ lat: number; lon: number; sted: { id: string; name: string }; svakGps: boolean } | null>(null);
+  /** Kameraet er åpent, eller bildet er tatt og skal merkes. */
+  const [fotograferer, setFotograferer] = useState(false);
+  /** Avvikene som er lagret på denne turen. */
+  const [avvik, setAvvik] = useState<LagretAvvik[]>([]);
   const [na, setNa] = useState(Date.now());
   const { height: skjermHoyde, width: skjermBredde } = useWindowDimensions();
   const [arkHoyde, setArkHoyde] = useState(0);
@@ -246,7 +255,13 @@ export function Kartskjerm() {
     setArk(false);
     setVisLag(false);
     setFolg(true);
-    if (tur) setFerdigTur(null);
+    setFotograferer(false);
+    setAvvik([]);
+    if (!tur) return;
+    setFerdigTur(null);
+    let borte = false;
+    void lesTuravvik(tur.id).then((a) => !borte && setAvvik(a));
+    return () => void (borte = true);
   }, [tur?.id]);
 
   // Sporet leses fra telefonen, høyst hvert 5. sekund.
@@ -284,8 +299,9 @@ export function Kartskjerm() {
   const stops = useMemo<Stopp[]>(() => {
     if (tur) return tur.stops;
     if (ferdigTur && !utkallRute) return ferdigTur.stops;
-    return (kartRute ? kartRute.site_ids.flatMap((id) => steder.find((s) => s.id === id) ?? []) : steder).map(tilStopp);
-  }, [tur, ferdigTur, utkallRute, kartRute, steder]);
+    const paaRuten = kartRute && (valgtJobb ? stederMedJobb(kartRute, steder, valgtJobb) : kartRute.site_ids.flatMap((id) => steder.find((s) => s.id === id) ?? []));
+    return (paaRuten ?? steder).map(tilStopp);
+  }, [tur, ferdigTur, utkallRute, kartRute, steder, valgtJobb]);
   const erGjort = (s: Stopp) => s.status === "ferdig" || s.status === "hoppet_over";
   const ferdige = stops.filter(erGjort).length;
   // Stedet knappen gjelder: det sjåføren har valgt, ellers det bilen står på, ellers neste i ruta.
@@ -330,14 +346,25 @@ export function Kartskjerm() {
     [tur, kartRute, ferdigTur, stops, ruteTegning],
   );
   const harPosisjon = !!posisjon;
+  /** Kameraet som viser punktene i ro, og bilen når den er i nærheten. */
+  function kameraFor(punkter: { lat: number; lon: number }[]) {
+    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde + FOT };
+    const naer = !!posisjon && punkter.some((p) => meter(posisjon, p) < VIS_BILEN_M);
+    return punkterKamera(naer ? [...punkter, posisjon] : punkter, skjerm);
+  }
+  /** Der kartet kommer til å vise en rute når den velges, så bildet av den kan vokse dit. */
+  function kartutsnitt(r: Rute): Kartutsnitt | null {
+    const punkter = punkterFor(r, steder);
+    if (punkter.length === 0) return null;
+    const { center, mPerPunkt } = kameraFor(punkter);
+    return { midt: { lat: center.latitude, lon: center.longitude }, y: skjermHoyde / 2, mPerPunkt };
+  }
   useEffect(() => {
     // Arket kan dras opp uten at kartet hopper: ruten vises for det lave arket.
     if (tur || !folg || arkHoyde === 0 || ark) return;
-    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde + FOT };
-    const naerRuten = !!posisjon && rutepunkter.some((p) => meter(posisjon, p) < VIS_BILEN_M);
-    const punkter = rutepunkter.length > 0 ? (naerRuten ? [...rutepunkter, posisjon] : rutepunkter) : posisjon ? [posisjon] : stops;
+    const punkter = rutepunkter.length > 0 ? rutepunkter : posisjon ? [posisjon] : stops;
     if (punkter.length === 0) return;
-    const { mPerPunkt: _, ...mot } = punkterKamera(punkter, skjerm);
+    const { mPerPunkt: _, ...mot } = kameraFor(punkter);
     kart.current?.animateCamera(mot, { duration: 600 });
   }, [!!tur, folg, ark, rutepunkter, harPosisjon, stops, arkHoyde, kortHoyde, skjermHoyde, skjermBredde]);
 
@@ -505,7 +532,32 @@ export function Kartskjerm() {
     ? (valg.ubesvarteUtkall[0]?.id ?? (ferdigTur ? "ferdig" : "start"))
     : bekreftNa ? "bekreft" : sporOm && !hoppet ? "sporsmal" : hoppet ? "hoppet" : enkel ? "fart" : `sted-${neste?.site_id}-${paaStedet}`;
 
-  /** Før turen ligger bare knappen oppå kartet, uten ark. */
+  /** Starter turen med ett trykk. Et feiltrykk angres i beskjeden, og da har turen aldri vært der. */
+  async function startMed(jobb: Aktivitet) {
+    if (valgtJobb || valg.starter) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setValgtJobb(jobb);
+    void velgAktivitet(jobb);
+    const med = kartRute ? stederMedJobb(kartRute, steder, jobb).length : 0;
+    // Faller noen steder bort, får sjåføren se det på kartet først.
+    if (kartRute && med < stops.length) await new Promise((ok) => setTimeout(ok, 450));
+    const startet = await valg.startTur({ jobb, kanAngres: true });
+    setValgtJobb(null);
+    if (!startet) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    meld({
+      tekst: `${AKTIVITETER.find((a) => a.verdi === jobb)?.navn} er startet`,
+      undertekst: kartRute ? (med === 1 ? "1 sted" : `${med} steder`) : undefined,
+      plass: "topp",
+      valg: { tekst: "Angre", gjor: () => void angre() },
+    });
+  }
+  async function angre() {
+    if (await angreStart()) return;
+    meld({ tekst: "Turen er alt sendt", undertekst: "Dra opp arket og velg «Avslutt turen»", tone: "venter", plass: "topp" });
+  }
+
+  /** Før turen ligger bare knappene oppå kartet, uten ark. */
   const bareKnapp = arkNokkel === "start";
 
   const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth };
@@ -557,28 +609,29 @@ export function Kartskjerm() {
     });
   }
 
+  /** Lukker kameraet og sier hva som ble lagret. Nålen avgjør stedet, så bildet ikke havner hos feil kunde. */
+  async function lagreAvvik(a: NyttAvviksbilde) {
+    if (!tur) return;
+    const fil = await taVarePaBilde(a.uri);
+    const id = await lagreTurbilde(tur.id, { site_id: a.sted?.site_id ?? null, at: a.at, kind: a.kind, punkt: a.punkt }, fil);
+    setAvvik(await lesTuravvik(tur.id));
+    setFotograferer(false);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    void synkNa();
+    meld({
+      tekst: `${avvikNavn(a.kind)} lagret`,
+      undertekst: [a.sted?.name, !tilkoblet && "Sendes når du har dekning"].filter(Boolean).join(" · ") || undefined,
+      tone: tilkoblet ? "ok" : "venter",
+      plass: "topp",
+      valg: { tekst: "Angre", gjor: () => void slettTurbilde(id).then(async () => { setAvvik(await lesTuravvik(tur.id)); void synkNa(); }) },
+    });
+  }
   /**
    * Bildet hører til stedet bilen står på, også når det nettopp er markert ferdig. Er bilen ikke framme noe sted,
    * er det tatt underveis: å gjette på neste sted kunne sendt bildet til feil kunde.
    */
-  async function taBilde() {
-    if (!tur) return;
-    // Stedet leses før kameraet åpnes, så det ikke skifter mens bildet tas.
-    const alle = stops.map((s) => ({ ...s, flater: omrader.find((o) => o.siteId === s.site_id)?.flater }));
-    const sted = framme ? neste : posisjon && posisjon.noyaktighet <= 50 ? stedetHer(posisjon, alle) : undefined;
-    const fil = await hentBilde(true);
-    if (!fil) return;
-    const id = await lagreTurbilde(tur.id, sted?.site_id ?? null, fil);
-    lukk();
-    void synkNa();
-    meld({
-      tekst: sted ? `Bilde lagret: ${sted.name}` : "Bilde lagret uten sted",
-      undertekst: tilkoblet ? undefined : "Lagret på telefonen, sendes når du har dekning",
-      tone: tilkoblet ? "ok" : "venter",
-      plass: "topp",
-      valg: { tekst: "Angre", gjor: () => void slettTurbilde(id).then(synkNa) },
-    });
-  }
+  const avvikSteder = fotograferer ? stops.map((s) => ({ ...s, flater: omrader.find((o) => o.siteId === s.site_id)?.flater })) : [];
+  const avvikStedet = !fotograferer ? undefined : framme && neste ? avvikSteder.find((s) => s.site_id === neste.site_id) : posisjon && posisjon.noyaktighet <= 50 ? stedetHer(posisjon, avvikSteder) : undefined;
 
   // «Ferdig» trengs bare der jobben gjøres, eller når GPS-en ikke kan si hvor bilen er. Ellers krysses det av i listen.
   const visFerdig = !!neste && (paaStedet || gps !== "god");
@@ -605,6 +658,13 @@ export function Kartskjerm() {
   /** Rekkefølgen på ruten, før turen. Har ruten mange steder, blir tallene bare rot. */
   const visNummer = !tur && !!kartRute && !(ferdigTur && !utkallRute) && stops.length <= NUMMER_MAKS;
 
+  // Under Kartverkets kart ligger Apples flyfoto uten navn. Med «standard» tegner iPhone sine egne veinavn oppå.
+  const mapType = Platform.OS === "android" ? "none" : lag === "satellitt" ? "hybrid" : kilde.url ? "satellite" : "standard";
+  const fliser = kilde.url && (
+    <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
+  );
+  const demping = <Polygon coordinates={DEMPET} fillColor={demp ? c.bg + "73" : "transparent"} strokeColor="transparent" strokeWidth={0} zIndex={-1} />;
+
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <MapView
@@ -617,8 +677,7 @@ export function Kartskjerm() {
               ? { latitude: stops[0].lat, longitude: stops[0].lon, latitudeDelta: 0.02, longitudeDelta: 0.02 }
               : NORGE
         }
-        // Under Kartverkets kart ligger Apples flyfoto uten navn. Med «standard» tegner iPhone sine egne veinavn oppå.
-        mapType={Platform.OS === "android" ? "none" : lag === "satellitt" ? "hybrid" : kilde.url ? "satellite" : "standard"}
+        mapType={mapType}
         // Apples logo og «Juridisk» skal synes, så de flyttes opp over arket.
         appleLogoInsets={kilde.url ? undefined : { left: 12, bottom: overArket, top: 0, right: 0 }}
         legalLabelInsets={kilde.url ? undefined : { right: 12, bottom: overArket, top: 0, left: 0 }}
@@ -639,13 +698,11 @@ export function Kartskjerm() {
         }}
         onRegionChangeStart={(_r, d) => d?.isGesture && setFolg(false)}
       >
-        {kilde.url && (
-          <UrlTile key={lag} urlTemplate={kilde.url} maximumZ={19} maximumNativeZ={kilde.maksZoom} shouldReplaceMapContent tileCacheMaxAge={7 * 24 * 3600} zIndex={-1} />
-        )}
+        {fliser}
         {/* iPhone legger en flate som endres, øverst. Skifter kartet eller streken, legges derfor alt på nytt i riktig rekkefølge. */}
         <Fragment key={`${lag}-${scheme}-${!!linje}-${omrade?.id ?? ""}`}>
           {/* Kartverket har ikke et mørkt kart. Står alltid her, også gjennomsiktig: iPhone legger det som kommer sist, øverst, og da ville rutene blitt dempet. */}
-          <Polygon coordinates={DEMPET} fillColor={demp ? c.bg + "73" : "transparent"} strokeColor="transparent" strokeWidth={0} zIndex={-1} />
+          {demping}
           <RuteTegning foto={foto} dempet={!!linje} veier={ruteveier} />
           {omrade && <OmradeTegning foto={foto} omrade={omrade} kjort={dekker ? kjort : []} bredde={SPORBREDDE_M / mPerPunkt} usikkert={bommerM / mPerPunkt} />}
           {!omrade && sporet.length > 1 && <Polyline coordinates={sporet} strokeColor={foto ? paaFoto.ok + "B3" : c.ok + "66"} strokeWidth={5} lineCap="round" lineJoin="round" />}
@@ -668,7 +725,7 @@ export function Kartskjerm() {
         )}
         {stops.filter((s) => s.site_id !== neste?.site_id || !linje || !!omrade).map((s) => (
           <StoppMarkor
-            key={`${s.site_id}-${s.status}-${foto}-${scheme}-${visNummer}`}
+            key={`${s.site_id}-${s.status}-${foto}-${scheme}-${visNummer ? stops.indexOf(s) : ""}`}
             stopp={s}
             nummer={visNummer ? stops.indexOf(s) + 1 : undefined}
             foto={foto}
@@ -676,12 +733,31 @@ export function Kartskjerm() {
           />
         ))}
         <StedPunkter punkter={punkter} />
+        <AvvikMerker avvik={avvik} />
         {posisjon && <BilMarkor glid={glid} />}
       </MapView>
 
       {/* Øverst: tid og hvor mange steder som er ferdige. Til høyre: kartlag og følg bilen. */}
       {!opptattKort && !hjelpVises && <View style={[styles.topp, { top: inn.top + 8 }]} pointerEvents="box-none">
-        {kortHoyde <= ledig && <View onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
+        {kortHoyde <= ledig && <View pointerEvents="box-none" onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.venstre, bareKnapp && { flex: 1 }]}>
+        {bareKnapp && ruter.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${valg.rute?.name ?? "Uten rute"}. Bytt rute`}
+            onPress={() => setStartside("rute")}
+            style={({ pressed }) => [styles.rute, flate, { borderRadius: radius.card, minHeight: size.glove }, pressed && { backgroundColor: c.raised }]}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.rutenavn, { color: c.text }]} numberOfLines={2}>{valg.rute?.name ?? "Uten rute"}</Text>
+              <Text style={{ color: c.muted, fontSize: 15 }} numberOfLines={2}>
+                {valg.rute && valg.dineRuter.includes(valg.rute) && <Text style={{ color: c.ok, fontWeight: "600" }}>Din rute · </Text>}
+                {valg.rute ? omRuten(valg.rute) : "Trykk for å velge en rute"}
+              </Text>
+            </View>
+            <Ikon navn="neste" farge={c.muted} str={18} />
+          </Pressable>
+        )}
+        <View style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
           {tur && <View style={styles.tidRad}>
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
             <Text style={{ color: c.muted, fontSize: 16 }}>
@@ -702,9 +778,16 @@ export function Kartskjerm() {
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
           {modus === "forgrunn" && erExpoGo && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
           <PosisjonVarsel tilgang={tilgang} liten />
+        </View>
         </View>}
         {/* Én samlet stripe, som i Apple Kart. */}
         {(!enkel || !folg) && stripeHoyde <= ledig && <View onLayout={(e) => setStripeHoyde(e.nativeEvent.layout.height)} style={[styles.stripe, flate, { borderRadius: radius.card }]}>
+          {/* Et utkall er høyt, og på små telefoner trenger det plassen. */}
+          {!tur && !valg.ubesvarteUtkall[0] && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Meg" onPress={() => router.navigate("/meg")} style={[styles.ikonknapp, { width: size.touchTarget, height: size.touchTarget }]}>
+              <Profilbilde brukerId={me?.user.id} navn={me?.user.name} str={32} />
+            </Pressable>
+          )}
           {!tur && ikonknapp("sok", "Finn et sted", () => router.push("/steder"))}
           {!tur && (
             <View>
@@ -713,13 +796,7 @@ export function Kartskjerm() {
             </View>
           )}
           {!enkel && ikonknapp("lag", "Velg kartlag", () => setVisLag((v) => !v), visLag)}
-          {/* Et utkall er høyt, og på små telefoner trenger det plassen. */}
-          {!tur && !valg.ubesvarteUtkall[0] && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Meg" onPress={() => router.navigate("/meg")} style={[styles.ikonknapp, { width: size.touchTarget, height: size.touchTarget }]}>
-              <Profilbilde brukerId={me?.user.id} navn={me?.user.name} str={32} />
-            </Pressable>
-          )}
-          {tur && !enkel && ikonknapp("kamera", "Ta bilde", () => void taBilde())}
+          {tur && !enkel && ikonknapp("kamera", "Ta bilde av avvik", () => { lukk(); setVisLag(false); setFotograferer(true); })}
           {tur && !enkel && ikonknapp("pluss", "Merk noe her, eller lagre et nytt sted", merkNoeHer)}
           {/* Bare når kartet er flyttet, som i Apple Kart. */}
           {!folg && ikonknapp("folg", tur ? "Følg bilen" : "Vis hele ruten", () => setFolg(true))}
@@ -803,7 +880,7 @@ export function Kartskjerm() {
         </View>
         <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[bareKnapp ? styles.bareKnapp : [styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }], { paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         {!tur ? (
-          <StartArk valg={valg} ferdig={ferdigTur} onSettFerdig={() => setFerdigTur(null)} onStart={() => setStartes(true)} />
+          <StartArk valg={valg} ferdig={ferdigTur} onSettFerdig={() => setFerdigTur(null)} onStart={(j) => void startMed(j)} onAnnenJobb={() => setStartside("jobb")} />
         ) : bekreftNa ? (
           <View style={styles.sporsmal}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Du er ikke ved</Text>
@@ -988,7 +1065,22 @@ export function Kartskjerm() {
         />
       )}
 
-      {startes && <StartFlyt valg={valg} fraY={skjermHoyde - Math.max(inn.bottom, 12) - 8 - size.primaryButton} onLukk={() => setStartes(false)} />}
+      {!tur && startside === "rute" && <RuteValg valg={valg} kartutsnitt={kartutsnitt} onLukk={() => setStartside(null)} />}
+      {startside === "jobb" && <JobbValg onVelg={(j) => void startMed(j)} onLukk={() => setStartside(null)} />}
+
+      {tur && fotograferer && (
+        <AvvikBilde
+          pos={posisjon}
+          stedet={avvikStedet ?? null}
+          steder={avvikSteder}
+          reserve={neste ?? stops[0] ?? null}
+          kart={{ mapType, userInterfaceStyle: scheme }}
+          kartlag={<>{fliser}{demping}</>}
+          kreditt={kilde.kreditt}
+          onLagre={lagreAvvik}
+          onLukk={() => setFotograferer(false)}
+        />
+      )}
     </View>
   );
 }
@@ -996,6 +1088,9 @@ export function Kartskjerm() {
 const styles = StyleSheet.create({
   topp: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "flex-start", gap: 10 },
   stripe: { borderCurve: "continuous", marginLeft: "auto", overflow: "hidden" },
+  venstre: { flexShrink: 1, alignItems: "flex-start", gap: 8 },
+  rute: { borderCurve: "continuous", alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingLeft: 18, paddingRight: 14 },
+  rutenavn: { fontSize: 20, fontWeight: "700", letterSpacing: -0.5 },
   statuskort: { borderCurve: "continuous", paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
   tidRad: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
   framdrift: { height: 4, borderRadius: 2, marginTop: 4, marginBottom: 5, overflow: "hidden" },

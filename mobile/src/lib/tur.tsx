@@ -11,11 +11,15 @@ import * as lager from "./lager";
 import { meld } from "./melding";
 import { punkterPaa, type PunktType, type StedPunkt } from "./stedsinfo";
 import { ApiFeil, sesongdrift, type Aktivitet, type Grunn, type Rute, type Sted, type Stopp } from "./sesongdrift";
-import { hentStopp, synkNa } from "./synk";
+import { hentStopp, holdTur, kanAngre, synkNa } from "./synk";
+import { stederMedJobb } from "./jobb";
 import { klokke } from "./klokke";
 
 /** Turen til kollegaen som har sagt ja til hjelp. */
 export type Hjelper = { tripId: string; navn: string };
+
+/** Det som velges i samme trykk som starter turen. */
+export type StartValg = { jobb?: Aktivitet; kanAngres?: boolean };
 
 type TurTilstand = {
   klar: boolean;
@@ -36,8 +40,8 @@ type TurTilstand = {
   /** Det turen gjelder. Velges før start, gjelder hele turen og huskes til neste. */
   aktivitet: Aktivitet;
   velgAktivitet: (a: Aktivitet) => Promise<void>;
-  /** Starter turen. `maal` er et sted sjåføren vil kjøre til utenom ruta. `jobb` trengs når den velges i samme trykk. */
-  start: (rute: Rute | null, maal?: Sted, hjelper?: Hjelper, jobb?: Aktivitet) => Promise<string | null>;
+  /** Starter turen. `maal` er et sted sjåføren vil kjøre til utenom ruta. */
+  start: (rute: Rute | null, maal?: Sted, hjelper?: Hjelper, valg?: StartValg) => Promise<string | null>;
   /** Kollegaen turen hjelper, eller null. */
   hjelper: Hjelper | null;
   /** Stedet sjåføren har valgt som neste, når hen ikke følger rekkefølgen. */
@@ -45,6 +49,8 @@ type TurTilstand = {
   velgSted: (siteId: string | null) => void;
   /** Gjør et hvilket som helst sted til neste på turen som pågår. */
   taSted: (sted: Sted) => Promise<void>;
+  /** Tar bort turen som om den aldri var startet. Gir false når det er for sent, og turen er sendt. */
+  angreStart: () => Promise<boolean>;
   /** Avslutter turen. Har bilen stått lenge, spør den når sjåføren var ferdig. Gir sluttiden. */
   avslutt: () => Promise<string | null>;
   /** `at` er når det skjedde, hvis det ikke er nå. */
@@ -114,16 +120,6 @@ const TurContext = createContext<TurTilstand | null>(null);
 
 export const tilStopp = (s: Sted): Stopp => ({ site_id: s.id, name: s.name, kind: s.kind, address: s.address, lat: s.lat,
   lon: s.lon, status: "venter", arrived_at: null, left_at: null, activities: [] });
-
-function stoppFraRute(rute: Rute | null, steder: Sted[]): Stopp[] {
-  if (!rute) return [];
-  const etterId = new Map(steder.map((s) => [s.id, s]));
-  return rute.site_ids.flatMap((id) => {
-    const s = etterId.get(id);
-    if (!s) return [];
-    return [tilStopp(s)];
-  });
-}
 
 export function TurProvider({ children }: { children: ReactNode }) {
   const [klar, setKlar] = useState(false);
@@ -273,20 +269,21 @@ export function TurProvider({ children }: { children: ReactNode }) {
         velgSted(sted.id);
       },
       hjelper: hjelping && hjelping.egen === tur?.id ? hjelping : null,
-      async start(rute, maal, hjelper, jobb = aktivitet) {
+      async start(rute, maal, hjelper, { jobb = aktivitet, kanAngres = false } = {}) {
         const ny: lager.LokalTur = {
           id: Crypto.randomUUID(),
           started_at: new Date().toISOString(),
           ended_at: null,
           route_id: rute?.id ?? null,
           route_name: rute?.name ?? null,
-          stops: stoppFraRute(rute, steder),
+          stops: rute ? stederMedJobb(rute, steder, jobb).map(tilStopp) : [],
         };
         if (maal && !ny.stops.some((s) => s.site_id === maal.id)) ny.stops.push({ ...tilStopp(maal), valgt: true });
         velgSted(maal?.id ?? null);
         const gps = await startGps(ny.id);
         if (!gps.ok) return gps.melding;
         setModus(gps.modus);
+        if (kanAngres) holdTur(ny.id);
         // Starten i køen først. Finnes turen uten den, tror synken at serveren kjenner turen, og punktene blir avvist.
         await lager.leggIKo(ny.id, "start", { id: ny.id, started_at: ny.started_at, route_id: ny.route_id, activity: jobb, helps: hjelper?.tripId });
         await lager.lagreTur(ny);
@@ -295,6 +292,18 @@ export function TurProvider({ children }: { children: ReactNode }) {
         await lager.skrivMellomlager("hjelper", kollega);
         void synkNa();
         return null;
+      },
+      async angreStart() {
+        // Leses fra telefonen: «Angre» ble laget før turen fantes her.
+        const id = (await lager.aktivTur())?.id;
+        if (!id || !kanAngre(id)) return false;
+        await stoppGps();
+        setModus(null);
+        setHjelping(null);
+        velgSted(null);
+        await lager.skrivMellomlager("hjelper", null);
+        await lager.forkastTur(id);
+        return true;
       },
       async avslutt() {
         if (!tur) return null;

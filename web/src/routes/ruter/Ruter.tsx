@@ -28,7 +28,7 @@ export function Ruter() {
   const ruter = useQuery(ruterDatoQuery(iDag()));
   const steder = useQuery(stederQuery);
   const live = useQuery({ ...liveQuery, enabled: leder });
-  const turer = useQuery(turloggQuery(sesongStart(), iDag()));
+  const turer = useQuery({ ...turloggQuery(sesongStart(), iDag()), enabled: leder });
 
   const aktive = useMemo(() => (ruter.data ?? []).filter((r) => !r.archived), [ruter.data]);
   const stedkart = useMemo(() => new Map((steder.data ?? []).map((s) => [s.id, s])), [steder.data]);
@@ -86,7 +86,7 @@ export function Ruter() {
     return (
       <div className="space-y-5">
         <PageHeader title="Ruter" />
-        <Tom ikon="rute" tittel="Lag den første ruta" handling={leder && <NyRute />}>
+        <Tom ikon="rute" tittel={leder ? "Lag den første ruta" : "Ingen ruter ennå"} handling={leder && <NyRute />}>
           En rute er stedene én sjåfør tar på en tur, i rekkefølge.
         </Tom>
         {leder && <SlettedeRuter />}
@@ -108,7 +108,7 @@ export function Ruter() {
             steder={stedkart}
             utenRute={utenRute}
             tur={ute.get(valgt.id)}
-            sist={sist.get(valgt.id)}
+            sist={leder ? sist.get(valgt.id) : undefined}
             leder={leder}
             apentSted={sted}
             onSted={velgSted}
@@ -122,8 +122,9 @@ export function Ruter() {
             steder={stedkart}
             ute={ute}
             sist={sist}
-            turerKlare={turer.isSuccess}
-            antallUten={utenRute.length}
+            // Andre enn ledere får bare sine egne turer, og da stemmer ikke «sist kjørt».
+            turerKlare={leder && turer.isSuccess}
+            antallUten={leder ? utenRute.length : 0}
             leder={leder}
             sok={sok}
             setSok={setSok}

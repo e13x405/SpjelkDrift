@@ -1,12 +1,12 @@
 // Utkall: det som pågår øverst med svarene, nytt utkall under, og de forrige nederst. Sjåføren ser og svarer på sine egne.
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { utkallOverskrift, utkallRader } from "@spjelkdrift/api";
 import { orgQuery } from "../../lib/queries";
 import { datoOgKlokke, klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
-import { useUtkall, utkallQuery, type Utkall as UtkallT } from "../../lib/utkall";
+import { meldSett, useUtkall, utkallQuery, type Utkall as UtkallT } from "../../lib/utkall";
 import { appRoute } from "../../router";
 import { Empty, ErrorText, Laster, PageHeader, PrimaryButton, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter } from "../../Velger";
@@ -81,10 +81,15 @@ function Tidligere({ u, apen }: { u: UtkallT; apen: boolean }) {
 type Om = "15" | "30" | "45" | "60";
 
 /** Svaret til den som selv er kalt ut. En leder kan også stå på en rute. */
-function MittSvar({ u, megId, visUtkall }: { u: UtkallT; megId: string; visUtkall: boolean }) {
+export function MittSvar({ u, megId, visUtkall }: { u: UtkallT; megId: string; visUtkall: boolean }) {
   const { svar } = useUtkall(u.id);
   const [om, setOm] = useState<Om>("30");
   const mitt = u.answers.find((a) => a.user_id === megId);
+  const usett = mitt?.answer === "venter" && !mitt.seen_at;
+  useEffect(() => {
+    // Går det ikke, prøves det igjen neste gang siden åpnes. Sjåføren skal ikke se noe til det.
+    if (usett) meldSett(u.id).catch(() => {});
+  }, [u.id, usett]);
   if (!mitt || mitt.trip || (mitt.answer !== "venter" && !visUtkall)) return null;
   const mine = u.routes.filter((r) => r.user_id === megId).map((r) => r.name);
   const ja = () => svar.mutate({ answer: "ja", ready_at: u.start_at ?? new Date(Date.now() + Number(om) * 60_000).toISOString() });

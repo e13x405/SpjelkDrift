@@ -1,10 +1,11 @@
 // Det som ligger nederst på kartet når ingen tur er i gang, én ting om gangen: et utkall som haster, turen som nettopp ble
-// ferdig, eller «Start tur». Jobben og ruten velges i StartFlyt.
+// ferdig, eller «Brøyt» og «Strø», som starter turen med ett trykk på ruten kartet viser.
 import type { Schemas } from "@spjelkdrift/api";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { sesongdrift, type Kollega } from "../lib/sesongdrift";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stederMedJobb } from "../lib/jobb";
+import { sesongdrift, type Aktivitet, type Kollega } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
@@ -12,6 +13,7 @@ import { mittSvar } from "../lib/utkall";
 import { omRuten, type useStart } from "../lib/useStart";
 import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
+import { JobbBilde } from "./JobbBilde";
 import { Knapp } from "./Knapp";
 import { UtkallSvar } from "./UtkallSvar";
 import { klokke } from "../lib/klokke";
@@ -23,15 +25,23 @@ type Props = {
   valg: ReturnType<typeof useStart>;
   ferdig: FerdigTur | null;
   onSettFerdig: () => void;
-  /** Åpner valget av jobb og rute. */
-  onStart: () => void;
+  /** Starter turen med jobben. */
+  onStart: (jobb: Aktivitet) => void;
+  onAnnenJobb: () => void;
 };
 
-export function StartArk({ valg, ferdig, onSettFerdig, onStart }: Props) {
+/** De vanligste jobbene har hver sin knapp. Resten ligger under «Annen jobb» (StartSider). */
+const JOBBER = [
+  { jobb: "broyting", redskap: "plog", navn: "Brøyt" },
+  { jobb: "stroing", redskap: "stroer", navn: "Strø" },
+] as const;
+
+export function StartArk({ valg, ferdig, onSettFerdig, onStart, onAnnenJobb }: Props) {
   const { c, radius, size } = useTheme();
-  const { klar, ruter, ventende } = useTur();
+  const { klar, ruter, steder, ventende } = useTur();
+  const { height } = useWindowDimensions();
   const { me } = useMeg();
-  const { starter, feil, ubesvarteUtkall, lovet, svar } = valg;
+  const { rute, starter, feil, ubesvarteUtkall, lovet, svar } = valg;
   // Er du ferdig, sier appen hvem som fortsatt er ute. Krever dekning.
   const [ute, setUte] = useState<Kollega[]>([]);
   useFocusEffect(
@@ -91,7 +101,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, onStart }: Props) {
     );
   }
 
-  // Bare knappen, så kartet er forsiden. Det som haster, ligger rett over den.
+  // Ingen ark, så kartet er forsiden. Det som haster, ligger rett over knappene.
   const beskjed = !!lovet || !!feil || ventende > 0;
   return (
     <View style={{ gap: 10 }}>
@@ -108,7 +118,42 @@ export function StartArk({ valg, ferdig, onSettFerdig, onStart }: Props) {
         </View>
       )}
       <Avviste maks={2} />
-      <Knapp tekst={starter ? "Starter …" : "Start tur"} onPress={onStart} opptatt={starter} disabled={!klar} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {JOBBER.map(({ jobb, redskap, navn }) => {
+          const antall = rute ? stederMedJobb(rute, steder, jobb).length : null;
+          const under = antall == null ? null : antall === 0 ? "Ingen steder" : antall === 1 ? "1 sted" : `${antall} steder`;
+          const av = !klar || starter || antall === 0;
+          return (
+            <Pressable
+              key={jobb}
+              accessibilityRole="button"
+              accessibilityLabel={[navn, under].filter(Boolean).join(", ")}
+              accessibilityHint="Starter turen"
+              accessibilityState={{ disabled: av, busy: starter }}
+              disabled={av}
+              onPress={() => onStart(jobb)}
+              style={({ pressed }) => [styles.jobb, { backgroundColor: c.surface, borderRadius: radius.sheet, opacity: antall === 0 ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+            >
+              <View style={{ height: height < 600 ? 60 : height < 700 ? 88 : 118 }}>
+                <JobbBilde redskap={redskap} />
+              </View>
+              <View style={styles.jobbTekst}>
+                <Text style={[styles.jobbNavn, { color: c.text }]}>{navn}</Text>
+                {under && <Text style={{ color: c.muted, fontSize: 15, fontWeight: "500" }}>{under}</Text>}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Høvling, bortkjøring og annet"
+        disabled={!klar || starter}
+        onPress={onAnnenJobb}
+        style={({ pressed }) => [styles.annen, { minHeight: size.touchTarget, borderRadius: size.touchTarget / 2, backgroundColor: pressed ? c.raised : c.surface }]}
+      >
+        <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>Annen jobb</Text>
+      </Pressable>
     </View>
   );
 }
@@ -123,6 +168,10 @@ const styles = StyleSheet.create({
   over: { fontSize: 15, fontWeight: "600" },
   navn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
   beskjed: { borderCurve: "continuous", paddingHorizontal: 16, paddingVertical: 8, gap: 6 },
+  jobb: { flex: 1, borderCurve: "continuous", overflow: "hidden" },
+  jobbTekst: { paddingHorizontal: 18, paddingTop: 11, paddingBottom: 14, gap: 1 },
+  jobbNavn: { fontSize: 25, fontWeight: "700", letterSpacing: -0.7 },
+  annen: { alignSelf: "center", justifyContent: "center", paddingHorizontal: 22 },
   lenke: { flexDirection: "row", alignItems: "center", gap: 4 },
   feil: { padding: 12, fontSize: 15 },
   ferdigTopp: { flexDirection: "row", alignItems: "center", gap: 8 },

@@ -68,14 +68,17 @@ async fn bilder_paa_turen(pool: PgPool) {
     let at = (start + chrono::Duration::minutes(10)).format("%Y-%m-%dT%H:%M:%SZ");
     let url = |id: Uuid, site: &str| format!("/api/sesongdrift/turer/{trip}/bilder?id={id}&at={at}{site}");
     let [paa_lia, underveis, ukjent] = [(); 3].map(|_| Uuid::new_v4());
-    let lia_q = format!("&site_id={lia}");
+    let lia_q = format!("&site_id={lia}&kind=skade&lat=63.4012&lon=10.4034");
     // Sendt to ganger gir ett bilde.
     for _ in 0..2 {
         let (s, r) = post_bytes(&a, &url(paa_lia, &lia_q), &ole, o, "image/jpeg", PNG.to_vec()).await;
         assert_eq!(s, StatusCode::OK, "{r}");
     }
     // Et sted bedriften ikke har, gir et bilde uten sted, ikke et tapt bilde.
-    for (id, q) in [(underveis, String::new()), (ukjent, format!("&site_id={nabosted}"))] {
+    for (id, q) in [
+        (underveis, String::new()),
+        (ukjent, format!("&site_id={nabosted}&lat=163&lon=10")),
+    ] {
         let (s, r) = post_bytes(&a, &url(id, &q), &ole, o, "image/jpeg", PNG.to_vec()).await;
         assert_eq!(s, StatusCode::OK, "{r}");
     }
@@ -113,6 +116,13 @@ async fn bilder_paa_turen(pool: PgPool) {
             Value::Null
         };
         assert_eq!(p["site_id"], expected);
+        // Det sjåføren valgte, følger med. Et punkt som ikke går an, stopper ikke bildet.
+        let marked = if p["id"] == paa_lia.to_string() {
+            json!(["skade", 63.4012, 10.4034])
+        } else {
+            json!([null, null, null])
+        };
+        assert_eq!(json!([p["kind"], p["lat"], p["lon"]]), marked);
         assert_eq!(p["taken_at"], at.to_string());
     }
     // Stedet lå ikke i noen rute og ble ikke sett av GPS, men står på turen fordi bildet er tatt der.
@@ -134,6 +144,38 @@ async fn bilder_paa_turen(pool: PgPool) {
             .await
             .unwrap();
         assert_eq!(n, expected);
+    }
+
+    // Bare avviket sjåføren har merket, venter på lederen. Naboen ser det ikke, og sjåføren kan ikke ordne det.
+    let open =
+        async |token: &str, org: Uuid| call(&a, "GET", "/api/sesongdrift/avvik", Some(token), Some(org), None).await;
+    let handle = async |token: &str, org: Uuid, handled: bool| {
+        let url = format!("/api/sesongdrift/bilder/{paa_lia}/ordnet");
+        call(
+            &a,
+            "PUT",
+            &url,
+            Some(token),
+            Some(org),
+            Some(json!({ "handled": handled })),
+        )
+        .await
+        .0
+    };
+    let (s, r) = open(&admin, o).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r.as_array().unwrap().len(), 1, "{r}");
+    assert_eq!(
+        json!([r[0]["id"], r[0]["site_name"], r[0]["user_name"], r[0]["kind"]]),
+        json!([paa_lia, "Lia", "Ole", "skade"])
+    );
+    assert_eq!(open(&ole, o).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(open(&nabo, other).await.1, json!([]));
+    assert_eq!(handle(&ole, o, true).await, StatusCode::FORBIDDEN);
+    assert_eq!(handle(&nabo, other, true).await, StatusCode::NOT_FOUND);
+    for (handled, left) in [(true, 0), (false, 1), (true, 0)] {
+        assert_eq!(handle(&admin, o, handled).await, StatusCode::NO_CONTENT);
+        assert_eq!(open(&admin, o).await.1.as_array().unwrap().len(), left);
     }
 
     let report = async |q: String| {

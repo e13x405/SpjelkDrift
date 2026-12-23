@@ -1,5 +1,5 @@
-//! Bilder sjåføren tar på turen, f.eks. av en feilparkert bil eller en skade. De ligger på turen, med stedet bilen
-//! sto på. Sjåføren ser sine egne, ledelsen ser alle, og kunden ser dem bare i turrapporten når lederen tar dem med.
+//! Bilder sjåføren tar på turen, f.eks. av en feilparkert bil eller en skade. De ligger på turen, med hva
+//! det er, punktet i kartet og stedet det hører til. Sjåføren ser sine egne, ledelsen ser alle, og kunden ser dem bare i turrapporten når lederen tar dem med.
 
 use std::io::Cursor;
 
@@ -22,7 +22,8 @@ use crate::{
     audit,
     auth::OrgContext,
     db::Tx,
-    error::{AppResult, ErrorBody},
+    error::{AppError, AppResult, ErrorBody},
+    kinds::PhotoKind,
     modules::Module,
     routes::kjerne::bilder::{self, Image},
 };
@@ -34,9 +35,16 @@ const REPORT_MAX_PX: u32 = 1600;
 #[derive(Serialize, ToSchema)]
 pub struct TripPhoto {
     pub id: Uuid,
-    /// Stedet bilen sto på. Null når bildet er tatt underveis.
+    /// Stedet bildet hører til. Null når det er tatt underveis.
     pub site_id: Option<Uuid>,
+    /// Hva bildet viser. Null når sjåføren ikke har valgt.
+    pub kind: Option<PhotoKind>,
+    /// Der sjåføren satte nålen i kartet. Null på bilder fra eldre utgaver av appen.
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
     pub taken_at: DateTime<Utc>,
+    /// Lederen har merket avviket som ordnet.
+    pub handled: bool,
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -44,20 +52,38 @@ pub struct TripPhoto {
 pub struct TripPhotoQuery {
     /// Id laget av appen. Samme id sendt to ganger lagres én gang.
     pub id: Uuid,
-    /// Stedet bilen sto på. Uten sted blir bildet bare med i den interne rapporten.
+    /// Stedet bildet hører til. Uten sted blir bildet bare med i den interne rapporten.
     pub site_id: Option<Uuid>,
     /// Når bildet ble tatt, fra telefonen.
     pub at: Option<DateTime<Utc>>,
+    /// Hva bildet viser.
+    pub kind: Option<PhotoKind>,
+    /// Punktet i kartet. Et punkt som ikke går an, blir borte, men bildet lagres.
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
 }
 
 pub(crate) async fn for_trip(tx: &mut Tx, trip_id: Uuid) -> AppResult<Vec<TripPhoto>> {
-    Ok(sqlx::query_as!(
-        TripPhoto,
-        "SELECT file_id AS id, site_id, taken_at FROM trip_photos WHERE trip_id = $1 ORDER BY taken_at, file_id",
+    let rows = sqlx::query!(
+        "SELECT file_id, site_id, kind, lat, lon, taken_at, handled_at FROM trip_photos WHERE trip_id = $1
+          ORDER BY taken_at, file_id",
         trip_id,
     )
     .fetch_all(&mut **tx)
-    .await?)
+    .await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(TripPhoto {
+                id: r.file_id,
+                site_id: r.site_id,
+                kind: r.kind.as_deref().map(PhotoKind::from_db).transpose()?,
+                lat: r.lat,
+                lon: r.lon,
+                taken_at: r.taken_at,
+                handled: r.handled_at.is_some(),
+            })
+        })
+        .collect()
 }
 
 /// Legg et bilde på turen. Bare sjåføren selv. Går også etter at turen er avsluttet, når dekningen er tilbake.
@@ -89,14 +115,21 @@ pub async fn add(
     };
     let now = Utc::now();
     let taken_at = q.at.unwrap_or(now).min(now).max(trip.started_at);
+    let point = q
+        .lat
+        .zip(q.lon)
+        .filter(|(lat, lon)| (-90.0..=90.0).contains(lat) && (-180.0..=180.0).contains(lon));
     sqlx::query!(
-        r#"INSERT INTO trip_photos (file_id, organization_id, trip_id, site_id, taken_at)
-           VALUES ($1, $2, $3, $4, $5) ON CONFLICT (file_id) DO NOTHING"#,
+        r#"INSERT INTO trip_photos (file_id, organization_id, trip_id, site_id, taken_at, kind, lat, lon)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (file_id) DO NOTHING"#,
         q.id,
         ctx.org_id,
         trip.id,
         site_id,
         taken_at,
+        q.kind.map(PhotoKind::as_str),
+        point.map(|p| p.0),
+        point.map(|p| p.1),
     )
     .execute(&mut *tx)
     .await?;
@@ -126,7 +159,7 @@ pub async fn delete(State(state): State<AppState>, ctx: OrgContext, Path(id): Pa
     ctx.require_module(Module::Sesongdrift)?;
     let mut tx = ctx.begin(&state.pool).await?;
     let photo = sqlx::query!(
-        "SELECT trip_id, site_id, taken_at FROM trip_photos WHERE file_id = $1",
+        "SELECT trip_id, site_id, kind, taken_at FROM trip_photos WHERE file_id = $1",
         id
     )
     .fetch_optional(&mut *tx)
@@ -139,12 +172,111 @@ pub async fn delete(State(state): State<AppState>, ctx: OrgContext, Path(id): Pa
         .execute(&mut *tx)
         .await?;
     let before = json!({ "entity": "trip", "entity_id": photo.trip_id, "site_id": photo.site_id,
-                         "taken_at": photo.taken_at });
+                         "kind": photo.kind, "taken_at": photo.taken_at });
     audit::record(
         &mut tx,
         ctx.audit("file.delete", "file", id, Some(&before), None::<&()>),
     )
     .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Et avvik fra en tur som ikke er ordnet.
+#[derive(Serialize, ToSchema)]
+pub struct OpenTripPhoto {
+    /// Bildet hentes med `/api/bilder/{id}`.
+    pub id: Uuid,
+    pub trip_id: Uuid,
+    pub user_name: String,
+    pub site_name: Option<String>,
+    pub kind: Option<PhotoKind>,
+    pub taken_at: DateTime<Utc>,
+}
+
+/// Avvikene ingen har ordnet, nyeste først. Bare for ledelsen. Bilder fra eldre utgaver av appen sier ikke hva de
+/// viser, så de er ikke med. Høyst 100.
+#[utoipa::path(get, operation_id = "tur_open_images", path = "/api/sesongdrift/avvik", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
+    responses((status = 200, body = Vec<OpenTripPhoto>), (status = 403, body = ErrorBody)))]
+pub async fn open(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Vec<OpenTripPhoto>>> {
+    ctx.require_module(Module::Sesongdrift)?;
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let rows = sqlx::query!(
+        r#"SELECT p.file_id, p.trip_id, u.name AS user_name, s.name AS "site_name?", p.kind, p.taken_at
+             FROM trip_photos p
+             JOIN trips t ON t.id = p.trip_id
+             JOIN users u ON u.id = t.user_id
+             LEFT JOIN sites s ON s.id = p.site_id
+            WHERE p.handled_at IS NULL AND (p.kind IS NOT NULL OR p.lat IS NOT NULL)
+            ORDER BY p.taken_at DESC, p.file_id
+            LIMIT 100"#
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    let open = rows
+        .into_iter()
+        .map(|r| {
+            Ok(OpenTripPhoto {
+                id: r.file_id,
+                trip_id: r.trip_id,
+                user_name: r.user_name,
+                site_name: r.site_name,
+                kind: r.kind.as_deref().map(PhotoKind::from_db).transpose()?,
+                taken_at: r.taken_at,
+            })
+        })
+        .collect::<AppResult<_>>()?;
+    Ok(Json(open))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct HandledInput {
+    /// Usann åpner avviket igjen.
+    pub handled: bool,
+}
+
+/// Lederen merker avviket som ordnet, eller åpner det igjen.
+#[utoipa::path(put, operation_id = "tur_handle_image", path = "/api/sesongdrift/bilder/{id}/ordnet", tag = "sesongdrift",
+    params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."),
+           ("id" = Uuid, Path)),
+    request_body = HandledInput,
+    responses((status = 204), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn handle(
+    State(state): State<AppState>,
+    ctx: OrgContext,
+    Path(id): Path<Uuid>,
+    Json(input): Json<HandledInput>,
+) -> AppResult<StatusCode> {
+    ctx.require_module(Module::Sesongdrift)?;
+    ctx.require_manager()?;
+    let mut tx = ctx.begin(&state.pool).await?;
+    let before = sqlx::query_scalar!("SELECT handled_at FROM trip_photos WHERE file_id = $1 FOR UPDATE", id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(AppError::NotFound)?
+        .is_some();
+    // Har en annen leder svart først, står det svaret.
+    if before != input.handled {
+        sqlx::query!(
+            r#"UPDATE trip_photos SET handled_at = CASE WHEN $2 THEN now() END, handled_by = CASE WHEN $2 THEN $3::uuid END
+                WHERE file_id = $1"#,
+            id,
+            input.handled,
+            ctx.user.id,
+        )
+        .execute(&mut *tx)
+        .await?;
+        let before = json!({ "handled": before });
+        let after = json!({ "handled": input.handled });
+        audit::record(
+            &mut tx,
+            ctx.audit("trip.photo_handled", "file", id, Some(&before), Some(&after)),
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }

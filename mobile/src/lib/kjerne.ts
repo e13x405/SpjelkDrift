@@ -243,10 +243,27 @@ export async function svarUtkall(id: string, svar: Schemas["AnswerInput"]) {
   await lager.leggIOppgaveKo("utkall_svar", id, svar);
 }
 
-/** Bilde fra brøyteturen. Uten `siteId` er det tatt underveis, og blir bare med i den interne rapporten. */
-export async function lagreTurbilde(tripId: string, siteId: string | null, fil: string): Promise<string> {
+/** Et avvik på turen som har et punkt i kartet. */
+export type LagretAvvik = { id: string; lat: number; lon: number; kind: Schemas["PhotoKind"] | null };
+type Turavvik = { tur: string; avvik: LagretAvvik[] };
+/** Bare for turen som pågår, så listen blir borte når neste tur får sitt første avvik. */
+const TURAVVIK = "turavvik";
+
+export async function lesTuravvik(tripId: string): Promise<LagretAvvik[]> {
+  const t = await lager.lesNokkel<Turavvik>(TURAVVIK);
+  return t?.tur === tripId ? t.avvik : [];
+}
+
+/** Bilde av et avvik på brøyteturen. Uten `site_id` hører det ikke til et sted, og blir bare med i den interne rapporten. */
+export async function lagreTurbilde(
+  tripId: string,
+  b: { site_id: string | null; at: string; kind: LagretAvvik["kind"]; punkt: { lat: number; lon: number } | null },
+  fil: string,
+): Promise<string> {
   const id = Crypto.randomUUID();
-  await lager.leggIOppgaveKo("bilde", id, { mal: "tur", id: tripId, site_id: siteId, at: new Date().toISOString() }, fil);
+  const { punkt, ...resten } = b;
+  await lager.leggIOppgaveKo("bilde", id, { mal: "tur", id: tripId, ...resten, ...punkt }, fil);
+  if (punkt) await lager.skrivMellomlager(TURAVVIK, { tur: tripId, avvik: [...(await lesTuravvik(tripId)), { id, ...punkt, kind: b.kind }] });
   return id;
 }
 
@@ -254,13 +271,15 @@ export async function lagreTurbilde(tripId: string, siteId: string | null, fil: 
 export async function slettTurbilde(id: string) {
   const fil = await lager.angreBilde(id);
   await lager.leggIOppgaveKo("slett_turbilde", id, {});
+  const t = await lager.lesNokkel<Turavvik>(TURAVVIK);
+  if (t) await lager.skrivMellomlager(TURAVVIK, { ...t, avvik: t.avvik.filter((a) => a.id !== id) });
   const file = fil ? new File(fil) : null;
   if (file?.exists) file.delete();
 }
 
-type BildeMal = { mal: "oppgave" | "avvik" | "hendelse" | "behov" | "tur"; site_id?: string | null; at?: string };
+type BildeMal = { mal: "oppgave" | "avvik" | "hendelse" | "behov" | "tur"; site_id?: string | null; at?: string; kind?: string | null; lat?: number; lon?: number };
 
-async function lastOppBilde({ mal, site_id, at }: BildeMal, id: string, bildeId: string, fil: string) {
+async function lastOppBilde({ mal, site_id, at, kind, lat, lon }: BildeMal, id: string, bildeId: string, fil: string) {
   const leg = await hentLegitimasjon();
   if (!leg) throw new ApiFeil(401, "Ikke logget inn");
   let file = new File(fil);
@@ -268,7 +287,7 @@ async function lastOppBilde({ mal, site_id, at }: BildeMal, id: string, bildeId:
   if (!file.exists) file = new File(bildemappe(), fil.split("/").pop() ?? "");
   if (!file.exists) return; // Slettet fra telefonen. Ikke noe å sende.
   const sti = mal === "oppgave" ? "oppgaver" : mal === "avvik" ? "avvik" : mal === "behov" ? "behov" : mal === "tur" ? "sesongdrift/turer" : "hms/hendelser";
-  const mer = `${site_id ? `&site_id=${site_id}` : ""}${at ? `&at=${encodeURIComponent(at)}` : ""}`;
+  const mer = `${site_id ? `&site_id=${site_id}` : ""}${at ? `&at=${encodeURIComponent(at)}` : ""}${kind ? `&kind=${kind}` : ""}${lat != null && lon != null ? `&lat=${lat}&lon=${lon}` : ""}`;
   const kontroll = new AbortController();
   const timer = setTimeout(() => kontroll.abort(), 60_000);
   let svar: Response;

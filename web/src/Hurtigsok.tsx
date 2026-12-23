@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Ikon, type IkonNavn } from "./ikoner";
-import { useApper } from "./lib/apper";
+import { useApper, useRolle } from "./lib/apper";
 import { kunderQuery, ruterQuery, stederQuery } from "./lib/drift";
 import { avvikQuery, oppgaverQuery } from "./lib/kjerne";
 import { passer } from "./Velger";
@@ -44,11 +44,12 @@ export function Hurtigsok({ sider, sesongdrift, apen, setApen }: { sider: Side[]
 function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: boolean; lukk: () => void }) {
   const navigate = useNavigate();
   const { bygg } = useApper();
+  const { leder } = useRolle();
   const [sok, setSok] = useState("");
   const [aktiv, setAktiv] = useState(0);
   const listeRef = useRef<HTMLUListElement>(null);
   const steder = useQuery({ ...stederQuery, enabled: sesongdrift });
-  const kunder = useQuery({ ...kunderQuery, enabled: sesongdrift });
+  const kunder = useQuery({ ...kunderQuery, enabled: sesongdrift && leder });
   const ruter = useQuery({ ...ruterQuery, enabled: sesongdrift });
   const oppgaver = useQuery({ ...oppgaverQuery(), enabled: bygg });
   const avvik = useQuery({ ...avvikQuery(), enabled: bygg });
@@ -64,7 +65,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
       ...(sider.some((s) => s.til === "/hms")
         ? [{ id: "ny-hendelse", navn: "Meld HMS-hendelse", detalj: "Handling", ikon: "pluss" as const, til: "/hms", search: { id: "ny" } }]
         : []),
-      ...(sesongdrift
+      ...(sesongdrift && leder
         ? [
             { id: "nytt-sted", navn: "Nytt sted", detalj: "Handling", ikon: "pluss" as const, til: "/steder/$id", params: { id: "ny" } },
             { id: "ny-kunde", navn: "Ny kunde", detalj: "Handling", ikon: "pluss" as const, til: "/kunder/$id", params: { id: "ny" } },
@@ -72,7 +73,7 @@ function Dialog({ sider, sesongdrift, lukk }: { sider: Side[]; sesongdrift: bool
           ]
         : []),
     ],
-    [sesongdrift, sider, bygg],
+    [sesongdrift, sider, bygg, leder],
   );
   const alle = useMemo<Treff[]>(
     () => [

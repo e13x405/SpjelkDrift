@@ -11,6 +11,16 @@ let pagar: Promise<boolean> | null = null;
 let igjen = false;
 let sisteForsok = 0;
 
+/** Så lenge en ny tur ligger på telefonen før den sendes, så et feiltrykk kan angres uten spor. Litt lenger enn beskjeden vises. */
+const ANGRE_MS = 8_000;
+let holdt: { id: string; til: number } | null = null;
+/** Venter med å sende turen til sjåføren har hatt tid til å angre. Lukkes appen, sendes den som vanlig. */
+export function holdTur(id: string) {
+  holdt = { id, til: Date.now() + ANGRE_MS };
+  setTimeout(() => void synkNa(), ANGRE_MS + 100);
+}
+export const kanAngre = (id: string) => holdt?.id === id && Date.now() < holdt.til;
+
 /**
  * Prøver å tømme køen. Gir true når alt er sendt. Kjører aldri to ganger samtidig: kommer det noe nytt mens den holder
  * på (f.eks. «Avslutt» mens et bilde sendes), tar den en runde til, så det ikke blir liggende på telefonen.
@@ -45,7 +55,8 @@ async function tom(): Promise<boolean> {
     for (;;) {
       await sendPunkter();
       const op = await lager.forsteIKo();
-      if (!op) break;
+      // Alt etter starten venter også, for serveren må kjenne turen først.
+      if (!op || (op.kind === "start" && kanAngre(op.trip_id))) break;
       await sendOp(op);
       await lager.fjernFraKo(op.seq);
     }

@@ -1,4 +1,4 @@
-// Hjem for bedrifter som bare har Sesong. Siden følger det som skjer, uten at den lastes på nytt:
+// Hjem for ledere i bedrifter som bare har Sesong. De andre får HjemArbeider. Siden følger det som skjer, uten at den lastes på nytt:
 // - Er noen kalt ut, står rutene med svarene øverst til alle er ute.
 // - Er noen ute, er den som Live: hvordan går det, kartet og sjåførene.
 // - Er ingen ute, handler den om å være klar til neste snøfall: det som bør ordnes, hvem som kjører, og siste brøyting.
@@ -28,26 +28,26 @@ import { TilpassHjem } from "./TilpassHjem";
 const DELER: HjemKort[] = [
   { id: "kjorer", navn: "Hvem kjører", app: "felles", storrelse: "stor" },
   { id: "siste-broyting", navn: "Siste brøyting", app: "felles", storrelse: "stor" },
-  { id: "uten-rute", navn: "Si fra om steder uten rute og kunder uten avtale", app: "felles", storrelse: "stor", leder: true },
+  { id: "uten-rute", navn: "Si fra om steder uten rute og kunder uten avtale", app: "felles", storrelse: "stor" },
 ];
 /** Turer som slutter så nær hverandre, er samme brøyting. */
 const SAMME_VAKT_MS = 12 * 3600_000;
 
-export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId: string; leder: boolean }) {
+export function HjemSesong({ orgId, brukerId }: { orgId: string; brukerId: string }) {
   const qc = useQueryClient();
   const live = useQuery(liveQuery);
   const idag = isoDato(new Date());
   const ruter = useQuery({ ...ruterDatoQuery(idag), refetchInterval: 60_000 });
   const logg = useQuery({ ...turloggQuery(isoDato(plussDager(new Date(), -6)), idag), refetchInterval: 60_000 });
-  const deler = useHjemKort(brukerId, orgId, useMemo(() => DELER.filter((d) => leder || !d.leder), [leder]));
+  const deler = useHjemKort(brukerId, orgId, DELER);
   const [tilpass, setTilpass] = useState(false);
 
   const ute = useMemo(() => sorterTurer((live.data ?? []).filter((t) => !erGlemt(t))), [live.data]);
   const glemte = useMemo(() => (live.data ?? []).filter(erGlemt), [live.data]);
-  const utkall = useQuery({ ...utkallQuery(isoDato(plussDager(new Date(), -1))), enabled: leder });
+  const utkall = useQuery(utkallQuery(isoDato(plussDager(new Date(), -1))));
   // Utkall som pågår, med det som ennå ikke er ute på veien. Når alle kjører, er det kartet som teller.
   const pagar = (utkall.data ?? []).filter((u) => u.active).map((u) => ({ u, rader: utkallRader(u) })).filter((x) => x.rader.some((r) => r.tilstand !== "ute" && r.tilstand !== "ferdig"));
-  const o = useOppgaver({ glemte, turer: logg.data ?? [], visMangler: !deler.skjult("uten-rute"), pa: leder });
+  const o = useOppgaver({ glemte, turer: logg.data ?? [], visMangler: !deler.skjult("uten-rute") });
 
   // Når noen starter eller avslutter, er turloggen ny også.
   const antall = live.data?.length;
@@ -62,8 +62,8 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
   const iUtkall = pagar.flatMap((x) => x.u.routes.map((r) => r.route_id));
   const kjorer = aktive.filter((r) => !iUtkall.includes(r.id));
   const broytes = ute.length > 0;
-  const klar = live.isFetched && ruter.isFetched && logg.isFetched && (!leder || utkall.isFetched) && (broytes || !leder || o.klar);
-  const ordnes = leder && o.antall > 0;
+  const klar = live.isFetched && ruter.isFetched && logg.isFetched && utkall.isFetched && (broytes || o.klar);
+  const ordnes = o.antall > 0;
   const ny = ruter.isSuccess && aktive.length === 0;
   const tittel = !klar
     ? "Hjem"
@@ -73,32 +73,29 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
         ? (utkallMangler(pagar.flatMap((x) => x.rader)) ?? overskrift(ute))
         : pagar.length > 0
           ? utkallOverskrift(pagar.flatMap((x) => x.rader))
-        : !leder
-          ? "Ingen er ute nå"
-          : ny
-            ? "Lag den første ruta"
-            : o.antall === 0
-              ? "Alt er klart til neste snøfall"
-              : `${o.antall} ting bør ordnes`;
+        : ny
+          ? "Lag den første ruta"
+          : o.antall === 0
+            ? "Alt er klart til neste snøfall"
+            : `${o.antall} ting bør ordnes`;
 
   return (
     <div className={"flex flex-col gap-5 " + (broytes ? "h-full" : "")}>
       <div aria-live="polite">
         <PageHeader title={tittel} over={broytes && <Oppdatert tid={live.dataUpdatedAt} />}>
-          {leder &&
-            (ny ? (
-              <Link to="/ruter/$id" params={{ id: "ny" }} className={hovedKnappKlasse}>
-                Ny rute
-              </Link>
-            ) : pagar.length > 0 ? (
-              <Link to="/utkall" search={{ nytt: true } as never} className="inline-flex h-14 items-center rounded-control border border-line bg-bg px-6 font-medium hover:bg-raised">
-                Kall ut flere
-              </Link>
-            ) : (
-              <Link to="/utkall" className={hovedKnappKlasse}>
-                Kall ut sjåfører
-              </Link>
-            ))}
+          {ny ? (
+            <Link to="/ruter/$id" params={{ id: "ny" }} className={hovedKnappKlasse}>
+              Ny rute
+            </Link>
+          ) : pagar.length > 0 ? (
+            <Link to="/utkall" search={{ nytt: true } as never} className="inline-flex h-14 items-center rounded-control border border-line bg-bg px-6 font-medium hover:bg-raised">
+              Kall ut flere
+            </Link>
+          ) : (
+            <Link to="/utkall" className={hovedKnappKlasse}>
+              Kall ut sjåfører
+            </Link>
+          )}
         </PageHeader>
       </div>
       <ErrorText>{live.error?.message ?? ruter.error?.message ?? logg.error?.message}</ErrorText>
@@ -107,17 +104,15 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
       ) : broytes ? (
         <LiveInnhold
           turer={ute}
-          leder={leder}
+          leder
           iUtkall={iUtkall}
           forst={
-            leder && (
-              <>
-                {pagar.map((x) => (
-                  <Tavle key={x.u.id} u={x.u} bareVenter />
-                ))}
-                <OppgaveListe o={o} bareHaster />
-              </>
-            )
+            <>
+              {pagar.map((x) => (
+                <Tavle key={x.u.id} u={x.u} bareVenter />
+              ))}
+              <OppgaveListe o={o} bareHaster />
+            </>
           }
         />
       ) : (
@@ -126,7 +121,7 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
             <Tavle key={x.u.id} u={x.u} />
           ))}
           <Hurtiglenker />
-          {ny && leder && <KomIGang orgId={orgId} />}
+          {ny && <KomIGang orgId={orgId} />}
           <div className={"grid items-start gap-5 " + (ordnes ? "lg:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]" : "")}>
             {ordnes && <OppgaveListe o={o} />}
             {/* Ved siden av «Bør ordnes» står de under hverandre, og på stor skjerm i hver sin kolonne. */}
@@ -134,14 +129,14 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
               {!deler.skjult("kjorer") && kjorer.length > 0 && (
                 <Gruppe tittel="Hvem kjører">
                   {kjorer.map((r) => (
-                    <RuteRad key={r.id} rute={r} leder={leder} />
+                    <RuteRad key={r.id} rute={r} leder />
                   ))}
                 </Gruppe>
               )}
-              {!deler.skjult("siste-broyting") && logg.isSuccess && <SisteBroyting turer={logg.data} leder={leder} />}
+              {!deler.skjult("siste-broyting") && logg.isSuccess && <SisteBroyting turer={logg.data} />}
             </div>
           </div>
-          {!ny && leder && <KomIGang orgId={orgId} />}
+          {!ny && <KomIGang orgId={orgId} />}
           {tilpass ? (
             <TilpassHjem alle={deler.alle} skjult={deler.skjult} vis={deler.vis} tilbakestill={deler.tilbakestill} lukk={() => setTilpass(false)} />
           ) : (
@@ -155,7 +150,7 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
   );
 }
 
-function SisteBroyting({ turer, leder }: { turer: TurOppsummering[]; leder: boolean }) {
+function SisteBroyting({ turer }: { turer: TurOppsummering[] }) {
   const ferdige = turer.filter((t) => t.ended_at).sort((a, b) => b.ended_at!.localeCompare(a.ended_at!));
   if (ferdige.length === 0) return null;
   const sist = new Date(ferdige[0].ended_at!).getTime();
@@ -174,7 +169,7 @@ function SisteBroyting({ turer, leder }: { turer: TurOppsummering[]; leder: bool
           {klokke(start)}–{klokke(ferdige[0].ended_at!)} · {visMinutter(minutter)} til sammen
         </span>
       </li>
-      {leder && <AFakturereRad />}
+      <AFakturereRad />
       {vakt.map((t) => (
         <FerdigRad key={t.id} tur={t} />
       ))}

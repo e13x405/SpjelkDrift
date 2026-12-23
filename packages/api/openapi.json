@@ -11755,6 +11755,55 @@
         }
       }
     },
+    "/api/sesongdrift/avvik": {
+      "get": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Avvikene ingen har ordnet, nyeste først. Bare for ledelsen. Bilder fra eldre utgaver av appen sier ikke hva de\nviser, så de er ikke med. Høyst 100.",
+        "operationId": "tur_open_images",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenTripPhoto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sesongdrift/bilder/{id}": {
       "delete": {
         "tags": [
@@ -11786,6 +11835,74 @@
             }
           }
         ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sesongdrift/bilder/{id}/ordnet": {
+      "put": {
+        "tags": [
+          "sesongdrift"
+        ],
+        "summary": "Lederen merker avviket som ordnet, eller åpner det igjen.",
+        "operationId": "tur_handle_image",
+        "parameters": [
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "description": "Organisasjonen. Settes av API-klienten.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandledInput"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": ""
@@ -13506,7 +13623,7 @@
           {
             "name": "site_id",
             "in": "query",
-            "description": "Stedet bilen sto på. Uten sted blir bildet bare med i den interne rapporten.",
+            "description": "Stedet bildet hører til. Uten sted blir bildet bare med i den interne rapporten.",
             "required": false,
             "schema": {
               "type": "string",
@@ -13521,6 +13638,34 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Hva bildet viser.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PhotoKind"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "description": "Punktet i kartet. Et punkt som ikke går an, blir borte, men bildet lagres.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
             }
           }
         ],
@@ -21901,6 +22046,18 @@
           }
         }
       },
+      "HandledInput": {
+        "type": "object",
+        "required": [
+          "handled"
+        ],
+        "properties": {
+          "handled": {
+            "type": "boolean",
+            "description": "Usann åpner avviket igjen."
+          }
+        }
+      },
       "Health": {
         "type": "object",
         "required": [
@@ -24772,6 +24929,50 @@
           }
         }
       },
+      "OpenTripPhoto": {
+        "type": "object",
+        "description": "Et avvik fra en tur som ikke er ordnet.",
+        "required": [
+          "id",
+          "trip_id",
+          "user_name",
+          "taken_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Bildet hentes med `/api/bilder/{id}`."
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoKind"
+              }
+            ]
+          },
+          "site_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_name": {
+            "type": "string"
+          }
+        }
+      },
       "OpsStatus": {
         "type": "object",
         "required": [
@@ -25162,6 +25363,16 @@
             "description": "Tomt fjerner nummeret."
           }
         }
+      },
+      "PhotoKind": {
+        "type": "string",
+        "description": "Hva bildet fra turen dokumenterer.",
+        "enum": [
+          "skade",
+          "bil_i_veien",
+          "hinder",
+          "annet"
+        ]
       },
       "PlacementInput": {
         "type": "object",
@@ -28597,12 +28808,43 @@
         "description": "Et bilde fra turen. Selve bildet hentes med `/api/bilder/{id}`.",
         "required": [
           "id",
-          "taken_at"
+          "taken_at",
+          "handled"
         ],
         "properties": {
+          "handled": {
+            "type": "boolean",
+            "description": "Lederen har merket avviket som ordnet."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoKind",
+                "description": "Hva bildet viser. Null når sjåføren ikke har valgt."
+              }
+            ]
+          },
+          "lat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Der sjåføren satte nålen i kartet. Null på bilder fra eldre utgaver av appen."
+          },
+          "lon": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "site_id": {
             "type": [
@@ -28610,7 +28852,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "Stedet bilen sto på. Null når bildet er tatt underveis."
+            "description": "Stedet bildet hører til. Null når det er tatt underveis."
           },
           "taken_at": {
             "type": "string",
