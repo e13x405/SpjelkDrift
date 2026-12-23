@@ -6100,6 +6100,13 @@ export interface components {
              */
             id: string;
             kind?: null | components["schemas"]["PhotoKind"];
+            /**
+             * Format: double
+             * @description Der sjåføren satte nålen. Flere bilder av samme avvik har samme punkt.
+             */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
             site_name?: string | null;
             /** Format: date-time */
             taken_at: string;

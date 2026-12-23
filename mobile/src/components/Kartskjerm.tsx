@@ -13,7 +13,7 @@ import MapView, { Marker, Polygon, Polyline, UrlTile } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvsluttOversikt } from "./AvsluttOversikt";
 import { BilMarkor } from "./BilMarkor";
-import { AvvikBilde, type NyttAvviksbilde } from "./AvvikBilde";
+import { AvvikBilde, type NyttAvvik } from "./AvvikBilde";
 import { AvvikMerker } from "./AvvikMerker";
 import { Knapp } from "./Knapp";
 import { Logo } from "./Logo";
@@ -561,20 +561,33 @@ export function Kartskjerm() {
   }
 
   /** Lukker kameraet og sier hva som ble lagret. Nålen avgjør stedet, så bildet ikke havner hos feil kunde. */
-  async function lagreAvvik(a: NyttAvviksbilde) {
+  async function lagreAvvik(a: NyttAvvik) {
     if (!tur) return;
-    const fil = await taVarePaBilde(a.uri);
-    const id = await lagreTurbilde(tur.id, { site_id: a.sted?.site_id ?? null, at: a.at, kind: a.kind, punkt: a.punkt }, fil);
+    const ider: string[] = [];
+    const angre = async () => {
+      for (const id of ider) await slettTurbilde(id);
+      setAvvik(await lesTuravvik(tur.id));
+    };
+    try {
+      for (const b of a.bilder) {
+        const fil = await taVarePaBilde(b.uri);
+        ider.push(await lagreTurbilde(tur.id, { site_id: a.sted?.site_id ?? null, at: b.at, kind: a.kind, punkt: a.punkt }, fil));
+      }
+    } catch (e) {
+      // Sjåføren prøver igjen med alle bildene, så de som rakk å bli lagret, må bort. Ellers kommer de to ganger.
+      await angre();
+      throw e;
+    }
     setAvvik(await lesTuravvik(tur.id));
     setFotograferer(false);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     void synkNa();
     meld({
       tekst: `${avvikNavn(a.kind)} lagret`,
-      undertekst: [a.sted?.name, !tilkoblet && "Sendes når du har dekning"].filter(Boolean).join(" · ") || undefined,
+      undertekst: [a.bilder.length > 1 && `${a.bilder.length} bilder`, a.sted?.name, !tilkoblet && "Sendes når du har dekning"].filter(Boolean).join(" · ") || undefined,
       tone: tilkoblet ? "ok" : "venter",
       plass: "topp",
-      valg: { tekst: "Angre", gjor: () => void slettTurbilde(id).then(async () => { setAvvik(await lesTuravvik(tur.id)); void synkNa(); }) },
+      valg: { tekst: "Angre", gjor: () => void angre().then(() => synkNa()) },
     });
   }
   /**

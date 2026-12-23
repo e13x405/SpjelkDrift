@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonNavn } from "../../ikoner";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
-import { avsluttTur, avtalerQuery, kunderQuery, ruterDatoQuery, settOrdnet, stederQuery, turAvvikQuery, turQuery } from "../../lib/drift";
+import { avsluttTur, avtalerQuery, kunderQuery, perAvvik, ruterDatoQuery, settOrdnet, stederQuery, turAvvikQuery, turQuery } from "../../lib/drift";
 import { avvikNavn, klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { LiveTur, Rute, Sted, Tur, TurAvvik, TurOppsummering } from "../../lib/typer";
@@ -31,8 +31,8 @@ export interface Oppgaver {
   glemte: LiveTur[];
   utenSjafor: Rute[];
   sjekk: Stopp[];
-  /** Avvik sjåførene har tatt bilde av. */
-  avvik: TurAvvik[];
+  /** Avvik sjåførene har tatt bilde av, med bildene av hvert. */
+  avvik: TurAvvik[][];
   utenRute: Sted[];
   /** Kunder uten avtale som gjelder nå. */
   utenAvtale: number;
@@ -54,7 +54,7 @@ export function useOppgaver({ glemte, turer, visMangler }: { glemte: LiveTur[]; 
     glemte,
     utenSjafor: aktive.filter((r) => !r.assignment.user_id && !r.assignment_for_date?.user_id),
     sjekk: detaljer.flatMap(({ data: tur }) => (tur ? tur.stops.filter((s) => s.check && s.check !== "gps_mangler").map((stopp) => ({ tur, stopp })) : [])),
-    avvik: avvik.data ?? [],
+    avvik: perAvvik(avvik.data ?? []),
     // Uten ruter er det ruta som mangler, ikke stedene.
     utenRute: visMangler && ruter.isSuccess && aktive.length > 0 ? (steder.data ?? []).filter((s) => !s.archived && !paRute.has(s.id)) : [],
     // Bruker de ikke avtaler i det hele tatt, er det ikke noe som mangler.
@@ -75,7 +75,7 @@ export function OppgaveListe({ o, bareHaster = false }: { o: Oppgaver; bareHaste
     ...(bareHaster
       ? []
       : [
-          ...o.avvik.map((a) => <AvvikRad key={a.id} a={a} />),
+          ...o.avvik.map((a) => <AvvikRad key={a[0]!.id} bilder={a} />),
           ...o.utenSjafor.map((r) => <UtenSjaforRad key={r.id} r={r} />),
           ...o.sjekk.map((s) => <SjekkRad key={s.tur.id + s.stopp.site_id} {...s} />),
           ...(o.utenRute.length > 0 ? [<UtenRuteRad key="uten-rute" steder={o.utenRute} />] : []),
@@ -184,12 +184,14 @@ function SjekkRad({ tur, stopp }: Stopp) {
 }
 
 /** Bildet åpnes stort ved trykk. Et avvik som er ordnet, kan åpnes igjen i Turlogg. */
-function AvvikRad({ a }: { a: TurAvvik }) {
+function AvvikRad({ bilder }: { bilder: TurAvvik[] }) {
+  const a = bilder[0]!;
   const qc = useQueryClient();
   const ordnet = useMutation({
     meta: { melding: "Avviket er merket som ordnet" },
-    mutationFn: () => settOrdnet(a.id, true),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: turAvvikQuery.queryKey }), qc.invalidateQueries({ queryKey: turQuery(a.trip_id).queryKey })]),
+    mutationFn: () => settOrdnet(bilder.map((b) => b.id), true),
+    // Også når bare noen av bildene ble lagret.
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: turAvvikQuery.queryKey }), qc.invalidateQueries({ queryKey: turQuery(a.trip_id).queryKey })]),
   });
   const hva = a.kind && a.kind !== "annet" ? avvikNavn[a.kind] : "Avvik";
   return (
@@ -199,14 +201,17 @@ function AvvikRad({ a }: { a: TurAvvik }) {
       tittel={a.site_name ? `${hva}: ${a.site_name}` : `${hva} underveis`}
       under={
         <>
-          {a.user_name.split(" ")[0]} {dag(a.taken_at)} {klokke(a.taken_at)},{" "}
+          {a.user_name.split(" ")[0]} {dag(a.taken_at)} {klokke(a.taken_at)}
+          {bilder.length > 1 && `, ${bilder.length} bilder`},{" "}
           <Link to="/turlogg" search={{ id: a.trip_id }} className="text-link hover:underline">
             se turen
           </Link>
         </>
       }
     >
-      <Bilde id={a.id} className="h-12 w-16" />
+      {bilder.slice(0, 3).map((b) => (
+        <Bilde key={b.id} id={b.id} className="h-12 w-16" />
+      ))}
       <SecondaryButton disabled={ordnet.isPending} onClick={() => ordnet.mutate()}>
         Ordnet
       </SecondaryButton>

@@ -191,6 +191,9 @@ pub struct OpenTripPhoto {
     pub user_name: String,
     pub site_name: Option<String>,
     pub kind: Option<PhotoKind>,
+    /// Der sjåføren satte nålen. Flere bilder av samme avvik har samme punkt.
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
     pub taken_at: DateTime<Utc>,
 }
 
@@ -204,7 +207,7 @@ pub async fn open(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
     ctx.require_manager()?;
     let mut tx = ctx.begin(&state.pool).await?;
     let rows = sqlx::query!(
-        r#"SELECT p.file_id, p.trip_id, u.name AS user_name, s.name AS "site_name?", p.kind, p.taken_at
+        r#"SELECT p.file_id, p.trip_id, u.name AS user_name, s.name AS "site_name?", p.kind, p.lat, p.lon, p.taken_at
              FROM trip_photos p
              JOIN trips t ON t.id = p.trip_id
              JOIN users u ON u.id = t.user_id
@@ -225,6 +228,8 @@ pub async fn open(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
                 user_name: r.user_name,
                 site_name: r.site_name,
                 kind: r.kind.as_deref().map(PhotoKind::from_db).transpose()?,
+                lat: r.lat,
+                lon: r.lon,
                 taken_at: r.taken_at,
             })
         })
