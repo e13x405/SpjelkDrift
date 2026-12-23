@@ -36,9 +36,9 @@
       ]
     },
     "nullable": [
-      true,
-      true,
       false,
+      true,
+      true,
       null,
       true
     ]

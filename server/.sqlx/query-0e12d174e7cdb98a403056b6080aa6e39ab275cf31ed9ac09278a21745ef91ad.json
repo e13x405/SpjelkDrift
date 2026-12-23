@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS \"id!\", s.name AS \"name!\", c.id AS \"customer_id!\", c.name AS \"customer!\", c.email,\n                  (rs.site_id IS NOT NULL) AS \"on_route!\",\n                  COALESCE(v.status = 'ferdig', false) AS \"done!\",\n                  v.status_at AS \"status_at?\", (v.arrived_at IS NOT NULL) AS \"seen!\",\n                  COALESCE(v.message_queued_at > now() - make_interval(mins => $3), false) AS \"fresh!\",\n                  COALESCE(v.status = 'ferdig' AND v.message_queued_at IS NOT NULL AND v.message_id IS NULL\n                           AND v.notified_at IS NULL AND v.resolved_at IS NULL\n                           AND v.status_at > now() - make_interval(hours => $4)\n                           AND NOT COALESCE(o.told, false), false) AS \"ready!\",\n                  COALESCE(m.created_at > now() - make_interval(hours => $5)\n                           AND v.status IS DISTINCT FROM 'ferdig'\n                           AND NOT COALESCE(o.done_together, false), false) AS \"retracted!\",\n                  COALESCE(o.done, false) AS \"done_elsewhere!\"\n             FROM sites s\n             JOIN customers c ON c.id = s.customer_id\n             LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2\n             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1\n             LEFT JOIN visit_messages m ON m.id = v.message_id\n             -- Samme sted på andre turer i natt. `together`: turen gikk samtidig med denne. En ny runde senere på\n             -- natten er noe nytt å si fra om.\n             LEFT JOIN LATERAL (\n                  SELECT bool_or(x.status = 'ferdig') AS done,\n                         bool_or(x.status = 'ferdig' AND x.together) AS done_together,\n                         bool_or(x.message_id IS NOT NULL AND x.together) AS told\n                    FROM (SELECT ov.status, ov.message_id,\n                                 g.started_at < COALESCE(t.ended_at, 'infinity')\n                                     AND COALESCE(g.ended_at, 'infinity') > t.started_at AS together\n                            FROM site_visits ov\n                            JOIN trips g ON g.id = ov.trip_id\n                            JOIN trips t ON t.id = $1\n                           WHERE ov.site_id = s.id AND ov.trip_id <> $1\n                             AND ov.status_at > now() - make_interval(hours => $4)) x\n             ) o ON true\n            WHERE c.notify_visits AND c.archived_at IS NULL AND s.archived_at IS NULL\n              AND (rs.site_id IS NOT NULL OR v.site_id IS NOT NULL)\n            ORDER BY rs.position NULLS LAST, v.status_at, s.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "customer!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "on_route!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "done!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 7,
+        "name": "status_at?",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "seen!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "fresh!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "ready!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 11,
+        "name": "retracted!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 12,
+        "name": "done_elsewhere!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "0e12d174e7cdb98a403056b6080aa6e39ab275cf31ed9ac09278a21745ef91ad"
+}
