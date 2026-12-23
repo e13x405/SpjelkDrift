@@ -39,7 +39,7 @@ export function HjemSesong({ orgId, brukerId, leder }: { orgId: string; brukerId
 
   const ute = useMemo(() => sorterTurer((live.data ?? []).filter((t) => !erGlemt(t))), [live.data]);
   const glemte = useMemo(() => (live.data ?? []).filter(erGlemt), [live.data]);
-  const o = useOppgaver({ glemte, turer: logg.data ?? [], visMangler: !deler.skjult("uten-rute"), pa: leder });
+  const o = useOppgaver({ ute, glemte, turer: logg.data ?? [], visMangler: !deler.skjult("uten-rute"), pa: leder });
 
   // Når noen starter eller avslutter, er turloggen ny også.
   const antall = live.data?.length;

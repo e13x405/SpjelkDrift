@@ -21,7 +21,6 @@ import { FerdigeTurer, IkkeStartet, IngenUte, initialer, TurRad } from "./LiveLi
 const VAKT_MS = 12 * 60 * 60_000;
 
 const dato = (d: Date) => d.toLocaleDateString("sv-SE");
-const iDag = () => new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
 
 export function Live() {
   const { orgId } = appRoute.useRouteContext();
@@ -45,11 +44,10 @@ export function Live() {
   );
 }
 
-/** «Tirsdag 22. desember · oppdatert 14:03». */
+/** «Oppdatert 14:03», så lederen ser at tallene er ferske. */
 export const Oppdatert = ({ tid }: { tid: number }) => (
   <span className="tall">
-    {iDag()}
-    {tid > 0 && ` · oppdatert ${klokke(new Date(tid).toISOString())}`}
+    {tid > 0 && `Oppdatert ${klokke(new Date(tid).toISOString())}`}
   </span>
 );
 
