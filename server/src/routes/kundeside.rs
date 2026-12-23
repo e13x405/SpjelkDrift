@@ -71,8 +71,10 @@ pub struct CustomerPage {
     /// Bedriften som gjør jobben.
     pub company: CustomerCompany,
     pub customer_name: String,
-    /// Varsel (push og e-post) når stedene er brøytet.
+    /// Melding (push og e-post) når stedene er ferdige.
     pub notify_visits: bool,
+    /// Om bedriften sender slike meldinger. Er den av, har ikke kundens valg noe å si.
+    pub visit_messages: bool,
     pub sites: Vec<CustomerSite>,
     /// Siste besøk, nyeste først (høyst 30).
     pub visits: Vec<CustomerVisit>,
@@ -217,9 +219,12 @@ async fn requests(tx: &mut Tx, customer_id: Uuid, only: Option<Uuid>) -> AppResu
 pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<CustomerPage>> {
     let mut tx = ctx.begin(&state.pool).await?;
     let customer_id = my_customer(&mut tx, &ctx).await?;
-    let company = sqlx::query!("SELECT name, phone, email FROM organizations WHERE id = $1", ctx.org_id)
-        .fetch_one(&mut *tx)
-        .await?;
+    let company = sqlx::query!(
+        "SELECT name, phone, email, visit_messages FROM organizations WHERE id = $1",
+        ctx.org_id
+    )
+    .fetch_one(&mut *tx)
+    .await?;
     let customer = sqlx::query!("SELECT name, notify_visits FROM customers WHERE id = $1", customer_id)
         .fetch_optional(&mut *tx)
         .await?
@@ -386,6 +391,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
         },
         customer_name,
         notify_visits: customer.notify_visits,
+        visit_messages: company.visit_messages,
         sites: sites
             .into_iter()
             .map(|s| CustomerSite {

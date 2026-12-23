@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE site_visits v\n              SET message_queued_at = CASE\n                    WHEN v.message_id IS NOT NULL THEN now()\n                    WHEN v.status = 'ferdig' AND v.notified_at IS NULL AND EXISTS (\n                        SELECT 1 FROM sites s\n                          JOIN customers c ON c.id = s.customer_id\n                          JOIN organizations o ON o.id = s.organization_id\n                         WHERE s.id = v.site_id AND c.notify_visits AND o.visit_messages) THEN now()\n                  END\n            WHERE v.trip_id = $1 AND v.site_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7ff393ff3e5faea840dea569049c2f4d282082ff3b3386ca6b38bc0e890e4b51"
+}

@@ -28,8 +28,8 @@
       "Left": []
     },
     "nullable": [
-      true,
-      true,
+      false,
+      false,
       true,
       true
     ]
