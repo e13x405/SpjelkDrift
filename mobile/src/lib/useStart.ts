@@ -6,7 +6,7 @@ import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lesNokkel, skrivMellomlager } from "./lager";
 import { erKlar, klarTilStart, useTilgang } from "./posisjonstilgang";
-import type { Rute } from "./sesongdrift";
+import type { Aktivitet, Rute } from "./sesongdrift";
 import { registrerPush } from "./push";
 import { api, useSession } from "./session";
 import { useTur } from "./tur";
@@ -139,15 +139,16 @@ export function useStart() {
   // En rute som er borte (slettet) skal ikke bli stående valgt.
   const rute = ruter.find((r) => r.id === valgtRute);
 
-  /** Gir true når turen er i gang. */
-  async function startTur(): Promise<boolean> {
+  /** Gir true når turen er i gang. Velges jobben i samme trykk, sendes den med, for tilstanden er ikke oppdatert ennå. */
+  async function startTur(valgt: { jobb?: Aktivitet; kanAngres?: boolean } = {}): Promise<boolean> {
+    const kjores = rute ?? null;
     if (!(await klarTilStart())) return false;
     setStarter(true);
     setFeil(null);
-    const melding = await start(rute ?? null);
+    const melding = await start(kjores, undefined, undefined, valgt);
     if (!melding) {
-      setSistRute(rute?.id ?? null);
-      void SecureStore.setItemAsync(SIST_RUTE, rute?.id ?? "").catch(() => {});
+      setSistRute(kjores?.id ?? null);
+      void SecureStore.setItemAsync(SIST_RUTE, kjores?.id ?? "").catch(() => {});
     }
     setStarter(false);
     setFeil(melding);
