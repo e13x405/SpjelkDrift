@@ -9,10 +9,11 @@ import { StedMerker } from "../../kart/StedMerker";
 import { useApper, useByggtillegg, useRolle } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { avtalerQuery, ruterQuery } from "../../lib/drift";
-import { sistTekst, stedMal, stedTypeNavn, visMinutter } from "../../lib/tekst";
+import { arbeidMerke, sistTekst, stedMal, stedTypeNavn, visMinutter } from "../../lib/tekst";
 import type { Sted } from "../../lib/typer";
 import { ErrorText, MedSidekolonne, PageHeader, SecondaryButton, Telefon } from "../../ui";
 import { Historikk } from "../Historikk";
+import { StedArbeid } from "../kunder/Arbeid";
 import { useLeggPaRute } from "../kunder/leggPaRute";
 import { BrannvernPanel } from "./BrannvernPanel";
 import { ByggetPanel } from "./ByggetPanel";
@@ -26,7 +27,7 @@ import { TilSjaforen } from "./TilSjaforen";
 import { Vedlikeholdsplan } from "./Vedlikeholdsplan";
 
 export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane: StedFane; endre: () => void }) {
-  const { bygg } = useApper();
+  const { bygg, sesong } = useApper();
   const { leder, kanLageRapport } = useRolle();
   const tillegg = useByggtillegg();
   // En fane som hører til noe bedriften ikke har, faller tilbake til oversikten.
@@ -75,6 +76,7 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
           }
         >
           <Fakta sted={sted} />
+          {leder && sesong && !sted.archived && <StedArbeid sted={sted} />}
           <Stedskart sted={sted} />
         </MedSidekolonne>
       )}
@@ -151,6 +153,8 @@ function Fakta({ sted }: { sted: Sted }) {
         </>
       ),
     ],
+    // Lederen ser og endrer det i kortet under.
+    ["Skal ha", !leder ? arbeidMerke(sted) : null],
     ["Adresse", sted.address],
     ["Type", [stedTypeNavn(sted.kind), stedMal(sted)].filter(Boolean).join(", ")],
     ["Tar vanligvis", tid ? visMinutter(tid) : null],

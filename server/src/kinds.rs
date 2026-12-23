@@ -37,6 +37,29 @@ text_enum!(
 );
 
 text_enum!(
+    /// Hva som skal gjøres hos kunden eller på stedet.
+    WorkScope {
+        /// Både brøyting og strøing.
+        Begge => "begge",
+        /// Bare brøyting.
+        Broyting => "broyting",
+        /// Bare strøing.
+        Stroing => "stroing",
+    }
+);
+
+text_enum!(
+    /// Stedets eget valg av hva som skal gjøres.
+    SiteWork {
+        /// Det samme som kunden. Uten kunde: begge deler.
+        SomKunden => "som_kunden",
+        Begge => "begge",
+        Broyting => "broyting",
+        Stroing => "stroing",
+    }
+);
+
+text_enum!(
     /// Hva slags sted. Samme rute kan blande alle typene.
     SiteKind {
         Vei => "vei",

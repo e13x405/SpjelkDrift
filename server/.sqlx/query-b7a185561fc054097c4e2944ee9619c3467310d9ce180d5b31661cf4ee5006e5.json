@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH g AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON($8::text), 4326) AS shape)\n           UPDATE sites s\n              SET customer_id = $2, name = $3, kind = $4, address = $5,\n                  position = COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326),\n                                      ST_PointOnSurface(g.shape)),\n                  shape = g.shape, radius_m = $9, note = $10, plan_minutes = $12,\n                  contact_name = $13, contact_phone = $14, work = COALESCE($15, s.work),\n                  archived_at = CASE WHEN $11 THEN COALESCE(s.archived_at, now()) END\n             FROM g\n            WHERE s.id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Float8",
+        "Float8",
+        "Text",
+        "Int4",
+        "Text",
+        "Bool",
+        "Int4",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b7a185561fc054097c4e2944ee9619c3467310d9ce180d5b31661cf4ee5006e5"
+}

@@ -4292,6 +4292,7 @@ export interface components {
             note?: string | null;
         };
         Colleague: {
+            activity?: null | components["schemas"]["TripActivity"];
             /**
              * Format: int64
              * @description Steder på ruten ingen har gjort eller vært innom.
@@ -4388,6 +4389,8 @@ export interface components {
             /** @description Kunden får push og e-post når stedene er brøytet. */
             notify_visits: boolean;
             phone?: string | null;
+            /** @description Brøyting, strøing eller begge deler. Gjelder alle stedene uten eget valg. */
+            work: components["schemas"]["WorkScope"];
         };
         /** @description Det én kunde skal betale for perioden. */
         CustomerBill: {
@@ -4478,6 +4481,7 @@ export interface components {
             /** @description Varsel til kunden når stedene er brøytet. Utelatt: uendret (av for nye kunder). */
             notify_visits?: boolean | null;
             phone?: string | null;
+            work?: null | components["schemas"]["WorkScope"];
         };
         /**
          * @description Hva slags kunde.
@@ -6808,6 +6812,8 @@ export interface components {
             /** Format: uuid */
             customer_id?: string | null;
             customer_name?: string | null;
+            /** @description Det som gjelder på stedet når kundens valg er tatt med. */
+            effective_work: components["schemas"]["WorkScope"];
             /** @description GeoJSON-geometri (WGS84), hvis stedet er tegnet som linje eller område. */
             geometry?: {
                 [key: string]: unknown;
@@ -6855,6 +6861,8 @@ export interface components {
              * @description Antall besøk typisk tid bygger på (høyst 10).
              */
             visits_counted: number;
+            /** @description Stedets eget valg av brøyting eller strøing. */
+            work: components["schemas"]["SiteWork"];
         };
         SiteAccessCode: {
             code: string;
@@ -6950,6 +6958,7 @@ export interface components {
              * @description Hvor nær bilen må være for at stedet regnes som besøkt. Standard 30 m.
              */
             radius_m?: number | null;
+            work?: null | components["schemas"]["SiteWork"];
         };
         /**
          * @description Hva slags sted. Samme rute kan blande alle typene.
@@ -6995,6 +7004,11 @@ export interface components {
          * @enum {string}
          */
         SitePointKind: "kum" | "fartshump" | "kant" | "hinder" | "snoplass";
+        /**
+         * @description Stedets eget valg av hva som skal gjøres.
+         * @enum {string}
+         */
+        SiteWork: "som_kunden" | "begge" | "broyting" | "stroing";
         /**
          * @description Hvorfor sjåføren hoppet over stedet.
          * @enum {string}
@@ -7379,7 +7393,7 @@ export interface components {
             route_name?: string | null;
             /** Format: date-time */
             started_at: string;
-            /** @description Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten. */
+            /** @description Rutens steder som skal ha det turen gjelder, i kjørerekkefølge, og deretter steder besøkt utenom ruten. */
             stops: components["schemas"]["Stop"][];
             /** Format: uuid */
             user_id: string;
@@ -7599,6 +7613,11 @@ export interface components {
             kind: components["schemas"]["WageKind"];
             name: string;
         };
+        /**
+         * @description Hva som skal gjøres hos kunden eller på stedet.
+         * @enum {string}
+         */
+        WorkScope: "begge" | "broyting" | "stroing";
         WorkTime: {
             /**
              * Format: int32

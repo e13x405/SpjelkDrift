@@ -73,7 +73,7 @@ pub struct Trip {
     pub ended_at: Option<DateTime<Utc>>,
     /// Aktiviteten som gjelder nå (sist valgt). Null bare for turer uten aktivitet.
     pub activity: Option<TripActivity>,
-    /// Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten.
+    /// Rutens steder som skal ha det turen gjelder, i kjørerekkefølge, og deretter steder besøkt utenom ruten.
     pub stops: Vec<Stop>,
     /// Bildene sjåføren har tatt på turen, i tidsrekkefølge.
     pub photos: Vec<super::turbilder::TripPhoto>,
@@ -124,7 +124,7 @@ pub(crate) async fn load_own(tx: &mut Tx, ctx: &OrgContext, id: Uuid) -> AppResu
     Ok(trip)
 }
 
-pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) -> AppResult<Vec<Stop>> {
+pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid) -> AppResult<Vec<Stop>> {
     let rows = sqlx::query!(
         r#"SELECT s.id, s.name, s.kind, s.address,
                   ST_Y(s.position) AS "lat!", ST_X(s.position) AS "lon!",
@@ -133,7 +133,7 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
                   (v.resolved_at IS NOT NULL) AS "resolved!",
                   k.status AS "k_status?", k.skip_reason AS "k_skip_reason?", k.name AS "k_name?"
              FROM sites s
-             LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
+             LEFT JOIN trip_route_sites rs ON rs.site_id = s.id AND rs.trip_id = $1
              LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
              -- Det kolleger på samme rute har markert.
              LEFT JOIN LATERAL (
@@ -150,7 +150,6 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
             WHERE rs.site_id IS NOT NULL OR v.site_id IS NOT NULL
             ORDER BY rs.position NULLS LAST, v.arrived_at NULLS LAST, s.name"#,
         trip_id,
-        route_id,
     )
     .fetch_all(&mut **tx)
     .await?;
@@ -198,7 +197,7 @@ pub(crate) async fn stops(tx: &mut Tx, trip_id: Uuid, route_id: Option<Uuid>) ->
 }
 
 pub(crate) async fn detail(tx: &mut Tx, t: TripRow) -> AppResult<Trip> {
-    let mut stops = stops(tx, t.id, t.route_id).await?;
+    let mut stops = stops(tx, t.id).await?;
     if t.ended_at.is_some() {
         let mut checks = super::sjekk::load(tx, &[t.id]).await?;
         for s in &mut stops {
@@ -393,7 +392,7 @@ pub async fn points(
     let mut tx = ctx.begin(&state.pool).await?;
     let trip = load_own(&mut tx, &ctx, id).await?;
     let (Some(first), Some(last)) = (points.iter().map(|p| p.t).min(), points.iter().map(|p| p.t).max()) else {
-        let stops = stops(&mut tx, trip.id, trip.route_id).await?;
+        let stops = stops(&mut tx, trip.id).await?;
         tx.commit().await?;
         return Ok(Json(PointsResult {
             received: 0,
@@ -455,7 +454,7 @@ pub async fn points(
         )
         .await?;
     }
-    let stops = stops(&mut tx, trip.id, trip.route_id).await?;
+    let stops = stops(&mut tx, trip.id).await?;
     tx.commit().await?;
     Ok(Json(PointsResult {
         received,
@@ -481,7 +480,7 @@ async fn extend_auto_ended(tx: &mut Tx, trip_id: Uuid, to: DateTime<Utc>) -> App
 }
 
 /// Finner steder bilen har stått eller arbeidet på i tidsrommet, og oppdaterer første og siste gang den var der.
-/// Med rute: bare rutens steder og de sjåføren har lagt til selv (så vi ikke registrerer naboen bilen kjørte forbi).
+/// Med rute: bare rutens steder som skal ha det turen gjelder, og de sjåføren har lagt til selv (så vi ikke registrerer naboen bilen kjørte forbi).
 /// Uten rute: alle steder.
 ///
 /// Forbikjøring er ikke et besøk: det krever [`MIN_STAY_S`] på stedet. En plass kan være større enn radiusen, så
@@ -504,7 +503,7 @@ async fn detect_visits(
                 WHERE p.trip_id = $2
                   AND p.recorded_at BETWEEN $4 AND $5
                   AND (p.accuracy_m IS NULL OR p.accuracy_m <= $6)
-                  AND ($3::uuid IS NULL OR s.id IN (SELECT site_id FROM route_sites WHERE route_id = $3
+                  AND ($3::uuid IS NULL OR s.id IN (SELECT site_id FROM trip_route_sites WHERE trip_id = $2
                                                     UNION ALL SELECT site_id FROM site_visits WHERE trip_id = $2))
            ), here AS (
                -- Punktene kommer i bunter, så et opphold kan ha begynt i forrige bunt.
@@ -608,7 +607,7 @@ pub async fn list(
                   (SELECT count(*) FROM site_visits v
                     WHERE v.trip_id = t.id AND (v.arrived_at IS NOT NULL OR v.status = 'ferdig')) AS "visited!",
                   (SELECT count(*) FROM (
-                      SELECT rs.site_id FROM route_sites rs WHERE rs.route_id = t.route_id
+                      SELECT rs.site_id FROM trip_route_sites rs WHERE rs.trip_id = t.id
                       UNION SELECT v.site_id FROM site_visits v WHERE v.trip_id = t.id) x) AS "total!",
                   (SELECT ST_Length(ST_MakeLine(p.position ORDER BY p.recorded_at)::geography)
                      FROM trip_points p WHERE p.trip_id = t.id HAVING count(*) >= 2) AS distance_m,
@@ -801,7 +800,7 @@ pub async fn set_stop(
     )
     .await?;
     super::kundevarsel::mark_changed(&mut tx, ctx.org_id, trip.id, site_id).await?;
-    let stop = stops(&mut tx, trip.id, trip.route_id)
+    let stop = stops(&mut tx, trip.id)
         .await?
         .into_iter()
         .find(|s| s.site_id == site_id)
@@ -955,7 +954,7 @@ pub async fn new_stop(
         .await?;
     }
     // Er det sendt på nytt, finnes besøket fra før. Et annet sted med samme id gir «finnes ikke».
-    let stop = stops(&mut tx, trip.id, trip.route_id)
+    let stop = stops(&mut tx, trip.id)
         .await?
         .into_iter()
         .find(|s| s.site_id == input.id)

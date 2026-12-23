@@ -143,6 +143,11 @@ async fn build(
                     WHERE v.trip_id = t.id AND v.status IS DISTINCT FROM 'hoppet_over'
                       AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)
                       AND v.site_id IN (SELECT site_id FROM route_sites WHERE route_id = $1)) AS "done!",
+                  -- Bare stedene som skulle ha det turen gjaldt, og de som likevel ble tatt.
+                  (SELECT count(*) FROM route_sites rs
+                    WHERE rs.route_id = $1
+                      AND (rs.site_id IN (SELECT site_id FROM trip_route_sites WHERE trip_id = t.id)
+                           OR rs.site_id IN (SELECT site_id FROM site_visits WHERE trip_id = t.id))) AS "total!",
                   (SELECT ST_Length(ST_MakeLine(p.position ORDER BY p.recorded_at)::geography)
                      FROM trip_points p WHERE p.trip_id = t.id) AS length_m
              FROM trips t
@@ -220,7 +225,7 @@ async fn build(
                     t.day.format("%d.%m.%Y").to_string(),
                     format!("{}–{}", t.start, t.end),
                     hours(t.minutes),
-                    format!("{} av {}", t.done.min(sites.len() as i64), sites.len()),
+                    format!("{} av {}", t.done.min(t.total), t.total),
                     t.length_m
                         .map(|m| format!("{:.1} km", m / 1000.0).replace('.', ","))
                         .unwrap_or_else(|| "–".into()),

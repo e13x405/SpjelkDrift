@@ -188,6 +188,7 @@ const feltNavn: Record<string, string> = {
   closed_at: "lukket",
   completed_at: "fullført",
   archived_at: "arkivert",
+  work: "brøyting og strøing",
   notify_visits: "melding når stedet er ferdig",
   visit_messages: "melding til kundene når stedet er ferdig",
   last_service_meter: "service ved",

@@ -296,7 +296,7 @@ fn activity_names(activities: impl IntoIterator<Item = TripActivity>) -> String 
 }
 
 async fn load(tx: &mut Tx, trip: TripRow, q: &TripReportQuery) -> AppResult<Data> {
-    let stops = turer::stops(tx, trip.id, trip.route_id).await?;
+    let stops = turer::stops(tx, trip.id).await?;
     let ids: Vec<Uuid> = stops.iter().map(|s| s.site_id).collect();
     let mut extra: HashMap<Uuid, _> = sqlx::query!(
         r#"SELECT s.id AS "id!", s.customer_id, c.name AS "customer?", ST_AsGeoJSON(s.shape, 6)::jsonb AS shape, v.status_at AS "status_at?"

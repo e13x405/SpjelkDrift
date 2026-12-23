@@ -268,7 +268,10 @@ async fn fetch(
     .await?;
     let routes = sqlx::query!(
         r#"SELECT cr.callout_id, cr.route_id, r.name, cr.user_id, u.name AS "user_name?",
-                  (SELECT count(*) FROM route_sites rs WHERE rs.route_id = r.id) AS "site_count!",
+                  (SELECT count(*) FROM route_sites rs
+                     JOIN sites s ON s.id = rs.site_id
+                     LEFT JOIN customers k ON k.id = s.customer_id
+                    WHERE rs.route_id = r.id AND work_includes(site_work(s.work, k.work), c.activity)) AS "site_count!",
                   t.id AS "trip_id?", t.user_id AS "trip_user_id?", t.user_name AS "trip_user_name?",
                   t.started_at AS "trip_started?", t.ended_at AS "trip_ended?"
              FROM callout_routes cr

@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Brøyting eller strøing per kunde
+- Velg på kunden om det skal brøytes, strøs eller begge deler. Ett trykk lagrer. Uten valg er det begge deler, som før.
+- Et sted kan ha noe annet enn resten av kunden. Det velges på stedet.
+- Når sjåføren velger brøyting eller strøing, er bare stedene som skal ha det, med på turen. Hjem, turloggen, utkall og
+  hjelp til en kollega teller de samme stedene.
+
 ### Nye avvik på Hjem
 - Avvik sjåførene tar bilde av, står under «Bør ordnes» på Hjem med bildet, stedet og en lenke til turen. Trykk «Ordnet»
   når det er fulgt opp. I Turlogg kan du åpne det igjen.

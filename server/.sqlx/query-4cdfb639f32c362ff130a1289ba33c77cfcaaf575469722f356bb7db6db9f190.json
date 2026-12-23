@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, s.name, s.kind, s.address,\n                  ST_Y(s.position) AS \"lat!\", ST_X(s.position) AS \"lon!\",\n                  v.arrived_at AS \"arrived_at?\", v.left_at AS \"left_at?\", v.status AS \"status?\",\n                  v.status_at AS \"status_at?\", v.skip_reason AS \"skip_reason?\",\n                  (v.resolved_at IS NOT NULL) AS \"resolved!\",\n                  k.status AS \"k_status?\", k.skip_reason AS \"k_skip_reason?\", k.name AS \"k_name?\"\n             FROM sites s\n             LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2\n             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1\n             -- Det kolleger på samme rute har markert.\n             LEFT JOIN LATERAL (\n                  SELECT o.status, o.skip_reason, u.name\n                    FROM trips meg\n                    JOIN trips g ON g.id <> meg.id\n                                AND (g.id = meg.helps_trip_id OR g.helps_trip_id = COALESCE(meg.helps_trip_id, meg.id))\n                    JOIN site_visits o ON o.trip_id = g.id AND o.site_id = s.id AND o.status IS NOT NULL\n                    JOIN users u ON u.id = g.user_id\n                   WHERE meg.id = $1\n                   ORDER BY (o.status = 'ferdig') DESC, o.status_at DESC\n                   LIMIT 1\n             ) k ON true\n            WHERE rs.site_id IS NOT NULL OR v.site_id IS NOT NULL\n            ORDER BY rs.position NULLS LAST, v.arrived_at NULLS LAST, s.name",
+  "query": "SELECT s.id, s.name, s.kind, s.address,\n                  ST_Y(s.position) AS \"lat!\", ST_X(s.position) AS \"lon!\",\n                  v.arrived_at AS \"arrived_at?\", v.left_at AS \"left_at?\", v.status AS \"status?\",\n                  v.status_at AS \"status_at?\", v.skip_reason AS \"skip_reason?\",\n                  (v.resolved_at IS NOT NULL) AS \"resolved!\",\n                  k.status AS \"k_status?\", k.skip_reason AS \"k_skip_reason?\", k.name AS \"k_name?\"\n             FROM sites s\n             LEFT JOIN trip_route_sites rs ON rs.site_id = s.id AND rs.trip_id = $1\n             LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1\n             -- Det kolleger på samme rute har markert.\n             LEFT JOIN LATERAL (\n                  SELECT o.status, o.skip_reason, u.name\n                    FROM trips meg\n                    JOIN trips g ON g.id <> meg.id\n                                AND (g.id = meg.helps_trip_id OR g.helps_trip_id = COALESCE(meg.helps_trip_id, meg.id))\n                    JOIN site_visits o ON o.trip_id = g.id AND o.site_id = s.id AND o.status IS NOT NULL\n                    JOIN users u ON u.id = g.user_id\n                   WHERE meg.id = $1\n                   ORDER BY (o.status = 'ferdig') DESC, o.status_at DESC\n                   LIMIT 1\n             ) k ON true\n            WHERE rs.site_id IS NOT NULL OR v.site_id IS NOT NULL\n            ORDER BY rs.position NULLS LAST, v.arrived_at NULLS LAST, s.name",
   "describe": {
     "columns": [
       {
@@ -81,7 +81,6 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
         "Uuid"
       ]
     },
@@ -103,5 +102,5 @@
       false
     ]
   },
-  "hash": "16f20380255281f56d222663563e2198ada53abf85648c26f9c8a4222630195d"
+  "hash": "4cdfb639f32c362ff130a1289ba33c77cfcaaf575469722f356bb7db6db9f190"
 }

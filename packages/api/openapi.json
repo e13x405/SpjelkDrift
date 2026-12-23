@@ -19648,6 +19648,17 @@
           "total"
         ],
         "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TripActivity",
+                "description": "Det kollegaen gjør på turen. Hjelperen gjør det samme, så de har de samme stedene."
+              }
+            ]
+          },
           "remaining": {
             "type": "integer",
             "format": "int64",
@@ -19865,6 +19876,7 @@
           "name",
           "kind",
           "notify_visits",
+          "work",
           "archived"
         ],
         "properties": {
@@ -19922,6 +19934,10 @@
               "string",
               "null"
             ]
+          },
+          "work": {
+            "$ref": "#/components/schemas/WorkScope",
+            "description": "Brøyting, strøing eller begge deler. Gjelder alle stedene uten eget valg."
           }
         }
       },
@@ -20234,6 +20250,17 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "work": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkScope",
+                "description": "Brøyting, strøing eller begge deler. Utelatt: uendret (begge for nye kunder)."
+              }
             ]
           }
         }
@@ -26981,6 +27008,8 @@
           "lon",
           "radius_m",
           "visits_counted",
+          "work",
+          "effective_work",
           "archived",
           "points",
           "hidden_points"
@@ -27039,6 +27068,10 @@
               "string",
               "null"
             ]
+          },
+          "effective_work": {
+            "$ref": "#/components/schemas/WorkScope",
+            "description": "Det som gjelder på stedet når kundens valg er tatt med."
           },
           "geometry": {
             "type": [
@@ -27127,6 +27160,10 @@
             "type": "integer",
             "format": "int64",
             "description": "Antall besøk typisk tid bygger på (høyst 10)."
+          },
+          "work": {
+            "$ref": "#/components/schemas/SiteWork",
+            "description": "Stedets eget valg av brøyting eller strøing."
           }
         }
       },
@@ -27422,6 +27459,17 @@
             ],
             "format": "int32",
             "description": "Hvor nær bilen må være for at stedet regnes som besøkt. Standard 30 m."
+          },
+          "work": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SiteWork",
+                "description": "Brøyting, strøing eller begge deler her. Utelatt: uendret (som kunden for nye steder)."
+              }
+            ]
           }
         }
       },
@@ -27539,6 +27587,16 @@
           "kant",
           "hinder",
           "snoplass"
+        ]
+      },
+      "SiteWork": {
+        "type": "string",
+        "description": "Stedets eget valg av hva som skal gjøres.",
+        "enum": [
+          "som_kunden",
+          "begge",
+          "broyting",
+          "stroing"
         ]
       },
       "SkipReason": {
@@ -28781,7 +28839,7 @@
             "items": {
               "$ref": "#/components/schemas/Stop"
             },
-            "description": "Rutens steder i kjørerekkefølge, og deretter steder besøkt utenom ruten."
+            "description": "Rutens steder som skal ha det turen gjelder, i kjørerekkefølge, og deretter steder besøkt utenom ruten."
           },
           "user_id": {
             "type": "string",
@@ -29353,6 +29411,15 @@
             "type": "string"
           }
         }
+      },
+      "WorkScope": {
+        "type": "string",
+        "description": "Hva som skal gjøres hos kunden eller på stedet.",
+        "enum": [
+          "begge",
+          "broyting",
+          "stroing"
+        ]
       },
       "WorkTime": {
         "type": "object",

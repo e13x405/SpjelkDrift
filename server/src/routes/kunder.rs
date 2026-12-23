@@ -14,7 +14,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{CustomerKind, clean, contact_name, required_name},
+    kinds::{CustomerKind, WorkScope, clean, contact_name, required_name},
 };
 
 #[derive(Serialize, ToSchema)]
@@ -32,6 +32,8 @@ pub struct Customer {
     pub note: Option<String>,
     /// Kunden får push og e-post når stedene er brøytet.
     pub notify_visits: bool,
+    /// Brøyting, strøing eller begge deler. Gjelder alle stedene uten eget valg.
+    pub work: WorkScope,
     pub archived: bool,
 }
 
@@ -49,6 +51,9 @@ pub struct CustomerInput {
     pub note: Option<String>,
     /// Varsel til kunden når stedene er brøytet. Utelatt: uendret (av for nye kunder).
     pub notify_visits: Option<bool>,
+    /// Brøyting, strøing eller begge deler. Utelatt: uendret (begge for nye kunder).
+    #[serde(default)]
+    pub work: Option<WorkScope>,
     #[serde(default)]
     pub archived: bool,
 }
@@ -73,7 +78,7 @@ fn duplicate_number(e: sqlx::Error) -> AppError {
 async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResult<Vec<Customer>> {
     let rows = sqlx::query!(
         r#"SELECT id, name, kind, customer_number, contact_name, email, phone, address, note,
-                  notify_visits, archived_at IS NOT NULL AS "archived!"
+                  notify_visits, work, archived_at IS NOT NULL AS "archived!"
              FROM customers
             WHERE ($1::uuid IS NULL OR id = $1)
               AND ($2 OR archived_at IS NULL)
@@ -96,6 +101,7 @@ async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool) -> AppResu
                 address: r.address,
                 note: r.note,
                 notify_visits: r.notify_visits,
+                work: WorkScope::from_db(&r.work)?,
                 archived: r.archived,
             })
         })
@@ -138,8 +144,8 @@ pub async fn create(
     let mut tx = ctx.begin(&state.pool).await?;
     let id = sqlx::query_scalar!(
         r#"INSERT INTO customers (organization_id, name, kind, email, phone, address, note, archived_at, customer_number,
-                                  notify_visits, contact_name)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END, $9, COALESCE($10, false), $11)
+                                  notify_visits, contact_name, work)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END, $9, COALESCE($10, false), $11, COALESCE($12, 'begge'))
            RETURNING id"#,
         ctx.org_id,
         name,
@@ -152,6 +158,7 @@ pub async fn create(
         number,
         input.notify_visits,
         contact,
+        input.work.map(|w| w.as_str()),
     )
     .fetch_one(&mut *tx)
     .await
@@ -186,7 +193,7 @@ pub async fn update(
         r#"UPDATE customers
               SET name = $2, kind = $3, email = $4, phone = $5, address = $6, note = $7,
                   archived_at = CASE WHEN $8 THEN COALESCE(archived_at, now()) END, customer_number = $9,
-                  notify_visits = COALESCE($10, notify_visits), contact_name = $11
+                  notify_visits = COALESCE($10, notify_visits), contact_name = $11, work = COALESCE($12, work)
             WHERE id = $1"#,
         id,
         name,
@@ -199,6 +206,7 @@ pub async fn update(
         number,
         input.notify_visits,
         contact,
+        input.work.map(|w| w.as_str()),
     )
     .execute(&mut *tx)
     .await

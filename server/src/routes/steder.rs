@@ -20,7 +20,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{SiteKind, clean, contact_name, phone, required_name},
+    kinds::{SiteKind, SiteWork, WorkScope, clean, contact_name, phone, required_name},
     roles::Role,
     routes::stedsinfo::SitePoint,
 };
@@ -67,6 +67,10 @@ pub struct Site {
     pub visits_counted: i64,
     /// Sist stedet ble brøytet: markert ferdig, eller bilen har vært innom og kjørt videre uten å hoppe over det.
     pub last_done_at: Option<DateTime<Utc>>,
+    /// Stedets eget valg av brøyting eller strøing.
+    pub work: SiteWork,
+    /// Det som gjelder på stedet når kundens valg er tatt med.
+    pub effective_work: WorkScope,
     pub archived: bool,
     /// Kummer, fartshumper, kanter og hvor snøen skal.
     pub points: Vec<SitePoint>,
@@ -95,6 +99,9 @@ pub struct SiteInput {
     pub note: Option<String>,
     /// Tiden stedet vanligvis tar, i minutter (1–1440). Tom: bruk typisk tid fra turene.
     pub plan_minutes: Option<i32>,
+    /// Brøyting, strøing eller begge deler her. Utelatt: uendret (som kunden for nye steder).
+    #[serde(default)]
+    pub work: Option<SiteWork>,
     #[serde(default)]
     pub archived: bool,
 }
@@ -192,6 +199,7 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                        THEN ST_Area(s.shape::geography) END AS area_m2,
                   s.radius_m, s.customer_id, c.name AS "customer_name?", s.contact_name, s.contact_phone,
                   c.contact_name AS "customer_contact?", c.phone AS "customer_phone?", s.note, s.plan_minutes,
+                  s.work, site_work(s.work, c.work) AS "effective_work!",
                   CASE WHEN t.n >= 2 THEN GREATEST(1, round(t.median / 60.0))::int END AS typical_minutes,
                   t.n AS "visits_counted!",
                   (SELECT max(COALESCE(v.status_at, v.left_at)) FROM site_visits v
@@ -260,6 +268,8 @@ pub(crate) async fn fetch(tx: &mut Tx, id: Option<Uuid>, include_archived: bool)
                 typical_minutes: r.typical_minutes,
                 visits_counted: r.visits_counted,
                 last_done_at: r.last_done_at,
+                work: SiteWork::from_db(&r.work)?,
+                effective_work: WorkScope::from_db(&r.effective_work)?,
                 archived: r.archived,
                 points: r.points.0,
                 hidden_points: r.hidden_points,
@@ -274,8 +284,9 @@ fn without_points(site: &Site) -> Value {
     if let Some(o) = v.as_object_mut() {
         o.remove("points");
         o.remove("hidden_points");
-        // Følger av stedets eller kundens kontaktperson.
+        // Følger av stedet og kunden.
         o.remove("contact");
+        o.remove("effective_work");
     }
     v
 }
@@ -321,10 +332,10 @@ pub async fn create(
     let id = sqlx::query_scalar!(
         r#"WITH g AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON($8::text), 4326) AS shape)
            INSERT INTO sites (organization_id, customer_id, name, kind, address, position, shape, radius_m, note,
-                              archived_at, plan_minutes, contact_name, contact_phone)
+                              archived_at, plan_minutes, contact_name, contact_phone, work)
            SELECT $1, $2, $3, $4, $5,
                   COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326), ST_PointOnSurface(g.shape)),
-                  g.shape, $9, $10, CASE WHEN $11 THEN now() END, $12, $13, $14
+                  g.shape, $9, $10, CASE WHEN $11 THEN now() END, $12, $13, $14, COALESCE($15, 'som_kunden')
              FROM g
            RETURNING id"#,
         ctx.org_id,
@@ -341,6 +352,7 @@ pub async fn create(
         input.plan_minutes,
         c.contact_name,
         c.contact_phone,
+        input.work.map(|w| w.as_str()),
     )
     .fetch_one(&mut *tx)
     .await
@@ -376,7 +388,7 @@ pub async fn update(
                   position = COALESCE(ST_SetSRID(ST_MakePoint($7::float8, $6::float8), 4326),
                                       ST_PointOnSurface(g.shape)),
                   shape = g.shape, radius_m = $9, note = $10, plan_minutes = $12,
-                  contact_name = $13, contact_phone = $14,
+                  contact_name = $13, contact_phone = $14, work = COALESCE($15, s.work),
                   archived_at = CASE WHEN $11 THEN COALESCE(s.archived_at, now()) END
              FROM g
             WHERE s.id = $1"#,
@@ -394,6 +406,7 @@ pub async fn update(
         input.plan_minutes,
         c.contact_name,
         c.contact_phone,
+        input.work.map(|w| w.as_str()),
     )
     .execute(&mut *tx)
     .await

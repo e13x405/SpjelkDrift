@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, kind, customer_number, contact_name, email, phone, address, note,\n                  notify_visits, archived_at IS NOT NULL AS \"archived!\"\n             FROM customers\n            WHERE ($1::uuid IS NULL OR id = $1)\n              AND ($2 OR archived_at IS NULL)\n            ORDER BY name",
+  "query": "SELECT id, name, kind, customer_number, contact_name, email, phone, address, note,\n                  notify_visits, work, archived_at IS NOT NULL AS \"archived!\"\n             FROM customers\n            WHERE ($1::uuid IS NULL OR id = $1)\n              AND ($2 OR archived_at IS NULL)\n            ORDER BY name",
   "describe": {
     "columns": [
       {
@@ -55,6 +55,11 @@
       },
       {
         "ordinal": 10,
+        "name": "work",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
         "name": "archived!",
         "type_info": "Bool"
       }
@@ -76,8 +81,9 @@
       true,
       true,
       false,
+      false,
       null
     ]
   },
-  "hash": "52e29bfdbaf745dd1532b79208443ae8be364c219d1fb1f27ad6d0afc803eabf"
+  "hash": "287a64551474bf22acc3c3adcabbd7096b15db156bb091e4cef7c3eb2739cd2a"
 }
