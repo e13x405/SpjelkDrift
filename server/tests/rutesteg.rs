@@ -184,6 +184,43 @@ async fn omrade_kan_ha_oyer(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn omrade_kan_ha_flere_frittstaende_former(pool: PgPool) {
+    let (o, _) = org(&pool, "A", "admin@test.no").await;
+    enable(&pool, o, &["sesongdrift"]).await;
+    let app = app(pool.clone());
+    let t = login(&app, "admin@test.no").await;
+
+    let en = json!([[10.0, 59.9], [10.01, 59.9], [10.01, 59.91], [10.0, 59.91], [10.0, 59.9]]);
+    let oy = json!([[10.002, 59.902], [10.004, 59.902], [10.004, 59.904], [10.002, 59.902]]);
+    let to = json!([[10.02, 59.9], [10.03, 59.9], [10.03, 59.91], [10.02, 59.9]]);
+    let aapen = json!([[10.02, 59.9], [10.03, 59.9], [10.03, 59.91], [10.021, 59.9]]);
+    for (coordinates, status) in [
+        (json!([[en, oy], [to]]), StatusCode::OK),
+        (json!([[en, oy], [aapen]]), StatusCode::BAD_REQUEST),
+        (json!([[en], []]), StatusCode::BAD_REQUEST),
+        (json!([]), StatusCode::BAD_REQUEST),
+    ] {
+        let geometry = json!({ "type": "MultiPolygon", "coordinates": coordinates });
+        let (s, r) = call(
+            &app,
+            "POST",
+            "/api/sesongdrift/ruter",
+            Some(&t),
+            Some(o),
+            Some(json!({ "name": "A", "site_ids": [], "roads": [{ "kind": "omrade", "geometry": geometry }] })),
+        )
+        .await;
+        assert_eq!(s, status, "{r}");
+        if s == StatusCode::OK {
+            let lagret = &r["roads"][0]["geometry"];
+            assert_eq!(lagret["type"], "MultiPolygon");
+            assert_eq!(lagret["coordinates"].as_array().map(Vec::len), Some(2));
+            assert_eq!(lagret["coordinates"][0].as_array().map(Vec::len), Some(2));
+        }
+    }
+}
+
+#[sqlx::test]
 async fn stedene_lagres_i_kjorerekkefolge(pool: PgPool) {
     let (o, _) = org(&pool, "A", "admin@test.no").await;
     enable(&pool, o, &["sesongdrift"]).await;

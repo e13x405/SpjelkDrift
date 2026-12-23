@@ -15,11 +15,18 @@ function linjer(g: Geometri): number[][][] {
   return [];
 }
 
+/** Formene i et område, hver med den ytre ringen først og så øyene. */
+function former(g: Geometri): number[][][][] {
+  if (g.type === "Polygon") return [g.coordinates as number[][][]];
+  if (g.type === "MultiPolygon") return g.coordinates as number[][][][];
+  return [];
+}
+
 /** Alle punktene i tegningen, så kartet kan vise hele ruta. */
 export function tegningspunkter(veier: Rute["roads"]): LatLon[] {
   return veier.flatMap((v) => {
     const g = v.geometry as Geometri;
-    return (g.type === "Polygon" ? [(g.coordinates as number[][][])[0]] : linjer(g)).flat().map(punkt);
+    return [...former(g).map(([ytre]) => ytre), ...linjer(g)].flat().map(punkt);
   });
 }
 
@@ -32,14 +39,11 @@ export const RuteTegning = memo(function RuteTegning({ veier, dempet, foto }: { 
   return veier.map((v, i) => {
     const g = v.geometry as Geometri;
     const jobb = v.kind === "jobb";
-    if (g.type === "Polygon") {
-      const [ytre, ...hull] = g.coordinates as number[][][];
-      return (
-        <Polygon key={i} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={ok + (foto ? "26" : "40")} strokeColor={ok + svak} strokeWidth={3} />
-      );
-    }
     return (
       <Fragment key={i}>
+        {former(g).map(([ytre, ...hull], j) => (
+          <Polygon key={`f${j}`} coordinates={ytre.map(punkt)} holes={hull.map((r) => r.map(punkt))} fillColor={ok + (foto ? "26" : "40")} strokeColor={ok + svak} strokeWidth={3} />
+        ))}
         {linjer(g).map((l, j) => (
           <Polyline
             key={j}

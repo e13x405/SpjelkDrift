@@ -14,6 +14,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Flytt et sted til en annen rute rett fra ruta. Søket finner ruta også på sted, kunde og sjåfør.
 - Når du endrer en rute, står alt i ett panel ved siden av kartet i stedet for i bokser oppå det.
 
+### Flere former i ett område
+- Når du tegner et område i ruta, kan du legge til flere former som ligger hver for seg. «Tegn en form til» tar deg rett
+  videre, og alle hører til samme område.
+- Trykk på en øy eller en form i kartet for å velge den, og slett bare den. Delete-tasten virker også, og «Angre»
+  henter den tilbake.
+
 ### Kartet viser hvor du er før turen starter
 - Appen sto på «Søker GPS» til turen var i gang. Nå ser du bilen i kartet med en gang, sammen med ruten når den er nær.
 - Posisjonen vises bare på skjermen. Den lagres og sendes fortsatt bare mens en tur pågår.
