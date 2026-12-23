@@ -208,6 +208,18 @@ export const avsluttTur = (id: string, ended_at: string) =>
 export const avklarStopp = (id: string, site_id: string, done: boolean) =>
   krev(api.PUT("/api/sesongdrift/turer/{id}/steder/{site_id}/avklar", { params: { path: { id, site_id } }, body: { done } }));
 
+/** Avvikene sjåførene har tatt bilde av, og som ikke er ordnet. Bare for ledere. */
+export const turAvvikQuery = queryOptions({
+  queryKey: ["turavvik"],
+  queryFn: () => krev(api.GET("/api/sesongdrift/avvik")),
+});
+
+/** Merker avviket som ordnet, eller åpner det igjen. */
+export async function settOrdnet(id: string, handled: boolean) {
+  const { error, response } = await api.PUT("/api/sesongdrift/bilder/{id}/ordnet", { params: { path: { id } }, body: { handled } });
+  if (!response.ok) throw new Error(error?.message ?? "Kunne ikke lagre");
+}
+
 export const turQuery = (id: string) =>
   queryOptions({
     queryKey: ["tur", id],

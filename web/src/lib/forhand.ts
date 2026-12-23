@@ -18,6 +18,7 @@ import {
   ruterDatoQuery,
   ruterQuery,
   stederQuery,
+  turAvvikQuery,
   turloggQuery,
   turQuery,
 } from "./drift";
@@ -65,6 +66,7 @@ export const forhand = {
         void qc.prefetchQuery(stederQuery);
         if (!leder) return void qc.prefetchQuery(aktivTurQuery);
         void qc.prefetchQuery(liveQuery);
+        void qc.prefetchQuery(turAvvikQuery);
         void qc.prefetchQuery(kunderQuery);
         void qc.prefetchQuery(avtalerQuery);
       })

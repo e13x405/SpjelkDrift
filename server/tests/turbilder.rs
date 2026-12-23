@@ -146,6 +146,38 @@ async fn bilder_paa_turen(pool: PgPool) {
         assert_eq!(n, expected);
     }
 
+    // Bare avviket sjåføren har merket, venter på lederen. Naboen ser det ikke, og sjåføren kan ikke ordne det.
+    let open =
+        async |token: &str, org: Uuid| call(&a, "GET", "/api/sesongdrift/avvik", Some(token), Some(org), None).await;
+    let handle = async |token: &str, org: Uuid, handled: bool| {
+        let url = format!("/api/sesongdrift/bilder/{paa_lia}/ordnet");
+        call(
+            &a,
+            "PUT",
+            &url,
+            Some(token),
+            Some(org),
+            Some(json!({ "handled": handled })),
+        )
+        .await
+        .0
+    };
+    let (s, r) = open(&admin, o).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r.as_array().unwrap().len(), 1, "{r}");
+    assert_eq!(
+        json!([r[0]["id"], r[0]["site_name"], r[0]["user_name"], r[0]["kind"]]),
+        json!([paa_lia, "Lia", "Ole", "skade"])
+    );
+    assert_eq!(open(&ole, o).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(open(&nabo, other).await.1, json!([]));
+    assert_eq!(handle(&ole, o, true).await, StatusCode::FORBIDDEN);
+    assert_eq!(handle(&nabo, other, true).await, StatusCode::NOT_FOUND);
+    for (handled, left) in [(true, 0), (false, 1), (true, 0)] {
+        assert_eq!(handle(&admin, o, handled).await, StatusCode::NO_CONTENT);
+        assert_eq!(open(&admin, o).await.1.as_array().unwrap().len(), left);
+    }
+
     let report = async |q: String| {
         let (s, _, _, pdf) = get_bytes(&a, &format!("/api/sesongdrift/turer/{trip}/rapport{q}"), &admin, o).await;
         (s, pdf.len())

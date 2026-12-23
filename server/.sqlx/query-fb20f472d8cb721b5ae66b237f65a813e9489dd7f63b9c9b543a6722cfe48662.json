@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT file_id, site_id, kind, lat, lon, taken_at FROM trip_photos WHERE trip_id = $1\n          ORDER BY taken_at, file_id",
+  "query": "SELECT file_id, site_id, kind, lat, lon, taken_at, handled_at FROM trip_photos WHERE trip_id = $1\n          ORDER BY taken_at, file_id",
   "describe": {
     "columns": [
       {
@@ -32,6 +32,11 @@
         "ordinal": 5,
         "name": "taken_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "handled_at",
+        "type_info": "Timestamptz"
       }
     ],
     "parameters": {
@@ -45,8 +50,9 @@
       true,
       true,
       true,
-      false
+      false,
+      true
     ]
   },
-  "hash": "4736e85f978090ab16a5390a4056a49230c59a4628b2b425e156013d79cd5d07"
+  "hash": "fb20f472d8cb721b5ae66b237f65a813e9489dd7f63b9c9b543a6722cfe48662"
 }
