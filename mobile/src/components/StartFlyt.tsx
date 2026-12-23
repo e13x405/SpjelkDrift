@@ -1,10 +1,11 @@
 // Starten av turen, ett spørsmål om gangen: «Hva skal du gjøre?» og «Hvilken rute?». Trykket på ruten starter turen.
-// Overgangene hører til arbeidet: plogen skyver bort den første siden, strøeren strør fram den neste, og bildet av ruten
-// vokser til det blir kartet under. Alt ligger oppå kartet, som i mellomtiden har funnet ruten og bilen.
+// På dagens første tur kjører traktoren fram den neste siden. Ellers glir den rett inn, så det går fort og ikke blir
+// masete. Bildet av ruten vokser til det blir kartet under. Alt ligger oppå kartet, som i mellomtiden har funnet ruten og bilen.
 import * as Haptics from "expo-haptics";
 import { memo, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Animated, BackHandler, Easing, FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { lesNokkel, skrivMellomlager } from "../lib/lager";
 import { AKTIVITETER, type Aktivitet, type Rute } from "../lib/sesongdrift";
 import { utsnitt } from "../lib/rutebilde";
 import { useTheme } from "../lib/theme";
@@ -27,6 +28,8 @@ type Props = {
   onLukk: () => void;
 };
 
+/** Dagen traktoren sist kjørte over skjermen. */
+const TRAKTOR_VIST = "start_traktor_vist";
 const KANT = 16;
 const MELLOM = 12;
 /** Skjæret står litt på skrå. Siden som skyves bort, klippes i samme vinkel. */
@@ -46,6 +49,10 @@ export function StartFlyt({ valg, fraY, onLukk }: Props) {
   const [overgang, setOvergang] = useState<Overgang>(null);
   const [voks, setVoks] = useState<{ rute: Rute; fra: Ramme } | null>(null);
   const [sok, setSok] = useState("");
+  const traktorVist = useRef(true);
+  useEffect(() => {
+    void lesNokkel<string>(TRAKTOR_VIST).then((dag) => (traktorVist.current = dag === new Date().toDateString())).catch(() => {});
+  }, []);
   // Ett trykk om gangen, også mens siden er på vei.
   const opptatt = useRef(true);
 
@@ -97,14 +104,16 @@ export function StartFlyt({ valg, fraY, onLukk }: Props) {
     void velgAktivitet(jobb);
     // Uten ruter er det ikke mer å spørre om.
     if (ruter.length === 0) return start(null, jobb);
-    const o: Overgang = rolig ? null : jobb === "broyting" ? "plog" : jobb === "stroing" ? "stroer" : null;
+    const o: Overgang = rolig || traktorVist.current ? null : jobb === "broyting" ? "plog" : jobb === "stroing" ? "stroer" : null;
     void (o ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium) : Haptics.selectionAsync()).catch(() => {});
     setVisRuter(true);
     setOvergang(o);
     if (o) {
+      traktorVist.current = true;
+      void skrivMellomlager(TRAKTOR_VIST, new Date().toDateString()).catch(() => {});
       // Siden under og traktoren må være tegnet før det kjøres.
       await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-      await gaa(til, 1, 1350, Easing.inOut(Easing.quad));
+      await gaa(til, 1, 950, Easing.inOut(Easing.quad));
       // Klippingen nullstilles når overgangen er over, så siden må stå utenfor skjermen først.
       skjov.setValue(-W);
     } else await gaa(skjov, -W, 320);
@@ -302,7 +311,7 @@ const Kjorer = memo(function Kjorer({ redskap, til, b, h }: { redskap: "plog" | 
   const vei = slutt - fra;
   const biter = useMemo(
     () =>
-      Array.from({ length: plog ? 140 : 130 }, (_, i) => {
+      Array.from({ length: 70 }, (_, i) => {
         const a = Math.random();
         // Når linjen er på skjermen, fra bunnen og opp.
         const naar = Math.min(Math.max((h - Math.random() * h * 1.05 - fra - kant) / vei, 0.01), 0.9);

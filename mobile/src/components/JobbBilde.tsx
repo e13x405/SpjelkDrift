@@ -1,5 +1,5 @@
-// Bildet på valget av jobb: traktoren brøyter eller strør mens veien glir forbi under den. Bare bakken og snøen beveger
-// seg, og alt går på telefonens egen animasjonstråd, så det ikke hakker.
+// Bildet på valget av jobb: traktoren brøyter eller strør et par sekunder og ruller så til ro, så siden ikke blir masete.
+// Bare bakken og snøen beveger seg, og alt går på telefonens egen animasjonstråd, så det ikke hakker.
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
@@ -10,9 +10,10 @@ import { Traktor } from "./Traktor";
 /** Flaten bildet er tegnet på. Det skaleres til å dekke plassen, så litt av kantene kan falle utenfor. */
 const B = 361;
 const H = 215;
-/** Så langt bakken går før den gjentar seg, og hvor lenge det tar. */
+/** Så langt bakken går før den gjentar seg. */
 const PERIODE = 420;
-const TID = 6800;
+/** Så lenge traktoren kjører før den står stille (ms). */
+const TID = 3200;
 
 /** Tilfeldig, men likt hver gang, så bildet ser likt ut. */
 function tilfeldig(fro: number) {
@@ -84,15 +85,18 @@ export const JobbBilde = memo(function JobbBilde({ redskap }: { redskap: "plog" 
   const plog = redskap === "plog";
   useEffect(() => {
     if (rolig) return;
-    const evig = (v: Animated.Value, duration: number) => Animated.loop(Animated.timing(v, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }));
-    const a = Animated.parallel([evig(bakke, TID), evig(virvel, plog ? 1200 : 520)]);
+    const runde = plog ? 1200 : 520;
+    const a = Animated.parallel([
+      Animated.timing(bakke, { toValue: 1, duration: TID, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.loop(Animated.timing(virvel, { toValue: 1, duration: runde, easing: Easing.linear, useNativeDriver: true }), { iterations: Math.ceil(TID / runde) }),
+    ]);
     a.start();
     return () => a.stop();
   }, [rolig, plog]);
   const k = Math.max(flate.w / B, flate.h / H);
   const fast = { width: B * k, height: H * k, viewBox: `0 0 ${B} ${H}`, style: StyleSheet.absoluteFill };
   const lang = { width: PERIODE * 2 * k, height: H * k, viewBox: `0 0 ${PERIODE * 2} ${H}` };
-  const glir = useMemo(() => [StyleSheet.absoluteFill, { transform: [{ translateX: bakke.interpolate({ inputRange: [0, 1], outputRange: [0, -PERIODE * k] }) }] }], [k]);
+  const glir = useMemo(() => [StyleSheet.absoluteFill, { transform: [{ translateX: bakke.interpolate({ inputRange: [0, 1], outputRange: [0, -PERIODE * 0.55 * k] }) }] }], [k]);
   return (
     <View
       accessibilityElementsHidden
@@ -145,9 +149,12 @@ export const JobbBilde = memo(function JobbBilde({ redskap }: { redskap: "plog" 
               </Svg>
             </Animated.View>
           )}
-          {BITER[redskap].map((b, i) => (
-            <Bit key={i} b={b} t={virvel} k={k} farge={plog ? (b.skygge ? s.snoSkygge : s.sno) : b.skygge ? s.grusMork : s.grus} />
-          ))}
+          {/* Det som virvler, blir borte når farten går ned. */}
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: bakke.interpolate({ inputRange: [0, 0.75, 0.97], outputRange: [1, 1, 0], extrapolate: "clamp" }) }]}>
+            {BITER[redskap].map((b, i) => (
+              <Bit key={i} b={b} t={virvel} k={k} farge={plog ? (b.skygge ? s.snoSkygge : s.sno) : b.skygge ? s.grusMork : s.grus} />
+            ))}
+          </Animated.View>
           <View style={{ position: "absolute", left: ((plog ? 198 : 240) - 100) * k, top: (108 - 50) * k }}>
             <Traktor redskap={redskap} str={k} />
           </View>

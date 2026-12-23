@@ -7,7 +7,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Ny start på turen i appen
 - Kartet har bare «Start tur». Så spør appen om én ting om gangen: hva du skal gjøre, og hvilken rute. Trykk på ruten, så
   er turen i gang.
-- Traktoren på bildene brøyter eller strør, og kjører fram den neste siden. Bildet av ruten vokser og blir kartet.
+- Traktoren på bildene brøyter eller strør, og kjører fram neste side på dagens første tur. Bildet av ruten blir kartet.
 - Rutene vises med kart, og ruten din ligger øverst. Bildet ditt, som åpner «Meg», ligger blant knappene på kartet.
 
 ### Appen har fått et løft i utseendet
