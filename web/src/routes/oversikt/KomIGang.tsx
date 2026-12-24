@@ -9,11 +9,22 @@ import { api } from "../../lib/api";
 import { krev } from "../../lib/drift";
 import { Progress, TextButton } from "../../ui";
 
-export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
-  const nokkel = `sd.komigang.skjult.${orgId}`;
+const skjultNokkel = (orgId: string) => `sd.komigang.skjult.${orgId}`;
+const useStatus = (orgId: string, skjult: boolean) =>
+  useQuery({ queryKey: ["kom-i-gang", orgId], queryFn: () => krev(api.GET("/api/org/kom-i-gang")), enabled: !skjult, retry: false });
+
+/** Hvor langt bedriften er kommet, eller null når alt er gjort eller lista er skjult. */
+export function useKomIGang(orgId: string) {
+  const skjult = localStorage.getItem(skjultNokkel(orgId)) === "1";
+  const { data } = useStatus(orgId, skjult);
+  return !skjult && data && data.done < data.total ? data : null;
+}
+
+export function KomIGang({ orgId, utenTittel = false }: { orgId: string; moduler?: string[]; utenTittel?: boolean }) {
+  const nokkel = skjultNokkel(orgId);
   const [alle, setAlle] = useState(false);
   const [skjult, setSkjult] = useState(() => localStorage.getItem(nokkel) === "1");
-  const status = useQuery({ queryKey: ["kom-i-gang", orgId], queryFn: () => krev(api.GET("/api/org/kom-i-gang")), enabled: !skjult, retry: false });
+  const status = useStatus(orgId, skjult);
   if (skjult || !status.data) return null;
   const steg = status.data.steps;
   const gjort = status.data.done;
@@ -30,7 +41,7 @@ export function KomIGang({ orgId }: { orgId: string; moduler?: string[] }) {
   return (
     <section className="rounded-card bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-center gap-3">
-        <h2 className="font-semibold">Kom i gang</h2>
+        {!utenTittel && <h2 className="font-semibold">Kom i gang</h2>}
         <Progress verdi={gjort / status.data.total} />
         <span className="text-sm text-muted">
           {gjort} av {status.data.total} gjort · {igjen === 1 ? "bare ett steg igjen" : `${igjen} steg igjen`}

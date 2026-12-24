@@ -81,3 +81,24 @@ body {
     animation-duration: 1ms;
   }
 }
+
+/* Tidslinja i avspillingen på Hjem. Hele høyden kan trykkes, selv om streken er tynn. --andel er hvor langt den er kommet. */
+.tidslinje {
+  appearance: none;
+  background: linear-gradient(to right, var(--sd-action) var(--andel), var(--sd-line) var(--andel)) center / 100% 6px no-repeat;
+}
+.tidslinje::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--sd-bg);
+  background: var(--sd-text);
+}
+.tidslinje::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--sd-bg);
+  background: var(--sd-text);
+}

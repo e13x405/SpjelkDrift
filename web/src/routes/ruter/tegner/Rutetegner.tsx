@@ -443,7 +443,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
           className="h-full rounded-none! [&_canvas]:outline-none max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-18 max-lg:[&_.maplibregl-ctrl-group]:hidden"
           avgrens={omfang}
           zoomTil={fokus}
-          bunn={170}
+          dekket={() => ({ venstre: 0, bunn: 170 })}
           kartvalg="bottom-3 left-3 max-lg:hidden"
         >
           <GeoJsonLag id="kjorestrek" data={kjoreGeo} lag={kjorestrekLag("kjorestrek")} />

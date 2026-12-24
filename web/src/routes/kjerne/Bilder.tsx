@@ -1,6 +1,7 @@
-// Bilder på en oppgave eller et avvik: små bilder som åpnes i full størrelse, og opplasting.
+// Bilder på en oppgave eller et avvik: små bilder som åpnes i et vindu over siden, og opplasting.
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { Bildevindu, type Visning } from "../../Bildevindu";
 import { Ikon } from "../../ikoner";
 import { bildeQuery } from "../../lib/kjerne";
 import { ErrorText, TextButton } from "../../ui";
@@ -36,7 +37,7 @@ export function Bilder({ ider, lastOpp }: { ider: string[]; lastOpp?: (fil: File
       {ider.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {ider.map((id) => (
-            <Bilde key={id} id={id} />
+            <Bilde key={id} id={id} blant={ider.map((x) => ({ id: x }))} />
           ))}
         </div>
       ) : (
@@ -47,18 +48,25 @@ export function Bilder({ ider, lastOpp }: { ider: string[]; lastOpp?: (fil: File
   );
 }
 
-export function Bilde({ id, className = "size-24" }: { id: string; className?: string }) {
+/** Et lite bilde. Trykk åpner det stort, og `blant` er bildene det kan blas mellom. */
+export function Bilde({ id, className = "size-24", blant }: { id: string; className?: string; blant?: Visning[] }) {
   const url = useQuery(bildeQuery(id));
+  const [apen, setApen] = useState(false);
   return (
-    <a
-      href={url.data}
-      target="_blank"
-      rel="noopener"
-      className={"block overflow-hidden rounded-control border border-line bg-raised " + className}
-      aria-label="Åpne bildet"
-    >
-      {url.data && <img src={url.data} alt="" className="size-full object-cover" />}
-    </a>
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setApen(true);
+        }}
+        className={"block overflow-hidden rounded-control border border-line bg-raised " + className}
+        aria-label="Åpne bildet"
+      >
+        {url.data && <img src={url.data} alt="" className="size-full object-cover" />}
+      </button>
+      {apen && <Bildevindu bilder={blant ?? [{ id }]} start={id} lukk={() => setApen(false)} />}
+    </>
   );
 }
 
