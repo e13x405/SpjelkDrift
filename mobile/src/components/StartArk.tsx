@@ -148,10 +148,10 @@ export function StartArk({ valg, ferdig, onSettFerdig, onStart, onBytt, onAnnenJ
               accessibilityState={{ disabled: av, busy: starter }}
               disabled={av}
               onPress={() => onStart(jobb)}
-              style={({ pressed }) => [styles.jobb, { minHeight: size.gloveButton, backgroundColor: c.text, borderRadius: radius.card, opacity: antall === 0 ? 0.4 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+              style={({ pressed }) => [styles.jobb, { minHeight: size.gloveButton, backgroundColor: c.accentBg, borderRadius: radius.card, opacity: antall === 0 ? 0.4 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
             >
-              <Text style={[styles.jobbNavn, { color: c.surface }]}>{navn}</Text>
-              {under && <Text style={{ color: c.surface, opacity: 0.72, fontSize: 15, fontWeight: "500" }}>{under}</Text>}
+              <Text style={[styles.jobbNavn, { color: c.link }]}>{navn}</Text>
+              {under && <Text style={{ color: c.link, fontSize: 15, fontWeight: "500" }}>{under}</Text>}
             </Pressable>
           );
         })}
