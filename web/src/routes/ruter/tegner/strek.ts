@@ -12,13 +12,14 @@ const VEI_PX = 26;
 const STED_PX = 15;
 /** Avstanden mellom punktene som sjekkes mot veinettet. */
 const STEG_PX = 14;
+/** Så nær et kryss (piksler) begynner og slutter veien i selve krysset. */
+const KRYSS_PX = 16;
 /** En runde rundt mer enn dette er ikke en plass, men et område å hente veier i. */
 const STOR_PLASS_M2 = 25_000;
 
 export interface Veispor {
-  /** Punktene langs streken, festet til veien. */
-  anker: Position[];
-  deler: Position[][];
+  /** Veien streken følger, fra kryss når den begynner eller slutter like ved et. */
+  linje: Position[];
   /** Andelen av streken som fant en vei. */
   andel: number;
   /** Hvor langt fra veien streken gikk i snitt, i meter. */
@@ -56,7 +57,7 @@ export class Veifolger {
     if (this.sist && avstandM(this.sist, p) < (siste ? 2 : STEG_PX) * this.mpp) return;
     const rett = this.sist ? avstandM(this.sist, p) : 0;
     this.antall++;
-    const kandidater = this.nett.kandidater(p, this.maks, 4);
+    const kandidater = this.nett.kandidater(p, this.maks, 7);
     if (!kandidater.length) {
       this.bommet++;
       // Et par punkter utenfor veien er en skjelving. Flere er et hull.
@@ -80,6 +81,20 @@ export class Veifolger {
     this.rekker.push(rekke);
   }
 
+  private iKryss(start: Veitreff, slutt: Veitreff, linje: Position[]): Position[] {
+    const maks = KRYSS_PX * this.mpp;
+    if (lengdeM(linje) < maks * 3) return linje;
+    const ende = (l: Position[], t: Veitreff): Position[] => {
+      const vei = this.nett.tilKryss(t, maks);
+      if (!vei) return l;
+      const kryss = vei.at(-1)!;
+      // Gikk streken litt forbi krysset, kortes den inn. Stoppet den litt før, går den helt fram.
+      const i = l.map((p) => p.join()).lastIndexOf(kryss.join());
+      return i > 0 && l.length - i < vei.length + 2 ? l.slice(0, i + 1) : [...l, ...vei.slice(1)];
+    };
+    return ende(ende(linje, slutt).reverse(), start).reverse();
+  }
+
   spor(): Veispor | null {
     const slutt = this.rekker.at(-1)?.reduce((a, b) => (b.kost < a.kost ? b : a));
     if (!slutt?.forrige) return null;
@@ -87,8 +102,7 @@ export class Veifolger {
     for (let s: Tilstand | null = slutt; s; s = s.forrige) rad.unshift(s);
     const deler = rad.slice(1).map((s, i) => s.linje ?? [rad[i].t.p, s.t.p]);
     return {
-      anker: rad.map((s) => s.t.p),
-      deler,
+      linje: this.iKryss(rad[0].t, slutt.t, utenStikk(deler.flat(), 25)),
       andel: 1 - this.bommet / this.antall,
       avvik: rad.reduce((n, s) => n + s.t.meter, 0) / rad.length,
     };
@@ -158,7 +172,7 @@ export function tolk(s: Strek, steder: { punkt: Stedpunkt; xy: Xy }[], spor: Vei
   const ut: Tolkning[] = [];
   const vei: Tolkning | null = (() => {
     if (!spor || spor.andel < 0.6) return null;
-    const linje = utenStikk(spor.deler.flat(), 25);
+    const { linje } = spor;
     const m = lengdeM(linje);
     return m > 5 ? { slag: "vei", spor, linje, meter: m } : null;
   })();
@@ -255,7 +269,7 @@ export function rettOpp(runde: Position[], mpp: number): Position[] {
   const kvart = Math.PI / 2;
   const rette = sider.map((e) => {
     const n = Math.round((e.v - hoved) / kvart) * kvart + hoved;
-    return Math.abs(e.v - n) < (17 * Math.PI) / 180 ? n : null;
+    return Math.abs(e.v - n) < (11 * Math.PI) / 180 ? n : null;
   });
   if (rette.filter((v) => v !== null).length < 3) return tilbake(h);
   const linjer = sider.map((e, i) => {
@@ -268,7 +282,10 @@ export function rettOpp(runde: Position[], mpp: number): Position[] {
     const k = kryss(f[0], f[1], e[0], e[1]);
     return k && Math.hypot(k[0] - p[0], k[1] - p[1]) < omkrets * 0.12 ? k : p;
   });
-  return tilbake(ny);
+  // En plass som faktisk er skjev, skal få være det.
+  if (ny.some((p, i) => Math.hypot(p[0] - h[i][0], p[1] - h[i][1]) > Math.max(9 * mpp, omkrets * 0.02))) return tilbake(h);
+  // Et hjørne som nå ligger midt på en rett side, trengs ikke.
+  return tilbake(ny.filter((p, i) => ny.length < 5 || pxTil([ny.at(i - 1)!, ny[(i + 1) % ny.length]], p).d > omkrets * 0.015));
 }
 
 /** Der linjen gjennom a og b møter linjen gjennom c og d. */

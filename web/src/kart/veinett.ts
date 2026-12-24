@@ -126,6 +126,25 @@ export class Veinett {
     return [...ga(t.b, t.a).reverse(), ...ga(t.a, t.b)].map((n) => this.pos[n]);
   }
 
+  /** Veien fra et punkt til det nærmeste krysset, når det er kortere dit enn `maks` meter. */
+  tilKryss(t: Veitreff, maks: number): Position[] | null {
+    let best: { m: number; l: Position[] } | null = null;
+    for (const [fra0, til0] of [[t.a, t.b], [t.b, t.a]]) {
+      let [fra, til] = [fra0, til0];
+      const l = [t.p, this.pos[til]];
+      let m = avstandM(t.p, this.pos[til]);
+      while (m <= maks && this.naboer[til].length === 2) {
+        const neste = this.naboer[til].find((k) => k.til !== fra);
+        if (!neste) break;
+        [fra, til] = [til, neste.til];
+        l.push(this.pos[til]);
+        m += neste.meter;
+      }
+      if (m <= maks && (!best || m < best.m)) best = { m, l };
+    }
+    return best?.l ?? null;
+  }
+
   /** Korteste vei mellom to punkter på veinettet (A*), eller null når de ikke henger sammen, eller veien er over `maks` meter. */
   vei(fra: Veitreff, til: Veitreff, maks = Infinity): Position[] | null {
     if ((fra.a === til.a && fra.b === til.b) || (fra.a === til.b && fra.b === til.a)) return [fra.p, til.p];

@@ -78,6 +78,8 @@ function Handtak({
   useEffect(() => {
     if (!kart) return;
     const e = el.current;
+    // De store punktene ligger over de små, så det er de man får tak i når de står tett.
+    e.style.zIndex = liten ? "1" : "2";
     const m = new maplibregl.Marker({ element: e, draggable: true, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
     const her = () => [m.getLngLat().lng, m.getLngLat().lat];
     m.on("dragstart", () => cb.current.onStart());

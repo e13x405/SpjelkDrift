@@ -1,57 +1,57 @@
-// Ruta som liste. Dra for å bytte plass. Trykk på en rad for å se den i kartet og endre den.
+// Ruta som liste. Dra for å bytte plass. Trykk på en rad for å finne den i kartet og endre den der.
 import { Fragment, useEffect, useRef } from "react";
-import { Link } from "@tanstack/react-router";
 import { Ikon } from "../../../ikoner";
 import { useDraOmsortering } from "../../../lib/dra";
 import { arealM2, visAreal, visMeter } from "../../../lib/geo";
 import { flyttElement } from "../../../lib/rekkefolge";
 import type { Stedkart } from "../../../lib/rute";
 import { stedTypeNavn, visMinutter } from "../../../lib/tekst";
-import { TextButton } from "../../../ui";
-import { Velger, type Valg } from "../../../Velger";
-import { erOmradeGeo, sammen, veiMeter, type Steg } from "./plan";
+import { veiMeter, type Steg } from "./plan";
 
 const veiNavn = { jobb: "Vei", transport: "Kjøring" };
+
+/** Ruller bare lista. `scrollIntoView` ville også dratt opp arket på telefon. */
+function visRad(rad: Element | null | undefined) {
+  const boks = rad?.closest("[data-rull]");
+  if (!rad || !boks) return;
+  const [r, b] = [rad.getBoundingClientRect(), boks.getBoundingClientRect()];
+  if (r.bottom > b.bottom) boks.scrollBy({ top: r.bottom - b.bottom });
+  else if (r.top < b.top) boks.scrollBy({ top: r.top - b.top });
+}
 
 export function Stegliste({
   steg,
   stedkart,
   nummer,
-  kunder,
   valgt,
   etter,
   onVelg,
-  onEndre,
   onRekkefolge,
-  onTaUt,
   onEtter,
 }: {
   steg: Steg[];
   stedkart: Stedkart;
   nummer: ReadonlyMap<string, number>;
-  kunder: Valg[];
   valgt: string | null;
   etter: string | null;
   onVelg: (s: Steg) => void;
-  onEndre: (s: Steg, samle?: string) => void;
   onRekkefolge: (s: Steg[]) => void;
-  onTaUt: (key: string) => void;
   onEtter: (key: string | null) => void;
 }) {
   const flytt = (fra: number, til: number) => onRekkefolge(flyttElement(steg, fra, til));
   const dra = useDraOmsortering(flytt);
-  // Raden som åpnes, skal synes hele, også når den ble valgt i kartet.
+  // Raden skal synes også når den ble valgt i kartet.
   const liste = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    if (valgt) liste.current?.querySelector("[aria-expanded=true]")?.closest("li")?.scrollIntoView({ block: "nearest" });
+    if (valgt) visRad(liste.current?.querySelector("[aria-pressed=true]")?.closest("li"));
   }, [valgt]);
   // Nye steg havner nederst, så lista følger med.
   const antall = useRef(steg.length);
   useEffect(() => {
-    if (steg.length > antall.current && !etter) liste.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+    if (steg.length > antall.current && !etter) visRad(liste.current?.lastElementChild);
     antall.current = steg.length;
   }, [steg.length, etter]);
-  if (steg.length === 0) return <p className="px-1 py-6 text-center text-muted">Ruta er tom. Trykk på det første stedet i kartet.</p>;
+  if (steg.length === 0) return <p className="px-1 py-6 text-center text-muted">Ruta er tom.</p>;
   return (
     <ol ref={liste} aria-label="Ruta i rekkefølge" className="space-y-0.5">
       {steg.map((s, i) => {
@@ -73,7 +73,7 @@ export function Stegliste({
               className={"rounded-control " + (apen ? "bg-surface" : dra.over === i && dra.fra !== null && dra.fra !== i ? "bg-raised" : "") + (dra.fra === i ? " opacity-40" : "")}
             >
               <div className="group flex items-center">
-                <button type="button" aria-expanded={apen} onClick={() => onVelg(s)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control py-1.5 pl-2 text-left hover:bg-surface">
+                <button type="button" aria-pressed={apen} onClick={() => onVelg(s)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control py-1.5 pl-2 text-left hover:bg-surface">
                   {s.type === "vei" ? (
                     <span aria-hidden className="grid size-7 shrink-0 place-items-center">
                       <span className={"w-5 " + (s.slag === "transport" ? "border-t-2 border-dashed border-muted" : "h-1.5 rounded-full bg-ok")} />
@@ -103,51 +103,6 @@ export function Stegliste({
                   <Ikon navn="dra" />
                 </span>
               </div>
-              {apen && (
-                <div className="space-y-2 px-2 pb-2">
-                  {s.type !== "sted" && (
-                    <input
-                      aria-label="Navn"
-                      value={s.navn}
-                      placeholder={s.type === "vei" ? "Navn, f.eks. Furuveien" : "Navn"}
-                      onChange={(e) => onEndre({ ...s, navn: e.target.value }, `navn${s.key}`)}
-                      className="h-12 w-full rounded-control border border-line bg-bg px-4 outline-none focus:border-text"
-                    />
-                  )}
-                  {s.type === "nytt" && (
-                    <Velger etikett="Kunde" skjulEtikett plassholder="Kunde" valg={kunder} verdi={s.kunde} onVelg={(kunde) => onEndre({ ...s, kunde })} tomValg="Ingen kunde" />
-                  )}
-                  {s.type === "vei" && s.deler.length > 0 && <p className="px-2 text-sm text-muted">Dra i punktene i kartet for å legge veien om.</p>}
-                  <div className="flex flex-wrap">
-                    {s.type === "vei" && (
-                      <TextButton onClick={() => onEndre({ ...s, slag: s.slag === "jobb" ? "transport" : "jobb" })}>{s.slag === "jobb" ? "Bare kjøring" : "Skal brøytes"}</TextButton>
-                    )}
-                    {s.type === "vei" && s.deler.length > 0 && (
-                      <TextButton
-                        onClick={() => {
-                          const deler = s.deler.map((d) => d.slice().reverse()).reverse();
-                          onEndre({ ...s, anker: s.anker.slice().reverse(), deler, geometry: { type: "LineString", coordinates: sammen(deler) } });
-                        }}
-                      >
-                        Snu retningen
-                      </TextButton>
-                    )}
-                    {sted && (
-                      <Link to="/steder/$id" params={{ id: sted.id }} className="inline-flex min-h-12 items-center rounded-control px-3 font-medium text-link hover:bg-raised">
-                        {erOmradeGeo((sted.geometry ?? { type: "Point" }) as never) ? "Endre form og kunde" : "Åpne stedet"}
-                      </Link>
-                    )}
-                    {i < steg.length - 1 && <TextButton onClick={() => onEtter(s.key)}>Legg til etter denne</TextButton>}
-                    <span className="contents pointer-fine:hidden">
-                      <TextButton onClick={() => flytt(i, i - 1)} disabled={i === 0}>Flytt opp</TextButton>
-                      <TextButton onClick={() => flytt(i, i + 1)} disabled={i === steg.length - 1}>Flytt ned</TextButton>
-                    </span>
-                    <button type="button" onClick={() => onTaUt(s.key)} className="inline-flex min-h-12 items-center rounded-control px-3 font-medium text-crit hover:bg-crit-bg">
-                      Ta ut
-                    </button>
-                  </div>
-                </div>
-              )}
             </li>
             {etter === s.key && (
               <li className="flex items-center gap-2 pl-2">

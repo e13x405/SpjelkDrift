@@ -13,7 +13,7 @@ import { meterPerPx } from "./Veihandtak";
 const GLI_MS = 340;
 const BLI_BORTE_MS = 220;
 /** Så nær kanten (piksler) flytter kartet seg med mens man tegner. */
-const KANT = 36;
+const KANT = 22;
 const VENT_PA_VEIER_MS = 8000;
 
 export const roligBevegelse = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -40,6 +40,8 @@ interface Pagar {
   folger: Veifolger;
   /** Antall punkter som er sendt til veifølgeren. */
   sendt: number;
+  /** Utgaven av veinettet det er lest mot. */
+  versjon: number;
   spor: Veispor | null;
   finger: boolean;
   /** Pekeren på skjermen nå. */
@@ -186,8 +188,16 @@ export function Penn({
     const somStrek = (s: Pagar): Strek => ({ p: s.p, xy: s.p.map(px), mpp: s.mpp });
     const medXy = (s: Pagar) => s.steder.map((punkt) => ({ punkt, xy: px(punkt.p) }));
 
+    /** Nye veier er på plass, så streken må leses på nytt fra starten. */
+    function forfra(s: Pagar) {
+      s.folger = new Veifolger(cb.current.nett.bil, s.mpp);
+      s.sendt = 0;
+      s.versjon = cb.current.nett.versjon;
+    }
+
     function tegnStrek(s: Pagar) {
       const strek = somStrek(s);
+      if (s.versjon !== cb.current.nett.versjon) forfra(s);
       if (s.sendt < s.p.length) {
         for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt]);
         s.spor = s.folger.spor();
@@ -300,18 +310,20 @@ export function Penn({
     }
 
     async function slipp(s: Pagar) {
-      // Rekker ikke veiene fram før streken er ferdig, venter vi på dem og leser streken på nytt.
+      const les = () => {
+        forfra(s);
+        for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt], s.sendt === s.p.length - 1);
+        return tolk(somStrek(s), medXy(s), s.folger.spor());
+      };
+      let alle = les();
+      // Rekker ikke veiene fram før en strek langs veien er ferdig, venter vi på dem og leser den på nytt.
       const slutt = Date.now() + VENT_PA_VEIER_MS;
       const mangler = () => !cb.current.nett.klar(s.p.filter((_, i) => i % 8 === 0));
-      if (mangler()) {
+      if ((alle[0].slag === "fri" || alle[0].slag === "vei") && mangler()) {
         while (!borte && mangler() && cb.current.nett.henter && Date.now() < slutt) await new Promise((r) => setTimeout(r, 80));
         if (borte) return;
-        s.folger = new Veifolger(cb.current.nett.bil, s.mpp);
-        s.sendt = 0;
+        alle = les();
       }
-      for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt], s.sendt === s.p.length - 1);
-      s.folger.leggTil(s.p.at(-1)!, true);
-      const alle = tolk(somStrek(s), medXy(s), s.folger.spor());
       const t = alle[0];
       if (pagar === s) pagar = null;
       visMerke(null);
@@ -332,6 +344,8 @@ export function Penn({
       tegnSnart();
     }
 
+    // Nettleseren melder et klikk når en runde slutter der den begynte. Det er ikke et trykk.
+    let nettopp = -Infinity;
     let stopp: (() => void) | null = null;
     const ned = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
       const o = e.originalEvent;
@@ -362,7 +376,7 @@ export function Penn({
           cb.current.onStart();
           const mpp = meterPerPx(kart, e.lngLat.lat);
           s = {
-            p: [[e.lngLat.lng, e.lngLat.lat]], mpp, folger: new Veifolger(cb.current.nett.bil, mpp), sendt: 0, spor: null,
+            p: [[e.lngLat.lng, e.lngLat.lat]], mpp, folger: new Veifolger(cb.current.nett.bil, mpp), sendt: 0, versjon: cb.current.nett.versjon, spor: null,
             finger, ...na, inne: false, steder: cb.current.steder,
           };
           pagar = s;
@@ -393,7 +407,9 @@ export function Penn({
       const opp = (ev: PointerEvent) => {
         if (!ev.isPrimary) return;
         rydd();
-        if (s) void slipp(s);
+        if (!s) return;
+        nettopp = performance.now();
+        void slipp(s);
       };
       const tast = (ev: KeyboardEvent) => {
         if (ev.key !== "Escape" || !s) return;
@@ -409,7 +425,7 @@ export function Penn({
     };
 
     const klikk = (e: maplibregl.MapMouseEvent) => {
-      if (pagar) return;
+      if (pagar || performance.now() - nettopp < 80) return;
       gjorFerdig();
       peker = null;
       visMerke(null);

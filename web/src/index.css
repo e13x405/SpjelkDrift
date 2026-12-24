@@ -82,6 +82,65 @@ body {
   }
 }
 
+/* Rutetegneren: nummeret spretter fram når stedet kommer med, og eksemplene tegner seg selv. */
+@media (prefers-reduced-motion: no-preference) {
+  .sprett {
+    animation: sprett 420ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+  .gli-opp {
+    animation: gli-opp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tegner-seg {
+    stroke-dasharray: 1;
+    animation: tegner-seg 3.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+  .kommer-med {
+    animation: kommer-med 3.6s ease-out infinite;
+  }
+}
+
+@keyframes sprett {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes gli-opp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes tegner-seg {
+  from {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  90% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes kommer-med {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  55%,
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Tidslinja i avspillingen på Hjem. Hele høyden kan trykkes, selv om streken er tynn. --andel er hvor langt den er kommet. */
 .tidslinje {
   appearance: none;

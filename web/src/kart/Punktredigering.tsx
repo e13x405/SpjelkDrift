@@ -1,6 +1,6 @@
 // Dra i punktene på en tegnet vei eller et område, og sett inn nye punkter mellom de som finnes.
 import * as maplibre from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Position } from "geojson";
 import { useKart } from "./Kart";
@@ -16,6 +16,8 @@ function Hjorne({ pos, onFlytt, onSlett, onVelg }: { pos: Position; onFlytt: (p:
   useEffect(() => {
     if (!kart) return;
     const e = el.current;
+    // Hjørnene ligger over midtpunktene, så det er hjørnet man får tak i når de står tett.
+    e.style.zIndex = "2";
     const m = new maplibre.Marker({ element: e, draggable: true, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
     m.on("dragstart", () => cb.current.onVelg?.());
     m.on("drag", () => {
@@ -55,21 +57,25 @@ function Hjorne({ pos, onFlytt, onSlett, onVelg }: { pos: Position; onFlytt: (p:
   );
 }
 
-/** Lite punkt midt på en strekning. Trykk for å sette inn et nytt punkt der. */
-function Midtpunkt({ pos, onKlikk }: { pos: Position; onKlikk: () => void }) {
+/** Lite punkt midt på en strekning. Trykk eller dra for å sette inn et nytt punkt der. */
+function Midtpunkt({ pos, ...hendelser }: { pos: Position; onKlikk: () => void; onStart: () => void; onDra: (p: Position) => void; onSlutt: () => void }) {
   const kart = useKart();
   const el = useRef<HTMLDivElement>(document.createElement("div"));
   const markor = useRef<maplibre.Marker | null>(null);
-  const cb = useRef(onKlikk);
-  cb.current = onKlikk;
+  const cb = useRef(hendelser);
+  cb.current = hendelser;
 
   useEffect(() => {
     if (!kart) return;
     const e = el.current;
-    const m = new maplibre.Marker({ element: e, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
+    e.style.zIndex = "1";
+    const m = new maplibre.Marker({ element: e, draggable: true, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
+    m.on("dragstart", () => cb.current.onStart());
+    m.on("drag", () => cb.current.onDra([m.getLngLat().lng, m.getLngLat().lat]));
+    m.on("dragend", () => cb.current.onSlutt());
     const klikk = (ev: Event) => {
       ev.stopPropagation();
-      cb.current();
+      cb.current.onKlikk();
     };
     e.addEventListener("click", klikk);
     markor.current = m;
@@ -84,7 +90,7 @@ function Midtpunkt({ pos, onKlikk }: { pos: Position; onKlikk: () => void }) {
   }, [pos[0], pos[1]]);
 
   return createPortal(
-    <span data-handtak title="Sett inn punkt her" className="grid size-12 cursor-copy place-items-center">
+    <span data-handtak title="Trykk eller dra for et nytt punkt" className="grid size-10 cursor-copy place-items-center">
       <span className="size-3 rounded-full border-2 border-action bg-surface opacity-80" />
     </span>,
     el.current,
@@ -108,10 +114,12 @@ export function Punktredigering({
   onVelg?: (ring: number) => void;
 }) {
   const minst = lukket ? 3 : 2;
+  // Mens man drar i et midtpunkt, står håndtakene slik de var da man begynte.
+  const [grunnlag, setGrunnlag] = useState<Position[][] | null>(null);
   const bytt = (ri: number, ny: Position[]) => onEndre(ringer.map((r, j) => (j === ri ? ny : r)));
   return (
     <>
-      {ringer.map((ring, ri) => {
+      {(grunnlag ?? ringer).map((ring, ri) => {
         const antallStrekninger = lukket ? (ring.length >= 3 ? ring.length : 0) : ring.length - 1;
         return (
           <span key={ri}>
@@ -132,6 +140,12 @@ export function Punktredigering({
                   key={`m${ri}-${i}`}
                   pos={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]}
                   onKlikk={() => bytt(ri, [...ring.slice(0, i + 1), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ...ring.slice(i + 1)])}
+                  onStart={() => {
+                    onVelg?.(ri);
+                    setGrunnlag(ringer);
+                  }}
+                  onDra={(n) => bytt(ri, [...ring.slice(0, i + 1), n, ...ring.slice(i + 1)])}
+                  onSlutt={() => setGrunnlag(null)}
                 />
               );
             })}

@@ -73,6 +73,8 @@ export function Kart({
       doubleClickZoom: false,
       dragRotate: false,
       pitchWithRotate: false,
+      // To fingre rett opp eller ned flytter kartet. Ellers ville de vippet det.
+      touchPitch: false,
     });
     m.touchZoomRotate.disableRotation();
     // Det rolige kartet er lite på telefon, og der zoomer man med fingrene.
