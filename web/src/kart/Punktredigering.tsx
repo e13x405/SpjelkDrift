@@ -6,12 +6,12 @@ import type { Position } from "geojson";
 import { useKart } from "./Kart";
 
 /** Et hjørnepunkt du drar rundt. Dobbeltklikk fjerner det. */
-function Hjorne({ pos, onFlytt, onSlett, onVelg }: { pos: Position; onFlytt: (p: Position) => void; onSlett?: () => void; onVelg?: () => void }) {
+function Hjorne({ pos, onFlytt, onSlipp, onSlett, onVelg }: { pos: Position; onFlytt: (p: Position) => void; onSlipp?: (p: Position) => void; onSlett?: () => void; onVelg?: () => void }) {
   const kart = useKart();
   const el = useRef<HTMLDivElement>(document.createElement("div"));
   const markor = useRef<maplibre.Marker | null>(null);
-  const cb = useRef({ onFlytt, onSlett, onVelg });
-  cb.current = { onFlytt, onSlett, onVelg };
+  const cb = useRef({ onFlytt, onSlipp, onSlett, onVelg });
+  cb.current = { onFlytt, onSlipp, onSlett, onVelg };
 
   useEffect(() => {
     if (!kart) return;
@@ -23,6 +23,10 @@ function Hjorne({ pos, onFlytt, onSlett, onVelg }: { pos: Position; onFlytt: (p:
     m.on("drag", () => {
       const p = m.getLngLat();
       cb.current.onFlytt([p.lng, p.lat]);
+    });
+    m.on("dragend", () => {
+      const p = m.getLngLat();
+      cb.current.onSlipp?.([p.lng, p.lat]);
     });
     const velg = (ev: Event) => {
       ev.stopPropagation();
@@ -58,7 +62,7 @@ function Hjorne({ pos, onFlytt, onSlett, onVelg }: { pos: Position; onFlytt: (p:
 }
 
 /** Lite punkt midt på en strekning. Trykk eller dra for å sette inn et nytt punkt der. */
-function Midtpunkt({ pos, ...hendelser }: { pos: Position; onKlikk: () => void; onStart: () => void; onDra: (p: Position) => void; onSlutt: () => void }) {
+function Midtpunkt({ pos, ...hendelser }: { pos: Position; onKlikk: () => void; onStart: () => void; onDra: (p: Position) => void; onSlutt: (p: Position) => void }) {
   const kart = useKart();
   const el = useRef<HTMLDivElement>(document.createElement("div"));
   const markor = useRef<maplibre.Marker | null>(null);
@@ -72,7 +76,7 @@ function Midtpunkt({ pos, ...hendelser }: { pos: Position; onKlikk: () => void; 
     const m = new maplibre.Marker({ element: e, draggable: true, anchor: "center" }).setLngLat([pos[0], pos[1]]).addTo(kart);
     m.on("dragstart", () => cb.current.onStart());
     m.on("drag", () => cb.current.onDra([m.getLngLat().lng, m.getLngLat().lat]));
-    m.on("dragend", () => cb.current.onSlutt());
+    m.on("dragend", () => cb.current.onSlutt([m.getLngLat().lng, m.getLngLat().lat]));
     const klikk = (ev: Event) => {
       ev.stopPropagation();
       cb.current.onKlikk();
@@ -100,6 +104,9 @@ function Midtpunkt({ pos, ...hendelser }: { pos: Position; onKlikk: () => void; 
 /** Så langt fra hverandre (piksler) må to hjørner ligge for at begge skal vises, og for at det er plass til et midtpunkt. */
 const HJORNE_PX = 26;
 const MIDT_PX = 90;
+/** Så nær en kant fester et punkt seg når man slipper det. */
+const FEST_PX = 9;
+const FEST_MAKS_M = 2;
 
 /** Zoomen når kartet har stoppet. Følges bare når den trengs. */
 function useZoom(paa: boolean): number {
@@ -132,6 +139,7 @@ export function Punktredigering({
   ringer,
   lukket,
   glissent = false,
+  fest,
   onEndre,
   onVelg,
 }: {
@@ -139,6 +147,8 @@ export function Punktredigering({
   lukket: boolean;
   /** Viser bare håndtakene det er plass til. Zoomer man inn, kommer resten. */
   glissent?: boolean;
+  /** Finner kanten like ved når man slipper et punkt. `meter` er hvor langt unna den kan ligge. */
+  fest?: (p: Position, meter: number) => Promise<Position>;
   onEndre: (ringer: Position[][]) => void;
   /** Kalles med ringen når et av hjørnene i den trykkes eller dras. */
   onVelg?: (ring: number) => void;
@@ -150,6 +160,21 @@ export function Punktredigering({
   const kart = useKart();
   const vises = useMemo(() => (glissent && kart ? (grunnlag ?? ringer).map((r) => medPlass(r, kart)) : null), [glissent, kart, zoom, grunnlag ?? ringer]);
   const bytt = (ri: number, ny: Position[]) => onEndre(ringer.map((r, j) => (j === ri ? ny : r)));
+  // Zoomer man inn, fester punktet seg bare til det som er helt inntil. Da kan man sette det akkurat der man vil.
+  const na = useRef({ ringer, onEndre });
+  na.current = { ringer, onEndre };
+  const slipp = (ri: number, i: number, p: Position) => {
+    if (!kart || !fest) return;
+    const q = kart.project([p[0], p[1]]);
+    const meter = kart.unproject(q).distanceTo(kart.unproject([q.x + FEST_PX, q.y]));
+    void fest(p, Math.min(FEST_MAKS_M, meter)).then((k) => {
+      const { ringer: r, onEndre: endre } = na.current;
+      // Er noe annet endret i mellomtiden, lar vi det stå.
+      const her = r[ri]?.[i];
+      if (k === p || !her || her[0] !== p[0] || her[1] !== p[1]) return;
+      endre(r.map((x, j) => (j === ri ? x.map((y, n) => (n === i ? k : y)) : x)));
+    });
+  };
   return (
     <>
       {(grunnlag ?? ringer).map((ring, ri) => {
@@ -162,6 +187,7 @@ export function Punktredigering({
                 pos={p}
                 onVelg={() => onVelg?.(ri)}
                 onFlytt={(n) => bytt(ri, ring.map((x, j) => (j === i ? n : x)))}
+                onSlipp={fest && ((n) => slipp(ri, i, n))}
                 onSlett={ring.length > minst ? () => bytt(ri, ring.filter((_, j) => j !== i)) : undefined}
               />
             ))}
@@ -179,7 +205,10 @@ export function Punktredigering({
                     setGrunnlag(ringer);
                   }}
                   onDra={(n) => bytt(ri, [...ring.slice(0, i + 1), n, ...ring.slice(i + 1)])}
-                  onSlutt={() => setGrunnlag(null)}
+                  onSlutt={(n) => {
+                    setGrunnlag(null);
+                    if (fest) slipp(ri, i + 1, n);
+                  }}
                 />
               );
             })}
