@@ -26533,7 +26533,7 @@
         ],
         "properties": {
           "geometry": {
-            "description": "GeoJSON LineString, eller MultiLineString for et veifelt. Et område er Polygon, eller MultiPolygon når det\nhar flere frittstående former."
+            "description": "GeoJSON LineString, eller MultiLineString for et veifelt."
           },
           "id": {
             "type": "string",
@@ -26541,7 +26541,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "«jobb», «transport» eller «omrade»."
+            "description": "«jobb» eller «transport». Et område er et sted, ikke en veirode."
           },
           "name": {
             "type": [
@@ -26559,11 +26559,11 @@
         ],
         "properties": {
           "geometry": {
-            "description": "GeoJSON LineString eller MultiLineString. For et område: Polygon eller MultiPolygon."
+            "description": "GeoJSON LineString eller MultiLineString."
           },
           "kind": {
             "type": "string",
-            "description": "«jobb», «transport» eller «omrade»."
+            "description": "«jobb» eller «transport». Et område er et sted, ikke en veirode."
           },
           "name": {
             "type": [

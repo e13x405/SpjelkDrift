@@ -91,20 +91,19 @@ pub enum StepKind {
 #[derive(Serialize, ToSchema)]
 pub struct RouteRoad {
     pub id: Uuid,
-    /// «jobb», «transport» eller «omrade».
+    /// «jobb» eller «transport». Et område er et sted, ikke en veirode.
     pub kind: String,
     pub name: Option<String>,
-    /// GeoJSON LineString, eller MultiLineString for et veifelt. Et område er Polygon, eller MultiPolygon når det
-    /// har flere frittstående former.
+    /// GeoJSON LineString, eller MultiLineString for et veifelt.
     pub geometry: Value,
 }
 
 #[derive(Deserialize, ToSchema)]
 pub struct RouteRoadInput {
-    /// «jobb», «transport» eller «omrade».
+    /// «jobb» eller «transport». Et område er et sted, ikke en veirode.
     pub kind: String,
     pub name: Option<String>,
-    /// GeoJSON LineString eller MultiLineString. For et område: Polygon eller MultiPolygon.
+    /// GeoJSON LineString eller MultiLineString.
     pub geometry: Value,
 }
 
@@ -310,29 +309,8 @@ async fn fetch_one(tx: &mut Tx, id: Uuid) -> AppResult<Route> {
     fetch(tx, Some(id), true, None).await?.pop().ok_or(AppError::NotFound)
 }
 
-/// En vei er en LineString med minst to punkter, eller en MultiLineString av slike. Et område er en Polygon, eller
-/// en MultiPolygon når det består av flere frittstående former.
-fn valid_road_geometry(g: &Value, kind: &str) -> bool {
-    if kind == "omrade" {
-        // Hver form er en ytre ring og eventuelle øyer (hull som ikke skal brøytes). Hver ring er lukket
-        // med minst tre ulike hjørner.
-        let form = |f: &Value| {
-            f.as_array().is_some_and(|rs| {
-                !rs.is_empty()
-                    && rs
-                        .iter()
-                        .all(|r| r.as_array().is_some_and(|r| r.len() >= 4 && r.first() == r.last()))
-            })
-        };
-        let coords = &g["coordinates"];
-        return match g.get("type").and_then(Value::as_str) {
-            Some("Polygon") => form(coords),
-            Some("MultiPolygon") => coords
-                .as_array()
-                .is_some_and(|fs| !fs.is_empty() && fs.iter().all(form)),
-            _ => false,
-        };
-    }
+/// En vei er en LineString med minst to punkter, eller en MultiLineString av slike.
+fn valid_road_geometry(g: &Value) -> bool {
     let line = |l: &Value| l.as_array().is_some_and(|c| c.len() >= 2);
     let coords = g.get("coordinates").and_then(Value::as_array);
     match (g.get("type").and_then(Value::as_str), coords) {
@@ -348,14 +326,12 @@ fn check(input: &RouteInput) -> AppResult<String> {
         return Err(AppError::BadRequest("Et sted kan bare stå én gang i ruten".into()));
     }
     for road in input.roads.iter().flatten() {
-        if !matches!(road.kind.as_str(), "jobb" | "transport" | "omrade") {
-            return Err(AppError::BadRequest(
-                "Veiroden må være jobb, transport eller område".into(),
-            ));
+        if !matches!(road.kind.as_str(), "jobb" | "transport") {
+            return Err(AppError::BadRequest("Veiroden må være jobb eller transport".into()));
         }
-        if !valid_road_geometry(&road.geometry, &road.kind) {
+        if !valid_road_geometry(&road.geometry) {
             return Err(AppError::BadRequest(
-                "Veiroden må være en linje med minst to punkter, og et område en lukket flate".into(),
+                "Veiroden må være en linje med minst to punkter".into(),
             ));
         }
     }
