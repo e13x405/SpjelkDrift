@@ -86,7 +86,7 @@ function knekk(l: Position[], fra: number, til: number, toleranse: number): numb
   return hvor < 0 || best < toleranse ? [] : [...knekk(l, fra, hvor, toleranse), hvor, ...knekk(l, hvor, til, toleranse)];
 }
 
-function fraLagret(g: Geometry): Pick<Veisteg, "anker" | "deler"> {
+export function fraLagret(g: Geometry): Pick<Veisteg, "anker" | "deler"> {
   if (g.type !== "LineString" || g.coordinates.length < 2) return { anker: [], deler: [] };
   const l = g.coordinates;
   const indekser = [0, ...knekk(l, 0, l.length - 1, Math.max(25, lengdeM(l) / 12)), l.length - 1];

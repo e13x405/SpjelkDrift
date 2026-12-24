@@ -4,7 +4,7 @@ import { Ikon } from "../ikoner";
 import { useKart } from "./Kart";
 import { Markor } from "./Markor";
 
-interface Treff {
+export interface Treff {
   tekst: string;
   detalj: string;
   lon: number;
@@ -15,7 +15,7 @@ interface Treff {
 type Rad = Record<string, unknown>;
 const tall = (v: unknown) => (typeof v === "number" ? v : Number(v));
 
-async function sokStedsnavn(sok: string, signal: AbortSignal): Promise<Treff[]> {
+export async function sokStedsnavn(sok: string, signal: AbortSignal): Promise<Treff[]> {
   const url = new URL("https://ws.geonorge.no/stedsnavn/v1/sok");
   url.searchParams.set("sok", sok);
   url.searchParams.set("fuzzy", "true");
@@ -36,7 +36,7 @@ async function sokStedsnavn(sok: string, signal: AbortSignal): Promise<Treff[]> 
   });
 }
 
-async function sokAdresser(sok: string, signal: AbortSignal): Promise<Treff[]> {
+export async function sokAdresser(sok: string, signal: AbortSignal): Promise<Treff[]> {
   const url = new URL("https://ws.geonorge.no/adresser/v1/sok");
   url.searchParams.set("sok", sok);
   url.searchParams.set("fuzzy", "true");

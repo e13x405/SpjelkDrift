@@ -84,8 +84,69 @@ export class Veinett {
     return best;
   }
 
-  /** Korteste vei mellom to punkter på veinettet (A*), eller null når de ikke henger sammen. */
-  vei(fra: Veitreff, til: Veitreff): Position[] | null {
+  /** Veiene nær et punkt, den nærmeste først. Høyst ett punkt per vei som går forbi, så et kryss gir flere. */
+  kandidater(p: Position, maks: number, antall: number): Veitreff[] {
+    const kLon = 111_320 * Math.cos((p[1] * Math.PI) / 180);
+    const kLat = 110_574;
+    const x = Math.floor(p[0] / RUTE_LON);
+    const y = Math.floor(p[1] / RUTE_LAT);
+    const alle: Veitreff[] = [];
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (const [a, b] of this.ruter.get(`${x + dx},${y + dy}`) ?? []) {
+          const [ax, ay] = [(this.pos[a][0] - p[0]) * kLon, (this.pos[a][1] - p[1]) * kLat];
+          const [bx, by] = [(this.pos[b][0] - p[0]) * kLon, (this.pos[b][1] - p[1]) * kLat];
+          const [vx, vy] = [bx - ax, by - ay];
+          const t = Math.max(0, Math.min(1, -(ax * vx + ay * vy) / (vx * vx + vy * vy || 1)));
+          const meter = Math.hypot(ax + t * vx, ay + t * vy);
+          if (meter <= maks) alle.push({ p: [p[0] + (ax + t * vx) / kLon, p[1] + (ay + t * vy) / kLat], meter, a, b });
+        }
+    alle.sort((s, t) => s.meter - t.meter);
+    const ut: Veitreff[] = [];
+    for (const k of alle) {
+      if (ut.length === antall) break;
+      // Naboleddene på samme vei gir nesten samme punkt.
+      if (ut.every((u) => avstandM(u.p, k.p) > Math.max(4, maks / 4))) ut.push(k);
+    }
+    return ut;
+  }
+
+  /** Hele veistykket et punkt ligger på, fra kryss til kryss. */
+  stykke(t: Veitreff): Position[] {
+    const ga = (fra: number, til: number): number[] => {
+      const l = [til];
+      while (this.naboer[til].length === 2 && l.length < 2000) {
+        const neste = this.naboer[til].find((k) => k.til !== fra)?.til;
+        if (neste === undefined || neste === t.a || neste === t.b) break;
+        [fra, til] = [til, neste];
+        l.push(til);
+      }
+      return l;
+    };
+    return [...ga(t.b, t.a).reverse(), ...ga(t.a, t.b)].map((n) => this.pos[n]);
+  }
+
+  /** Veien fra et punkt til det nærmeste krysset, når det er kortere dit enn `maks` meter. */
+  tilKryss(t: Veitreff, maks: number): Position[] | null {
+    let best: { m: number; l: Position[] } | null = null;
+    for (const [fra0, til0] of [[t.a, t.b], [t.b, t.a]]) {
+      let [fra, til] = [fra0, til0];
+      const l = [t.p, this.pos[til]];
+      let m = avstandM(t.p, this.pos[til]);
+      while (m <= maks && this.naboer[til].length === 2) {
+        const neste = this.naboer[til].find((k) => k.til !== fra);
+        if (!neste) break;
+        [fra, til] = [til, neste.til];
+        l.push(this.pos[til]);
+        m += neste.meter;
+      }
+      if (m <= maks && (!best || m < best.m)) best = { m, l };
+    }
+    return best?.l ?? null;
+  }
+
+  /** Korteste vei mellom to punkter på veinettet (A*), eller null når de ikke henger sammen, eller veien er over `maks` meter. */
+  vei(fra: Veitreff, til: Veitreff, maks = Infinity): Position[] | null {
     if ((fra.a === til.a && fra.b === til.b) || (fra.a === til.b && fra.b === til.a)) return [fra.p, til.p];
     const kost = new Map<number, number>();
     const forrige = new Map<number, number>();
@@ -103,7 +164,7 @@ export class Veinett {
     let best = Infinity;
     for (let topp = ko.ut(); topp; topp = ko.ut()) {
       const [n, anslag] = topp;
-      if (anslag >= best) break;
+      if (anslag >= best || anslag > maks) break;
       if (ferdig.has(n)) continue;
       ferdig.add(n);
       const g = kost.get(n)!;

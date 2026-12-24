@@ -4,19 +4,20 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Prøv den nye rutetegneren
+- Åpne en rute og trykk «Prøv ny rutetegner», eller lag en ny derfra. Den gamle tegneren virker som før.
+- Ingen verktøy å velge: dra langs en vei, gjennom stedene eller rundt en plass, så forstår den hva du mener. Tok den feil,
+  bytter du med ett trykk. Du kan også bare trykke på steder og veier.
+- Streken retter seg inn på veien og i kryssene, og plasser får rette kanter. Finjuster ved å dra i punktene. På telefon
+  viser en lupe hvor punktet havner.
+- Kartet fyller hele skjermen. På telefon ligger ruta i et ark du drar opp.
+- Ett søk finner steder, kunder og adresser. Alt kan angres.
+
 ### Kort og telefonnummer til bommen
 - «Portkode» på stedet heter nå «Adkomst». Der kan du også skrive hvilket kort som åpner, eller nummeret man må ringe.
 - Har ikke alle kortet, eller er bare noen registrert på nummeret, velger du hvem. Setter du en annen på ruta, for
   eksempel en vikar, får du beskjed om hvilke steder hen ikke kommer inn på. Du kan velge hen likevel.
 - På turen ser sjåføren kortet og får en knapp som ringer bommen.
-
-### Prøv den nye rutetegneren
-- Åpne en rute og trykk «Prøv ny rutetegner». Kartet er arbeidsflaten, med tre verktøy nederst: «Steder», «Vei» og
-  «Område». Den gamle tegneren virker som før.
-- Streken følger veien mens du peker, og lengden står ved pekeren. Dra i et punkt etterpå for å legge veien om.
-- Områder retter seg inn mot rette hjørner. Når du lukker flaten, gir du den navn og kunde, og den blir et sted på ruta.
-- «Ta flere» legger til alle stedene eller veiene innenfor en ramme.
-- Alt kan angres og gjøres om igjen, og kjøreveien mellom stedene tegnes langs veiene.
 
 ### Færre varsler
 - «God morgen» er borte, både på telefonen og i listen på web.
