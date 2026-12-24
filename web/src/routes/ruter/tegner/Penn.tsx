@@ -1,0 +1,495 @@
+// Pennen: én bevegelse i kartet blir til steder, vei eller plass. Streken tegnes på et eget lerret over kartet, så den
+// følger hånda uten forsinkelse, og glir på plass når man slipper.
+import * as maplibregl from "maplibre-gl";
+import type { Position } from "geojson";
+import { useEffect, useRef } from "react";
+import { kartfarger } from "../../../kart/farger";
+import { useKart } from "../../../kart/Kart";
+import { avstandM, lengdeM, visAreal, visMeter } from "../../../lib/geo";
+import { tolk, Veifolger, type Stedpunkt, type Strek, type Tolkning, type Veispor } from "./strek";
+import type { Nett } from "./useVeinett";
+import { meterPerPx } from "./Veihandtak";
+
+const GLI_MS = 340;
+const BLI_BORTE_MS = 220;
+/** Så nær kanten (piksler) flytter kartet seg med mens man tegner. */
+const KANT = 36;
+const VENT_PA_VEIER_MS = 8000;
+
+export const roligBevegelse = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mykt = (t: number) => 1 - (1 - t) ** 3;
+
+export function navnPa(t: Tolkning): string {
+  switch (t.slag) {
+    case "steder":
+      return t.id.length === 1 ? "1 sted" : `${t.id.length} steder`;
+    case "vei":
+      return `Vei · ${visMeter(Math.round(t.meter))}`;
+    case "omrade":
+      return `Ny plass · ${visAreal(t.m2)}`;
+    case "veier":
+      return "Alle veiene inni";
+    case "fri":
+      return `Fri strek · ${visMeter(Math.round(t.meter))}`;
+  }
+}
+
+interface Pagar {
+  p: Position[];
+  mpp: number;
+  folger: Veifolger;
+  /** Antall punkter som er sendt til veifølgeren. */
+  sendt: number;
+  spor: Veispor | null;
+  finger: boolean;
+  /** Pekeren på skjermen nå. */
+  x: number;
+  y: number;
+  /** Har pekeren vært et stykke inne på kartet? Først da flytter kartet seg ved kanten. */
+  inne: boolean;
+  steder: Stedpunkt[];
+}
+interface Glir {
+  fra: Position[];
+  til: Position[];
+  ring: boolean;
+  farge: string;
+  start: number;
+  ferdig: (() => void) | null;
+}
+
+/** `antall` punkter med lik avstand langs en linje. */
+function jevnt(l: Position[], antall: number): Position[] {
+  const hele = lengdeM(l);
+  if (!hele) return Array.from({ length: antall }, () => l[0]);
+  const ut: Position[] = [];
+  let [i, for_] = [1, 0];
+  let ledd = avstandM(l[0], l[1]);
+  for (let n = 0; n < antall; n++) {
+    const mal = (hele * n) / (antall - 1);
+    while (i < l.length - 1 && for_ + ledd < mal) {
+      for_ += ledd;
+      i++;
+      ledd = avstandM(l[i - 1], l[i]);
+    }
+    const t = ledd ? Math.min(1, (mal - for_) / ledd) : 0;
+    ut.push([l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]);
+  }
+  return ut;
+}
+
+const omlop = (r: Position[]) => r.reduce((n, p, i) => n + (r[(i + 1) % r.length][0] - p[0]) * (r[(i + 1) % r.length][1] + p[1] - 2 * r[0][1]), 0);
+
+/** Ringen med samme retning og start som streken, så den ikke vrenger seg når den glir på plass. */
+function somStreken(ring: Position[], strek: Position[]): Position[] {
+  let r = Math.sign(omlop(ring)) === Math.sign(omlop(strek)) ? ring : ring.slice().reverse();
+  r = jevnt([...r, r[0]], 161).slice(0, -1);
+  const i = r.reduce((b, p, j) => (avstandM(p, strek[0]) < avstandM(r[b], strek[0]) ? j : b), 0);
+  return [...r.slice(i), ...r.slice(0, i), r[i]];
+}
+
+export function Penn({
+  aktiv,
+  nett,
+  steder,
+  nesteNr,
+  naerSted,
+  onStart,
+  onStrek,
+  onTrykk,
+}: {
+  /** Tegner ett drag en strek, eller flytter det kartet? */
+  aktiv: boolean;
+  nett: Nett;
+  steder: Stedpunkt[];
+  nesteNr: number;
+  /** Stedet under pekeren, med teksten som skal stå ved den. */
+  naerSted: (x: number, y: number) => { tekst: string } | null;
+  onStart: () => void;
+  onStrek: (alle: Tolkning[]) => void;
+  onTrykk: (p: Position, x: number, y: number, finger: boolean) => void;
+}) {
+  const kart = useKart();
+  const lerret = useRef<HTMLCanvasElement>(null);
+  const merke = useRef<HTMLDivElement>(null);
+  const cb = useRef({ aktiv, nett, steder, nesteNr, naerSted, onStart, onStrek, onTrykk });
+  cb.current = { aktiv, nett, steder, nesteNr, naerSted, onStart, onStrek, onTrykk };
+
+  useEffect(() => {
+    if (kart) kart.getCanvas().style.cursor = aktiv ? "crosshair" : "";
+  }, [kart, aktiv]);
+
+  useEffect(() => {
+    if (!kart) return;
+    const c = lerret.current!;
+    const g = c.getContext("2d")!;
+    const f = kartfarger();
+    kart.boxZoom.disable();
+    let pagar: Pagar | null = null;
+    let glir: Glir[] = [];
+    let peker: { x: number; y: number; stykke: Position[] | null } | null = null;
+    let bilde = 0;
+    let borte = false;
+    const flate = kart.getCanvasContainer();
+
+    const tegnSnart = () => {
+      bilde ||= requestAnimationFrame(tegn);
+    };
+    const px = (p: Position): [number, number] => {
+      const q = kart.project([p[0], p[1]]);
+      return [q.x, q.y];
+    };
+    const visMerke = (tekst: string | null, x = 0, y = 0, finger = false) => {
+      const m = merke.current;
+      if (!m) return;
+      m.style.opacity = tekst ? "1" : "0";
+      if (!tekst) return;
+      if (m.textContent !== tekst) m.textContent = tekst;
+      // Over fingeren, ellers ligger den under hånda. Aldri utenfor kartet.
+      const b = m.offsetWidth;
+      const sx = finger ? x - b / 2 : x + 16;
+      m.style.transform = `translate(${Math.max(8, Math.min(c.clientWidth - b - 8, sx))}px, ${Math.max(8, finger ? y - 72 : y + 16)}px)`;
+    };
+
+    const storrelse = () => {
+      const skala = window.devicePixelRatio || 1;
+      const [b, h] = [c.clientWidth, c.clientHeight];
+      if (c.width !== Math.round(b * skala) || c.height !== Math.round(h * skala)) [c.width, c.height] = [Math.round(b * skala), Math.round(h * skala)];
+      g.setTransform(skala, 0, 0, skala, 0, 0);
+      g.clearRect(0, 0, b, h);
+      g.lineCap = g.lineJoin = "round";
+    };
+    const sti = (l: [number, number][], myk: boolean, lukk = false) => {
+      g.beginPath();
+      if (!l.length) return;
+      g.moveTo(l[0][0], l[0][1]);
+      if (myk) {
+        for (let i = 1; i < l.length - 1; i++) g.quadraticCurveTo(l[i][0], l[i][1], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2);
+        g.lineTo(l.at(-1)![0], l.at(-1)![1]);
+      } else for (const p of l.slice(1)) g.lineTo(p[0], p[1]);
+      if (lukk) g.closePath();
+    };
+    const dra = (farge: string, bredde: number, styrke = 1) => {
+      g.globalAlpha = styrke;
+      g.strokeStyle = farge;
+      g.lineWidth = bredde;
+      g.stroke();
+      g.globalAlpha = 1;
+    };
+    const fyll = (farge: string, styrke: number) => {
+      g.globalAlpha = styrke;
+      g.fillStyle = farge;
+      g.fill();
+      g.globalAlpha = 1;
+    };
+
+    const somStrek = (s: Pagar): Strek => ({ p: s.p, xy: s.p.map(px), mpp: s.mpp });
+    const medXy = (s: Pagar) => s.steder.map((punkt) => ({ punkt, xy: px(punkt.p) }));
+
+    function tegnStrek(s: Pagar) {
+      const strek = somStrek(s);
+      if (s.sendt < s.p.length) {
+        for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt]);
+        s.spor = s.folger.spor();
+      }
+      const alle = medXy(s);
+      const t = tolk(strek, alle, s.spor)[0];
+      const { xy } = strek;
+      if (t.slag === "vei") {
+        sti(xy, true);
+        dra(f.ok, 5, 0.3);
+        sti(t.linje.map(px), false);
+        dra(f.bg, 10);
+        dra(f.ok, 6);
+      } else {
+        const runde = t.slag === "omrade" || t.slag === "veier" || (t.slag === "steder" && t.ring);
+        if (runde) {
+          sti(xy, true, true);
+          fyll(t.slag === "veier" ? f.ok : f.action, 0.22);
+          sti([xy.at(-1)!, xy[0]], false);
+          g.setLineDash([2, 9]);
+          dra(f.action, 4);
+          g.setLineDash([]);
+        }
+        sti(xy, true);
+        dra(f.bg, 10);
+        dra(t.slag === "veier" ? f.ok : t.slag === "fri" ? f.muted : f.action, 6);
+        if (t.slag === "steder") {
+          // Stedene får nummeret sitt med en gang streken treffer dem.
+          t.id.forEach((id, i) => {
+            const her = alle.find((x) => x.punkt.id === id);
+            if (!her) return;
+            g.beginPath();
+            g.arc(her.xy[0], her.xy[1], 14, 0, 7);
+            fyll(f.action, 1);
+            dra(f.bg, 2);
+            if (t.ring) return;
+            g.fillStyle = f.onAction;
+            g.font = `600 14px ${getComputedStyle(document.body).fontFamily}`;
+            g.textAlign = "center";
+            g.textBaseline = "middle";
+            g.fillText(String(cb.current.nesteNr + i), her.xy[0], her.xy[1] + 0.5);
+          });
+        }
+      }
+      visMerke(cb.current.nett.henter && t.slag === "fri" ? "Henter veiene …" : navnPa(t), s.x, s.y, s.finger);
+    }
+
+    function tegn(na: number) {
+      bilde = 0;
+      storrelse();
+      let mer = false;
+      glir = glir.filter((x) => {
+        const t = (na - x.start) / GLI_MS;
+        const u = (na - x.start - GLI_MS - 120) / BLI_BORTE_MS;
+        if (u >= 1) return false;
+        mer = true;
+        if (t >= 1 && x.ferdig) {
+          const ferdig = x.ferdig;
+          x.ferdig = null;
+          ferdig();
+        }
+        const k = mykt(Math.max(0, Math.min(1, t)));
+        const l = x.fra.map((p, i) => px([p[0] + (x.til[i][0] - p[0]) * k, p[1] + (x.til[i][1] - p[1]) * k]));
+        const styrke = 1 - Math.max(0, u);
+        sti(l, false, x.ring);
+        if (x.ring) fyll(x.farge, 0.25 * (1 - Math.max(0, Math.min(1, t * 4 - 4))));
+        dra(f.bg, 9, styrke);
+        dra(x.farge, 5.5 - 1 * k, styrke);
+        return true;
+      });
+      if (pagar) {
+        kantflytt(pagar);
+        tegnStrek(pagar);
+      } else if (peker?.stykke) {
+        sti(peker.stykke.map(px), false);
+        dra(f.bg, 10, 0.8);
+        dra(f.ok, 6, 0.55);
+      }
+      if (mer) tegnSnart();
+    }
+
+    function kantflytt(s: Pagar) {
+      const [b, h] = [c.clientWidth, c.clientHeight];
+      const fart = (v: number, maks: number) => (v < KANT ? v - KANT : v > maks - KANT ? v - maks + KANT : 0) / 3;
+      const [dx, dy] = [fart(s.x, b), fart(s.y, h)].map((v) => Math.max(-14, Math.min(14, v)));
+      if (!dx && !dy) s.inne = true;
+      else if (s.inne) {
+        kart!.panBy([dx, dy], { duration: 0 });
+        nyttPunkt(s);
+        tegnSnart();
+      }
+    }
+
+    function nyttPunkt(s: Pagar) {
+      const q = kart!.unproject([s.x, s.y]);
+      const p: Position = [q.lng, q.lat];
+      const [ax, ay] = px(s.p.at(-1)!);
+      if (Math.hypot(ax - s.x, ay - s.y) < 2.5) return;
+      s.p.push(p);
+      cb.current.nett.hent([p]);
+    }
+
+    /** Alt som glir på plass, legges på ruta med en gang. */
+    function gjorFerdig() {
+      for (const x of glir) {
+        x.ferdig?.();
+        x.ferdig = null;
+      }
+      glir = [];
+    }
+
+    async function slipp(s: Pagar) {
+      // Rekker ikke veiene fram før streken er ferdig, venter vi på dem og leser streken på nytt.
+      const slutt = Date.now() + VENT_PA_VEIER_MS;
+      const mangler = () => !cb.current.nett.klar(s.p.filter((_, i) => i % 8 === 0));
+      if (mangler()) {
+        while (!borte && mangler() && cb.current.nett.henter && Date.now() < slutt) await new Promise((r) => setTimeout(r, 80));
+        if (borte) return;
+        s.folger = new Veifolger(cb.current.nett.bil, s.mpp);
+        s.sendt = 0;
+      }
+      for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt], s.sendt === s.p.length - 1);
+      s.folger.leggTil(s.p.at(-1)!, true);
+      const alle = tolk(somStrek(s), medXy(s), s.folger.spor());
+      const t = alle[0];
+      if (pagar === s) pagar = null;
+      visMerke(null);
+      const ferdig = () => cb.current.onStrek(alle);
+      if (roligBevegelse() || t.slag === "steder" || t.slag === "veier") {
+        ferdig();
+        return tegnSnart();
+      }
+      const ring = t.slag === "omrade";
+      glir.push({
+        fra: jevnt(ring ? [...s.p, s.p[0]] : s.p, 161),
+        til: ring ? somStreken(t.ring, s.p) : jevnt(t.linje, 161),
+        ring,
+        farge: ring ? f.action : f.ok,
+        start: performance.now(),
+        ferdig,
+      });
+      tegnSnart();
+    }
+
+    let stopp: (() => void) | null = null;
+    const ned = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      const o = e.originalEvent;
+      const finger = "touches" in o;
+      if (finger && o.touches.length > 1) return stopp?.();
+      if (e.defaultPrevented || (o.target as Element | null)?.closest("[data-handtak]")) return;
+      const knapp = finger ? 0 : (o as MouseEvent).button;
+      // Høyre og midtre museknapp flytter alltid kartet.
+      const flytter = knapp !== 0;
+      if (!flytter && !cb.current.aktiv) return;
+      e.preventDefault();
+      const boks = flate.getBoundingClientRect();
+      const start = e.point;
+      let sist = { x: start.x, y: start.y };
+      let s: Pagar | null = null;
+      const beveg = (ev: PointerEvent) => {
+        if (!ev.isPrimary) return;
+        const her = (q: PointerEvent) => ({ x: q.clientX - boks.left, y: q.clientY - boks.top });
+        const na = her(ev);
+        if (flytter) {
+          kart.panBy([sist.x - na.x, sist.y - na.y], { duration: 0 });
+          sist = na;
+          return;
+        }
+        if (!s) {
+          if (Math.hypot(na.x - start.x, na.y - start.y) < (finger ? 8 : 4)) return;
+          gjorFerdig();
+          cb.current.onStart();
+          const mpp = meterPerPx(kart, e.lngLat.lat);
+          s = {
+            p: [[e.lngLat.lng, e.lngLat.lat]], mpp, folger: new Veifolger(cb.current.nett.bil, mpp), sendt: 0, spor: null,
+            finger, ...na, inne: false, steder: cb.current.steder,
+          };
+          pagar = s;
+          peker = null;
+        }
+        for (const q of ev.getCoalescedEvents?.() ?? []) {
+          Object.assign(s, her(q));
+          nyttPunkt(s);
+        }
+        Object.assign(s, na);
+        nyttPunkt(s);
+        tegnSnart();
+      };
+      const rydd = () => {
+        window.removeEventListener("pointermove", beveg);
+        window.removeEventListener("pointerup", opp);
+        window.removeEventListener("pointercancel", avbryt);
+        window.removeEventListener("keydown", tast, true);
+        stopp = null;
+      };
+      const avbryt = () => {
+        rydd();
+        if (!s) return;
+        pagar = null;
+        visMerke(null);
+        tegnSnart();
+      };
+      const opp = (ev: PointerEvent) => {
+        if (!ev.isPrimary) return;
+        rydd();
+        if (s) void slipp(s);
+      };
+      const tast = (ev: KeyboardEvent) => {
+        if (ev.key !== "Escape" || !s) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        avbryt();
+      };
+      stopp = avbryt;
+      window.addEventListener("pointermove", beveg);
+      window.addEventListener("pointerup", opp);
+      window.addEventListener("pointercancel", avbryt);
+      window.addEventListener("keydown", tast, true);
+    };
+
+    const klikk = (e: maplibregl.MapMouseEvent) => {
+      if (pagar) return;
+      gjorFerdig();
+      peker = null;
+      visMerke(null);
+      tegnSnart();
+      const finger = (e.originalEvent as PointerEvent).pointerType === "touch";
+      cb.current.onTrykk([e.lngLat.lng, e.lngLat.lat], e.point.x, e.point.y, finger);
+    };
+
+    // Musepekeren viser hva et trykk vil gjøre.
+    const fin = window.matchMedia("(pointer: fine)").matches;
+    const over = (e: maplibregl.MapMouseEvent) => {
+      if (!fin || pagar || stopp || e.originalEvent.buttons) return;
+      const { x, y } = e.point;
+      const p: Position = [e.lngLat.lng, e.lngLat.lat];
+      const overMarkor = (e.originalEvent.target as Element | null)?.closest(".maplibregl-marker");
+      const sted = overMarkor ? null : cb.current.naerSted(x, y);
+      const t = sted || overMarkor ? null : veiVed(kart, cb.current.nett, p, false);
+      const hadde = peker?.stykke;
+      peker = { x, y, stykke: t };
+      visMerke(sted ? sted.tekst : t ? `Legg til veien · ${visMeter(Math.round(lengdeM(t)))}` : null, x, y);
+      if (t || hadde) tegnSnart();
+    };
+    const ut = () => {
+      if (pagar) return;
+      peker = null;
+      visMerke(null);
+      tegnSnart();
+    };
+    const hentUtsnitt = () => {
+      if (kart.getZoom() < 13.5) return;
+      const b = kart.getBounds();
+      cb.current.nett.hent([b.getSouthWest().toArray(), b.getNorthEast().toArray()]);
+    };
+    const ikkeMeny = (e: Event) => e.preventDefault();
+    const naer = () => (pagar || glir.length || peker?.stykke) && tegnSnart();
+
+    kart.on("mousedown", ned);
+    kart.on("touchstart", ned);
+    kart.on("click", klikk);
+    kart.on("mousemove", over);
+    kart.on("mouseout", ut);
+    kart.on("move", naer);
+    kart.on("moveend", hentUtsnitt);
+    flate.addEventListener("contextmenu", ikkeMeny);
+    hentUtsnitt();
+    return () => {
+      borte = true;
+      stopp?.();
+      cancelAnimationFrame(bilde);
+      kart.off("mousedown", ned);
+      kart.off("touchstart", ned);
+      kart.off("click", klikk);
+      kart.off("mousemove", over);
+      kart.off("mouseout", ut);
+      kart.off("move", naer);
+      kart.off("moveend", hentUtsnitt);
+      flate.removeEventListener("contextmenu", ikkeMeny);
+    };
+  }, [kart]);
+
+  return (
+    <>
+      <canvas ref={lerret} aria-hidden className="pointer-events-none absolute inset-0 z-[5] size-full" />
+      <div
+        ref={merke}
+        aria-hidden
+        style={{ opacity: 0 }}
+        className="tall pointer-events-none absolute top-0 left-0 z-10 rounded-full bg-text px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-bg"
+      />
+    </>
+  );
+}
+
+/** Veistykket under et trykk, fra kryss til kryss. Fingeren får litt mer slingring enn musa. */
+export function veiVed(kart: maplibregl.Map, nett: Nett, p: Position, finger: boolean): Position[] | null {
+  const mpp = meterPerPx(kart, p[1]);
+  // Langt ute ligger veiene så tett at et trykk ikke kan bety én av dem.
+  if (mpp > 5) return null;
+  const t = nett.bil.naermeste(p, (finger ? 14 : 9) * mpp);
+  const l = t && nett.bil.stykke(t);
+  return l && lengdeM(l) > 5 ? l : null;
+}
+

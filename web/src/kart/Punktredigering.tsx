@@ -48,7 +48,7 @@ function Hjorne({ pos, onFlytt, onSlett, onVelg }: { pos: Position; onFlytt: (p:
   }, [pos[0], pos[1]]);
 
   return createPortal(
-    <span className="grid size-12 cursor-grab place-items-center active:cursor-grabbing">
+    <span data-handtak className="grid size-12 cursor-grab place-items-center active:cursor-grabbing">
       <span className="size-5 rounded-full border-[3px] border-action bg-surface" />
     </span>,
     el.current,
@@ -84,7 +84,7 @@ function Midtpunkt({ pos, onKlikk }: { pos: Position; onKlikk: () => void }) {
   }, [pos[0], pos[1]]);
 
   return createPortal(
-    <span title="Sett inn punkt her" className="grid size-12 cursor-copy place-items-center">
+    <span data-handtak title="Sett inn punkt her" className="grid size-12 cursor-copy place-items-center">
       <span className="size-3 rounded-full border-2 border-action bg-surface opacity-80" />
     </span>,
     el.current,
