@@ -13,6 +13,7 @@ import { Velger } from "../../Velger";
 import { Bilde } from "../kjerne/Bilder";
 import { useLeggPaRute } from "../kunder/leggPaRute";
 import { useAvklar } from "./Avklar";
+import { useTilgang } from "../ruter/Tilgang";
 import { useSettSjafor, useSjaforer } from "./RuteRad";
 import { sjekkTekst } from "./Turlogg";
 
@@ -152,11 +153,12 @@ function GlemtRad({ t }: { t: LiveTur }) {
 
 function UtenSjaforRad({ r }: { r: Rute }) {
   const sjaforer = useSjaforer();
+  const tilgang = useTilgang();
   const sett = useSettSjafor();
   return (
     <Rad ikon="rute" feil={sett.error?.message} tittel={`${r.name} har ingen sjåfør`} under={`${r.site_ids.length} ${r.site_ids.length === 1 ? "sted" : "steder"} · den du velger blir fast sjåfør`}>
       <div className="w-60 max-w-full">
-        <Velger etikett="Velg sjåfør" skjulEtikett plassholder="Velg sjåfør" valg={sjaforer} verdi="" onVelg={(id) => id && sett.mutate({ rute: r, sjafor: id, dato: null })} />
+        <Velger etikett="Velg sjåfør" skjulEtikett plassholder="Velg sjåfør" valg={tilgang.merk(sjaforer, r.site_ids)} verdi="" onVelg={(id) => id && sett.mutate({ rute: r, sjafor: id, dato: null })} />
       </div>
     </Rad>
   );

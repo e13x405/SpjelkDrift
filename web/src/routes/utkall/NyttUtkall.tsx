@@ -13,6 +13,7 @@ import { sendUtkall, type Utkall } from "../../lib/utkall";
 import { nyId } from "../../lib/uuid";
 import { ErrorText, Laster, PrimaryButton, TextArea, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
+import { TilgangVarsel, useTilgang } from "../ruter/Tilgang";
 import { useSjaforer } from "../oversikt/RuteRad";
 
 type Aktivitet = Schemas["TripActivity"];
@@ -35,6 +36,7 @@ export function NyttUtkall({ pagar, ferdig }: { pagar: Utkall[]; ferdig?: () => 
   const ruter = useQuery(ruterDatoQuery(dato));
   const live = useQuery(liveQuery);
   const sjaforer = useSjaforer();
+  const tilgang = useTilgang();
   // Bare det lederen har endret. Resten følger oppsettet for dagen.
   const [endret, setEndret] = useState<Record<string, { pa?: boolean; sjafor?: string }>>({});
   const [ekstra, setEkstra] = useState<string[]>([]);
@@ -125,8 +127,9 @@ export function NyttUtkall({ pagar, ferdig }: { pagar: Utkall[]; ferdig?: () => 
                   </span>
                 </label>
                 <div className="w-full sm:w-64">
-                  <Velger etikett={`Sjåfør på ${r.name}`} skjulEtikett plassholder="Velg sjåfør" valg={sjaforer} verdi={sjafor} onVelg={(s) => sett(r, { sjafor: s, pa: true })} />
+                  <Velger etikett={`Sjåfør på ${r.name}`} skjulEtikett plassholder="Velg sjåfør" valg={tilgang.merk(sjaforer, r.site_ids)} verdi={sjafor} onVelg={(s) => sett(r, { sjafor: s, pa: true })} />
                 </div>
+                {pa && <TilgangVarsel steder={r.site_ids} id={sjafor} navn={navn(sjafor)} className="w-full pb-1 sm:pl-8" />}
               </li>
             ))}
           </ul>

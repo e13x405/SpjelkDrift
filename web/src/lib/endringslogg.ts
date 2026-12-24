@@ -104,7 +104,7 @@ const handlingNavn: Record<string, string> = {
   point_create: "merket i kartet",
   point_update: "merking i kartet endret",
   point_delete: "merking i kartet slettet",
-  access_code: "portkode endret",
+  access_code: "adkomst endret",
   phone: "telefonnummer endret",
   logo_delete: "logo fjernet",
   profile: "opplysninger endret",
@@ -205,6 +205,9 @@ const feltNavn: Record<string, string> = {
   minutes: "minutter",
   points: "punkter i kartet",
   has_access_code: "portkode",
+  has_access_card: "kort",
+  has_access_phone: "nummer til bommen",
+  access_people: "antall med tilgang",
   start: "start",
   end: "slutt",
 };

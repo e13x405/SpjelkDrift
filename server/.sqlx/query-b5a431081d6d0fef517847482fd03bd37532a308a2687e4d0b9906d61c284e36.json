@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO site_access_codes (site_id, organization_id, code, card, phone, restricted)\n             VALUES ($1, $2, $3, $4, $5, $6)\n             ON CONFLICT (site_id) DO UPDATE SET code = excluded.code, card = excluded.card, phone = excluded.phone,\n                    restricted = excluded.restricted, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b5a431081d6d0fef517847482fd03bd37532a308a2687e4d0b9906d61c284e36"
+}

@@ -1,4 +1,4 @@
-// Punkter og portkode på et sted, til sjåføren.
+// Punkter og adkomst (kode, kort, nummer) på et sted, til sjåføren.
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "./api";
 import { krev } from "./drift";
@@ -35,11 +35,12 @@ export const punktTekst = (p: Pick<StedPunkt, "kind" | "note">) => {
 
 export const visSkjulte = (stedId: string) => krev(api.POST("/api/steder/{id}/punkter/vis-skjulte", { params: { path: { id: stedId } } }));
 
-/** Bare for dem som kjører eller leder. Hentes for seg, så koden aldri ligger sammen med stedene. */
+/** Bare for dem som kjører eller leder. Hentes for seg, så adkomsten aldri ligger sammen med stedene. */
 export const portkoderQuery = queryOptions({
   queryKey: ["portkoder"],
   queryFn: () => krev(api.GET("/api/steder/portkoder")),
 });
 
-export const lagrePortkode = (stedId: string, code: string) =>
-  krev(api.PUT("/api/steder/{id}/portkode", { params: { path: { id: stedId } }, body: { code } }));
+export type AdkomstInn = Body<"/api/steder/{id}/portkode", "put">;
+
+export const lagreAdkomst = (stedId: string, body: AdkomstInn) => krev(api.PUT("/api/steder/{id}/portkode", { params: { path: { id: stedId } }, body }));

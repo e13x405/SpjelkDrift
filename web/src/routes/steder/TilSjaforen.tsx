@@ -1,6 +1,6 @@
 // Det sjåføren trenger å vite om stedet: kummer, fartshumper, kanter og hvor snøen skal, merket i kartet, og
-// portkoden. Hvert klikk lagres med en gang, så det finnes ingen «Lagre»-knapp for kartet.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+// adkomsten. Hvert klikk lagres med en gang, så det finnes ingen «Lagre»-knapp for kartet.
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKart, useKartKlikk } from "../../kart/Kart";
@@ -9,10 +9,11 @@ import { PunktIkon, PunktPrikk, StedMerker } from "../../kart/StedMerker";
 import { useRolle } from "../../lib/apper";
 import { bekreft } from "../../lib/bekreft";
 import { lagreSted, leggIListe } from "../../lib/drift";
-import { lagrePortkode, lagrePunkt, portkoderQuery, punktTekst, punktType, punktTyper, slettPunkt, visSkjulte, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
+import { lagrePunkt, punktTekst, punktType, punktTyper, slettPunkt, visSkjulte, type PunktInn, type PunktType, type StedPunkt } from "../../lib/stedsinfo";
 import type { Sted } from "../../lib/typer";
 import { appRoute } from "../../router";
 import { ErrorText, SecondaryButton, TextArea, TextButton } from "../../ui";
+import { AdkomstKort } from "./Adkomst";
 import { stederSomGeoJson } from "./felles";
 
 export function TilSjaforen({ sted }: { sted: Sted }) {
@@ -126,7 +127,7 @@ export function TilSjaforen({ sted }: { sted: Sted }) {
             </section>
           )
         )}
-        {kanKjore && <Portkode key={sted.id} stedId={sted.id} kanEndre={leder} />}
+        {kanKjore && <AdkomstKort key={`adkomst-${sted.id}`} stedId={sted.id} kanEndre={leder} />}
         <section className="rounded-card bg-surface p-4">
           <h2 className="font-semibold">Merket i kartet</h2>
           <ErrorText>{lagre.error?.message ?? slett.error?.message}</ErrorText>
@@ -284,69 +285,6 @@ function Notat({ sted }: { sted: Sted }) {
         onBlur={() => tekst.trim() !== (sted.note ?? "") && lagre.mutate(tekst.trim())}
       />
       <ErrorText>{lagre.error?.message}</ErrorText>
-    </section>
-  );
-}
-
-/** Koden er skjult til man ber om den, så den ikke står på skjermen når noen ser over skulderen. */
-function Portkode({ stedId, kanEndre }: { stedId: string; kanEndre: boolean }) {
-  const qc = useQueryClient();
-  const koder = useQuery(portkoderQuery);
-  const lagret = koder.data?.find((k) => k.site_id === stedId)?.code ?? "";
-  const [vis, setVis] = useState(false);
-  const [ny, setNy] = useState<string | null>(null);
-  const lagre = useMutation({
-    meta: { melding: "Portkoden er lagret" },
-    mutationFn: (kode: string) => lagrePortkode(stedId, kode),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["portkoder"] });
-      setNy(null);
-    },
-  });
-
-  return (
-    <section className="rounded-card bg-surface p-4">
-      <h2 className="font-semibold">Portkode</h2>
-      <p className="mt-1 text-sm text-muted">Vises bare for ledere og dem som kjører. Den er ikke med på kundesiden, i rapporter eller i eksport.</p>
-      <ErrorText>{koder.error?.message ?? lagre.error?.message}</ErrorText>
-      {ny !== null ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input
-            aria-label="Portkode"
-            value={ny}
-            autoFocus
-            autoComplete="off"
-            maxLength={100}
-            onChange={(e) => setNy(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              lagre.mutate(ny);
-            }}
-            className="tall h-12 min-w-0 flex-1 rounded-control border border-line bg-bg px-4 outline-none focus:border-text"
-          />
-          <SecondaryButton onClick={() => lagre.mutate(ny)} disabled={lagre.isPending}>
-            Lagre
-          </SecondaryButton>
-          <TextButton onClick={() => setNy(null)}>Avbryt</TextButton>
-        </div>
-      ) : lagret ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="tall min-w-0 flex-1 text-lg font-semibold break-all">{vis ? lagret : "••••"}</span>
-          <TextButton onClick={() => setVis((v) => !v)}>{vis ? "Skjul" : "Vis"}</TextButton>
-          {kanEndre && <TextButton onClick={() => setNy(lagret)}>Endre</TextButton>}
-        </div>
-      ) : (
-        koder.isSuccess &&
-        (kanEndre ? (
-          <SecondaryButton className="mt-3" onClick={() => setNy("")}>
-            <Ikon navn="pluss" />
-            Legg til kode
-          </SecondaryButton>
-        ) : (
-          <p className="mt-2">Ingen kode er lagt inn.</p>
-        ))
-      )}
     </section>
   );
 }

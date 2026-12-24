@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Kort og telefonnummer til bommen
+- «Portkode» på stedet heter nå «Adkomst». Der kan du også skrive hvilket kort som åpner, eller nummeret man må ringe.
+- Har ikke alle kortet, eller er bare noen registrert på nummeret, velger du hvem. Setter du en annen på ruta, for
+  eksempel en vikar, får du beskjed om hvilke steder hen ikke kommer inn på. Du kan velge hen likevel.
+- På turen ser sjåføren kortet og får en knapp som ringer bommen.
+
 ### Prøv den nye rutetegneren
 - Åpne en rute og trykk «Prøv ny rutetegner». Kartet er arbeidsflaten, med tre verktøy nederst: «Steder», «Vei» og
   «Område». Den gamle tegneren virker som før.

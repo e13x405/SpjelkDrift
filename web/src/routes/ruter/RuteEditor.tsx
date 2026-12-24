@@ -12,6 +12,7 @@ import { OmradeFormKart, OmradeFormPanel, omradeTekst, useOmradeForm } from "../
 import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
 import { Punktredigering } from "../../kart/Punktredigering";
+import { TilgangVarsel } from "./Tilgang";
 import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
@@ -865,6 +866,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                     <Velger etikett="Sjåfør denne natten" plassholder="Ingen" valg={sjaforer} verdi={nattSjafor} onVelg={setNattSjafor} tomValg="Ingen sjåfør" />
                     <Velger etikett="Maskin denne natten" plassholder="Ingen" valg={maskinValg} verdi={nattMaskin} onVelg={setNattMaskin} tomValg="Ingen maskin" />
                   </div>
+                  <TilgangVarsel steder={valgte} id={nattSjafor} navn={sjaforer.find((s) => s.id === nattSjafor)?.navn} />
                   <ErrorText>{nyttBytte.error?.message ?? fjernBytte.error?.message}</ErrorText>
                   <SecondaryButton onClick={() => nyttBytte.mutate()} disabled={!nattDato || nyttBytte.isPending}>
                     Lagre bytte
@@ -951,6 +953,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                 </div>
               )}
             <Velger etikett="Fast sjåfør" plassholder="Søk person" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} tomValg="Ingen fast sjåfør" />
+            <TilgangVarsel steder={valgte} id={sjafor} navn={sjaforer.find((s) => s.id === sjafor)?.navn} />
             <div>
               {rekkefolge.length === 0 ? (
                 !meny && <Empty>Trykk «Legg til», eller på et sted i kartet.</Empty>

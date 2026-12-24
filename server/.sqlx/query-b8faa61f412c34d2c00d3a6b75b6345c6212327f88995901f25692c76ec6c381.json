@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO site_access_people (site_id, organization_id, user_id)\n             SELECT $1, $2, m.user_id FROM memberships m WHERE m.organization_id = $2 AND m.user_id = ANY($3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b8faa61f412c34d2c00d3a6b75b6345c6212327f88995901f25692c76ec6c381"
+}

@@ -19,6 +19,7 @@ import { PunktIkon } from "../../components/StedPunkter";
 import { punkterPaa, punktType } from "../../lib/stedsinfo";
 import { ring, somKontakt } from "../../lib/ring";
 import { Segment } from "../../components/Segment";
+import { utenTilgang } from "../../components/Adkomst";
 import { Knapp } from "../../components/Knapp";
 import * as runde from "../../lib/runde";
 import { useMeg } from "../../lib/useMeg";
@@ -29,7 +30,7 @@ type Objekt = Schemas["Objekt"];
 export default function Sted() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { c, radius, size, scheme } = useTheme();
-  const { steder, portkoder } = useTur();
+  const { steder, adkomst } = useTur();
   const { oppgaver } = useOppgaver();
   // Oppgaver, objekter, kontroll og avvik hører til appen Bygg. Med bare Sesong er stedet adresse, merknad og vei dit.
   const { org, modul, kanKjore } = useMeg();
@@ -40,7 +41,7 @@ export default function Sted() {
   const [bygget, setBygget] = useState<runde.Bygget | null>(null);
   const [paagar, setPaagar] = useState<runde.LokalRunde | null>(null);
   const sted = steder.find((s) => s.id === id);
-  const kode = portkoder[id];
+  const inngang = adkomst[id];
   const kontakt = somKontakt(sted);
   // Kartet viser også fartshumpene fra Vegvesenet. Listen har det noen har lagt inn eller sett over.
   const merket = punkterPaa(sted).filter((p) => p.confirmed !== false);
@@ -114,12 +115,32 @@ export default function Sted() {
           </Pressable>
         )}
 
-        {!!kode && (
+        {!!inngang?.code && (
           <View style={rad}>
             <Ikon navn="lås" farge={c.muted} str={22} />
             <Text style={{ color: c.text, fontSize: 17, flex: 1 }}>Portkode</Text>
-            <Text selectable style={{ color: c.text, fontSize: 20, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{kode}</Text>
+            <Text selectable style={{ color: c.text, fontSize: 20, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{inngang.code}</Text>
           </View>
+        )}
+        {!!inngang?.card && (
+          <View style={rad}>
+            <Ikon navn="lås" farge={c.muted} str={22} />
+            <Text style={{ color: c.text, fontSize: 17 }}>Kort</Text>
+            <Text selectable style={{ color: c.text, fontSize: 17, fontWeight: "600", flex: 1, textAlign: "right" }}>{inngang.card}</Text>
+          </View>
+        )}
+        {!!inngang?.phone && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Ring ${inngang.phone} for å åpne`} onPress={() => ring(inngang.phone!)} style={rad}>
+            <Ikon navn="telefon" farge={c.muted} str={22} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: "600" }}>Ring for å åpne</Text>
+              <Text style={{ color: c.muted, fontSize: 15 }}>{inngang.phone}</Text>
+            </View>
+            <Text style={{ color: c.link, fontSize: 16, fontWeight: "600" }}>Ring</Text>
+          </Pressable>
+        )}
+        {inngang && utenTilgang(inngang) && (
+          <Text style={{ color: c.warn, fontSize: 15, paddingHorizontal: 4 }}>Du står ikke på listen over dem som har tilgang. Snakk med lederen før du kjører.</Text>
         )}
 
         {merket.length > 0 && (

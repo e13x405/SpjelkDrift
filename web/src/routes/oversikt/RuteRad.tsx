@@ -8,6 +8,7 @@ import { visMinutter } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { Rute } from "../../lib/typer";
 import { hentRute } from "../kunder/leggPaRute";
+import { TilgangVarsel, useTilgang } from "../ruter/Tilgang";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
 import { Segmenter, Velger } from "../../Velger";
 
@@ -82,13 +83,15 @@ export function RuteRad({ rute, leder }: { rute: Rute; leder: boolean }) {
 
 export function ByttSjafor({ rute, lukk }: { rute: Rute; lukk: () => void }) {
   const sjaforer = useSjaforer();
+  const tilgang = useTilgang();
   const [naar, setNaar] = useState<Naar>("idag");
   const [sjafor, setSjafor] = useState((rute.assignment_for_date ?? rute.assignment).user_id ?? "");
   const sett = useSettSjafor();
   const dato = naar === "fast" ? null : isoDato(plussDager(new Date(), naar === "idag" ? 0 : 1));
   return (
     <div className="space-y-3 px-4 pt-1 pb-4">
-      <Velger etikett="Sjåfør" plassholder="Søk person" tomValg="Ingen sjåfør" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} />
+      <Velger etikett="Sjåfør" plassholder="Søk person" tomValg="Ingen sjåfør" valg={tilgang.merk(sjaforer, rute.site_ids)} verdi={sjafor} onVelg={setSjafor} />
+      <TilgangVarsel steder={rute.site_ids} id={sjafor} navn={sjaforer.find((s) => s.id === sjafor)?.navn} />
       <Segmenter
         etikett="Når gjelder det"
         valg={[

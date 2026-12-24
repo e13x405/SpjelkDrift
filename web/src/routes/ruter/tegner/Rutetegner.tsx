@@ -26,6 +26,7 @@ import { ErrorText, Laster, PrimaryButton, TextButton } from "../../../ui";
 import { Velger } from "../../../Velger";
 import { stedGeometri } from "../../steder/felles";
 import { useKjorevei } from "../kjorevei";
+import { TilgangVarsel } from "../Tilgang";
 import { Kartflate, Veihandtak, type Verktoy } from "./Kartflate";
 import { NyttSkjema, type Utkast } from "./NyttSkjema";
 import {
@@ -668,6 +669,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
         <div className={"space-y-3 border-t border-line p-4 " + gjem}>
           <div className="max-lg:hidden"><ErrorText>{lagre.error?.message}</ErrorText></div>
           <Velger etikett="Fast sjåfør" plassholder="Søk person" valg={sjaforer} verdi={sjafor} onVelg={setSjafor} tomValg="Ingen fast sjåfør" />
+          <TilgangVarsel steder={synlige.flatMap((s) => (s.type === "sted" ? [s.key] : []))} id={sjafor} navn={sjaforer.find((s) => s.id === sjafor)?.navn} />
           <div className="flex gap-2">
             {rute && (
               <Link to="/ruter/$id" params={{ id: rute.id }} className="inline-flex h-14 shrink-0 items-center rounded-control border border-line px-4 font-medium hover:bg-raised">
