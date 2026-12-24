@@ -4,6 +4,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Brøyting eller strøing per kunde
+- «Skal ha» øverst på kunden sier om det skal brøytes, strøs eller begge deler. Trykk på det for å endre. Uten valg er
+  det begge deler, som før.
+- Et sted kan ha noe annet enn resten av kunden. Det velges på stedet.
+- Når sjåføren velger brøyting eller strøing, er bare stedene som skal ha det, med på turen. Hjem, turloggen, utkall og
+  hjelp til en kollega teller de samme stedene.
+
 ### Ny innlogging i appen
 - Innloggingen, låseskjermen og «Velg ditt eget passord» har fått samme utseende som på web.
 - Koden fra autentiseringsappen har fått sitt eget steg, og sendes av seg selv når alle seks sifrene er skrevet.

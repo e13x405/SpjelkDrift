@@ -9,7 +9,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Ikon } from "../../ikoner";
 import { aktivTurQuery, ruterDatoQuery, stederQuery, turloggQuery } from "../../lib/drift";
 import type { Stedkart } from "../../lib/rute";
-import { aktivitetNavn, grunnNavn, klokke, visMinutter } from "../../lib/tekst";
+import { aktivitetNavn, arbeidMerke, grunnNavn, klokke, visMinutter } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { Rute, Sted, Tur, TurOppsummering } from "../../lib/typer";
 import { utkallQuery } from "../../lib/utkall";
@@ -131,7 +131,7 @@ function MinRute({ rute, tur, steder, klar, skalStartes }: { rute: Rute | null; 
     ? tur.stops.map((s) => ({ id: s.site_id, navn: s.name, adresse: s.address, tilstand: tilstand(s) }))
     : rute!.site_ids.flatMap((id) => {
         const s = steder.get(id);
-        return s ? [{ id, navn: s.name, adresse: s.address, tilstand: null }] : [];
+        return s ? [{ id, navn: s.name, adresse: [arbeidMerke(s), s.address].filter(Boolean).join(" · "), tilstand: null }] : [];
       });
   return (
     <section aria-label={rute?.name ?? "Turen din"} className="space-y-3">

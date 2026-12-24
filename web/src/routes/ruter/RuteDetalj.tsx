@@ -5,7 +5,7 @@ import { Ikon } from "../../ikoner";
 import { bekreft } from "../../lib/bekreft";
 import { visMeter } from "../../lib/geo";
 import { avstandTil, naermesteRuter, stedPunkt, type Stedkart } from "../../lib/rute";
-import { sistTekst, visMinutter } from "../../lib/tekst";
+import { arbeidMerke, sistTekst, visMinutter } from "../../lib/tekst";
 import type { LiveTur, Rute, Sted } from "../../lib/typer";
 import { ErrorText, hovedKnappKlasse, SecondaryButton, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
@@ -53,6 +53,10 @@ export function RuteDetalj({
     `${r.site_ids.length} ${r.site_ids.length === 1 ? "sted" : "steder"}`,
     e.sites_with_time > 0 && e.sites_with_time === e.sites_total && `ca. ${visMinutter(e.minutes)}`,
   ].filter(Boolean);
+  // Skal noen steder bare ha det ene, er ruta ulik fra tur til tur.
+  const med = (a: "broyting" | "stroing") => r.site_ids.filter((id) => ["begge", a].includes(steder.get(id)?.effective_work ?? "begge")).length;
+  const [broytes, stros] = [med("broyting"), med("stroing")];
+  const ulik = broytes < r.site_ids.length || stros < r.site_ids.length;
   const kjort = new Map((tur?.stops ?? []).map((s) => [s.site_id, s]));
   const naer = leder
     ? utenRute
@@ -73,6 +77,11 @@ export function RuteDetalj({
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight break-words">{r.name}</h1>
             <p className="tall text-muted">{om.join(" · ")}</p>
+            {ulik && (
+              <p className="tall text-sm text-muted">
+                {broytes} brøytes · {stros} strøs
+              </p>
+            )}
             {sist && !tur && (
               <Link to="/turlogg" search={{ rute: r.id }} className="tall text-sm text-link hover:underline">
                 Sist kjørt {sistTekst(sist)}
@@ -242,7 +251,7 @@ function StedRad({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{s.name}</span>
-          {s.customer_name && <span className="block truncate text-sm text-muted">{s.customer_name}</span>}
+          {(s.customer_name || arbeidMerke(s)) && <span className="block truncate text-sm text-muted">{[arbeidMerke(s), s.customer_name].filter(Boolean).join(" · ")}</span>}
         </span>
         <span className="tall shrink-0 text-sm text-muted">{stopp?.here ? "Er her nå" : ferdig ? <span className="sr-only">Kjørt</span> : min ? visMinutter(min) : ""}</span>
       </button>

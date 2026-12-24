@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cr.callout_id, cr.route_id, r.name, cr.user_id, u.name AS \"user_name?\",\n                  (SELECT count(*) FROM route_sites rs\n                     JOIN sites s ON s.id = rs.site_id\n                     LEFT JOIN customers k ON k.id = s.customer_id\n                    WHERE rs.route_id = r.id AND work_includes(site_work(s.work, k.work), c.activity)) AS \"site_count!\",\n                  t.id AS \"trip_id?\", t.user_id AS \"trip_user_id?\", t.user_name AS \"trip_user_name?\",\n                  t.started_at AS \"trip_started?\", t.ended_at AS \"trip_ended?\"\n             FROM callout_routes cr\n             JOIN callouts c ON c.id = cr.callout_id\n             JOIN routes r ON r.id = cr.route_id\n             LEFT JOIN users u ON u.id = cr.user_id\n             -- Ruten er kjørt av den som startet på den, også om det var en annen enn den som ble spurt. En sjåfør\n             -- som kjører uten å ha valgt rute, er trolig på den han ble kalt ut til.\n             LEFT JOIN LATERAL (\n                 SELECT t.id, t.user_id, tu.name AS user_name, t.started_at, t.ended_at\n                   FROM trips t JOIN users tu ON tu.id = t.user_id\n                  WHERE (t.route_id = cr.route_id OR (t.route_id IS NULL AND t.user_id = cr.user_id))\n                    AND (t.ended_at IS NULL OR t.ended_at > c.created_at)\n                    AND t.started_at > c.created_at - make_interval(hours => $3)\n                    AND t.started_at < GREATEST(c.created_at, c.start_at) + make_interval(hours => $3)\n                  ORDER BY (t.route_id IS NOT NULL) DESC, (t.ended_at IS NULL) DESC, t.started_at DESC LIMIT 1) t ON true\n            WHERE cr.callout_id = ANY($1) AND ($2::uuid IS NULL OR cr.user_id = $2)\n            ORDER BY r.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "callout_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "route_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "user_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "site_count!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "trip_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 7,
+        "name": "trip_user_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 8,
+        "name": "trip_user_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "trip_started?",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 10,
+        "name": "trip_ended?",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "8d6b76cde5f9a3f2bc12ca130bff1b8205c223a3a761f4283ce2cd9406aa76d2"
+}

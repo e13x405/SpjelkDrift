@@ -7,7 +7,7 @@ import { Adressesok } from "../../kart/Adressesok";
 import { useApper } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { alleKunderQuery, avtalerQuery, kunderQuery, lagreKunde, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
-import { linjeTekst, ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
+import { arbeidMerke, linjeTekst, ruteTekst, sistTekst, stedTypeNavn } from "../../lib/tekst";
 import type { Avtale, Kunde as KundeT, Sted } from "../../lib/typer";
 import { kundeRoute } from "../../router";
 import { Badge, Card, Empty, ErrorText, Field, hovedKnappKlasse, Laster, MedSidekolonne, PageHeader, PrimaryButton, SecondaryButton, Switch, Telefon, TextArea, TextButton, Tom, Utvid } from "../../ui";
@@ -20,6 +20,7 @@ import { Historikk } from "../Historikk";
 import { invitasjonerQuery, medlemmerQuery } from "../../lib/brukere";
 import { Inviter } from "../Brukere";
 import { Valgknapper } from "../../Velger";
+import { KundeArbeid } from "./Arbeid";
 import { AvtaleDokumenter } from "./AvtaleDokumenter";
 import { AvtaleEditor } from "./AvtaleEditor";
 import { kundeTyper } from "./felles";
@@ -40,7 +41,7 @@ export function Kunde() {
 
 function KundeSide({ kunde }: { kunde: KundeT | null }) {
   const navigate = useNavigate();
-  const { penger } = useApper();
+  const { penger, sesong } = useApper();
   const queryClient = useQueryClient();
   const steder = useQuery(stederQuery);
   const avtaler = useQuery(avtalerQuery);
@@ -148,10 +149,19 @@ function KundeSide({ kunde }: { kunde: KundeT | null }) {
       <PageHeader over={tilListen} title={kunde.name}>
         <SecondaryButton onClick={() => setEndrer(true)}>Endre kunden</SecondaryButton>
       </PageHeader>
-      {avtalt && (
-        <p>
-          <span className="text-muted">Avtalt:</span> {avtalt}
-        </p>
+      {(avtalt || sesong) && (
+        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
+          {avtalt && (
+            <span>
+              <span className="text-muted">Avtalt:</span> {avtalt}
+            </span>
+          )}
+          {sesong && (
+            <span>
+              <span className="mr-1 text-muted">Skal ha:</span> <KundeArbeid kunde={kunde} />
+            </span>
+          )}
+        </div>
       )}
       <MedSidekolonne
         side={
@@ -260,7 +270,7 @@ function KundensSteder({ kunde, steder, lastet }: { kunde: KundeT; steder: Sted[
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{s.name}</span>
                   <span className="block truncate text-sm text-muted">
-                    {stedTypeNavn(s.kind)}
+                    {[stedTypeNavn(s.kind), s.effective_work !== kunde.work && (arbeidMerke(s) ?? "Brøyting og strøing")].filter(Boolean).join(" · ")}
                     {ruter.isSuccess && (mine.length > 0 ? ` · ${ruteTekst(mine)}` : <span className="text-warn"> · Ikke på rute</span>)}
                   </span>
                 </span>

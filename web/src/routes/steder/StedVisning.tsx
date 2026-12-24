@@ -9,10 +9,11 @@ import { StedMerker } from "../../kart/StedMerker";
 import { useApper, useByggtillegg, useRolle } from "../../lib/apper";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { avtalerQuery, ruterQuery } from "../../lib/drift";
-import { sistTekst, stedMal, stedTypeNavn, visMinutter } from "../../lib/tekst";
+import { arbeidMerke, sistTekst, stedMal, stedTypeNavn, visMinutter } from "../../lib/tekst";
 import type { Sted } from "../../lib/typer";
 import { ErrorText, MedSidekolonne, PageHeader, SecondaryButton, Telefon } from "../../ui";
 import { Historikk } from "../Historikk";
+import { StedArbeid } from "../kunder/Arbeid";
 import { useLeggPaRute } from "../kunder/leggPaRute";
 import { BrannvernPanel } from "./BrannvernPanel";
 import { ByggetPanel } from "./ByggetPanel";
@@ -97,6 +98,7 @@ export function StedVisning({ sted, fane: valgtFane, endre }: { sted: Sted; fane
 
 function Fakta({ sted }: { sted: Sted }) {
   const { leder } = useRolle();
+  const { sesong } = useApper();
   const avtaler = useQuery({ ...avtalerQuery, enabled: leder });
   const ruter = useQuery(ruterQuery);
   const legg = useLeggPaRute();
@@ -108,6 +110,7 @@ function Fakta({ sted }: { sted: Sted }) {
   const rader: [string, ReactNode][] = [
     ["Sist brøytet", <span className="font-semibold">{sted.last_done_at ? sistTekst(sted.last_done_at, true).replace(/^i/, "I") : "Ikke ennå"}</span>],
     ["Avtalt", avtalt ?? (avtaler.isSuccess && sted.customer_id ? mangler("Mangler avtale") : null)],
+    ["Skal ha", sesong && (leder && !sted.archived ? <StedArbeid sted={sted} /> : arbeidMerke(sted))],
     [
       "Rute",
       mine.length > 0 ? (

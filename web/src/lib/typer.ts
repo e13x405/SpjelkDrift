@@ -17,6 +17,8 @@ export type Sted = Svar<"/api/steder", "get">[number];
 export type StedInn = Body<"/api/steder", "post">;
 export type StedType = Sted["kind"];
 export type Kunde = Svar<"/api/kunder", "get">[number];
+/** Hva som skal gjøres hos kunden eller på stedet: brøyting, strøing eller begge deler. */
+export type Arbeid = Kunde["work"];
 export type KundeInn = Body<"/api/kunder", "post">;
 export type Rute = Svar<"/api/sesongdrift/ruter", "get">[number];
 export type RuteInn = Body<"/api/sesongdrift/ruter", "post">;

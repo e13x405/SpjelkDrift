@@ -14,6 +14,7 @@ use crate::{
     audit,
     auth::OrgContext,
     error::{AppError, AppResult, ErrorBody},
+    kinds::TripActivity,
     modules::Module,
     push,
 };
@@ -28,6 +29,8 @@ pub struct Colleague {
     /// Steder på ruten ingen har gjort eller vært innom.
     pub remaining: i64,
     pub total: i64,
+    /// Det kollegaen gjør på turen. Hjelperen gjør det samme, så de har de samme stedene.
+    pub activity: Option<TripActivity>,
     /// Din forespørsel til denne turen: venter, godtatt eller avslatt.
     pub request: Option<String>,
 }
@@ -54,14 +57,15 @@ pub async fn overview(State(state): State<AppState>, ctx: OrgContext) -> AppResu
     ctx.require_module(Module::Sesongdrift)?;
     ctx.require_driver()?;
     let mut tx = ctx.begin(&state.pool).await?;
-    let colleagues = sqlx::query_as!(
-        Colleague,
+    let colleagues = sqlx::query!(
         r#"SELECT t.id AS trip_id, t.user_id, u.name AS user_name, r.id AS route_id, r.name AS route_name,
-                  (SELECT count(*) FROM route_sites rs WHERE rs.route_id = r.id
+                  (SELECT count(*) FROM trip_route_sites rs WHERE rs.trip_id = t.id
                       AND NOT EXISTS (SELECT 1 FROM site_visits v JOIN trips g ON g.id = v.trip_id
                                        WHERE v.site_id = rs.site_id AND (g.id = t.id OR g.helps_trip_id = t.id)
                                          AND (v.status IS NOT NULL OR v.arrived_at IS NOT NULL))) AS "remaining!",
-                  (SELECT count(*) FROM route_sites rs WHERE rs.route_id = r.id) AS "total!",
+                  (SELECT count(*) FROM trip_route_sites rs WHERE rs.trip_id = t.id) AS "total!",
+                  (SELECT a.activity FROM trip_activities a WHERE a.trip_id = t.id
+                    ORDER BY a.started_at DESC LIMIT 1) AS activity,
                   (SELECT h.status FROM trip_helpers h WHERE h.trip_id = t.id AND h.user_id = $1) AS request
              FROM trips t
              JOIN users u ON u.id = t.user_id
@@ -72,7 +76,22 @@ pub async fn overview(State(state): State<AppState>, ctx: OrgContext) -> AppResu
         ctx.user.id,
     )
     .fetch_all(&mut *tx)
-    .await?;
+    .await?
+    .into_iter()
+    .map(|r| {
+        Ok(Colleague {
+            trip_id: r.trip_id,
+            user_id: r.user_id,
+            user_name: r.user_name,
+            route_id: r.route_id,
+            route_name: r.route_name,
+            remaining: r.remaining,
+            total: r.total,
+            activity: r.activity.as_deref().map(TripActivity::from_db).transpose()?,
+            request: r.request,
+        })
+    })
+    .collect::<AppResult<Vec<_>>>()?;
     let requests = sqlx::query_as!(
         HelpRequest,
         r#"SELECT h.id, u.name AS user_name

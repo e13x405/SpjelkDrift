@@ -181,18 +181,18 @@ async fn send_ready(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
                   (rs.site_id IS NOT NULL) AS "on_route!",
                   COALESCE(v.status = 'ferdig', false) AS "done!",
                   v.status_at AS "status_at?", (v.arrived_at IS NOT NULL) AS "seen!",
-                  COALESCE(v.message_queued_at > now() - make_interval(mins => $3), false) AS "fresh!",
+                  COALESCE(v.message_queued_at > now() - make_interval(mins => $2), false) AS "fresh!",
                   COALESCE(v.status = 'ferdig' AND v.message_queued_at IS NOT NULL AND v.message_id IS NULL
                            AND v.notified_at IS NULL AND v.resolved_at IS NULL
-                           AND v.status_at > now() - make_interval(hours => $4)
+                           AND v.status_at > now() - make_interval(hours => $3)
                            AND NOT COALESCE(o.told, false), false) AS "ready!",
-                  COALESCE(m.created_at > now() - make_interval(hours => $5)
+                  COALESCE(m.created_at > now() - make_interval(hours => $4)
                            AND v.status IS DISTINCT FROM 'ferdig'
                            AND NOT COALESCE(o.done_together, false), false) AS "retracted!",
                   COALESCE(o.done, false) AS "done_elsewhere!"
              FROM sites s
              JOIN customers c ON c.id = s.customer_id
-             LEFT JOIN route_sites rs ON rs.site_id = s.id AND rs.route_id = $2
+             LEFT JOIN trip_route_sites rs ON rs.site_id = s.id AND rs.trip_id = $1
              LEFT JOIN site_visits v ON v.site_id = s.id AND v.trip_id = $1
              LEFT JOIN visit_messages m ON m.id = v.message_id
              -- Samme sted på andre turer i natt. `together`: turen gikk samtidig med denne. En ny runde senere på
@@ -208,13 +208,12 @@ async fn send_ready(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
                             JOIN trips g ON g.id = ov.trip_id
                             JOIN trips t ON t.id = $1
                            WHERE ov.site_id = s.id AND ov.trip_id <> $1
-                             AND ov.status_at > now() - make_interval(hours => $4)) x
+                             AND ov.status_at > now() - make_interval(hours => $3)) x
              ) o ON true
             WHERE c.notify_visits AND c.archived_at IS NULL AND s.archived_at IS NULL
               AND (rs.site_id IS NOT NULL OR v.site_id IS NOT NULL)
             ORDER BY rs.position NULLS LAST, v.status_at, s.name"#,
         trip_id,
-        trip.route_id,
         DELAY_MINUTES,
         MAX_AGE_HOURS,
         CORRECTION_HOURS,
@@ -249,7 +248,7 @@ async fn send_ready(tx: &mut Tx, org_id: Uuid, trip_id: Uuid) -> AppResult<()> {
     let ended = trip.ended_at.is_some();
     let checks = sjekk::load(tx, &[trip_id]).await?;
     // Statusen her er også kollegaens, så et sted hen har gjort ikke er noe vi venter på.
-    let status: HashMap<Uuid, StopStatus> = turer::stops(tx, trip_id, trip.route_id)
+    let status: HashMap<Uuid, StopStatus> = turer::stops(tx, trip_id)
         .await?
         .into_iter()
         .map(|s| (s.site_id, s.status))
@@ -622,7 +621,7 @@ pub async fn public_page(State(state): State<AppState>, Path(token): Path<String
     let trips: Vec<Uuid> = rows.iter().filter_map(|r| r.other_trip).chain([trip.id]).collect();
     let checks = sjekk::load(&mut tx, &trips).await?;
     let own: HashMap<Uuid, _> = rows.into_iter().map(|r| (r.id, r)).collect();
-    let sites = turer::stops(&mut tx, trip.id, trip.route_id)
+    let sites = turer::stops(&mut tx, trip.id)
         .await?
         .into_iter()
         .filter_map(|s| {

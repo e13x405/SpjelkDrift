@@ -237,7 +237,7 @@ pub async fn get(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Js
                   (SELECT max(COALESCE(v.status_at, v.left_at)) FROM site_visits v
                     WHERE v.site_id = s.id AND v.status IS DISTINCT FROM 'hoppet_over'
                       AND (v.status = 'ferdig' OR v.left_at IS NOT NULL)) AS last_done_at,
-                  EXISTS (SELECT 1 FROM trips t JOIN route_sites rs ON rs.route_id = t.route_id
+                  EXISTS (SELECT 1 FROM trips t JOIN trip_route_sites rs ON rs.trip_id = t.id
                            WHERE rs.site_id = s.id AND t.ended_at IS NULL
                              AND t.started_at > now() - interval '12 hours'
                              AND NOT EXISTS (SELECT 1 FROM site_visits v

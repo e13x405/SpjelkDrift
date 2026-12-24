@@ -144,13 +144,12 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
     )
     .fetch_all(&mut *tx)
     .await?;
-    let route_ids: Vec<Uuid> = rows.iter().filter_map(|r| r.route_id).collect();
     let trip_ids: Vec<Uuid> = rows.iter().map(|r| r.trip_id).collect();
-    // Rutens steder med vanlig tid: satt for hånd, ellers typisk tid fra turene (som i ruteeditoren).
-    let mut route_sites: HashMap<Uuid, HashMap<Uuid, Option<f64>>> = HashMap::new();
+    // Turens steder på ruta med vanlig tid: satt for hånd, ellers typisk tid fra turene (som i ruteeditoren).
+    let mut trip_sites: HashMap<Uuid, HashMap<Uuid, Option<f64>>> = HashMap::new();
     for r in sqlx::query!(
-        r#"SELECT rs.route_id, rs.site_id, COALESCE(s.plan_minutes::float8, tt.typical) AS minutes
-             FROM route_sites rs
+        r#"SELECT rs.trip_id AS "trip_id!", rs.site_id AS "site_id!", COALESCE(s.plan_minutes::float8, tt.typical) AS minutes
+             FROM trip_route_sites rs
              JOIN sites s ON s.id = rs.site_id
              LEFT JOIN LATERAL (
                  SELECT CASE WHEN count(*) >= 2 THEN percentile_cont(0.5) WITHIN GROUP (ORDER BY x.sek) / 60.0 END AS typical
@@ -161,13 +160,13 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
                           ORDER BY v.arrived_at DESC
                           LIMIT 10) x
              ) tt ON true
-            WHERE rs.route_id = ANY($1)"#,
-        &route_ids,
+            WHERE rs.trip_id = ANY($1)"#,
+        &trip_ids,
     )
     .fetch_all(&mut *tx)
     .await?
     {
-        route_sites.entry(r.route_id).or_default().insert(r.site_id, r.minutes);
+        trip_sites.entry(r.trip_id).or_default().insert(r.site_id, r.minutes);
     }
     // Så lang tid ruten vanligvis tar, fra start til siste sted er ferdig: medianen av de ti siste turene der minst
     // 80 % av dagens steder ble kjørt, med samme aktivitet og uten hjelp fra en kollega.
@@ -180,7 +179,7 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
                    FROM (SELECT EXTRACT(EPOCH FROM (max(GREATEST(v.left_at, v.status_at)) - p.started_at))::float8 / 60 AS minutes
                            FROM trips p
                            JOIN site_visits v ON v.trip_id = p.id
-                           JOIN route_sites rs ON rs.route_id = p.route_id AND rs.site_id = v.site_id
+                           JOIN trip_route_sites rs ON rs.trip_id = t.id AND rs.site_id = v.site_id
                           WHERE p.route_id = t.route_id AND p.ended_at IS NOT NULL AND p.started_at < t.started_at
                             AND p.helps_trip_id IS NULL
                             AND NOT EXISTS (SELECT 1 FROM trips h WHERE h.helps_trip_id = p.id)
@@ -188,7 +187,7 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
                                 IS NOT DISTINCT FROM
                                 (SELECT a.activity FROM trip_activities a WHERE a.trip_id = t.id ORDER BY a.started_at LIMIT 1)
                           GROUP BY p.id
-                         HAVING count(*) * 5 >= 4 * (SELECT count(*) FROM route_sites a WHERE a.route_id = t.route_id)
+                         HAVING count(*) * 5 >= 4 * (SELECT count(*) FROM trip_route_sites a WHERE a.trip_id = t.id)
                           ORDER BY p.started_at DESC
                           LIMIT 10) y
                   WHERE y.minutes BETWEEN 5 AND 960
@@ -205,8 +204,8 @@ pub async fn live(State(state): State<AppState>, ctx: OrgContext) -> AppResult<J
     let now = Utc::now();
     let mut trips = Vec::with_capacity(rows.len());
     for r in rows {
-        let stops = super::turer::stops(&mut tx, r.trip_id, r.route_id).await?;
-        let on_route = r.route_id.and_then(|id| route_sites.get(&id));
+        let stops = super::turer::stops(&mut tx, r.trip_id).await?;
+        let on_route = trip_sites.get(&r.trip_id);
         let fresh = r
             .position_at
             .is_some_and(|p| now - p < Duration::minutes(FRESH_POSITION_MIN));

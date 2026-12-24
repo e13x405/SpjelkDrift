@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AktivitetValg } from "../components/AktivitetValg";
 import { Knapp } from "../components/Knapp";
 import { Tom } from "../components/Liste";
 import { Profilbilde } from "../components/Profilbilde";
@@ -61,7 +60,8 @@ export default function Kolleger() {
     if (!rute) return setFeil("Ruta er ikke hentet ennå. Vent litt og prøv igjen.");
     if (!(await klarTilStart())) return;
     setOpptatt(true);
-    const melding = await start(rute, undefined, { tripId: k.trip_id, navn: k.user_name.split(" ")[0] });
+    // Hjelperen gjør samme jobb som kollegaen, ellers blir det andre steder på turen.
+    const melding = await start(rute, undefined, { tripId: k.trip_id, navn: k.user_name.split(" ")[0] }, { jobb: k.activity ?? undefined });
     setOpptatt(false);
     if (melding) setFeil(melding);
     else router.dismissTo(turskjerm);
@@ -75,7 +75,6 @@ export default function Kolleger() {
         {feil && <Text style={{ color: c.crit, fontSize: 15 }}>{feil}</Text>}
         {tur && <Text style={{ color: c.muted, fontSize: 15 }}>Avslutt turen din før du hjelper en annen.</Text>}
         {kolleger?.length === 0 && <Tom ikon="person" tittel="Ingen andre er ute" tekst="Er en kollega ute på en rute, kan du ta noen av stedene." />}
-        {!tur && kolleger?.some((k) => k.request === "godtatt") && <AktivitetValg />}
         {kolleger?.map((k) => (
           <View key={k.trip_id} style={[styles.kort, { backgroundColor: c.surface, borderColor: c.line, borderCurve: "continuous", borderRadius: radius.card }]}>
             <View style={styles.hvem}>

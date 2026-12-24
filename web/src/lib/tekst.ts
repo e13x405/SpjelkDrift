@@ -1,5 +1,5 @@
 // Visningstekster for verdier fra API-et.
-import type { Avtalelinje, Sted, StedType, Tur } from "./typer";
+import type { Arbeid, Avtalelinje, Sted, StedType, Tur } from "./typer";
 import { visAreal, visMeter } from "./geo";
 
 export const stedTyper: { verdi: StedType; navn: string }[] = [
@@ -9,6 +9,11 @@ export const stedTyper: { verdi: StedType; navn: string }[] = [
   { verdi: "privat", navn: "Privat innkjørsel" },
   { verdi: "annet", navn: "Annet" },
 ];
+
+export const arbeidNavn: Record<Arbeid, string> = { begge: "Brøyting og strøing", broyting: "Bare brøyting", stroing: "Bare strøing" };
+
+/** «Bare strøing» der det skiller seg ut. Begge deler er det vanlige og sies ikke. */
+export const arbeidMerke = (s: Sted) => (s.effective_work === "begge" ? null : arbeidNavn[s.effective_work]);
 
 export const stedTypeNavn = (k: StedType) => stedTyper.find((t) => t.verdi === k)?.navn ?? k;
 
