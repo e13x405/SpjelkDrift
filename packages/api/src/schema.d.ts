@@ -6634,21 +6634,18 @@ export interface components {
             date: string;
         };
         RouteRoad: {
-            /**
-             * @description GeoJSON LineString, eller MultiLineString for et veifelt. Et område er Polygon, eller MultiPolygon når det
-             *     har flere frittstående former.
-             */
+            /** @description GeoJSON LineString, eller MultiLineString for et veifelt. */
             geometry: unknown;
             /** Format: uuid */
             id: string;
-            /** @description «jobb», «transport» eller «omrade». */
+            /** @description «jobb» eller «transport». Et område er et sted, ikke en veirode. */
             kind: string;
             name?: string | null;
         };
         RouteRoadInput: {
-            /** @description GeoJSON LineString eller MultiLineString. For et område: Polygon eller MultiPolygon. */
+            /** @description GeoJSON LineString eller MultiLineString. */
             geometry: unknown;
-            /** @description «jobb», «transport» eller «omrade». */
+            /** @description «jobb» eller «transport». Et område er et sted, ikke en veirode. */
             kind: string;
             name?: string | null;
         };

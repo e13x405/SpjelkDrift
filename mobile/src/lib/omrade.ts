@@ -1,14 +1,12 @@
-// Områder som er tegnet på et sted eller i ruta (parkeringsplass, gårdsplass): er bilen inne på området, hvor
+// Steder som er tegnet som et område (parkeringsplass, gårdsplass): er bilen inne på området, hvor
 // langt er det til kanten, og hvor skal kartet stå. Rene funksjoner uten native moduler.
+import type { Rute, Sted } from "./sesongdrift";
 import { meter } from "./sporfilter";
 
 type Punkt = { lat: number; lon: number };
 /** GeoJSON-ringer: den ytre først, så øyer som ikke skal brøytes. */
 export type Ringer = number[][][];
-export type Omrade = { id: string; navn: string | null; siteId: string | null; veiId: string | null; flater: Ringer[] };
-
-/** Et område uten eget sted regnes til stedet som ligger inne på det, eller så nært kanten. */
-const HORER_TIL_M = 30;
+export type Omrade = { id: string; navn: string | null; siteId: string; flater: Ringer[] };
 
 const RAD = Math.PI / 180;
 const M_PER_GRAD = 111_320;
@@ -67,31 +65,19 @@ export function tilTegning(p: Punkt, geometri: unknown): number | null {
   return linjer.length > 0 ? tilKant(p, linjer) : null;
 }
 
-/** Områdene på turen. Stedets egen tegning går foran et område som er tegnet i ruta. */
-export function lagOmrader(
-  stopp: (Punkt & { site_id: string; name: string })[],
-  steder: { id: string; geometry?: unknown }[],
-  veier: { id: string; name?: string | null; geometry: unknown }[],
-): Omrade[] {
+/** Områdene på turen: stedene som er tegnet som en flate. */
+export function lagOmrader(stopp: { site_id: string; name: string }[], steder: { id: string; geometry?: unknown }[]): Omrade[] {
   const geometri = new Map(steder.map((s) => [s.id, s.geometry]));
-  const ut: Omrade[] = [];
-  const uten: typeof stopp = [];
-  for (const s of stopp) {
+  return stopp.flatMap((s) => {
     const flater = flaterFra(geometri.get(s.site_id));
-    if (flater.length > 0) ut.push({ id: s.site_id, navn: s.name, siteId: s.site_id, veiId: null, flater });
-    else uten.push(s);
-  }
-  for (const v of veier) {
-    const flater = flaterFra(v.geometry);
-    if (flater.length === 0) continue;
-    const sted = uten
-      .filter((s) => !ut.some((o) => o.siteId === s.site_id))
-      .map((s) => ({ s, m: tilOmrade(s, flater) }))
-      .filter((x) => x.m <= HORER_TIL_M)
-      .sort((a, b) => a.m - b.m)[0]?.s;
-    ut.push({ id: v.id, navn: v.name ?? sted?.name ?? null, siteId: sted?.site_id ?? null, veiId: v.id, flater });
-  }
-  return ut;
+    return flater.length > 0 ? [{ id: s.site_id, navn: s.name, siteId: s.site_id, flater }] : [];
+  });
+}
+
+/** Det som tegnes på kartet for ruta: veiene i den, og stedene som er tegnet som en flate. */
+export function medOmrader(veier: Rute["roads"], siteIds: string[], steder: Pick<Sted, "id" | "name" | "geometry">[]): Rute["roads"] {
+  const flater = steder.filter((s) => siteIds.includes(s.id) && flaterFra(s.geometry).length > 0);
+  return flater.length === 0 ? veier : [...veier, ...flater.map((s) => ({ id: s.id, kind: "omrade", name: s.name, geometry: s.geometry ?? {} }))];
 }
 
 function grenser(flater: Ringer[]) {

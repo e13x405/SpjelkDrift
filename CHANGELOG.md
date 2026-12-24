@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Områder er egne steder
+- Tegner du et område i en rute, for eksempel en parkeringsplass, blir det et eget sted med navn, type og kunde. Det
+  krysses av på turen og kommer med i turlogg, turrapport og fakturagrunnlag som andre steder.
+- Områder som alt er tegnet i ruter, er gjort om til steder på samme plass i ruta. Lå området rundt et sted uten egen
+  form, har stedet fått formen. Mangler kunden, legger du den til på stedet.
+- På stedet kan du dra i hjørnene, legge til flere former og tegne øyer, slik du kunne i ruta.
+- Appen viser områdene på kartet hele turen, ikke bare når du er inne på dem.
+
 ### Roligere start av turen
 - Ruten, «Brøyt» og «Strø» ligger samlet i et panel nederst på kartet. Tegningene som beveget seg, er borte.
 - Knappene til høyre på kartet dekker ikke lenger ruten.
