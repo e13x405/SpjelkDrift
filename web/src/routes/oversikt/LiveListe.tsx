@@ -59,7 +59,7 @@ export function TurRad({ tur, hjelper, valgt, onVelg }: { tur: LiveTur; hjelper?
   );
 }
 
-function Stedene({ tur }: { tur: LiveTur }) {
+export function Stedene({ tur }: { tur: LiveTur }) {
   return (
     <div className="px-4 pt-3 pb-2">
       <p className="tall text-sm text-muted">

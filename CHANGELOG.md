@@ -10,6 +10,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Påminnelser om maskiner, timer og brannvern kommer bare når bedriften har appen de hører til.
 - Varsler om maskiner, avtaler som utløper, og hjelp på ruta kan nå åpnes på web.
 
+### Bilder åpnes på samme side
+- På web åpnes et bilde i et vindu over siden i stedet for i en ny fane. Bla mellom bildene med pilene, og lukk med
+  krysset, Esc eller et trykk utenfor.
+- Øverst står det hva bildet gjelder, sted, tid og sjåfør. Småbildene nederst gjør det lett å hoppe mellom dem.
+
 ### Områder er egne steder
 - Tegner du et område i en rute, for eksempel en parkeringsplass, blir det et eget sted med navn, type og kunde. Det
   krysses av på turen og kommer med i turlogg, turrapport og fakturagrunnlag som andre steder.
@@ -28,6 +33,13 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Et sted kan ha noe annet enn resten av kunden. Det velges på stedet.
 - Når sjåføren velger brøyting eller strøing, er bare stedene som skal ha det, med på turen. Hjem, turloggen, utkall og
   hjelp til en kollega teller de samme stedene.
+
+### Hjem på web: kartet og ett rolig panel
+- Kartet fyller hele Hjem. Når det er stille, ser du rutene med sjåføren på hver, og om dere er klare til neste snøfall.
+  Trykk på en rute, i kartet eller i lista, for å se den og bytte sjåfør.
+- Når noen er ute, viser kartet bilene, og panelet hvor mange steder som er igjen.
+- «Spill av siste brøyting» viser bilene i kartet på nytt. Dra i tidslinja for å se hvor de var når som helst.
+- «Bør ordnes» og «Kom i gang» er ett trykk unna i stedet for å ligge åpne på siden.
 
 ### Ny innlogging i appen
 - Innloggingen, låseskjermen og «Velg ditt eget passord» har fått samme utseende som på web.

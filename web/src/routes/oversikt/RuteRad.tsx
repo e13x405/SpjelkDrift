@@ -80,7 +80,7 @@ export function RuteRad({ rute, leder }: { rute: Rute; leder: boolean }) {
   );
 }
 
-function ByttSjafor({ rute, lukk }: { rute: Rute; lukk: () => void }) {
+export function ByttSjafor({ rute, lukk }: { rute: Rute; lukk: () => void }) {
   const sjaforer = useSjaforer();
   const [naar, setNaar] = useState<Naar>("idag");
   const [sjafor, setSjafor] = useState((rute.assignment_for_date ?? rute.assignment).user_id ?? "");
