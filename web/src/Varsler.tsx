@@ -15,13 +15,21 @@ function tilWeb(sti: string | null | undefined): { to: string; search?: Record<s
   if (sti === "/apne-avvik") return { to: "/avvik" };
   if (sti === "/kunde") return { to: "/kundeside" };
   if (sti === "/godkjenn-timer") return { to: "/timer" };
+  if (sti === "/oppgaver") return { to: "/oppgaver" };
+  if (sti === "/ovelse") return { to: "/brannvern" };
+  // Hjelp på ruta: turskjermen og kollegalisten finnes bare i mobilappen, men Hjem viser hvem som er ute.
+  if (sti === "/tur" || sti === "/kolleger") return { to: "/" };
+  // Sider som bare finnes på web, f.eks. /?web=/turlogg. Mobilappen åpner startsiden for dem.
+  const web = sti?.match(/^\/\?web=(\/[a-z-]+(?:\/[0-9a-f-]+)?)$/)?.[1];
+  if (web) return { to: web };
+  const maskin = sti?.match(/^\/maskin\?id=([^&#]+)/)?.[1];
+  if (maskin) return { to: "/maskiner", search: { id: maskin } };
   const m = sti?.match(/^\/([a-zæøå-]+)\/([^/?#]+)/);
   if (!m) return null;
   const [, skjerm, id] = m;
   if (skjerm === "oppgave") return { to: "/oppgaver", search: { id } };
   if (skjerm === "avvik") return { to: "/avvik", search: { id } };
   if (skjerm === "tur") return { to: "/turlogg", search: { id } };
-  if (skjerm === "maskin") return { to: "/maskiner" };
   if (skjerm === "hendelse") return { to: "/hms", search: { id } };
   if (skjerm === "utkall") return { to: "/utkall", search: { id } };
   return null;
@@ -29,9 +37,14 @@ function tilWeb(sti: string | null | undefined): { to: string; search?: Record<s
 
 /** Kort merkelapp som sier hva varselet gjelder, ut fra hvor det fører. */
 function gjelder(sti: string | null | undefined): string | null {
-  const t = sti?.match(/^\/([a-zæøå-]+)/)?.[1];
+  const t = sti?.match(/^\/(?:\?web=\/)?([a-zæøå-]+)/)?.[1];
   const navn: Record<string, string> = {
     oppgave: "Oppgave",
+    oppgaver: "Oppgaver",
+    ovelse: "Brannvern",
+    turlogg: "Turlogg",
+    kunder: "Avtale",
+    kolleger: "Tur",
     "apne-avvik": "Avvik",
     avvik: "Avvik",
     hendelse: "Hendelse",
@@ -139,7 +152,7 @@ export function Varsler({ variant }: { variant: "topp" | "meny" }) {
                       {mal && (
                         <span className="mt-1 flex items-center gap-2 text-sm text-link">
                           {type && <span className="rounded-control bg-surface px-2 py-0.5 text-xs text-muted">{type}</span>}
-                          Åpne saken ›
+                          Åpne ›
                         </span>
                       )}
                     </span>

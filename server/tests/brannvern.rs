@@ -235,7 +235,7 @@ async fn brannvern(pool: PgPool) {
 async fn paminnelse_om_brannovelse(pool: PgPool) {
     let (o, _) = org(&pool, "Troas", "admin@test.no").await;
     let bjorn = member(&pool, o, "brann@test.no", "Bjørn", "brannvernleder").await;
-    enable(&pool, o, &["brannvern"]).await;
+    enable(&pool, o, &["brannvern", "bygg"]).await;
     let app = app(pool.clone());
     let admin = login(&app, "admin@test.no").await;
     let mut steder = Vec::new();

@@ -4,7 +4,7 @@ mod common;
 
 use axum::http::StatusCode;
 use chrono::{Duration, Utc};
-use common::{app, call, login, member, org};
+use common::{app, call, enable, login, member, org};
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -151,6 +151,7 @@ async fn maskiner(pool: PgPool) {
 #[sqlx::test]
 async fn paminnelse_om_service_og_eu_kontroll(pool: PgPool) {
     let (o, _) = org(&pool, "Troas", "admin@test.no").await;
+    enable(&pool, o, &["mannskap"]).await;
     let kari_id = member(&pool, o, "kari@test.no", "Kari", "feltarbeider").await;
     let app = app(pool.clone());
     let admin = login(&app, "admin@test.no").await;
