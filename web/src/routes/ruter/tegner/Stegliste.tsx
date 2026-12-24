@@ -11,7 +11,7 @@ import { TextButton } from "../../../ui";
 import { Velger, type Valg } from "../../../Velger";
 import { erOmradeGeo, sammen, veiMeter, type Steg } from "./plan";
 
-const veiNavn = { jobb: "Vei", transport: "Kjøring", omrade: "Område" };
+const veiNavn = { jobb: "Vei", transport: "Kjøring" };
 
 export function Stegliste({
   steg,
@@ -60,7 +60,7 @@ export function Stegliste({
         const tid = sted?.plan_minutes ?? sted?.typical_minutes;
         const om =
           s.type === "vei"
-            ? [navn && veiNavn[s.slag], s.slag !== "omrade" && visMeter(Math.round(veiMeter(s.geometry))), s.geometry.type === "MultiLineString" && `${s.geometry.coordinates.length} veier`]
+            ? [navn && veiNavn[s.slag], visMeter(Math.round(veiMeter(s.geometry))), s.geometry.type === "MultiLineString" && `${s.geometry.coordinates.length} veier`]
             : s.type === "nytt"
               ? [stedTypeNavn(s.slag), s.geometry.type === "Polygon" && visAreal(arealM2(s.geometry.coordinates[0].slice(0, -1))), "nytt"]
               : [sted && stedTypeNavn(sted.kind), tid && visMinutter(tid)];
@@ -119,7 +119,7 @@ export function Stegliste({
                   )}
                   {s.type === "vei" && s.deler.length > 0 && <p className="px-2 text-sm text-muted">Dra i punktene i kartet for å legge veien om.</p>}
                   <div className="flex flex-wrap">
-                    {s.type === "vei" && s.slag !== "omrade" && (
+                    {s.type === "vei" && (
                       <TextButton onClick={() => onEndre({ ...s, slag: s.slag === "jobb" ? "transport" : "jobb" })}>{s.slag === "jobb" ? "Bare kjøring" : "Skal brøytes"}</TextButton>
                     )}
                     {s.type === "vei" && s.deler.length > 0 && (

@@ -32,7 +32,7 @@ export interface Nyttsteg {
 export interface Veisteg {
   type: "vei";
   key: string;
-  slag: Veislag | "omrade";
+  slag: Veislag;
   navn: string;
   geometry: Geometry;
   /** Punktene man kan dra i, og streken mellom dem. Tomme for et veifelt med mange veier. */

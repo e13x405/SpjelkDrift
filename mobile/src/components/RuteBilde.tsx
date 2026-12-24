@@ -3,6 +3,7 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { medOmrader } from "../lib/omrade";
 import { fliser, iBildet, type Utsnitt } from "../lib/rutebilde";
 import type { Rute, Sted } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
@@ -15,7 +16,7 @@ const FLIS = (z: number, x: number, y: number) => `https://cache.kartverket.no/v
 /** Alt bildet skal få med: stedene og det som er tegnet i ruten. */
 export function rutepunkter(rute: Rute, steder: Sted[]): P[] {
   const iRuten = rute.site_ids.flatMap((id) => steder.find((s) => s.id === id) ?? []);
-  return [...iRuten.map((s) => ({ lat: s.lat, lon: s.lon })), ...tegningspunkter(rute.roads).map((p) => ({ lat: p.latitude, lon: p.longitude }))];
+  return [...iRuten.map((s) => ({ lat: s.lat, lon: s.lon })), ...tegningspunkter(medOmrader(rute.roads, rute.site_ids, steder)).map((p) => ({ lat: p.latitude, lon: p.longitude }))];
 }
 
 type Props = {
@@ -47,7 +48,7 @@ export const RuteBilde = memo(function RuteBilde({ rute, steder, utsnitt: u, dek
       lengst = Math.max(lengst, q.reduce((m, [x, y], i) => (i ? m + Math.hypot(x - q[i - 1][0], y - q[i - 1][1]) : 0), 0));
       return `M${q.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
     };
-    const former = rute.roads.filter((v) => v.kind === "jobb").map((v) => v.geometry as { type?: string; coordinates?: unknown });
+    const former = medOmrader(rute.roads, rute.site_ids, steder).filter((v) => v.kind !== "transport").map((v) => v.geometry as { type?: string; coordinates?: unknown });
     const linjer = former.flatMap((g) => (g.type === "LineString" ? [g.coordinates as number[][]] : g.type === "MultiLineString" ? (g.coordinates as number[][][]) : [])).map(sti).join("");
     const flater = former.flatMap((g) => (g.type === "Polygon" ? [g.coordinates as number[][][]] : g.type === "MultiPolygon" ? (g.coordinates as number[][][][]) : [])).flatMap((f) => f.map((ring) => `${sti(ring)}Z`)).join("");
     const prikker = rute.site_ids

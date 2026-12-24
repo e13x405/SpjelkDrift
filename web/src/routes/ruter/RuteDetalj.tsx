@@ -16,7 +16,7 @@ import { useSlettRute } from "./slettRute";
 
 /** Så nær må et sted uten rute ligge for at vi foreslår det her. */
 const NAER_M = 1000;
-const veiNavn: Record<string, string> = { jobb: "Vei", transport: "Transport", omrade: "Område" };
+const veiNavn: Record<string, string> = { jobb: "Vei", transport: "Transport" };
 
 export const Tilbake = ({ onClick }: { onClick: () => void }) => (
   <TextButton className="-ml-3" onClick={onClick}>
