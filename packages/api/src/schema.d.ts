@@ -3339,7 +3339,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Portkodene til stedene som er i bruk. Appen henter alle, så sjåføren har dem uten dekning. */
+        /** Adkomsten til stedene som er i bruk. Appen henter alt, så sjåføren har det uten dekning. */
         get: operations["steder_codes"];
         put?: never;
         post?: never;
@@ -3543,7 +3543,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Sett, bytt eller fjern portkoden. Endringsloggen sier bare at den ble endret. */
+        /** Sett, bytt eller fjern adkomsten. Endringsloggen sier bare hva slags adkomst stedet har. */
         put: operations["steder_code_set"];
         post?: never;
         delete?: never;
@@ -6868,14 +6868,28 @@ export interface components {
             /** @description Stedets eget valg av brøyting eller strøing. */
             work: components["schemas"]["SiteWork"];
         };
-        SiteAccessCode: {
-            code: string;
+        /** @description Hvordan man kommer inn på et sted. Minst én av kode, kort og nummer er satt. */
+        SiteAccess: {
+            /** @description Hvilket kort eller hvilken nøkkel som åpner. */
+            card?: string | null;
+            code?: string | null;
+            /** @description Den som spør har kortet, eller er registrert på nummeret. */
+            has_access: boolean;
+            /** @description Hvem som har tilgang. Bare for ledere, og tom når alle har det. */
+            people?: string[] | null;
+            /** @description Nummeret som åpner bommen når man ringer det. */
+            phone?: string | null;
             /** Format: uuid */
             site_id: string;
+            site_name: string;
         };
-        SiteAccessCodeInput: {
-            /** @description Tom fjerner koden. */
+        SiteAccessInput: {
+            card?: string | null;
+            /** @description Er kode, kort og nummer tomme, fjernes adkomsten. */
             code?: string | null;
+            /** @description De som har kortet eller er registrert på nummeret. Utelatt: alle. Ser bort fra dette når det bare er en kode. */
+            people?: string[] | null;
+            phone?: string | null;
         };
         SiteChange: {
             /** Format: date-time */
@@ -17155,7 +17169,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SiteAccessCode"][];
+                    "application/json": components["schemas"]["SiteAccess"][];
                 };
             };
             403: {
@@ -17831,7 +17845,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SiteAccessCodeInput"];
+                "application/json": components["schemas"]["SiteAccessInput"];
             };
         };
         responses: {

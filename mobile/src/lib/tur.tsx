@@ -1,5 +1,6 @@
 // Tilstanden for sjåførens tur: start, stopp, stedstatus og hvor mye som venter på å bli sendt.
 // Alt skrives først til telefonen og sendes etterpå, så ingenting går tapt uten dekning.
+import type { Adkomst } from "@spjelkdrift/api";
 import * as Crypto from "expo-crypto";
 import * as Network from "expo-network";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -26,8 +27,8 @@ type TurTilstand = {
   tur: lager.LokalTur | null;
   ruter: Rute[];
   steder: Sted[];
-  /** Portkoder per sted. Tom for dem som ikke skal se dem. */
-  portkoder: Record<string, string>;
+  /** Kode, kort og nummer per sted. Tom for dem som ikke skal se det. */
+  adkomst: Record<string, Adkomst>;
   /** Merker noe på et sted, også uten dekning. Gir en funksjon som angrer. */
   merkPunkt: (stedId: string, kind: PunktType, pos: { lat: number; lon: number }) => Promise<() => Promise<void>>;
   /** Punkter og hendelser som ikke er sendt ennå. */
@@ -128,7 +129,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const [tur, setTur] = useState<lager.LokalTur | null>(null);
   const [ruter, setRuter] = useState<Rute[]>([]);
   const [steder, setSteder] = useState<Sted[]>([]);
-  const [portkoder, setPortkoder] = useState<Record<string, string>>({});
+  const [adkomst, setAdkomst] = useState<Record<string, Adkomst>>({});
   const [ventende, setVentende] = useState(0);
   const [nettOppe, setNettOppe] = useState(true);
   const [kontakt, setKontakt] = useState(kontaktNa);
@@ -145,16 +146,18 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const oppfrisk = useCallback(async () => {
     // For seg, så en feil her ikke stopper steder og ruter.
     void sesongdrift
-      .portkoder()
+      .adkomst()
       .catch((e) => {
-        // Uten tilgang lenger (ny rolle eller modul av) skal kodene bort fra telefonen. Uten dekning beholdes de.
+        // Uten tilgang lenger (ny rolle eller modul av) skal adkomsten bort fra telefonen. Uten dekning beholdes den.
         if (e instanceof ApiFeil && (e.status === 401 || e.status === 403)) return {};
         return null;
       })
       .then(async (k) => {
         if (!k) return;
-        setPortkoder(k);
-        await lager.skrivMellomlager("portkoder", k);
+        setAdkomst(k);
+        await lager.skrivMellomlager("adkomst", k);
+        // Her lå kodene før. De skal ikke bli liggende på telefonen.
+        await lager.slettNokkel("portkoder");
       });
     try {
       // Leses før og etter, for et punkt kan bli sendt mens stedene hentes.
@@ -180,7 +183,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
       const m = await lager.lesMellomlager();
       setSteder(m.steder);
       setRuter(m.ruter);
-      setPortkoder((await lager.lesNokkel<Record<string, string>>("portkoder")) ?? {});
+      setAdkomst((await lager.lesNokkel<Record<string, Adkomst>>("adkomst")) ?? {});
       await lesLokalt();
       const aktiv = await lager.aktivTur();
       if (aktiv) {
@@ -255,7 +258,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<TurTilstand>(
     () => ({
-      klar, tur, ruter, steder, portkoder, ventende, dekning, tilkoblet, modus, aktivitet, oppfrisk,
+      klar, tur, ruter, steder, adkomst, ventende, dekning, tilkoblet, modus, aktivitet, oppfrisk,
       async velgAktivitet(a) {
         if (a === aktivitet) return;
         setAktivitet(a);
@@ -354,7 +357,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
         void synkNa();
       },
     }),
-    [klar, tur, ruter, steder, portkoder, ventende, dekning, tilkoblet, modus, aktivitet, valgtSted, hjelping, oppfrisk],
+    [klar, tur, ruter, steder, adkomst, ventende, dekning, tilkoblet, modus, aktivitet, valgtSted, hjelping, oppfrisk],
   );
 
   return <TurContext.Provider value={value}>{children}</TurContext.Provider>;

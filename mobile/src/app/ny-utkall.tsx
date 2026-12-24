@@ -16,6 +16,7 @@ import { hent, type Aktivitet, type Rute } from "../lib/sesongdrift";
 import { api } from "../lib/session";
 import { useTheme } from "../lib/theme";
 import { antallSteder, tildeling } from "../lib/useStart";
+import { useAdkomst } from "../lib/useAdkomst";
 import { hentSjaforer } from "../lib/utkall";
 import { klokke } from "../lib/klokke";
 
@@ -51,6 +52,8 @@ export default function NyttUtkall() {
   const [feil, setFeil] = useState<string | null>(null);
   // Samme id ved nytt forsøk, så ingen blir kalt ut to ganger.
   const id = useRef(Crypto.randomUUID()).current;
+
+  const tilgang = useAdkomst();
 
   const dato = isoDag(start ?? new Date());
   useEffect(() => {
@@ -108,7 +111,7 @@ export default function NyttUtkall() {
 
   const strek = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line };
   /** Navnene under en rute, eller under «Flere sjåfører». Haken er til høyre, som i lister på iPhone. */
-  const personer = (valgt: (pid: string) => boolean, velg: (pid: string) => void, flere: boolean) =>
+  const personer = (valgt: (pid: string) => boolean, velg: (pid: string) => void, flere: boolean, steder: string[] = []) =>
     (folk ?? []).map((p) => (
       <Pressable
         key={p.id}
@@ -117,7 +120,10 @@ export default function NyttUtkall() {
         onPress={() => velg(p.id)}
         style={({ pressed }) => [styles.person, strek, { minHeight: size.touchTarget, backgroundColor: pressed ? c.raised : "transparent" }]}
       >
-        <Text style={{ flex: 1, color: c.text, fontSize: 17 }}>{p.name}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.text, fontSize: 17 }}>{p.name}</Text>
+          {tilgang.kort(steder, p.id) && <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>{tilgang.kort(steder, p.id)}</Text>}
+        </View>
         {valgt(p.id) && <Ikon navn="hake" farge={c.link} str={20} />}
       </Pressable>
     ));
@@ -192,6 +198,9 @@ export default function NyttUtkall() {
                       <Ikon navn={apen === r.id ? "opp" : "ned"} farge={navn(sjafor) ? c.link : c.crit} str={16} />
                     </Pressable>
                   </View>
+                  {pa && tilgang.tekst(r.site_ids, sjafor, navn(sjafor)) && (
+                    <Text style={{ color: c.warn, fontSize: 15, paddingLeft: 52, paddingRight: 16, paddingBottom: 12 }}>{tilgang.tekst(r.site_ids, sjafor, navn(sjafor))}.</Text>
+                  )}
                   {apen === r.id &&
                     personer(
                       (p) => p === sjafor,
@@ -200,6 +209,7 @@ export default function NyttUtkall() {
                         setApen(null);
                       },
                       false,
+                      r.site_ids,
                     )}
                 </View>
               ))}

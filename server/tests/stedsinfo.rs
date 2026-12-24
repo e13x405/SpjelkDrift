@@ -131,7 +131,11 @@ async fn portkoden_vises_bare_for_dem_som_kjorer_og_lekker_ikke(pool: PgPool) {
         let t = login(&app, &format!("{rolle}@test.no")).await;
         let (s, r) = call(&app, "GET", alle, Some(&t), Some(o), None).await;
         if ser {
-            assert_eq!(r, json!([{ "site_id": skole, "code": kode }]), "{rolle}");
+            assert_eq!(
+                r,
+                json!([{ "site_id": skole, "site_name": "Skolen", "code": kode, "card": null, "phone": null, "has_access": true, "people": null }]),
+                "{rolle}"
+            );
         } else {
             assert_eq!(s, StatusCode::FORBIDDEN, "{rolle}");
         }
@@ -164,4 +168,95 @@ async fn portkoden_vises_bare_for_dem_som_kjorer_og_lekker_ikke(pool: PgPool) {
     assert_eq!(s, StatusCode::NO_CONTENT);
     let (_, r) = call(&app, "GET", alle, Some(&leder), Some(o), None).await;
     assert_eq!(r, json!([]));
+}
+
+#[sqlx::test]
+async fn kort_og_nummer_viser_hvem_som_mangler_tilgang(pool: PgPool) {
+    let (o, leder_id) = org(&pool, "A", "leder@test.no").await;
+    let (b, annen_id) = org(&pool, "B", "annen@test.no").await;
+    for x in [o, b] {
+        enable(&pool, x, &["sesongdrift"]).await;
+    }
+    let ola_id = member(&pool, o, "ola@test.no", "Ola", "feltarbeider").await;
+    member(&pool, o, "vikar@test.no", "Vikar", "feltarbeider").await;
+    let app = app(pool.clone());
+    let leder = login(&app, "leder@test.no").await;
+    let ola = login(&app, "ola@test.no").await;
+    let vikar = login(&app, "vikar@test.no").await;
+    let annen = login(&app, "annen@test.no").await;
+    let skole = sted(&app, &leder, o).await;
+    let url = format!("/api/steder/{skole}/portkode");
+    let alle = "/api/steder/portkoder";
+    let (kort, nummer) = ("Blått kort 88", "912 34 567");
+
+    let body = json!({ "card": kort, "phone": nummer, "people": [ola_id, ola_id] });
+    let (s, r) = call(&app, "PUT", &url, Some(&leder), Some(o), Some(body.clone())).await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{r}");
+
+    // Lederen ser hvem som har tilgang. Sjåføren ser bare om hen selv har det.
+    for (t, tilgang, folk) in [
+        (&leder, false, json!([ola_id])),
+        (&ola, true, Value::Null),
+        (&vikar, false, Value::Null),
+    ] {
+        let (_, r) = call(&app, "GET", alle, Some(t), Some(o), None).await;
+        assert_eq!((&r[0]["card"], &r[0]["phone"]), (&json!(kort), &json!(nummer)));
+        assert_eq!((&r[0]["has_access"], &r[0]["people"]), (&json!(tilgang), &folk));
+    }
+    // En annen bedrift ser ingenting, heller ikke i tabellen med folk.
+    let (_, r) = call(&app, "GET", alle, Some(&annen), Some(b), None).await;
+    assert_eq!(r, json!([]));
+    let mut tx = spjelkdrift_server::db::scoped_tx(&pool, annen_id, Some(b))
+        .await
+        .unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM site_access_people")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+    drop(tx);
+
+    // Noen fra en annen bedrift og ugyldige numre avvises, og det som var lagret, står.
+    for feil in [
+        json!({ "card": kort, "people": [annen_id] }),
+        json!({ "phone": "ring vakta" }),
+    ] {
+        let (s, _) = call(&app, "PUT", &url, Some(&leder), Some(o), Some(feil)).await;
+        assert_eq!(s, StatusCode::BAD_REQUEST);
+    }
+    let (_, r) = call(&app, "GET", alle, Some(&leder), Some(o), None).await;
+    assert_eq!(r[0]["people"], json!([ola_id]));
+
+    let (_, logg) = call(&app, "GET", "/api/org/endringslogg", Some(&leder), Some(o), None).await;
+    let logg = logg.to_string();
+    assert!(
+        logg.contains("has_access_card") && !logg.contains(kort) && !logg.contains(nummer),
+        "{logg}"
+    );
+    let (_, _, _, fil) = get_bytes(&app, "/api/org/eksport", &leder, o).await;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(fil)).unwrap();
+    for i in 0..zip.len() {
+        let tekst = std::io::read_to_string(zip.by_index(i).unwrap()).unwrap();
+        assert!(!tekst.contains(kort) && !tekst.contains(nummer));
+    }
+
+    // Den som slutter, står ikke igjen på listen. Den er fortsatt en liste, så ingen andre får tilgang av det.
+    let (s, r) = call(
+        &app,
+        "DELETE",
+        &format!("/api/org/medlemmer/{ola_id}"),
+        Some(&leder),
+        Some(o),
+        None,
+    )
+    .await;
+    assert!(s.is_success(), "{s} {r}");
+    let (_, r) = call(&app, "GET", alle, Some(&leder), Some(o), None).await;
+    assert_eq!(r[0]["people"], json!([]));
+
+    // Er det bare en kode igjen, kommer alle inn.
+    let bare_kode = json!({ "code": "1234", "people": [leder_id] });
+    call(&app, "PUT", &url, Some(&leder), Some(o), Some(bare_kode)).await;
+    let (_, r) = call(&app, "GET", alle, Some(&vikar), Some(o), None).await;
+    assert_eq!((&r[0]["code"], &r[0]["has_access"]), (&json!("1234"), &json!(true)));
 }

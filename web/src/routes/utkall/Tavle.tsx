@@ -5,10 +5,12 @@ import { boKontaktes, utkallRader, utkallSms, type UtkallRad, type UtkallTilstan
 import { Profilbilde } from "../../Profilbilde";
 import { bekreft } from "../../lib/bekreft";
 import { kollegerQuery } from "../../lib/brukere";
+import { ruterQuery } from "../../lib/drift";
 import { klokke } from "../../lib/tekst";
 import { useUtkall, type Utkall } from "../../lib/utkall";
 import { ErrorText, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
+import { TilgangVarsel, useTilgang } from "../ruter/Tilgang";
 import { useSjaforer } from "../oversikt/RuteRad";
 
 const prikk: Record<UtkallTilstand, string> = { mangler: "bg-crit", nei: "bg-crit", venter: "bg-muted", kommer: "bg-ok", ute: "bg-ok", ferdig: "bg-ok" };
@@ -51,6 +53,9 @@ function Rad({ u, r }: { u: Utkall; r: UtkallRad }) {
   const [bytter, setBytter] = useState(false);
   const kolleger = useQuery(kollegerQuery);
   const sjaforer = useSjaforer();
+  const tilgang = useTilgang();
+  const ruter = useQuery(ruterQuery);
+  const steder = ruter.data?.find((x) => x.id === r.ruteId)?.site_ids ?? [];
   const nr = kolleger.data?.find((k) => k.id === r.sjaforId)?.phone;
   const utenSjafor = r.tilstand === "mangler" || r.tilstand === "nei";
   const kanBytte = !!r.ruteId && r.tilstand !== "ute" && r.tilstand !== "ferdig";
@@ -74,6 +79,7 @@ function Rad({ u, r }: { u: Utkall; r: UtkallRad }) {
           <div className="truncate font-semibold">{r.rute ?? r.sjafor}</div>
           {r.rute && r.sjafor && <div className="truncate text-sm text-muted">{r.sjafor}</div>}
           <div className={"tall text-sm " + (utenSjafor ? "text-crit" : r.haster ? "text-warn" : "")}>{r.tekst}</div>
+          {kanBytte && !utenSjafor && <TilgangVarsel steder={steder} id={r.sjaforId} navn={r.sjafor} />}
           {kolleger.data && !nr && boKontaktes(r) && <div className="text-sm text-muted">Mangler telefonnummer</div>}
         </div>
         <div className="-mr-3 flex items-center">
@@ -101,7 +107,7 @@ function Rad({ u, r }: { u: Utkall; r: UtkallRad }) {
               plassholder={giTil.isPending ? "Sender …" : "Velg hvem som skal spørres"}
               skjulEtikett
               autoFocus={bytter}
-              valg={valg}
+              valg={tilgang.merk(valg, steder)}
               verdi=""
               onVelg={(sjafor) => sjafor && giTil.mutate({ rute: r.ruteId!, sjafor }, { onSuccess: () => setBytter(false) })}
             />

@@ -15418,7 +15418,7 @@
         "tags": [
           "steder"
         ],
-        "summary": "Portkodene til stedene som er i bruk. Appen henter alle, så sjåføren har dem uten dekning.",
+        "summary": "Adkomsten til stedene som er i bruk. Appen henter alt, så sjåføren har det uten dekning.",
         "operationId": "steder_codes",
         "parameters": [
           {
@@ -15443,7 +15443,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/SiteAccessCode"
+                    "$ref": "#/components/schemas/SiteAccess"
                   }
                 }
               }
@@ -16578,7 +16578,7 @@
         "tags": [
           "steder"
         ],
-        "summary": "Sett, bytt eller fjern portkoden. Endringsloggen sier bare at den ble endret.",
+        "summary": "Sett, bytt eller fjern adkomsten. Endringsloggen sier bare hva slags adkomst stedet har.",
         "operationId": "steder_code_set",
         "parameters": [
           {
@@ -16608,7 +16608,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SiteAccessCodeInput"
+                "$ref": "#/components/schemas/SiteAccessInput"
               }
             }
           },
@@ -27182,31 +27182,91 @@
           }
         }
       },
-      "SiteAccessCode": {
+      "SiteAccess": {
         "type": "object",
+        "description": "Hvordan man kommer inn på et sted. Minst én av kode, kort og nummer er satt.",
         "required": [
           "site_id",
-          "code"
+          "site_name",
+          "has_access"
         ],
         "properties": {
+          "card": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hvilket kort eller hvilken nøkkel som åpner."
+          },
           "code": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_access": {
+            "type": "boolean",
+            "description": "Den som spør har kortet, eller er registrert på nummeret."
+          },
+          "people": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Hvem som har tilgang. Bare for ledere, og tom når alle har det."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nummeret som åpner bommen når man ringer det."
           },
           "site_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "site_name": {
+            "type": "string"
           }
         }
       },
-      "SiteAccessCodeInput": {
+      "SiteAccessInput": {
         "type": "object",
         "properties": {
+          "card": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "code": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Tom fjerner koden."
+            "description": "Er kode, kort og nummer tomme, fjernes adkomsten."
+          },
+          "people": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De som har kortet eller er registrert på nummeret. Utelatt: alle. Ser bort fra dette når det bare er en kode."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

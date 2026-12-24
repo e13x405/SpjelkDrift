@@ -1,8 +1,10 @@
-//! Info til sjåføren om et sted: punkter i kartet (kummer, fartshumper, kanter, hvor snøen skal) og portkode.
+//! Info til sjåføren om et sted: punkter i kartet (kummer, fartshumper, kanter, hvor snøen skal) og adkomst: portkode,
+//! kort eller et nummer man må ringe.
 //!
 //! Punktene følger med stedet ([`super::steder::Site`]), så appen har dem uten dekning.
-//! Portkoden gjør ikke det. Den hentes for seg, bare av dem som kjører eller leder, og verken koden eller
-//! hvor lang den er føres i endringsloggen. Den er heller ikke med i eksport, rapporter eller på kundesiden.
+//! Adkomsten gjør ikke det. Den hentes for seg, bare av dem som kjører eller leder, og endringsloggen sier bare
+//! hva slags adkomst det er, aldri koden, kortet eller nummeret. Den er heller ikke med i eksport, rapporter
+//! eller på kundesiden.
 
 use axum::{
     Json,
@@ -20,7 +22,7 @@ use crate::{
     auth::OrgContext,
     db::Tx,
     error::{AppError, AppResult, ErrorBody},
-    kinds::{SitePointKind, clean},
+    kinds::{SitePointKind, clean, phone},
     modules::Module,
     vegdata::SAME_M,
 };
@@ -51,16 +53,30 @@ pub struct SitePointInput {
     pub note: Option<String>,
 }
 
+/// Hvordan man kommer inn på et sted. Minst én av kode, kort og nummer er satt.
 #[derive(Serialize, ToSchema)]
-pub struct SiteAccessCode {
+pub struct SiteAccess {
     pub site_id: Uuid,
-    pub code: String,
+    pub site_name: String,
+    pub code: Option<String>,
+    /// Hvilket kort eller hvilken nøkkel som åpner.
+    pub card: Option<String>,
+    /// Nummeret som åpner bommen når man ringer det.
+    pub phone: Option<String>,
+    /// Den som spør har kortet, eller er registrert på nummeret.
+    pub has_access: bool,
+    /// Hvem som har tilgang. Bare for ledere, og tom når alle har det.
+    pub people: Option<Vec<Uuid>>,
 }
 
 #[derive(Deserialize, ToSchema)]
-pub struct SiteAccessCodeInput {
-    /// Tom fjerner koden.
+pub struct SiteAccessInput {
+    /// Er kode, kort og nummer tomme, fjernes adkomsten.
     pub code: Option<String>,
+    pub card: Option<String>,
+    pub phone: Option<String>,
+    /// De som har kortet eller er registrert på nummeret. Utelatt: alle. Ser bort fra dette når det bare er en kode.
+    pub people: Option<Vec<Uuid>>,
 }
 
 fn check(input: SitePointInput) -> AppResult<(SitePointInput, Option<String>)> {
@@ -288,65 +304,130 @@ fn require_codes(ctx: &OrgContext) -> AppResult<()> {
     ctx.require_driver()
 }
 
-/// Portkodene til stedene som er i bruk. Appen henter alle, så sjåføren har dem uten dekning.
+/// Adkomsten til stedene som er i bruk. Appen henter alt, så sjåføren har det uten dekning.
 #[utoipa::path(get, operation_id = "steder_codes", path = "/api/steder/portkoder", tag = "steder",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten.")),
-    responses((status = 200, body = [SiteAccessCode]), (status = 403, body = ErrorBody)))]
-pub async fn codes(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Vec<SiteAccessCode>>> {
+    responses((status = 200, body = [SiteAccess]), (status = 403, body = ErrorBody)))]
+pub async fn codes(State(state): State<AppState>, ctx: OrgContext) -> AppResult<Json<Vec<SiteAccess>>> {
     require_codes(&ctx)?;
+    let manager = ctx.require_manager().is_ok();
     let mut tx = ctx.begin(&state.pool).await?;
-    let list = sqlx::query_as!(
-        SiteAccessCode,
-        "SELECT a.site_id, a.code FROM site_access_codes a JOIN sites s ON s.id = a.site_id
-          WHERE s.archived_at IS NULL ORDER BY s.name"
+    let rows = sqlx::query!(
+        r#"SELECT a.site_id, s.name, a.code, a.card, a.phone, a.restricted,
+                  ARRAY(SELECT p.user_id FROM site_access_people p WHERE p.site_id = a.site_id) AS "people!"
+             FROM site_access_codes a JOIN sites s ON s.id = a.site_id
+            WHERE s.archived_at IS NULL ORDER BY s.name"#
     )
     .fetch_all(&mut *tx)
     .await?;
     tx.commit().await?;
+    let list = rows
+        .into_iter()
+        .map(|r| SiteAccess {
+            site_id: r.site_id,
+            site_name: r.name,
+            code: r.code,
+            card: r.card,
+            phone: r.phone,
+            has_access: !r.restricted || r.people.contains(&ctx.user.id),
+            people: (manager && r.restricted).then_some(r.people),
+        })
+        .collect();
     Ok(Json(list))
 }
 
-/// Sett, bytt eller fjern portkoden. Endringsloggen sier bare at den ble endret.
+/// Sett, bytt eller fjern adkomsten. Endringsloggen sier bare hva slags adkomst stedet har.
 #[utoipa::path(put, operation_id = "steder_code_set", path = "/api/steder/{id}/portkode", tag = "steder",
     params(("x-org-id" = Option<Uuid>, Header, description = "Organisasjonen. Settes av API-klienten."), ("id" = Uuid, Path)),
-    request_body = SiteAccessCodeInput,
+    request_body = SiteAccessInput,
     responses((status = 204), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
 pub async fn set_code(
     State(state): State<AppState>,
     ctx: OrgContext,
     Path(id): Path<Uuid>,
-    Json(input): Json<SiteAccessCodeInput>,
+    Json(input): Json<SiteAccessInput>,
 ) -> AppResult<StatusCode> {
     require_codes(&ctx)?;
     ctx.require_manager()?;
-    let code = clean(input.code);
-    if code.as_ref().is_some_and(|c| c.chars().count() > 100) {
-        return Err(AppError::BadRequest("Portkoden kan ha høyst 100 tegn".into()));
+    let (code, card, phone) = (clean(input.code), clean(input.card), phone(input.phone)?);
+    for (value, name) in [(&code, "Portkoden"), (&card, "Teksten om kortet")] {
+        if value.as_ref().is_some_and(|v| v.chars().count() > 100) {
+            return Err(AppError::BadRequest(format!("{name} kan ha høyst 100 tegn")));
+        }
     }
+    // En kode kan alle bruke. Det er bare kort og nummer noen kan mangle.
+    let mut people = input.people.filter(|_| card.is_some() || phone.is_some());
+    if let Some(p) = &mut people {
+        p.sort();
+        p.dedup();
+    }
+
     let mut tx = ctx.begin(&state.pool).await?;
     site_exists(&mut tx, id).await?;
-    let before = sqlx::query_scalar!("SELECT code FROM site_access_codes WHERE site_id = $1", id)
-        .fetch_optional(&mut *tx)
-        .await?;
-    if before == code {
+    let before = sqlx::query!(
+        r#"SELECT code, card, phone, restricted,
+                  ARRAY(SELECT p.user_id FROM site_access_people p WHERE p.site_id = a.site_id ORDER BY p.user_id) AS "people!"
+             FROM site_access_codes a WHERE site_id = $1 FOR UPDATE"#,
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .map(|r| (r.code, r.card, r.phone, r.restricted.then_some(r.people)))
+    .unwrap_or_default();
+    let after = (code, card, phone, people);
+    if before == after {
         return Ok(StatusCode::NO_CONTENT);
     }
-    if let Some(code) = &code {
-        sqlx::query!(
-            "INSERT INTO site_access_codes (site_id, organization_id, code) VALUES ($1, $2, $3)
-             ON CONFLICT (site_id) DO UPDATE SET code = excluded.code, updated_at = now()",
-            id,
-            ctx.org_id,
-            code,
-        )
-        .execute(&mut *tx)
-        .await?;
-    } else {
+    let (code, card, phone, people) = &after;
+    if code.is_none() && card.is_none() && phone.is_none() {
+        // Tar også med seg listen over dem som har tilgang.
         sqlx::query!("DELETE FROM site_access_codes WHERE site_id = $1", id)
             .execute(&mut *tx)
             .await?;
+    } else {
+        sqlx::query!(
+            "INSERT INTO site_access_codes (site_id, organization_id, code, card, phone, restricted)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (site_id) DO UPDATE SET code = excluded.code, card = excluded.card, phone = excluded.phone,
+                    restricted = excluded.restricted, updated_at = now()",
+            id,
+            ctx.org_id,
+            code.as_deref(),
+            card.as_deref(),
+            phone.as_deref(),
+            people.is_some(),
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!("DELETE FROM site_access_people WHERE site_id = $1", id)
+            .execute(&mut *tx)
+            .await?;
+        let people = people.as_deref().unwrap_or_default();
+        let added = sqlx::query!(
+            "INSERT INTO site_access_people (site_id, organization_id, user_id)
+             SELECT $1, $2, m.user_id FROM memberships m WHERE m.organization_id = $2 AND m.user_id = ANY($3)",
+            id,
+            ctx.org_id,
+            people,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        if added != people.len() as u64 {
+            return Err(AppError::BadRequest(
+                "En av dem du valgte, er ikke med i bedriften".into(),
+            ));
+        }
     }
-    let status = |c: &Option<String>| json!({ "has_access_code": c.is_some() });
+    type Access = (Option<String>, Option<String>, Option<String>, Option<Vec<Uuid>>);
+    let status = |(code, card, phone, people): &Access| {
+        json!({
+            "has_access_code": code.is_some(),
+            "has_access_card": card.is_some(),
+            "has_access_phone": phone.is_some(),
+            "access_people": people.as_ref().map(Vec::len),
+        })
+    };
     audit::record(
         &mut tx,
         ctx.audit(
@@ -354,7 +435,7 @@ pub async fn set_code(
             "site",
             id,
             Some(&status(&before)),
-            Some(&status(&code)),
+            Some(&status(&after)),
         ),
     )
     .await?;

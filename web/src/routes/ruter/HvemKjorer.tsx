@@ -5,6 +5,7 @@ import type { Rute } from "../../lib/typer";
 import { Profilbilde } from "../../Profilbilde";
 import { ErrorText, TextButton } from "../../ui";
 import { Velger } from "../../Velger";
+import { TilgangVarsel, useTilgang } from "./Tilgang";
 import { useSettSjafor, useSjaforer } from "../oversikt/RuteRad";
 
 const DAGER = 7;
@@ -22,6 +23,9 @@ export function HvemKjorer({ rute, ruter, leder }: { rute: Rute; ruter: Rute[]; 
     const a = forDag(rute, dato);
     return { dato, d, a, byttet: a.user_id !== fast.user_id };
   });
+
+  // Den faste og de som er satt inn denne uka, én gang hver.
+  const kjorer = [...new Map([fast, ...dager.map((x) => x.a)].map((a) => [a.user_id, a])).values()];
 
   const veksle = (v: string) => setVelger((x) => (x === v ? null : v));
 
@@ -81,6 +85,9 @@ export function HvemKjorer({ rute, ruter, leder }: { rute: Rute; ruter: Rute[]; 
           );
         })}
       </ul>
+      {kjorer.map((a) => (
+        <TilgangVarsel key={a.user_id ?? ""} steder={rute.site_ids} id={a.user_id} navn={a.user_name} className="px-4 pb-3" />
+      ))}
       {velger && <Bytt key={velger} rute={rute} ruter={ruter} dag={dager.find((x) => x.dato === velger)} lukk={() => setVelger(null)} />}
     </section>
   );
@@ -96,6 +103,7 @@ interface Dag {
 /** Velg sjåfør for én dag, eller fast når `dag` mangler. Valget lagres med en gang. */
 function Bytt({ rute, ruter, dag, lukk }: { rute: Rute; ruter: Rute[]; dag?: Dag; lukk: () => void }) {
   const sjaforer = useSjaforer();
+  const tilgang = useTilgang();
   const sett = useSettSjafor();
   const fast = rute.assignment;
   // Den som alt har en rute den dagen, kan velges, men det skal synes.
@@ -112,7 +120,7 @@ function Bytt({ rute, ruter, dag, lukk }: { rute: Rute; ruter: Rute[]; dag?: Dag
         etikett={dag ? `Bare ${dag.dato === isoDato(new Date()) ? "i dag" : dag.d.toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" })}` : "Fast sjåfør"}
         plassholder="Søk person"
         tomValg="Ingen sjåfør"
-        valg={valg}
+        valg={tilgang.merk(valg, rute.site_ids)}
         verdi={(dag ? dag.a : fast).user_id ?? ""}
         onVelg={(id) => lagre(id || null)}
       />

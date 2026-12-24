@@ -34,7 +34,7 @@ import { JobbValg, RuteValg, type Kartutsnitt } from "./StartSider";
 import { Steder } from "./TurArk";
 import { StoppMarkor } from "./StoppMarkor";
 import { MykInn } from "./MykInn";
-import { Portkode } from "./Portkode";
+import { Adkomst, RingBommen } from "./Adkomst";
 import { Ikon, type IkonNavn } from "./Ikon";
 import { DekningMerke, GpsMerke, type GpsStatus } from "./NettBanner";
 import { Profilbilde } from "./Profilbilde";
@@ -137,7 +137,7 @@ const INGEN_VEIER: Rute["roads"] = [];
 export function Kartskjerm() {
   const { c, flis, radius, size, scheme } = useTheme();
   const inn = useSafeAreaInsets();
-  const { klar, tur, ruter, steder, ventende, tilkoblet, modus, avslutt, angreStart, settStatus, aktivitet, velgAktivitet, nyttSted, merkPunkt, portkoder, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
+  const { klar, tur, ruter, steder, ventende, tilkoblet, modus, avslutt, angreStart, settStatus, aktivitet, velgAktivitet, nyttSted, merkPunkt, adkomst, valgtSted, velgSted: setValgtSted, hjelper } = useTur();
   const { ettKart, me } = useMeg();
   const valg = useStart();
   const { tilgang } = valg;
@@ -437,7 +437,7 @@ export function Kartskjerm() {
   // Det sjåføren må vite om stedet, vises der jobben gjøres. Litt før også, for porten kan stå et stykke unna.
   const nesteSted = neste ? steder.find((s) => s.id === neste.site_id) : undefined;
   const naer = !!neste && !!posisjon && tilSted(posisjon, neste) <= VIS_KODE_M;
-  const portkode = neste && (naer || ark) ? portkoder[neste.site_id] : undefined;
+  const inngang = neste && (naer || ark) ? adkomst[neste.site_id] : undefined;
   const punkter = posisjon && visMerker ? punkterRundt(posisjon, steder, kjorer) : [];
   // Punkter fra vegdatabanken skal krediteres der de vises (NLOD).
   const kreditt = [kilde.kreditt, punkter.some((p) => p.nvdb_id) && "NVDB, Statens vegvesen (NLOD)"].filter(Boolean).join(" · ");
@@ -654,7 +654,7 @@ export function Kartskjerm() {
   const om = omStedet(nesteSted);
   // Er det bare noen å ringe, vises det først når arket er åpent.
   const visInfo = (!!(om.sno || om.passPaa || nesteSted?.note) && (naer || paaStedet || ark)) || (!!nesteSted?.contact && ark);
-  const visFast = !neste || (visFerdig && !ark) || visInfo;
+  const visFast = !neste || (visFerdig && !ark) || visInfo || !!inngang?.phone;
 
   /** Velger neste sted, fra listen eller kartet. Veien dit vises med en gang. */
   function kjorTil(s: Stopp) {
@@ -961,7 +961,7 @@ export function Kartskjerm() {
               </Text>
               <Text style={{ color: c.text, fontSize: 20, fontWeight: "500" }} numberOfLines={1}>{neste.name}</Text>
               {/* Porten kommer før stedet, så koden må synes mens bilen ruller fram. */}
-              {!!portkode && <Portkode kode={portkode} />}
+              {inngang && <Adkomst adkomst={inngang} medNummer />}
             </View>
           </Pressable>
         ) : (
@@ -984,7 +984,7 @@ export function Kartskjerm() {
                       : framme ? "Du er framme" : `Neste${avstandNeste != null ? ` · ${visAvstand(avstandNeste)}` : ""}${minutterNeste ? ` · ${minutterNeste}` : ""}`}
                   </Text>
                   <Text style={[styles.stedNavn, { color: c.text }]} numberOfLines={paaStedet ? 2 : 1}>{neste?.name ?? (stops.length > 0 ? "Alle steder er ferdige" : "Turen registreres")}</Text>
-                  {!!portkode && <Portkode kode={portkode} />}
+                  {inngang && <Adkomst adkomst={inngang} />}
                 </View>
                 <View style={[styles.pilKnapp, { backgroundColor: c.raised }]}>
                   <Ikon navn={ark ? "ned" : "opp"} farge={c.muted} str={18} />
@@ -993,6 +993,7 @@ export function Kartskjerm() {
             }
             fast={
               <View style={{ gap: 12, paddingTop: visFast ? 12 : 0 }}>
+                {!!inngang?.phone && <RingBommen nr={inngang.phone} />}
                 {visInfo && <StedInfo key={neste?.site_id} sted={nesteSted} alt={ark} />}
                 {visFerdig && neste && !ark && (
                   <Knapp tekst="Ferdig" etikett="Ferdig med stedet" onPress={() => ferdigMedSted(neste)} />
@@ -1021,7 +1022,7 @@ export function Kartskjerm() {
               <Steder
                 // Det som gjenstår står øverst.
                 stops={[...stops.filter((s) => !erGjort(s) && s.site_id !== neste?.site_id), ...stops.filter(erGjort)]}
-                portkoder={portkoder}
+                adkomst={adkomst}
                 // Resten av arket er omtrent 400 høyt, og litt av kartet skal synes mellom det og statusen øverst.
                 maksHoyde={Math.max(120, Math.min(skjermHoyde * 0.28, skjermHoyde - inn.top - kortHoyde - fotHoyde - 530))}
                 onVelg={kjorTil}

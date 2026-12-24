@@ -1,6 +1,6 @@
 // Kall mot sesongdrift-API-et (turer, GPS-punkter, steder og ruter), med typer generert fra serveren.
 // Feil deles i to: IkkeKontakt (prøv igjen senere) og ApiFeil (serveren svarte med en feil).
-import type { Schemas } from "@spjelkdrift/api";
+import type { Adkomst, Schemas } from "@spjelkdrift/api";
 import { meldKontakt } from "./kontakt";
 import { api, hentLegitimasjon } from "./session";
 
@@ -100,10 +100,10 @@ export async function hent<T>(kall: (f: Felles) => Promise<Svar<T>>): Promise<T>
 export const sesongdrift = {
   steder: async () =>
     (await hent(({ signal, header }) => api.GET("/api/steder", { params: { header }, signal }))).filter((s) => !s.archived),
-  /** Portkodene per sted. Bare for dem som kjører eller leder. */
-  portkoder: async () => {
+  /** Kode, kort og nummer per sted. Bare for dem som kjører eller leder. */
+  adkomst: async (): Promise<Record<string, Adkomst>> => {
     const svar = await hent(({ signal, header }) => api.GET("/api/steder/portkoder", { params: { header }, signal }));
-    return Object.fromEntries(svar.map((k) => [k.site_id, k.code]));
+    return Object.fromEntries(svar.map((k) => [k.site_id, k]));
   },
   nyttPunkt: (stedId: string, body: NyttPunkt) =>
     hent(({ signal, header }) => api.POST("/api/steder/{id}/punkter", { params: { header, path: { id: stedId } }, body, signal })),

@@ -19,6 +19,8 @@ import { api } from "../../lib/session";
 import { useTheme } from "../../lib/theme";
 import { useMeg } from "../../lib/useMeg";
 import { minDel } from "../../lib/useStart";
+import { useAdkomst } from "../../lib/useAdkomst";
+import { useTur } from "../../lib/tur";
 import { harSvart, hentSjaforer, meldSett, mittSvar, svarPaaUtkall } from "../../lib/utkall";
 import { klokke } from "../../lib/klokke";
 
@@ -124,6 +126,8 @@ export default function UtkallSkjerm() {
 /** Lederens del: én rad per rute. Et trykk gir nummeret og hvem ruten kan gis til. */
 function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; meg?: string; onEndret: (u: Utkall) => void }) {
   const { c } = useTheme();
+  const { ruter } = useTur();
+  const tilgang = useAdkomst();
   const [apen, setApen] = useState<string | null>(null);
   const [folk, setFolk] = useState<Schemas["Member"][]>([]);
   const [numre, setNumre] = useState<Schemas["OrgColleague"][]>([]);
@@ -177,6 +181,8 @@ function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; m
           const kanRinge = !!nr && r.sjaforId !== meg && r.tilstand !== "ferdig";
           const farge = r.tilstand === "nei" || r.tilstand === "mangler" ? c.crit : r.haster ? c.warn : r.tilstand === "venter" ? c.muted : c.ok;
           const vis = apen === r.id;
+          const steder = ruter.find((x) => x.id === r.ruteId)?.site_ids ?? [];
+          const mangler = kanBytte && r.sjafor ? tilgang.tekst(steder, r.sjaforId, r.sjafor) : null;
           // Haster det å få tak i sjåføren, står knappene framme uten et ekstra trykk.
           const framme = kanRinge && u.active && boKontaktes(r);
           const apnes = kanBytte || (kanRinge && !framme);
@@ -189,6 +195,7 @@ function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; m
                   <>
                     {!!r.rute && !!r.sjafor && <Text style={{ color: c.muted, fontSize: 15 }}>{r.sjafor}</Text>}
                     <Text style={{ color: farge, fontSize: 15 }}>{r.tekst}</Text>
+                    {mangler && <Text style={{ color: c.warn, fontSize: 15 }}>{mangler}</Text>}
                     {hentet && !nr && boKontaktes(r) && r.sjaforId !== meg && <Text style={{ color: c.muted, fontSize: 15 }}>Mangler telefonnummer</Text>}
                   </>
                 }
@@ -216,7 +223,7 @@ function Svarene({ u, rader, meg, onEndret }: { u: Utkall; rader: UtkallRad[]; m
                         // De ledige først, og de som alt har sagt nei, sist.
                         .sort((a, b) => Number(a.nei) - Number(b.nei) || Number(!!a.rute) - Number(!!b.rute))
                         .map(({ p, rute, nei }) => {
-                          return <Rad key={p.id} tittel={p.name} under={nei ? "Kan ikke" : rute} onPress={opptatt ? undefined : () => void giTil(r.ruteId!, p)} />;
+                          return <Rad key={p.id} tittel={p.name} under={[nei ? "Kan ikke" : rute, tilgang.kort(steder, p.id)].filter(Boolean).join(" · ") || undefined} onPress={opptatt ? undefined : () => void giTil(r.ruteId!, p)} />;
                         })}
                     </View>
                   )}

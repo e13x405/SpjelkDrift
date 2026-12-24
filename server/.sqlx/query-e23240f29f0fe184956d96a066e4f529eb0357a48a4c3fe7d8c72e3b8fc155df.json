@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT code, card, phone, restricted,\n                  ARRAY(SELECT p.user_id FROM site_access_people p WHERE p.site_id = a.site_id ORDER BY p.user_id) AS \"people!\"\n             FROM site_access_codes a WHERE site_id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "card",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "phone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "restricted",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 4,
+        "name": "people!",
+        "type_info": "UuidArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "e23240f29f0fe184956d96a066e4f529eb0357a48a4c3fe7d8c72e3b8fc155df"
+}

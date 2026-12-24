@@ -1,5 +1,6 @@
 // Søk og stedene på turen, som vises når bunnarket dras opp.
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { Adkomst } from "@spjelkdrift/api";
 import { GRUNNER, type Stopp } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
 import { Ikon } from "./Ikon";
@@ -13,7 +14,7 @@ export const STATUSTEKST: Record<Stopp["status"], string> = {
 
 type StederProps = {
   stops: Stopp[];
-  portkoder: Record<string, string>;
+  adkomst: Record<string, Adkomst>;
   /** Høyeste høyde på listen, så kartet fortsatt synes. */
   maksHoyde: number;
   onVelg: (s: Stopp) => void;
@@ -23,8 +24,11 @@ type StederProps = {
   onSok: () => void;
 };
 
+const slikInn = (a: Adkomst | undefined) =>
+  a && [a.code && `Portkode ${a.code}`, a.card && `Kort: ${a.card}`, a.phone && "Ring for å åpne"].filter(Boolean).join(" · ");
+
 /** Søk og stedene på turen. Ringen til venstre krysser av, og et trykk på navnet viser veien dit. */
-export function Steder({ stops, portkoder, maksHoyde, onVelg, onFerdig, onHoppOver, onAngre, onSok }: StederProps) {
+export function Steder({ stops, adkomst, maksHoyde, onVelg, onFerdig, onHoppOver, onAngre, onSok }: StederProps) {
   const { c, radius, size } = useTheme();
   return (
     <View style={{ gap: 10 }}>
@@ -40,7 +44,7 @@ export function Steder({ stops, portkoder, maksHoyde, onVelg, onFerdig, onHoppOv
             const under = [
               s.status !== "venter" && `${STATUSTEKST[s.status]}${s.colleague ? ` av ${s.colleague}` : ""}`,
               s.skip_reason && GRUNNER.find((g) => g.verdi === s.skip_reason)?.navn,
-              !gjort && portkoder[s.site_id] && `Portkode ${portkoder[s.site_id]}`,
+              !gjort && slikInn(adkomst[s.site_id]),
             ].filter(Boolean).join(" · ");
             return (
               <View key={s.site_id} style={styles.sted}>
