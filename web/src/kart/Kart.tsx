@@ -14,7 +14,7 @@ import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Kartsok } from "./Kartsok";
 import type { Lag } from "./lag";
-import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, lagreUtsnitt, NORGE, sistUtsnitt, type Grunnkart } from "./grunnkart";
+import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, lagreUtsnitt, NORGE, roligStil, sistUtsnitt, type Grunnkart } from "./grunnkart";
 
 maplibregl.setWorkerUrl(arbeidstrad);
 
@@ -30,7 +30,9 @@ export function Kart({
   avgrens,
   zoomTil,
   markor,
-  sok = true,
+  rolig = false,
+  sok = !rolig,
+  dekket,
 }: {
   children?: ReactNode;
   className?: string;
@@ -42,6 +44,10 @@ export function Kart({
   markor?: string;
   /** Søkefelt for stedsnavn og adresser oppe til venstre. */
   sok?: boolean;
+  /** Dempet bakgrunn uten søk og kartvalg, der kartet er en del av siden og ikke et verktøy. */
+  rolig?: boolean;
+  /** Hvor mange piksler som er dekket av noe annet. Innholdet plasseres i det som er igjen. */
+  dekket?: () => { venstre: number; bunn: number };
 }) {
   const boks = useRef<HTMLDivElement>(null);
   const [kart, setKart] = useState<MlMap | null>(null);
@@ -51,13 +57,14 @@ export function Kart({
   const marg = (onsket: number) => {
     // På et lavt kart (telefon) ville full marg presset innholdet sammen til en liten klump.
     const m = Math.min(onsket, (boks.current?.clientHeight ?? Infinity) * 0.15);
-    return { top: sok ? Math.max(m, 100) : m, right: m, bottom: Math.max(m, 64), left: m };
+    const { venstre, bunn } = dekket?.() ?? { venstre: 0, bunn: 0 };
+    return { top: sok ? Math.max(m, 100) : m, right: m, bottom: Math.max(m, 64) + bunn, left: m + venstre };
   };
 
   useEffect(() => {
     const m = new maplibregl.Map({
       container: boks.current!,
-      style: grunnstil(grunnkart),
+      style: rolig ? roligStil() : grunnstil(grunnkart),
       ...(sistUtsnitt() ?? NORGE),
       attributionControl: { compact: false },
       doubleClickZoom: false,
@@ -65,7 +72,8 @@ export function Kart({
       pitchWithRotate: false,
     });
     m.touchZoomRotate.disableRotation();
-    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    // Det rolige kartet er lite på telefon, og der zoomer man med fingrene.
+    if (!rolig || window.matchMedia("(min-width: 1024px)").matches) m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     // Ikke «load»: den venter på kartflisene, så steder og biler kom først når hele bakgrunnen var hentet.
     m.once("style.load", () => setKart(m));
     m.on("moveend", () => lagreUtsnitt(m.getCenter().toArray(), m.getZoom()));
@@ -77,7 +85,7 @@ export function Kart({
   }, []);
 
   useEffect(() => {
-    if (!kart) return;
+    if (!kart || rolig) return;
     const stil = grunnstil(grunnkart);
     const forste = kart.getStyle().layers.find((l) => l.id !== "grunnkart")?.id;
     if (kart.getLayer("grunnkart")) kart.removeLayer("grunnkart");
@@ -105,10 +113,10 @@ export function Kart({
   }, [kart, markor]);
 
   return (
-    <div className={"relative overflow-hidden rounded-card " + (className ?? "")}>
+    <div className={"relative overflow-hidden " + (rolig ? "" : "rounded-card ") + (className ?? "")}>
       {/* Inline stil fordi MapLibre setter position: relative på kartboksen. */}
       <div ref={boks} style={{ position: "absolute", inset: 0 }} />
-      {kartkilder.length > 1 && (
+      {!rolig && kartkilder.length > 1 && (
         <div
           role="radiogroup"
           aria-label="Kartlag"

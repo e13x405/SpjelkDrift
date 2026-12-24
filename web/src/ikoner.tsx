@@ -46,6 +46,8 @@ const stier = {
   ),
   pluss: <path d="M12 5v14M5 12h14" />,
   lagre: <path d="M5 12l5 5 9-10" />,
+  spill: <path d="M8 5l11 7-11 7z" />,
+  pause: <path d="M9 5v14M15 5v14" />,
   opp: <path d="M6 15l6-6 6 6" />,
   ned: <path d="M6 9l6 6 6-6" />,
   forrige: <path d="M15 6l-6 6 6 6" />,

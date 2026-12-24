@@ -1,8 +1,9 @@
 // Kartlagene trenger farger som tekst. De hentes fra designtokenene, aldri hardkodet.
 import { colors, type Palette } from "@spjelkdrift/theme";
 
-export function kartfarger(): Palette {
+export function erMork(): boolean {
   const tema = document.documentElement.dataset.theme;
-  const mork = tema ? tema === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-  return mork ? colors.dark : colors.light;
+  return tema ? tema === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
+
+export const kartfarger = (): Palette => (erMork() ? colors.dark : colors.light);
