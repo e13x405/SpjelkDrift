@@ -12,6 +12,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   før du trykker. Tegn tvers over for å dele av en bit, rundt noe for å ta det ut, eller sett hjørnene selv.
 - Flatene regnes ut fra det mest detaljerte kartet til Kartverket, så også smale øyer kommer med. Når du drar i et punkt,
   fester det seg til kanten like ved. Zoom inn for å sette det helt fritt.
+- «Mer» har resten: fast maskin, bytte for én natt, kopi, sammenslåing og rapport. Skal ruta deles, tegner du rundt det
+  som skal over i den nye.
+- Plasser som er lagret fra før, endrer du rett i ruta med de samme strekene.
 - Streken retter seg inn på veien og i kryssene, og plasser får rette kanter. Finjuster ved å dra i punktene. På telefon
   viser en lupe hvor punktet havner.
 - Kartet fyller hele skjermen. På telefon ligger ruta i et ark du drar opp.

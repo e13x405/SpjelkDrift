@@ -6,7 +6,7 @@ import { visMelding } from "../../lib/melding";
 import type { Rute } from "../../lib/typer";
 
 /** Lagrer ruta slik den er på serveren nå, ikke slik den sto i hurtiglageret. */
-async function settSlettet(qc: QueryClient, id: string, archived: boolean) {
+export async function settSlettet(qc: QueryClient, id: string, archived: boolean) {
   const r = (await qc.fetchQuery({ ...alleRuterQuery, staleTime: 0 })).find((x) => x.id === id);
   if (!r) throw new Error("Fant ikke ruta. Last siden på nytt.");
   return lagreRute(id, { name: r.name, site_ids: r.site_ids, steps: r.steps, archived });
