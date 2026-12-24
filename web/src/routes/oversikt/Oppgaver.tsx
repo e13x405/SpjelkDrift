@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Ikon, type IkonNavn } from "../../ikoner";
 import { avtaltTekst, gjeldendeAvtaler } from "../../lib/avtaler";
 import { avsluttTur, avtalerQuery, kunderQuery, perAvvik, ruterDatoQuery, settOrdnet, stederQuery, turAvvikQuery, turQuery } from "../../lib/drift";
-import { avvikNavn, klokke } from "../../lib/tekst";
+import { avvikNavn, datoOgKlokke, klokke } from "../../lib/tekst";
 import { isoDato, plussDager } from "../../lib/timer";
 import type { LiveTur, Rute, Sted, Tur, TurAvvik, TurOppsummering } from "../../lib/typer";
 import { ErrorText, SecondaryButton, TextButton } from "../../ui";
@@ -210,7 +210,27 @@ function AvvikRad({ bilder }: { bilder: TurAvvik[] }) {
       }
     >
       {bilder.slice(0, 3).map((b) => (
-        <Bilde key={b.id} id={b.id} className="h-12 w-16" />
+        <Bilde
+          key={b.id}
+          id={b.id}
+          className="h-12 w-16"
+          blant={bilder.map((x) => ({
+            id: x.id,
+            tittel: hva,
+            fakta: [
+              ["Sted", x.site_name ?? "Underveis"],
+              ["Tatt", datoOgKlokke(x.taken_at, { weekday: "long", day: "numeric", month: "long" })],
+              ["Sjåfør", x.user_name],
+              ["Oppfølging", "Ikke ordnet"],
+            ],
+            punkt: x.lat != null && x.lon != null ? { lat: x.lat, lon: x.lon, forklaring: "Der sjåføren satte nålen." } : undefined,
+            lenke: (
+              <Link to="/turlogg" search={{ id: x.trip_id }} className="inline-flex min-h-12 items-center font-semibold text-link hover:underline">
+                Se turen
+              </Link>
+            ),
+          }))}
+        />
       ))}
       <SecondaryButton disabled={ordnet.isPending} onClick={() => ordnet.mutate()}>
         Ordnet
