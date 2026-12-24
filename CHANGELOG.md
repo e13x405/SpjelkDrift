@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Færre varsler
+- «God morgen» er borte, både på telefonen og i listen på web.
+- «Uka som gikk» handler om turene og avvikene fra dem, og åpner turloggen på web.
+- Påminnelser om maskiner, timer og brannvern kommer bare når bedriften har appen de hører til.
+- Varsler om maskiner, avtaler som utløper, og hjelp på ruta kan nå åpnes på web.
+
 ### Roligere start av turen
 - Ruten, «Brøyt» og «Strø» ligger samlet i et panel nederst på kartet. Tegningene som beveget seg, er borte.
 - Knappene til høyre på kartet dekker ikke lenger ruten.
