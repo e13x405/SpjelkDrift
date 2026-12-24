@@ -23,8 +23,6 @@ pub mod kind {
     pub const FIRE_REMINDERS: &str = "brannvern_paminnelser";
     /// Push når service eller EU-kontroll nærmer seg.
     pub const EQUIPMENT_REMINDERS: &str = "maskin_paminnelser";
-    /// Morgenpush om dagens og forfalte oppgaver, og avvik over fristen.
-    pub const TASK_REMINDERS: &str = "oppgave_paminnelser";
     /// Push til ledelsen de første dagene i måneden om timer som ikke er godkjent.
     pub const HOURS_REMINDERS: &str = "timer_paminnelser";
     pub const WEEK_SUMMARY: &str = "ukeoppsummering";
@@ -143,14 +141,6 @@ async fn run_job(pool: &PgPool, job: &Claimed) -> anyhow::Result<()> {
             tracing::info!(sent, "ukeoppsummeringer");
             Ok(())
         }
-        kind::TASK_REMINDERS => {
-            // SECURITY DEFINER: gjelder alle organisasjoner. Sender bare fra kl. 7 norsk tid, én gang per dag.
-            let sent = sqlx::query_scalar!(r#"SELECT oppgave_paminnelser(7) AS "n!""#)
-                .fetch_one(pool)
-                .await?;
-            tracing::info!(sent, "morgenpåminnelser om oppgaver");
-            Ok(())
-        }
         kind::EQUIPMENT_REMINDERS => {
             // SECURITY DEFINER: gjelder alle organisasjoner. Legger push-jobber i køen.
             let sent = sqlx::query_scalar!(r#"SELECT maskin_paminnelser() AS "n!""#)
@@ -213,7 +203,6 @@ pub async fn run_worker(pool: PgPool, varsel: crate::varsel::VarselConfig) {
                 kind::PLANNED_TASKS,
                 kind::FIRE_REMINDERS,
                 kind::EQUIPMENT_REMINDERS,
-                kind::TASK_REMINDERS,
                 kind::HOURS_REMINDERS,
                 kind::WEEK_SUMMARY,
                 kind::EXPIRY_REMINDERS,

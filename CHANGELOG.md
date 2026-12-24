@@ -4,6 +4,12 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Færre varsler
+- «God morgen» er borte, både på telefonen og i listen på web.
+- «Uka som gikk» handler om turene og avvikene fra dem, og åpner turloggen på web.
+- Påminnelser om maskiner, timer og brannvern kommer bare når bedriften har appen de hører til.
+- Varsler om maskiner, avtaler som utløper, og hjelp på ruta kan nå åpnes på web.
+
 ### Bilder åpnes på samme side
 - På web åpnes et bilde i et vindu over siden i stedet for i en ny fane. Bla mellom bildene med pilene, og lukk med
   krysset, Esc eller et trykk utenfor.
