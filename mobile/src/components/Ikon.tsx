@@ -1,7 +1,7 @@
 // Strekikoner fra designet (24×24, tynn strek som symbolene i iOS). Fargen sendes inn fra temaet.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "lys" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "opp" | "telefon";
+export type IkonNavn = "lag" | "folg" | "avvik" | "stopp" | "hake" | "hopp" | "spill" | "hjem" | "liste" | "person" | "bjelle" | "pluss" | "neste" | "forrige" | "klokke" | "sted" | "maskin" | "qr" | "flamme" | "megafon" | "kalender" | "sirkel" | "lås" | "kamera" | "lys" | "kjor" | "sok" | "dekning" | "svakDekning" | "ingenDekning" | "kum" | "fartshump" | "kant" | "sno" | "mer" | "kryss" | "ned" | "opp" | "telefon" | "stro";
 
 /** `fylt` brukes på den valgte fanen (hjem og person), `tykk` når ikonet er så lite at en tynn strek blir borte. */
 export function Ikon({ navn, farge, str = 22, fylt, tykk }: { navn: IkonNavn; farge: string; str?: number; fylt?: boolean; tykk?: boolean }) {
@@ -49,6 +49,13 @@ export function Ikon({ navn, farge, str = 22, fylt, tykk }: { navn: IkonNavn; fa
       {navn === "ned" && <Path d="M6 9l6 6 6-6" {...p} />}
       {navn === "opp" && <Path d="M6 15l6-6 6 6" {...p} />}
       {navn === "telefon" && <Path d="M6.5 3.5h3l1.5 4.5-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z" {...p} />}
+      {/* Strøkassen med grusen som faller ut. */}
+      {navn === "stro" && (
+        <>
+          <Path d="M4 4h16l-4.5 8.5h-7z" {...p} />
+          <Path d="M12 16.2v.01M8.2 17.2v.01M15.8 17.2v.01M5.4 20.4v.01M10 20.4v.01M14 20.4v.01M18.6 20.4v.01" {...p} strokeWidth={2.4} />
+        </>
+      )}
       {navn === "stopp" && <Rect x={6} y={6} width={12} height={12} rx={2} {...p} />}
       {navn === "hake" && <Path d="M5 12l5 5 9-10" {...p} />}
       {navn === "neste" && <Path d="M9 5l7 7-7 7" {...p} />}

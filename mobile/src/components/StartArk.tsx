@@ -3,7 +3,7 @@
 import type { Schemas } from "@spjelkdrift/api";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { stederMedJobb } from "../lib/jobb";
 import { sesongdrift, type Aktivitet, type Kollega } from "../lib/sesongdrift";
 import { useTheme } from "../lib/theme";
@@ -13,7 +13,6 @@ import { mittSvar } from "../lib/utkall";
 import { omRuten, type useStart } from "../lib/useStart";
 import { Avviste } from "./Avviste";
 import { Ikon } from "./Ikon";
-import { JobbBilde } from "./JobbBilde";
 import { Knapp } from "./Knapp";
 import { UtkallSvar } from "./UtkallSvar";
 import { klokke } from "../lib/klokke";
@@ -32,14 +31,13 @@ type Props = {
 
 /** De vanligste jobbene har hver sin knapp. Resten ligger under «Annen jobb» (StartSider). */
 const JOBBER = [
-  { jobb: "broyting", redskap: "plog", navn: "Brøyt" },
-  { jobb: "stroing", redskap: "stroer", navn: "Strø" },
+  { jobb: "broyting", ikon: "sno", navn: "Brøyt" },
+  { jobb: "stroing", ikon: "stro", navn: "Strø" },
 ] as const;
 
 export function StartArk({ valg, ferdig, onSettFerdig, onStart, onAnnenJobb }: Props) {
-  const { c, radius, size } = useTheme();
+  const { c, flis, radius, size } = useTheme();
   const { klar, ruter, steder, ventende } = useTur();
-  const { height } = useWindowDimensions();
   const { me } = useMeg();
   const { rute, starter, feil, ubesvarteUtkall, lovet, svar } = valg;
   // Er du ferdig, sier appen hvem som fortsatt er ute. Krever dekning.
@@ -119,7 +117,7 @@ export function StartArk({ valg, ferdig, onSettFerdig, onStart, onAnnenJobb }: P
       )}
       <Avviste maks={2} />
       <View style={{ flexDirection: "row", gap: 10 }}>
-        {JOBBER.map(({ jobb, redskap, navn }) => {
+        {JOBBER.map(({ jobb, ikon, navn }) => {
           const antall = rute ? stederMedJobb(rute, steder, jobb).length : null;
           const under = antall == null ? null : antall === 0 ? "Ingen steder" : antall === 1 ? "1 sted" : `${antall} steder`;
           const av = !klar || starter || antall === 0;
@@ -132,12 +130,12 @@ export function StartArk({ valg, ferdig, onSettFerdig, onStart, onAnnenJobb }: P
               accessibilityState={{ disabled: av, busy: starter }}
               disabled={av}
               onPress={() => onStart(jobb)}
-              style={({ pressed }) => [styles.jobb, { backgroundColor: c.surface, borderRadius: radius.sheet, opacity: antall === 0 ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+              style={({ pressed }) => [styles.jobb, { backgroundColor: pressed ? c.raised : c.surface, borderRadius: radius.sheet, opacity: antall === 0 ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
             >
-              <View style={{ height: height < 600 ? 60 : height < 700 ? 88 : 118 }}>
-                <JobbBilde redskap={redskap} />
+              <View style={[styles.jobbIkon, { backgroundColor: flis.bla, borderRadius: radius.control }]}>
+                <Ikon navn={ikon} farge={flis.ikon} str={30} />
               </View>
-              <View style={styles.jobbTekst}>
+              <View style={{ gap: 1 }}>
                 <Text style={[styles.jobbNavn, { color: c.text }]}>{navn}</Text>
                 {under && <Text style={{ color: c.muted, fontSize: 15, fontWeight: "500" }}>{under}</Text>}
               </View>
@@ -168,8 +166,8 @@ const styles = StyleSheet.create({
   over: { fontSize: 15, fontWeight: "600" },
   navn: { fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
   beskjed: { borderCurve: "continuous", paddingHorizontal: 16, paddingVertical: 8, gap: 6 },
-  jobb: { flex: 1, borderCurve: "continuous", overflow: "hidden" },
-  jobbTekst: { paddingHorizontal: 18, paddingTop: 11, paddingBottom: 14, gap: 1 },
+  jobb: { flex: 1, borderCurve: "continuous", padding: 16, gap: 14 },
+  jobbIkon: { borderCurve: "continuous", width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   jobbNavn: { fontSize: 25, fontWeight: "700", letterSpacing: -0.7 },
   annen: { alignSelf: "center", justifyContent: "center", paddingHorizontal: 22 },
   lenke: { flexDirection: "row", alignItems: "center", gap: 4 },

@@ -4,6 +4,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Roligere knapper for «Brøyt» og «Strø»
+- Tegningene som beveget seg, er borte. Knappene har et enkelt ikon og tar mindre plass, så du ser mer av kartet.
+
 ### Brøyting eller strøing per kunde
 - «Skal ha» øverst på kunden sier om det skal brøytes, strøs eller begge deler. Trykk på det for å endre. Uten valg er
   det begge deler, som før.
