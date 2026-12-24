@@ -3,6 +3,7 @@
 // Flyfoto er en byttbar kilde: Norge i bilder er lisensiert, så adressen settes i miljøet
 // (VITE_FLYFOTO_URL og VITE_FLYFOTO_KREDITT). Uten den vises ikke flyfoto-valget.
 import type { StyleSpecification } from "maplibre-gl";
+import { erMork, kartfarger } from "./farger";
 
 export type Grunnkart = "topo" | "graatone" | "flyfoto";
 
@@ -81,5 +82,27 @@ export function grunnstil(id: Grunnkart): StyleSpecification {
       },
     },
     layers: [{ id: "grunnkart", type: "raster", source: "grunnkart" }],
+  };
+}
+
+/** Gråtonekartet dempet mot en flate i vår egen farge: som nysnø om dagen, og mørkt når skjermen er mørk. */
+export function roligStil(): StyleSpecification {
+  const stil = grunnstil("graatone");
+  const f = kartfarger();
+  const mork = erMork();
+  return {
+    ...stil,
+    layers: [
+      { id: "bunn", type: "background", paint: { "background-color": mork ? f.bg : f.accentBg } },
+      {
+        id: "grunnkart",
+        type: "raster",
+        source: "grunnkart",
+        // Laveste lysstyrke over høyeste snur lyst og mørkt, så samme kart brukes i mørk modus.
+        paint: mork
+          ? { "raster-opacity": 0.45, "raster-brightness-min": 1, "raster-brightness-max": 0, "raster-contrast": 0.1 }
+          : { "raster-opacity": 0.36, "raster-brightness-min": 0.1 },
+      },
+    ],
   };
 }

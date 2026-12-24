@@ -218,6 +218,16 @@ export function sporLag(id: string): Lag[] {
   ];
 }
 
+/** Avspilling av en brøyting: en hvit, ryddet stripe med blå kjerne. */
+export function avspillingLag(id: string): Lag[] {
+  const f = kartfarger();
+  const rund = { "line-cap": "round", "line-join": "round" } as const;
+  return [
+    { id: `${id}-ryddet`, type: "line", layout: rund, paint: { "line-color": f.bg, "line-width": 11 } },
+    { id: `${id}-spor`, type: "line", layout: rund, paint: { "line-color": f.action, "line-width": 4.5 } },
+  ];
+}
+
 /** Veiroder i en rute: jobb er hel linje i grønt, transport er stiplet og dempet, område er en grønn flate. */
 export function veirodeLag(prefix: string): Lag[] {
   const f = kartfarger();

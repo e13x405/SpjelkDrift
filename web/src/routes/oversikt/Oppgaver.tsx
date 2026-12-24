@@ -67,7 +67,7 @@ export function useOppgaver({ glemte, turer, visMangler }: { glemte: LiveTur[]; 
   };
 }
 
-/** Mens det brøytes, vises bare det som haster: turer som aldri ble avsluttet. */
+/** Mens det brøytes, vises bare det som haster: turer som aldri ble avsluttet. Ellers har siden rundt tittelen. */
 export function OppgaveListe({ o, bareHaster = false }: { o: Oppgaver; bareHaster?: boolean }) {
   const [alle, setAlle] = useState(false);
   const rader = [
@@ -85,8 +85,8 @@ export function OppgaveListe({ o, bareHaster = false }: { o: Oppgaver; bareHaste
   if (rader.length === 0) return null;
   const vist = alle || rader.length <= 6 ? rader : rader.slice(0, 5);
   return (
-    <section className="space-y-2">
-      <h2 className="px-4 text-sm font-semibold text-muted">{bareHaster ? "Trenger deg" : "Bør ordnes"}</h2>
+    <section aria-label={bareHaster ? "Trenger deg" : "Bør ordnes"} className="space-y-2">
+      {bareHaster && <h2 className="px-4 text-sm font-semibold text-muted">Trenger deg</h2>}
       <ul className="divide-y divide-line rounded-card bg-surface">
         {vist}
         {vist.length < rader.length && (
