@@ -26,6 +26,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Avvik sjåførene tar bilde av, står under «Bør ordnes» på Hjem med bildet, stedet og en lenke til turen. Trykk «Ordnet»
   når det er fulgt opp. I Turlogg kan du åpne det igjen.
 
+### Flere bilder av samme avvik
+- Kameraet på turen blir stående åpent, så du kan ta flere bilder etter hverandre. Trykk «Ferdig» og velg type og sted én
+  gang for alle. Trykk på det lille bildet for å se dem og slette de som ble dårlige.
+- På Hjem står bildene samlet på én rad per avvik.
+
 ### Tydeligere bilder av avvik på turen
 - Kameraet er en del av appen, med stor utløser og lys til bruk om natten.
 - Etter bildet velger du hva avviket er, og drar kartet så nålen står der det er. Bildet følger stedet nålen står på, og du

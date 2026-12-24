@@ -1,8 +1,8 @@
-// Bilde av et avvik på turen: ta bildet, og si hva det er og hvor. Nålen står der bilen er, og sjåføren drar kartet under
+// Bilder av et avvik på turen: ta ett eller flere, og si hva det er og hvor. Nålen står der bilen er, og sjåføren drar kartet under
 // den hvis avviket er et annet sted. Alt er fylt ut på forhånd, så det holder å trykke «Lagre avviket».
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BackHandler, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, BackHandler, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import MapView, { type MapViewProps } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { meter } from "../lib/sporfilter";
@@ -11,12 +11,15 @@ import type { Ringer } from "../lib/omrade";
 import { AVVIKSTYPER, type Avvikstype } from "../lib/sesongdrift";
 import { paaFoto, useTheme } from "../lib/theme";
 import { Ikon } from "./Ikon";
-import { Kamera } from "./Kamera";
+import { Bildeviser } from "./Bildeviser";
+import { Antall, Kamera } from "./Kamera";
 import { Knapp } from "./Knapp";
 
 type Punkt = { lat: number; lon: number };
+type Avviksbilde = { uri: string; at: string };
 export type AvvikSted = Punkt & { site_id: string; name: string; flater?: Ringer[] };
-export type NyttAvviksbilde = { uri: string; at: string; kind: Avvikstype | null; sted: AvvikSted | null; punkt: Punkt | null };
+/** Alle bildene viser det samme avviket, og får samme type, sted og punkt. */
+export type NyttAvvik = { bilder: Avviksbilde[]; kind: Avvikstype | null; sted: AvvikSted | null; punkt: Punkt | null };
 
 type Props = {
   /** Hvor bilen er. Null uten GPS. */
@@ -31,7 +34,7 @@ type Props = {
   kart: Pick<MapViewProps, "mapType" | "userInterfaceStyle">;
   kartlag: ReactNode;
   kreditt?: string;
-  onLagre: (a: NyttAvviksbilde) => Promise<void>;
+  onLagre: (a: NyttAvvik) => Promise<void>;
   onLukk: () => void;
 };
 
@@ -43,26 +46,48 @@ const FLYTTET_M = 2;
 const UTSNITT = 0.0013;
 
 export function AvvikBilde({ pos, stedet, steder, reserve, kart, kartlag, kreditt, onLagre, onLukk }: Props) {
-  const { c, flis, radius, size, scheme } = useTheme();
+  const { c, flis, radius, size } = useTheme();
   const inn = useSafeAreaInsets();
   const kartRef = useRef<MapView>(null);
-  // Alt om stedet låses når bildet tas, så det ikke skifter om bilen ruller videre før det er lagret.
-  const [tatt, setTatt] = useState<{ uri: string; at: string; start: Punkt | null; svak: boolean; stedet: AvvikSted | null } | null>(null);
+  const [bilder, setBilder] = useState<Avviksbilde[]>([]);
+  // Alt om stedet låses når det første bildet tas, så det ikke skifter om bilen ruller videre før avviket er lagret.
+  const [tatt, setTatt] = useState<{ start: Punkt | null; svak: boolean; stedet: AvvikSted | null } | null>(null);
+  const [fotograferer, setFotograferer] = useState(true);
   const [flyttet, setFlyttet] = useState<Punkt | null>(null);
   const [sted, setSted] = useState<AvvikSted | null>(null);
   const [velgerSted, setVelgerSted] = useState(false);
   const [kind, setKind] = useState<Avvikstype | null>(null);
-  const [stort, setStort] = useState(false);
+  /** Hvilket bilde som vises stort. */
+  const [stort, setStort] = useState<number | null>(null);
   const [lagrer, setLagrer] = useState(false);
 
-  function paNytt() {
+  function nyttBilde(uri: string) {
+    setBilder((b) => [...b, { uri, at: new Date().toISOString() }]);
+    if (tatt) return;
+    setTatt({ start: pos && { lat: pos.lat, lon: pos.lon }, svak: !!pos && pos.noyaktighet > 25, stedet });
+    setSted(stedet);
+    setFlyttet(null);
+  }
+  function slett(nr: number) {
+    const igjen = bilder.filter((_, i) => i !== nr);
+    setBilder(igjen);
+    setStort(igjen.length > 0 ? Math.min(nr, igjen.length - 1) : null);
+    if (igjen.length > 0) return;
+    // Uten bilder er det ikke noe avvik ennå, så stedet låses på nytt med neste bilde.
     setTatt(null);
-    setStort(false);
     setVelgerSted(false);
+    setFotograferer(true);
+  }
+  function lukk() {
+    if (bilder.length === 0) return onLukk();
+    Alert.alert(bilder.length === 1 ? "Forkaste bildet?" : `Forkaste ${bilder.length} bilder?`, "Avviket blir ikke lagret.", [
+      { text: "Behold", style: "cancel" },
+      { text: "Forkast", style: "destructive", onPress: onLukk },
+    ]);
   }
 
   const tilbake = useRef(() => {});
-  tilbake.current = () => (stort ? setStort(false) : velgerSted ? setVelgerSted(false) : tatt ? paNytt() : onLukk());
+  tilbake.current = () => (lagrer ? undefined : stort != null ? setStort(null) : fotograferer ? lukk() : velgerSted ? setVelgerSted(false) : setFotograferer(true));
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const s = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -72,19 +97,21 @@ export function AvvikBilde({ pos, stedet, steder, reserve, kart, kartlag, kredit
     return () => s.remove();
   }, []);
 
-  if (!tatt)
+  const viser = stort != null && <Bildeviser bilder={bilder.map((b) => b.uri)} nr={stort} onNr={setStort} onSlett={slett} onLukk={() => setStort(null)} />;
+
+  if (!tatt || fotograferer)
     return (
       <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>
         <Kamera
           tittel="Bilde av avvik"
-          undertekst={stedet?.name ?? "Du velger stedet etterpå"}
+          undertekst={(tatt ? sted : stedet)?.name ?? "Du velger stedet etterpå"}
+          bilder={bilder.map((b) => b.uri)}
+          onBilde={nyttBilde}
+          onVis={() => setStort(bilder.length - 1)}
+          onFerdig={() => setFotograferer(false)}
           onAvbryt={onLukk}
-          onBilde={(uri) => {
-            setTatt({ uri, at: new Date().toISOString(), start: pos && { lat: pos.lat, lon: pos.lon }, svak: !!pos && pos.noyaktighet > 25, stedet });
-            setSted(stedet);
-            setFlyttet(null);
-          }}
         />
+        {viser}
       </View>
     );
 
@@ -116,7 +143,7 @@ export function AvvikBilde({ pos, stedet, steder, reserve, kart, kartlag, kredit
     if (lagrer || !tatt) return;
     setLagrer(true);
     try {
-      await onLagre({ uri: tatt.uri, at: tatt.at, kind, sted, punkt });
+      await onLagre({ bilder, kind, sted, punkt });
     } catch {
       setLagrer(false);
     }
@@ -171,17 +198,18 @@ export function AvvikBilde({ pos, stedet, steder, reserve, kart, kartlag, kredit
         </View>
         <Pressable
           accessibilityRole="imagebutton"
-          accessibilityLabel="Vis bildet stort"
-          onPress={() => setStort(true)}
-          style={[styles.liten, { top: inn.top + 8, borderColor: paaFoto.kant, borderRadius: radius.control, backgroundColor: c.raised }]}
+          accessibilityLabel={bilder.length === 1 ? "Se bildet" : `Se de ${bilder.length} bildene`}
+          onPress={() => setStort(bilder.length - 1)}
+          style={[styles.liten, { top: inn.top + 8 }]}
         >
-          <Image source={{ uri: tatt.uri }} style={StyleSheet.absoluteFill} />
+          <Image source={{ uri: bilder.at(-1)?.uri }} style={[styles.litenBilde, { borderColor: paaFoto.kant, borderRadius: radius.control, backgroundColor: c.raised }]} />
+          <Antall n={bilder.length} />
         </Pressable>
         <View style={[styles.stripe, flate, { top: inn.top + 8, borderRadius: radius.card }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Avbryt" onPress={onLukk} style={[styles.ikonknapp, { width: size.touchTarget, height: size.touchTarget }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Avbryt" onPress={lukk} style={[styles.ikonknapp, { width: size.touchTarget, height: size.touchTarget }]}>
             <Ikon navn="kryss" farge={c.text} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Ta bildet på nytt" onPress={paNytt} style={[styles.ikonknapp, { width: size.touchTarget, height: size.touchTarget }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Ta flere bilder" onPress={() => setFotograferer(true)} style={[styles.ikonknapp, { width: size.touchTarget, height: size.touchTarget }]}>
             <Ikon navn="kamera" farge={c.text} />
           </Pressable>
           {!!flyttet && !!tatt.start && (
@@ -242,19 +270,7 @@ export function AvvikBilde({ pos, stedet, steder, reserve, kart, kartlag, kredit
         )}
       </View>
 
-      {stort && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: scheme === "dark" ? c.bg : c.text }]}>
-          <Image source={{ uri: tatt.uri }} resizeMode="contain" style={{ flex: 1 }} />
-          <View style={[styles.storRad, { backgroundColor: c.surface, paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
-            <View style={{ flex: 1 }}>
-              <Knapp variant="sekundar" ikon="kamera" tekst="Ta på nytt" onPress={paNytt} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Knapp variant="sekundar" ikon="hake" tekst="Bruk bildet" onPress={() => setStort(false)} />
-            </View>
-          </View>
-        </View>
-      )}
+      {viser}
     </View>
   );
 }
@@ -265,7 +281,8 @@ const styles = StyleSheet.create({
   nalTekst: { fontSize: 15, fontWeight: "600", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   nalPinne: { width: 3, height: 10 },
   nalFot: { width: 22, height: 22, borderRadius: 11, borderWidth: 3.5 },
-  liten: { borderCurve: "continuous", position: "absolute", left: 12, width: 78, height: 104, borderWidth: 2.5, overflow: "hidden" },
+  liten: { position: "absolute", left: 12, width: 78, height: 104 },
+  litenBilde: { borderCurve: "continuous", width: "100%", height: "100%", borderWidth: 2.5 },
   stripe: { borderCurve: "continuous", position: "absolute", right: 12, overflow: "hidden" },
   ikonknapp: { alignItems: "center", justifyContent: "center" },
   fot: { position: "absolute", left: 8, right: 8, bottom: 8, alignItems: "center", gap: 6 },
@@ -277,5 +294,4 @@ const styles = StyleSheet.create({
   type: { borderCurve: "continuous", flexGrow: 1, flexBasis: "45%", flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
   sted: { flexDirection: "row", alignItems: "center", gap: 10 },
   stedrad: { borderCurve: "continuous", flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 6 },
-  storRad: { flexDirection: "row", gap: 10, paddingHorizontal: 20, paddingTop: 14 },
 });

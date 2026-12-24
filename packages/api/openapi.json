@@ -24981,6 +24981,21 @@
               }
             ]
           },
+          "lat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Der sjåføren satte nålen. Flere bilder av samme avvik har samme punkt."
+          },
+          "lon": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
           "site_name": {
             "type": [
               "string",

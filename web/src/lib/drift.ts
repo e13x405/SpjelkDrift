@@ -2,7 +2,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Geometry, LineString, Position } from "geojson";
 import { api } from "./api";
-import type { AvtaleInn, KundeInn, Rute, RuteInn, StedInn } from "./typer";
+import type { AvtaleInn, KundeInn, Rute, RuteInn, StedInn, TurAvvik } from "./typer";
 import { lagreFil } from "./nedlasting";
 
 type Resultat<T> = { data?: T; error?: { message?: string } | unknown; response: Response };
@@ -214,8 +214,27 @@ export const turAvvikQuery = queryOptions({
   queryFn: () => krev(api.GET("/api/sesongdrift/avvik")),
 });
 
-/** Merker avviket som ordnet, eller åpner det igjen. */
-export async function settOrdnet(id: string, handled: boolean) {
+type Avviksbilde = Pick<TurAvvik, "kind" | "lat" | "lon">;
+/** Tar sjåføren flere bilder av et avvik, får de samme type og nøyaktig samme punkt. Uten punkt vet vi det ikke. */
+export const sammeAvvik = (a: Avviksbilde, b: Avviksbilde) => a.lat != null && a.lat === b.lat && a.lon === b.lon && a.kind === b.kind;
+
+/** Bildene samlet per avvik. Rekkefølgen av avvikene beholdes, og bildene i hvert står med det eldste først. */
+export function perAvvik(bilder: TurAvvik[]): TurAvvik[][] {
+  const ut: TurAvvik[][] = [];
+  for (const b of bilder) {
+    const avvik = ut.find(([a]) => a!.trip_id === b.trip_id && sammeAvvik(a!, b));
+    if (avvik) avvik.push(b);
+    else ut.push([b]);
+  }
+  return ut.map((a) => a.sort((x, y) => x.taken_at.localeCompare(y.taken_at)));
+}
+
+/** Merker avviket som ordnet, eller åpner det igjen. Gjelder alle bildene av det. */
+export async function settOrdnet(ider: string[], handled: boolean) {
+  await Promise.all(ider.map((id) => settBildeOrdnet(id, handled)));
+}
+
+async function settBildeOrdnet(id: string, handled: boolean) {
   const { error, response } = await api.PUT("/api/sesongdrift/bilder/{id}/ordnet", { params: { path: { id } }, body: { handled } });
   if (!response.ok) throw new Error(error?.message ?? "Kunne ikke lagre");
 }

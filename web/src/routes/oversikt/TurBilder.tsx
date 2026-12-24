@@ -5,7 +5,7 @@ import { Markor } from "../../kart/Markor";
 import { api } from "../../lib/api";
 import { useRolle } from "../../lib/apper";
 import { bekreft } from "../../lib/bekreft";
-import { settOrdnet, turAvvikQuery } from "../../lib/drift";
+import { sammeAvvik, settOrdnet, turAvvikQuery } from "../../lib/drift";
 import { avvikNavn, klokke } from "../../lib/tekst";
 import type { Tur } from "../../lib/typer";
 import { ErrorText, TextButton } from "../../ui";
@@ -20,8 +20,10 @@ const bildeKort = (id: string) => `turbilde-${id}`;
 
 /** Avvikene i kartet, der sjåføren satte nålen. Et trykk går til bildet i listen under. */
 export function BildeMerker({ tur }: { tur: Tur }) {
+  // Flere bilder av samme avvik har samme punkt, og får ett merke.
   return tur.photos.map(
-    (b) =>
+    (b, i) =>
+      tur.photos.findIndex((x) => sammeAvvik(x, b)) === i &&
       b.lat != null &&
       b.lon != null && (
         <Markor key={b.id} lon={b.lon} lat={b.lat}>
@@ -59,8 +61,8 @@ export function TurBilder({ tur }: { tur: Tur }) {
   });
   const apne = useMutation({
     meta: { melding: "Avviket står på Hjem igjen" },
-    mutationFn: (id: string) => settOrdnet(id, false),
-    onSuccess: () => oppdater(),
+    mutationFn: (b: Turbilde) => settOrdnet(tur.photos.filter((x) => x.handled && (x.id === b.id || sammeAvvik(x, b))).map((x) => x.id), false),
+    onSettled: () => oppdater(),
   });
   const oppdater = () => Promise.all([qc.invalidateQueries({ queryKey: ["tur", tur.id] }), qc.invalidateQueries({ queryKey: turAvvikQuery.queryKey })]);
   if (tur.photos.length === 0) return null;
@@ -90,7 +92,7 @@ export function TurBilder({ tur }: { tur: Tur }) {
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted">Ordnet</span>
                 {leder && (
-                  <TextButton disabled={apne.isPending} onClick={() => apne.mutate(b.id)}>
+                  <TextButton disabled={apne.isPending} onClick={() => apne.mutate(b)}>
                     Åpne igjen
                   </TextButton>
                 )}

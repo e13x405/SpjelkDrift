@@ -169,6 +169,8 @@ async fn bilder_paa_turen(pool: PgPool) {
         json!([r[0]["id"], r[0]["site_name"], r[0]["user_name"], r[0]["kind"]]),
         json!([paa_lia, "Lia", "Ole", "skade"])
     );
+    // Punktet må være helt likt det appen sendte, for bilder av samme avvik samles på det.
+    assert_eq!(json!([r[0]["lat"], r[0]["lon"]]), json!([63.4012, 10.4034]));
     assert_eq!(open(&ole, o).await.0, StatusCode::FORBIDDEN);
     assert_eq!(open(&nabo, other).await.1, json!([]));
     assert_eq!(handle(&ole, o, true).await, StatusCode::FORBIDDEN);
