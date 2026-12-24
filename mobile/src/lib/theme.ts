@@ -8,15 +8,9 @@ const palett = {
   dark: { ...colors.dark, ...mobil.dark },
 };
 
-/** Traktoren, snøen og veien i tegningene der jobben velges. */
-const scener = {
-  light: { ...mobil.scene.light, ...mobil.scene.traktor },
-  dark: { ...mobil.scene.dark, ...mobil.scene.traktor },
-};
-
 export function useTheme() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  return { scheme, c: palett[scheme], flis: mobil.flis, scene: scener[scheme], radius: mobil.radius, size } as const;
+  return { scheme, c: palett[scheme], flis: mobil.flis, radius: mobil.radius, size } as const;
 }
 
 /** Streker og kanter oppå flyfoto. Bildet er like mørkt i lys og mørk modus, så fargene er de samme i begge. */
