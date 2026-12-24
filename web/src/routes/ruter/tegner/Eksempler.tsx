@@ -30,9 +30,10 @@ export function Eksempler() {
             </g>
           ))}
         </Bilde>
-        <Bilde tekst="Rundt en plass">
-          <path d="M18 9H62V39H18Z" className="kommer-med fill-action/25" />
-          <path d="M18 9H62V39H18Z" className="tegner-seg stroke-action" {...strek} />
+        <Bilde tekst="Trykk på en plass">
+          <path d="M12 8H68V40H34V30H12Z" className="fill-none stroke-muted" strokeWidth={2} />
+          <path d="M12 8H68V40H34V30H12Z M46 16V24H58V16Z" fillRule="evenodd" className="kommer-med fill-action/30 stroke-action" strokeWidth={3} strokeLinejoin="round" />
+          <circle cx={28} cy={19} r={5} className="fill-action stroke-bg" strokeWidth={2} />
         </Bilde>
       </ul>
     </div>

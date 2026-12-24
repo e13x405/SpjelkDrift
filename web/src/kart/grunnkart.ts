@@ -4,6 +4,7 @@
 // (VITE_FLYFOTO_URL og VITE_FLYFOTO_KREDITT). Uten den vises ikke flyfoto-valget.
 import type { StyleSpecification } from "maplibre-gl";
 import { erMork, kartfarger } from "./farger";
+import { kartverketFlis } from "./kartverket";
 
 export type Grunnkart = "topo" | "graatone" | "flyfoto";
 
@@ -15,8 +16,7 @@ export interface Kartkilde {
   maksZoom: number;
 }
 
-const kartverket = (lag: string) =>
-  `https://cache.kartverket.no/v1/wmts/1.0.0/${lag}/default/webmercator/{z}/{y}/{x}.png`;
+const kartverket = (lag: string) => kartverketFlis(lag, "{z}", "{x}", "{y}");
 
 export const kartkilder: Kartkilde[] = [
   { id: "topo", navn: "Kart", tiles: [kartverket("topo")], kreditt: "©Kartverket", maksZoom: 18 },

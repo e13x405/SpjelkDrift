@@ -8,6 +8,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 - Åpne en rute og trykk «Prøv ny rutetegner», eller lag en ny derfra. Den gamle tegneren virker som før.
 - Ingen verktøy å velge: dra langs en vei, gjennom stedene eller rundt en plass, så forstår den hva du mener. Tok den feil,
   bytter du med ett trykk. Du kan også bare trykke på steder og veier.
+- Trykk på en parkeringsplass, så fyller den seg ut til kantene i kartet, med bygg og øyer klippet ut. På PC ser du flaten
+  før du trykker. Tegn tvers over for å dele av en bit, rundt noe for å ta det ut, eller sett hjørnene selv.
 - Streken retter seg inn på veien og i kryssene, og plasser får rette kanter. Finjuster ved å dra i punktene. På telefon
   viser en lupe hvor punktet havner.
 - Kartet fyller hele skjermen. På telefon ligger ruta i et ark du drar opp.

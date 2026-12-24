@@ -2,11 +2,12 @@
 import { Fragment, useEffect, useRef } from "react";
 import { Ikon } from "../../../ikoner";
 import { useDraOmsortering } from "../../../lib/dra";
-import { arealM2, visAreal, visMeter } from "../../../lib/geo";
+import { omradeTekst } from "../../../kart/OmradeForm";
+import { visMeter } from "../../../lib/geo";
 import { flyttElement } from "../../../lib/rekkefolge";
 import type { Stedkart } from "../../../lib/rute";
 import { stedTypeNavn, visMinutter } from "../../../lib/tekst";
-import { veiMeter, type Steg } from "./plan";
+import { erOmradeGeo, veiMeter, type Steg } from "./plan";
 
 const veiNavn = { jobb: "Vei", transport: "Kjøring" };
 
@@ -62,7 +63,7 @@ export function Stegliste({
           s.type === "vei"
             ? [navn && veiNavn[s.slag], visMeter(Math.round(veiMeter(s.geometry))), s.geometry.type === "MultiLineString" && `${s.geometry.coordinates.length} veier`]
             : s.type === "nytt"
-              ? [stedTypeNavn(s.slag), s.geometry.type === "Polygon" && visAreal(arealM2(s.geometry.coordinates[0].slice(0, -1))), "nytt"]
+              ? [stedTypeNavn(s.slag), erOmradeGeo(s.geometry) && omradeTekst(s.geometry), "nytt"]
               : [sted && stedTypeNavn(sted.kind), tid && visMinutter(tid)];
         const apen = valgt === s.key;
         const tittel = navn || (s.type === "vei" ? veiNavn[s.slag] : "");

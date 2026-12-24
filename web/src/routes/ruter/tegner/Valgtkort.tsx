@@ -1,8 +1,9 @@
 // Kortet for det som er valgt i kartet: navnet, og det man kan gjøre med akkurat det.
 import { Link } from "@tanstack/react-router";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Ikon } from "../../../ikoner";
-import { arealM2, visAreal, visMeter } from "../../../lib/geo";
+import { omradeTekst } from "../../../kart/OmradeForm";
+import { visMeter } from "../../../lib/geo";
 import { stedTyper, stedTypeNavn } from "../../../lib/tekst";
 import type { Sted } from "../../../lib/typer";
 import { TextButton } from "../../../ui";
@@ -20,6 +21,9 @@ export function Valgtkort({
   onFlytt,
   onEtter,
   onTaUt,
+  punkter,
+  onPunkter,
+  onHjorner,
   onLukk,
 }: {
   steg: Steg;
@@ -32,11 +36,18 @@ export function Valgtkort({
   onFlytt: (d: -1 | 1) => void;
   onEtter: () => void;
   onTaUt: () => void;
+  /** Vises punktene på en plass med mange hjørner? Null når det ikke er noe å velge. */
+  punkter: boolean | null;
+  onPunkter: () => void;
+  /** Sett hjørnene på plassen selv. */
+  onHjorner: () => void;
   onLukk: () => void;
 }) {
   // Kommer det et navneforslag mens feltet er åpent, merkes det, så det bare er å skrive over.
   const felt = useRef<HTMLInputElement>(null);
   const skrev = useRef(false);
+  // På telefon får kartet plassen. Type og kunde kommer når man ber om dem.
+  const [mer, setMer] = useState(false);
   const navn = s.type === "sted" ? "" : s.navn;
   useLayoutEffect(() => {
     if (!skrev.current && document.activeElement === felt.current) felt.current?.select();
@@ -45,7 +56,7 @@ export function Valgtkort({
     s.type === "vei"
       ? [visMeter(Math.round(veiMeter(s.geometry))), s.geometry.type === "MultiLineString" ? "trykk på en vei for å ta den ut" : "dra i punktene for å legge den om"]
       : s.type === "nytt"
-        ? [s.geometry.type === "Polygon" && visAreal(arealM2(s.geometry.coordinates[0].slice(0, -1))), "dra for å justere"]
+        ? [erOmradeGeo(s.geometry) && omradeTekst(s.geometry), erOmradeGeo(s.geometry) ? "tegn tvers over for å dele, eller rundt en øy for å ta den ut" : "dra for å flytte"]
         : [sted && stedTypeNavn(sted.kind), sted?.address];
   return (
     <section
@@ -79,19 +90,19 @@ export function Valgtkort({
               className="h-10 w-full rounded-control bg-transparent px-2 text-lg font-semibold outline-none hover:bg-surface focus:bg-surface"
             />
           )}
-          <p className="tall truncate px-2 text-sm text-muted">{mal.filter(Boolean).join(" · ")}</p>
+          <p className="tall px-2 text-sm text-muted">{mal.filter(Boolean).join(" · ")}</p>
         </div>
         <button type="button" aria-label="Lukk" onClick={onLukk} className="grid size-12 shrink-0 place-items-center rounded-control text-muted hover:bg-raised">
           <Ikon navn="fjern" />
         </button>
       </div>
       {s.type === "nytt" && (
-        <>
+        <div className={"space-y-2 " + (mer ? "" : "max-lg:hidden")}>
           <Valgrad etikett="Type" valg={stedTyper.map((t) => ({ id: t.verdi, navn: t.navn }))} verdi={s.slag} onVelg={(slag) => onEndre({ ...s, slag })} />
           <div className="px-2">
             <Velger etikett="Kunde" skjulEtikett plassholder="Kunde (kan vente)" valg={kunder} verdi={s.kunde} onVelg={(kunde) => onEndre({ ...s, kunde })} husk="kunde" tomValg="Ingen kunde" />
           </div>
-        </>
+        </div>
       )}
       {s.type === "vei" && (
         <Valgrad
@@ -102,6 +113,11 @@ export function Valgtkort({
         />
       )}
       <div className="flex flex-wrap">
+        {s.type === "nytt" && !mer && (
+          <span className="contents lg:hidden">
+            <TextButton onClick={() => setMer(true)}>Type og kunde</TextButton>
+          </span>
+        )}
         {s.type === "vei" && s.deler.length > 0 && (
           <TextButton
             onClick={() => {
@@ -117,6 +133,8 @@ export function Valgtkort({
             {erOmradeGeo((sted.geometry ?? { type: "Point" }) as never) ? "Endre form og kunde" : "Åpne stedet"}
           </Link>
         )}
+        {punkter !== null && <TextButton onClick={onPunkter}>{punkter ? "Skjul punktene" : "Flytt punkter"}</TextButton>}
+        {s.type === "nytt" && <TextButton onClick={onHjorner}>{erOmradeGeo(s.geometry) ? "Sett hjørnene selv" : "Tegn plassen"}</TextButton>}
         {!sist && <TextButton onClick={onEtter}>Legg til etter denne</TextButton>}
         <span className="contents pointer-fine:hidden">
           {!forst && <TextButton onClick={() => onFlytt(-1)}>Flytt fram</TextButton>}

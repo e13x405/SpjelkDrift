@@ -1,11 +1,14 @@
 // Pennen: én bevegelse i kartet blir til steder, vei eller plass. Streken tegnes på et eget lerret over kartet, så den
 // følger hånda uten forsinkelse, og glir på plass når man slipper.
 import * as maplibregl from "maplibre-gl";
-import type { Position } from "geojson";
+import type { Geometry, Position } from "geojson";
 import { useEffect, useRef } from "react";
 import { kartfarger } from "../../../kart/farger";
+import { finnFlate } from "../../../kart/flatefinner";
+import { antallOyer, arealAv, formerAv, geometriAvFormer, type Form } from "../../../kart/former";
 import { useKart } from "../../../kart/Kart";
-import { avstandM, lengdeM, visAreal, visMeter } from "../../../lib/geo";
+import { avstandM, lengdeM, punktIRing, visAreal, visMeter } from "../../../lib/geo";
+import { tolkForm } from "./plassform";
 import { tolk, Veifolger, type Stedpunkt, type Strek, type Tolkning, type Veispor } from "./strek";
 import type { Nett } from "./useVeinett";
 import { meterPerPx } from "./Veihandtak";
@@ -15,6 +18,10 @@ const BLI_BORTE_MS = 220;
 /** Så nær kanten (piksler) flytter kartet seg med mens man tegner. */
 const KANT = 22;
 const VENT_PA_VEIER_MS = 8000;
+/** Musa må stå så lenge stille før flaten under den regnes ut. */
+const FLATE_VENT_MS = 60;
+/** Lenger ute enn dette (meter per piksel) er flatene for små til å treffe. */
+const FLATE_MPP = 1.6;
 
 export const roligBevegelse = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mykt = (t: number) => 1 - (1 - t) ** 3;
@@ -31,8 +38,20 @@ export function navnPa(t: Tolkning): string {
       return "Alle veiene inni";
     case "fri":
       return `Fri strek · ${visMeter(Math.round(t.meter))}`;
+    case "form":
+      return `${t.navn} · ${visAreal(t.m2)}`;
+    case "flate":
+      return `Ny plass · ${flatetekst(t.form)}`;
+    case "punkt":
+      return "Bare et punkt";
   }
 }
+
+const flatetekst = (f: Form) => {
+  const n = antallOyer([f]);
+  return visAreal(arealAv(geometriAvFormer([f]))) + (n ? ` uten ${n} ${n === 1 ? "øy" : "øyer"}` : "");
+};
+const iForm = ([ytre, ...oyer]: Form, p: Position) => punktIRing(ytre, p) && !oyer.some((o) => punktIRing(o, p));
 
 interface Pagar {
   p: Position[];
@@ -56,6 +75,13 @@ interface Glir {
   til: Position[];
   ring: boolean;
   farge: string;
+  start: number;
+  ferdig: (() => void) | null;
+}
+/** Flaten som fylles ut fra trykket. */
+interface Vokser {
+  geometry: Geometry;
+  p: Position;
   start: number;
   ferdig: (() => void) | null;
 }
@@ -95,27 +121,35 @@ export function Penn({
   nett,
   steder,
   nesteNr,
+  plass,
   naerSted,
   onStart,
   onStrek,
   onTrykk,
+  onFlate,
+  onTomt,
 }: {
   /** Tegner ett drag en strek, eller flytter det kartet? */
   aktiv: boolean;
   nett: Nett;
   steder: Stedpunkt[];
   nesteNr: number;
+  /** Den nye plassen som er valgt. En strek over eller rundt noe i den endrer formen. */
+  plass: { key: string; geometry: Geometry } | null;
   /** Stedet under pekeren, med teksten som skal stå ved den. */
   naerSted: (x: number, y: number) => { tekst: string } | null;
   onStart: () => void;
   onStrek: (alle: Tolkning[]) => void;
-  onTrykk: (p: Position, x: number, y: number, finger: boolean) => void;
+  /** Gir false når det ikke er noe der man trykket. Da ser pennen etter en flate. */
+  onTrykk: (p: Position, x: number, y: number, finger: boolean) => boolean;
+  onFlate: (p: Position, form: Form) => void;
+  onTomt: (p: Position) => void;
 }) {
   const kart = useKart();
   const lerret = useRef<HTMLCanvasElement>(null);
   const merke = useRef<HTMLDivElement>(null);
-  const cb = useRef({ aktiv, nett, steder, nesteNr, naerSted, onStart, onStrek, onTrykk });
-  cb.current = { aktiv, nett, steder, nesteNr, naerSted, onStart, onStrek, onTrykk };
+  const cb = useRef({ aktiv, nett, steder, nesteNr, plass, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt });
+  cb.current = { aktiv, nett, steder, nesteNr, plass, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt };
 
   useEffect(() => {
     if (kart) kart.getCanvas().style.cursor = aktiv ? "crosshair" : "";
@@ -129,7 +163,13 @@ export function Penn({
     kart.boxZoom.disable();
     let pagar: Pagar | null = null;
     let glir: Glir[] = [];
-    let peker: { x: number; y: number; stykke: Position[] | null } | null = null;
+    let peker: { stykke: Position[] | null } | null = null;
+    let vokser: Vokser | null = null;
+    /** Flaten under musa, slik den blir ved et trykk. */
+    let flateUnder: Form | null = null;
+    let flateklokke = 0;
+    /** Øker når musa eller fingeren har gått videre, så sene svar ikke brukes. */
+    let flatenr = 0;
     let bilde = 0;
     let borte = false;
     const flate = kart.getCanvasContainer();
@@ -171,6 +211,13 @@ export function Penn({
       } else for (const p of l.slice(1)) g.lineTo(p[0], p[1]);
       if (lukk) g.closePath();
     };
+    const formsti = (geo: Geometry) => {
+      g.beginPath();
+      for (const r of formerAv(geo).flat()) {
+        r.map(px).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.closePath();
+      }
+    };
     const dra = (farge: string, bredde: number, styrke = 1) => {
       g.globalAlpha = styrke;
       g.strokeStyle = farge;
@@ -181,8 +228,14 @@ export function Penn({
     const fyll = (farge: string, styrke: number) => {
       g.globalAlpha = styrke;
       g.fillStyle = farge;
-      g.fill();
+      g.fill("evenodd");
       g.globalAlpha = 1;
+    };
+    /** Alt som er mulig for streken. Er en plass valgt, gjelder den først. */
+    const lesStrek = (s: Pagar): Tolkning[] => {
+      const strek = somStrek(s);
+      const { plass } = cb.current;
+      return [...(plass ? tolkForm(strek, plass) : []), ...tolk(strek, medXy(s), s.spor)];
     };
 
     const somStrek = (s: Pagar): Strek => ({ p: s.p, xy: s.p.map(px), mpp: s.mpp });
@@ -203,9 +256,20 @@ export function Penn({
         s.spor = s.folger.spor();
       }
       const alle = medXy(s);
-      const t = tolk(strek, alle, s.spor)[0];
+      const t = lesStrek(s)[0];
       const { xy } = strek;
-      if (t.slag === "vei") {
+      if (t.slag === "form") {
+        if (t.bort) {
+          formsti(t.bort);
+          fyll(f.crit, 0.3);
+        } else {
+          sti(xy, true, true);
+          fyll(f.action, 0.3);
+        }
+        sti(xy, true);
+        dra(f.bg, 8);
+        dra(t.bort ? f.crit : f.action, 4);
+      } else if (t.slag === "vei") {
         sti(xy, true);
         dra(f.ok, 5, 0.3);
         sti(t.linje.map(px), false);
@@ -268,6 +332,27 @@ export function Penn({
         dra(x.farge, 5.5 - 1 * k, styrke);
         return true;
       });
+      if (vokser) {
+        const t = (na - vokser.start) / GLI_MS;
+        const [x, y] = px(vokser.p);
+        const lengst = Math.max(...formerAv(vokser.geometry)[0][0].map((q) => Math.hypot(px(q)[0] - x, px(q)[1] - y)));
+        g.save();
+        g.beginPath();
+        g.arc(x, y, Math.max(1, lengst * mykt(Math.min(1, Math.max(0, t)))), 0, 7);
+        g.clip();
+        formsti(vokser.geometry);
+        fyll(f.action, 0.3);
+        dra(f.action, 3);
+        g.restore();
+        if (t < 1) mer = true;
+        else {
+          const { ferdig } = vokser;
+          vokser = null;
+          ferdig?.();
+          // Kartet tegner plassen fra neste bilde av.
+          tegnSnart();
+        }
+      }
       if (pagar) {
         kantflytt(pagar);
         tegnStrek(pagar);
@@ -275,6 +360,10 @@ export function Penn({
         sti(peker.stykke.map(px), false);
         dra(f.bg, 10, 0.8);
         dra(f.ok, 6, 0.55);
+      } else if (flateUnder && !vokser) {
+        formsti(geometriAvFormer([flateUnder]));
+        fyll(f.action, 0.18);
+        dra(f.action, 2, 0.9);
       }
       if (mer) tegnSnart();
     }
@@ -307,13 +396,41 @@ export function Penn({
         x.ferdig = null;
       }
       glir = [];
+      const { ferdig } = vokser ?? {};
+      vokser = null;
+      ferdig?.();
+    }
+    function glemFlate() {
+      flatenr++;
+      clearTimeout(flateklokke);
+      if (!flateUnder) return;
+      flateUnder = null;
+      tegnSnart();
+    }
+    /** Trykket traff verken sted eller vei. Viser kartet en flate der, blir den en plass. */
+    async function trykkFlate(p: Position, x: number, y: number, finger: boolean) {
+      const kjent = flateUnder && iForm(flateUnder, p) ? flateUnder : null;
+      glemFlate();
+      const nr = flatenr;
+      if (!kjent && meterPerPx(kart!, p[1]) > FLATE_MPP) return cb.current.onTomt(p);
+      const klokke = setTimeout(() => visMerke("Finner kanten …", x, y, finger), 150);
+      const form = kjent ?? (await finnFlate(p));
+      clearTimeout(klokke);
+      if (borte || nr !== flatenr) return;
+      visMerke(null);
+      if (!form) return cb.current.onTomt(p);
+      const ferdig = () => cb.current.onFlate(p, form);
+      if (roligBevegelse()) return ferdig();
+      vokser = { geometry: geometriAvFormer([form]), p, start: performance.now(), ferdig };
+      tegnSnart();
     }
 
     async function slipp(s: Pagar) {
       const les = () => {
         forfra(s);
         for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt], s.sendt === s.p.length - 1);
-        return tolk(somStrek(s), medXy(s), s.folger.spor());
+        s.spor = s.folger.spor();
+        return lesStrek(s);
       };
       let alle = les();
       // Rekker ikke veiene fram før en strek langs veien er ferdig, venter vi på dem og leser den på nytt.
@@ -328,7 +445,7 @@ export function Penn({
       if (pagar === s) pagar = null;
       visMerke(null);
       const ferdig = () => cb.current.onStrek(alle);
-      if (roligBevegelse() || t.slag === "steder" || t.slag === "veier") {
+      if (roligBevegelse() || !("linje" in t || t.slag === "omrade")) {
         ferdig();
         return tegnSnart();
       }
@@ -381,6 +498,7 @@ export function Penn({
           };
           pagar = s;
           peker = null;
+          glemFlate();
         }
         for (const q of ev.getCoalescedEvents?.() ?? []) {
           Object.assign(s, her(q));
@@ -431,7 +549,10 @@ export function Penn({
       visMerke(null);
       tegnSnart();
       const finger = (e.originalEvent as PointerEvent).pointerType === "touch";
-      cb.current.onTrykk([e.lngLat.lng, e.lngLat.lat], e.point.x, e.point.y, finger);
+      const p: Position = [e.lngLat.lng, e.lngLat.lat];
+      const { x, y } = e.point;
+      if (cb.current.onTrykk(p, x, y, finger)) glemFlate();
+      else void trykkFlate(p, x, y, finger);
     };
 
     // Musepekeren viser hva et trykk vil gjøre.
@@ -444,13 +565,26 @@ export function Penn({
       const sted = overMarkor ? null : cb.current.naerSted(x, y);
       const t = sted || overMarkor ? null : veiVed(kart, cb.current.nett, p, false);
       const hadde = peker?.stykke;
-      peker = { x, y, stykke: t };
+      peker = { stykke: t };
       visMerke(sted ? sted.tekst : t ? `Legg til veien · ${visMeter(Math.round(lengdeM(t)))}` : null, x, y);
       if (t || hadde) tegnSnart();
+      if (sted || overMarkor || t || !cb.current.aktiv || meterPerPx(kart, p[1]) > FLATE_MPP) return glemFlate();
+      const vis = (form: Form) => visMerke(`Ny plass · ${flatetekst(form)}`, x, y);
+      if (flateUnder && iForm(flateUnder, p)) return vis(flateUnder);
+      glemFlate();
+      const nr = flatenr;
+      flateklokke = window.setTimeout(async () => {
+        const form = await finnFlate(p);
+        if (borte || nr !== flatenr || !form) return;
+        flateUnder = form;
+        vis(form);
+        tegnSnart();
+      }, FLATE_VENT_MS);
     };
     const ut = () => {
       if (pagar) return;
       peker = null;
+      glemFlate();
       visMerke(null);
       tegnSnart();
     };
@@ -458,9 +592,12 @@ export function Penn({
       if (kart.getZoom() < 13.5) return;
       const b = kart.getBounds();
       cb.current.nett.hent([b.getSouthWest().toArray(), b.getNorthEast().toArray()]);
+      // Kartet rundt midten leses på forhånd, så flaten er klar når man trykker.
+      const midt = kart.getCenter();
+      if (meterPerPx(kart, midt.lat) <= FLATE_MPP) void finnFlate([midt.lng, midt.lat]);
     };
     const ikkeMeny = (e: Event) => e.preventDefault();
-    const naer = () => (pagar || glir.length || peker?.stykke) && tegnSnart();
+    const naer = () => (pagar || glir.length || peker?.stykke || flateUnder || vokser) && tegnSnart();
 
     kart.on("mousedown", ned);
     kart.on("touchstart", ned);
@@ -473,6 +610,7 @@ export function Penn({
     hentUtsnitt();
     return () => {
       borte = true;
+      clearTimeout(flateklokke);
       stopp?.();
       cancelAnimationFrame(bilde);
       kart.off("mousedown", ned);

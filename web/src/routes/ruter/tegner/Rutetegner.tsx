@@ -8,14 +8,16 @@ import type { LngLatBoundsLike } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ikon, type IkonNavn } from "../../../ikoner";
 import { adresseVed } from "../../../kart/Adressesok";
+import { festTil } from "../../../kart/flatefinner";
+import { alleDeler, byttRing, delVed, formerAv, geometriAvFormer, utenDel, type Form } from "../../../kart/former";
 import { avgrensning, GeoJsonLag, Kart, useKart } from "../../../kart/Kart";
-import { kjorestrekLag, klikkbareStedLag, ruteStedLag, veirodeLag } from "../../../kart/lag";
+import { kjorestrekLag, klikkbareStedLag, ruteStedLag, tegneLag, veirodeLag } from "../../../kart/lag";
 import type { Treff } from "../../../kart/Kartsok";
 import { Markor } from "../../../kart/Markor";
 import { Punktredigering } from "../../../kart/Punktredigering";
 import { medlemmerQuery } from "../../../lib/brukere";
 import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, stederQuery, veierIOmrade } from "../../../lib/drift";
-import { avstandM, lengdeM, midtpunkt, visMeter } from "../../../lib/geo";
+import { arealM2, avstandM, lengdeM, midtpunkt, visAreal, visMeter } from "../../../lib/geo";
 import { visMelding } from "../../../lib/melding";
 import { flyttElement, foreslaRekkefolge } from "../../../lib/rekkefolge";
 import { stedPunkt } from "../../../lib/rute";
@@ -34,7 +36,7 @@ import { Lupe } from "./Lupe";
 import { Eksempler } from "./Eksempler";
 import { navnPa, Penn, roligBevegelse, veiVed } from "./Penn";
 import {
-  ender, fraLagret, planFra, sammen, settInn, strekk, useHistorie, veiMeter,
+  ender, erOmradeGeo, fraLagret, planFra, sammen, settInn, strekk, useHistorie, veiMeter,
   type Nyttsteg, type Plan, type Steg, type Veisteg,
 } from "./plan";
 import { Sok } from "./Sok";
@@ -64,7 +66,17 @@ export function Rutetegner() {
 
 /** Slutter forrige vei nærmere enn dette (meter) der den nye begynner, er det samme vei. */
 const SKJOT_M = 12;
-const flereForst = { steder: "steder", vei: "Vei", omrade: "Ny plass", veier: "Veiene inni", fri: "Fri strek" };
+const flereForst = { steder: "steder", vei: "Vei", omrade: "Ny plass", veier: "Veiene inni", fri: "Fri strek", flate: "Ny plass", punkt: "Bare et punkt" };
+/** Så langt fra trykket (meter) kan kanten ligge når et hjørne fester seg. */
+const FEST_M = 2.5;
+/** Så nært går kartet når det viser én adresse eller én plass. */
+const NAER = 17;
+
+/** Hjørnene man setter selv, og steget de gjelder. */
+interface Hjornetegning {
+  key: string;
+  p: Position[];
+}
 
 /** Det siste som ble tegnet, og de andre måtene det kunne forstås på. */
 interface Sistestrek {
@@ -92,11 +104,12 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
   const strekNr = useRef(0);
   const [harTegnet, setHarTegnet] = useState(false);
   const [valgt, setValgt] = useState<string | null>(null);
+  const [hjorner, setHjorner] = useState<Hjornetegning | null>(null);
   // Neste sted, vei eller område settes inn etter dette steget. Null er bakerst.
   const [etter, setEtter] = useState<string | null>(null);
   // På telefon er lista brettet sammen, så kartet får plassen.
   const [listeApen, setListeApen] = useState(false);
-  const [fokus, setFokus] = useState<{ nokkel: string; avgrens: LngLatBoundsLike } | null>(null);
+  const [fokus, setFokus] = useState<{ nokkel: string; avgrens: LngLatBoundsLike; maksZoom?: number } | null>(null);
 
   const nett = useVeinett();
 
@@ -118,6 +131,15 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
   const nesteNr = synlige.slice(0, plass).filter((s) => s.type !== "vei").length + 1;
   const fra = plass > 0 ? (ender(synlige[plass - 1], punktFor)?.[1] ?? null) : null;
   const valgtSteg = valgt ? synlige.find((s) => s.key === valgt) : undefined;
+  const valgtPlass = valgtSteg?.type === "nytt" && erOmradeGeo(valgtSteg.geometry) ? valgtSteg : null;
+  // En flate fra kartet har mange hjørner og passer som regel. Da kommer punktene først når man ber om dem.
+  const [justerer, setJusterer] = useState<string | null>(null);
+  const former = useMemo(() => (valgtPlass ? formerAv(valgtPlass.geometry) : []), [valgtPlass?.geometry]);
+  const visPunkter = valgtPlass !== null && (justerer === valgtPlass.key || former.flat(2).length <= 12);
+  const oyVed = (p: Position) => {
+    const del = delVed(former, p);
+    return del && del.ring > 0 ? del : null;
+  };
 
   const endreSteg = (fn: (s: Steg[]) => Steg[], samle?: string) => {
     setSisteStrek(null);
@@ -169,8 +191,8 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
   }
   const nyttSted = (geometry: Geometry, navn?: string): Nyttsteg => ({
     type: "nytt", key: nyId(), geometry, kunde: "", adresse: navn ?? null,
-    navn: navn ?? (geometry.type === "Polygon" ? "Ny plass" : "Nytt sted"),
-    slag: geometry.type === "Polygon" ? "parkering" : "privat",
+    navn: navn ?? (erOmradeGeo(geometry) ? "Ny plass" : "Nytt sted"),
+    slag: erOmradeGeo(geometry) ? "parkering" : "privat",
   });
   function leggTilVei(linje: Position[]) {
     const v = veiFra(linje);
@@ -189,6 +211,11 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
       setEtter(etterKey && nye.length ? nye.at(-1)!.key : etterKey);
       setSisteStrek({ nr, alle, valgt: valg, for_, etter: etterKey });
     };
+    if (t.slag === "form") {
+      h.endre(() => ({ ...for_, steg: medForm(for_.steg, t.key, t.geometry) }), samle);
+      setValgt(t.key);
+      return setSisteStrek({ nr, alle, valgt: valg, for_, etter: etterKey });
+    }
     setValgt(null);
     if (t.slag === "steder") {
       let id = t.id;
@@ -199,8 +226,8 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
       }
       return settSammen(id.map((key) => ({ type: "sted", key })));
     }
-    if (t.slag === "omrade") {
-      const s = nyttSted({ type: "Polygon", coordinates: [[...t.ring, t.ring[0]]] });
+    if (t.slag === "omrade" || t.slag === "flate" || t.slag === "punkt") {
+      const s = nyttSted(t.slag === "punkt" ? { type: "Point", coordinates: t.p } : geometriAvFormer([t.slag === "flate" ? t.form : [t.ring]]));
       settSammen([s]);
       setValgt(s.key);
       return navngi(s);
@@ -233,6 +260,48 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
     );
   }
 
+  /** Ett trykk fant hele flaten. Var en ny plass valgt, kan flaten høre til den. */
+  function nyFlate(p: Position, form: Form) {
+    const alle: Tolkning[] = [{ slag: "flate", form, m2: arealM2(form[0]), p }];
+    // Søkte man opp adressen først, er det plassen der man peker på nå.
+    if (valgtSteg?.type === "nytt" && valgtSteg.geometry.type === "Point")
+      alle.unshift({ slag: "form", key: valgtSteg.key, navn: `Plassen til ${nummer.get(valgtSteg.key)}`, geometry: geometriAvFormer([form]), bort: null, m2: 0 });
+    if (valgtPlass)
+      alle.push({ slag: "form", key: valgtPlass.key, navn: `Samme plass som ${nummer.get(valgtPlass.key)}`, geometry: geometriAvFormer([...former, form]), bort: null, m2: 0 });
+    alle.push({ slag: "punkt", p });
+    bruk(alle, 0, h.na, etter, ++strekNr.current);
+    // På telefon legger kortet seg over kartet, så plassen flyttes opp i det som er igjen.
+    const avgrens = window.matchMedia("(min-width: 1024px)").matches ? null : avgrensning([geometriAvFormer([form])]);
+    if (avgrens) setFokus({ nokkel: `flate${strekNr.current}`, avgrens, maksZoom: NAER });
+  }
+  const settForm = (key: string, geometry: Geometry, samle?: string) => endreSteg((s) => medForm(s, key, geometry), samle);
+
+  // --- Hjørnene man setter selv ---
+  function begynnHjorner(key: string) {
+    setSisteStrek(null);
+    setListeApen(false);
+    setHjorner({ key, p: [] });
+  }
+  function nyttHjorne(p: Position) {
+    void festTil(p, FEST_M).then((q) => setHjorner((x) => x && { ...x, p: [...x.p, q] }));
+  }
+  function ferdigHjorner() {
+    if (!hjorner || hjorner.p.length < 3) return;
+    const geometry = geometriAvFormer([[hjorner.p]]);
+    settForm(hjorner.key, geometry);
+    setHjorner(null);
+  }
+  const hjorneGeo = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features:
+        hjorner && hjorner.p.length > 1
+          ? [{ type: "Feature" as const, properties: { del: "form" }, geometry: hjorner.p.length > 2 ? geometriAvFormer([[hjorner.p]]) : { type: "LineString" as const, coordinates: hjorner.p } }]
+          : [],
+    }),
+    [hjorner],
+  );
+
   function trykkSted(id: string) {
     if (nummer.has(id)) return setValgt((v) => (v === id ? null : id));
     leggTil([{ type: "sted", key: id }]);
@@ -246,7 +315,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
     leggTil([s]);
     setValgt(s.key);
     setListeApen(false);
-    setFokus({ nokkel: s.key, avgrens: [[t.lon - 0.002, t.lat - 0.001], [t.lon + 0.002, t.lat + 0.001]] });
+    setFokus({ nokkel: s.key, avgrens: [[t.lon - 0.001, t.lat - 0.0005], [t.lon + 0.001, t.lat + 0.0005]], maksZoom: NAER });
   }
 
   function kortest() {
@@ -339,7 +408,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
   const lagre = useMutation({
     meta: { melding: "Ruta er lagret" },
     mutationFn: async () => {
-      let alle: Steg[] = synlige.map((s) => (s.type === "nytt" && !s.navn.trim() ? { ...s, navn: s.geometry.type === "Polygon" ? "Ny plass" : "Nytt sted" } : s));
+      let alle: Steg[] = synlige.map((s) => (s.type === "nytt" && !s.navn.trim() ? { ...s, navn: erOmradeGeo(s.geometry) ? "Ny plass" : "Nytt sted" } : s));
       for (const n of alle.filter((s) => s.type === "nytt")) {
         const p = midtpunkt(n.geometry)!;
         const sted = await lagreSted(null, {
@@ -376,6 +445,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
 
   // --- Taster ---
   const angre = () => {
+    if (hjorner) return setHjorner(hjorner.p.length ? { ...hjorner, p: hjorner.p.slice(0, -1) } : null);
     setValgt(null);
     setSisteStrek(null);
     h.angre();
@@ -397,6 +467,11 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
     if (e.ctrlKey || e.metaKey) {
       if (k === "z" && !e.shiftKey) angre();
       else if (k === "z" || k === "y") gjenta();
+      else return;
+    } else if (hjorner) {
+      if (k === "escape") setHjorner(null);
+      else if (k === "enter") ferdigHjorner();
+      else if (k === "backspace" || k === "delete") angre();
       else return;
     } else if (k === "t") setPenn(!penn);
     else if (k === " " && !mal?.closest("button, a, [role=button]")) setHolder(true);
@@ -454,20 +529,21 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
         sok={false}
         avgrens={omfang}
         zoomTil={fokus}
-        dekket={() => (window.matchMedia("(min-width: 1024px)").matches ? { venstre: 370, bunn: 90 } : { venstre: 0, bunn: 170 })}
+        dekket={() => (window.matchMedia("(min-width: 1024px)").matches ? { venstre: 370, bunn: 90 } : { venstre: 0, bunn: valgt ? 310 : 170 })}
         kartvalg="right-14 bottom-3 max-lg:hidden"
       >
         <GeoJsonLag id="kjorestrek" data={visKjore} lag={kjorestrekLag("kjorestrek")} />
         <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
         <GeoJsonLag id="steder" data={stedGeo} lag={ruteStedLag("steder")} />
         <Flate
-          penn={penn && !holder}
+          penn={penn && !holder && !hjorner}
+          plass={valgtPlass}
           nett={nett}
           steder={stedpunkter}
           stedkart={stedkart}
           nummer={nummer}
           nesteNr={nesteNr}
-          onStart={() => (setHarTegnet(true), setValgt(null), setSisteStrek(null), setListeApen(false))}
+          onStart={() => (setHarTegnet(true), valgtPlass || setValgt(null), setSisteStrek(null), setListeApen(false))}
           onStrek={(alle) => bruk(alle, 0, h.na, etter, ++strekNr.current)}
           onSted={(id) => (stedkart.has(id) ? trykkSted(id) : velgSteg(id))}
           onVei={(key, p) => {
@@ -479,6 +555,10 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
             if (linjer.length === 1) return taUt(key);
             endreSteg((l) => l.map((x) => (x.key === key ? { ...s, geometry: { type: "MultiLineString", coordinates: linjer.filter((_, n) => n !== treff) } } : x)));
           }}
+          onHjorne={hjorner && nyttHjorne}
+          oyVed={(p) => !!oyVed(p)}
+          onOy={(p) => valgtPlass && settForm(valgtPlass.key, geometriAvFormer(utenDel(former, oyVed(p)!)))}
+          onFlate={nyFlate}
           onNyVei={leggTilVei}
           onTomt={(p) => {
             setListeApen(false);
@@ -493,14 +573,21 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
         {valgtSteg?.type === "vei" && valgtSteg.deler.length > 0 && (
           <Veihandtak key={valgtSteg.key} steg={valgtSteg} veier={nett.bil} onEndre={(v, samle) => endreSteg((s) => s.map((x) => (x.key === v.key ? v : x)), samle)} />
         )}
-        {valgtSteg?.type === "nytt" && valgtSteg.geometry.type === "Polygon" && (
+        {valgtPlass && visPunkter && !hjorner && (
           <Punktredigering
-            ringer={[valgtSteg.geometry.coordinates[0].slice(0, -1)]}
+            ringer={former.flat()}
             lukket
-            onEndre={([r]) =>
-              endreSteg((s) => s.map((x) => (x.key === valgtSteg.key && x.type === "nytt" ? { ...x, geometry: { type: "Polygon", coordinates: [[...r, r[0]]] } } : x)), `form${valgtSteg.key}`)
-            }
+            glissent
+            onEndre={(r) => {
+              const deler = alleDeler(former);
+              const i = r.findIndex((ring, j) => ring !== former[deler[j].form][deler[j].ring]);
+              if (i >= 0) settForm(valgtPlass.key, geometriAvFormer(byttRing(former, deler[i], r[i])), `form${valgtPlass.key}`);
+            }}
           />
+        )}
+        <GeoJsonLag id="hjorner" data={hjorneGeo} lag={tegneLag()} />
+        {hjorner && hjorner.p.length > 0 && (
+          <Punktredigering ringer={[hjorner.p]} lukket={hjorner.p.length > 2} onEndre={([p]) => setHjorner({ ...hjorner, p })} />
         )}
         {synlige.map((s) => {
           const n = nummer.get(s.key);
@@ -534,12 +621,23 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
                 onClick={() => n !== sisteStrek.valgt && bruk(sisteStrek.alle, n, sisteStrek.for_, sisteStrek.etter, sisteStrek.nr)}
                 className={"tall h-12 shrink-0 rounded-control px-4 text-sm whitespace-nowrap " + (n === sisteStrek.valgt ? "bg-raised font-semibold" : "font-medium text-muted hover:bg-raised")}
               >
-                {t.slag === "steder" ? navnPa(t) : flereForst[t.slag]}
+                {t.slag === "steder" ? navnPa(t) : t.slag === "form" ? t.navn : flereForst[t.slag]}
               </button>
             ))}
           </div>
         )}
-        {valgtSteg && (
+        {hjorner && (
+          <section aria-label="Sett hjørnene" className="gli-opp pointer-events-auto flex w-full max-w-md flex-wrap items-center gap-2 rounded-card border border-line bg-bg p-2 pl-4">
+            <p className="tall min-w-0 flex-1 basis-40 text-sm font-medium" aria-live="polite">
+              {hjorner.p.length < 3 ? "Trykk på hjørnene rundt plassen. De fester seg til kantene i kartet." : `Ny plass · ${visAreal(arealM2(hjorner.p))}`}
+            </p>
+            <TextButton onClick={() => setHjorner(null)}>Avbryt</TextButton>
+            <PrimaryButton type="button" className="w-auto!" onClick={ferdigHjorner} disabled={hjorner.p.length < 3}>
+              Ferdig
+            </PrimaryButton>
+          </section>
+        )}
+        {valgtSteg && !hjorner && (
           <Valgtkort
             key={valgtSteg.key}
             steg={valgtSteg}
@@ -552,6 +650,9 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
             onFlytt={(d) => endreSteg(() => flyttElement(synlige, i, i + d))}
             onEtter={() => (setEtter(valgtSteg.key), setValgt(null))}
             onTaUt={() => taUt(valgtSteg.key)}
+            punkter={valgtPlass && former.flat(2).length > 12 ? visPunkter : null}
+            onPunkter={() => setJusterer(visPunkter ? null : valgtSteg.key)}
+            onHjorner={() => begynnHjorner(valgtSteg.key)}
             onLukk={() => setValgt(null)}
           />
         )}
@@ -562,7 +663,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
           </div>
         )}
         <div role="toolbar" aria-label="Tegning" className={"pointer-events-auto flex items-center gap-1 rounded-card border border-line bg-bg p-1.5 " + (valgtSteg ? "max-lg:hidden" : "")}>
-          <IkonKnapp navn="angre" etikett="Angre" tast="Ctrl+Z" onClick={angre} disabled={!h.kanAngre} />
+          <IkonKnapp navn="angre" etikett="Angre" tast="Ctrl+Z" onClick={angre} disabled={!h.kanAngre && !hjorner} />
           <IkonKnapp navn="gjenta" etikett="Gjør om igjen" tast="Ctrl+Y" onClick={gjenta} disabled={!h.kanGjenta} />
           <span className="mx-1 h-8 w-px bg-line" />
           <Modus navn="penn" paa={penn && !holder} onClick={() => setPenn(true)} tittel="Dra for å tegne (T)">Tegn</Modus>
@@ -647,16 +748,27 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
   );
 }
 
+/** Stegene med ny form på det ene. Var det bare et punkt, er det en parkeringsplass nå. */
+const medForm = (l: Steg[], key: string, geometry: Geometry) =>
+  l.map((x) => (x.key === key && x.type === "nytt" ? { ...x, geometry, slag: x.geometry.type === "Point" && x.slag === "privat" ? ("parkering" as const) : x.slag } : x));
+
 const tilLinje = (l: Position[], p: Position) => Math.min(...l.map((q) => avstandM(q, p)), ...l.slice(1).map((q, i) => avstandM([(q[0] + l[i][0]) / 2, (q[1] + l[i][1]) / 2], p)));
 
 /** Pennen, og hva et trykk i kartet betyr: et sted, en vei på ruta, en ny vei, eller et tomt punkt. */
-function Flate({ penn, stedkart, nummer, onSted, onVei, onNyVei, onTomt, ...rest }: {
+function Flate({ penn, stedkart, nummer, onHjorne, oyVed, onOy, onSted, onVei, onNyVei, ...rest }: {
   penn: boolean;
   nett: ReturnType<typeof useVeinett>;
   steder: Stedpunkt[];
   stedkart: ReadonlyMap<string, Sted>;
   nummer: ReadonlyMap<string, number>;
   nesteNr: number;
+  plass: { key: string; geometry: Geometry } | null;
+  /** Setter man hjørnene selv, er hvert trykk et hjørne. */
+  onHjorne: ((p: Position) => void) | null;
+  /** Ligger punktet på en øy i plassen som er valgt? */
+  oyVed: (p: Position) => boolean;
+  onOy: (p: Position) => void;
+  onFlate: (p: Position, form: Form) => void;
   onStart: () => void;
   onStrek: (alle: Tolkning[]) => void;
   onSted: (id: string) => void;
@@ -680,6 +792,9 @@ function Flate({ penn, stedkart, nummer, onSted, onVei, onNyVei, onTomt, ...rest
       {...rest}
       aktiv={penn}
       naerSted={(x, y) => {
+        if (onHjorne) return { tekst: "Nytt hjørne" };
+        const q = kart?.unproject([x, y]);
+        if (q && oyVed([q.lng, q.lat])) return { tekst: "Ta med øya" };
         const id = sted(x, y, 7);
         const nr = id && nummer.get(id);
         if (id) return { tekst: nr ? `${stedkart.get(id)?.name ?? "Nytt"} · nr. ${nr}` : `${stedkart.get(id)?.name} · blir nr. ${rest.nesteNr}` };
@@ -687,12 +802,15 @@ function Flate({ penn, stedkart, nummer, onSted, onVei, onNyVei, onTomt, ...rest
       }}
       onTrykk={(p, x, y, finger) => {
         const r = finger ? 14 : 7;
+        if (onHjorne) return onHjorne(p), true;
+        if (oyVed(p)) return onOy(p), true;
         const s = sted(x, y, r);
-        if (s) return onSted(s);
+        if (s) return onSted(s), true;
         const v = vei(x, y, r);
-        if (v) return onVei(v, p);
+        if (v) return onVei(v, p), true;
         const ny = kart && veiVed(kart, rest.nett, p, finger);
-        return ny ? onNyVei(ny) : onTomt(p);
+        if (ny) onNyVei(ny);
+        return !!ny;
       }}
     />
   );
