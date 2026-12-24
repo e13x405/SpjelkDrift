@@ -1,15 +1,15 @@
-// Endre et område i ruta: dra i hjørnene, legg til flere frittstående former, tegn øyer, og slett den du velger.
+// Endre et område: dra i hjørnene, legg til flere frittstående former, tegn øyer, og slett den du velger.
 import type { Geometry, Position } from "geojson";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   alleDeler, antallOyer, arealAv, byttRing, delVed, erOmrade, formerAv, geometriAvFormer, medOy, ringPa, utenDel, type Del,
-} from "../../kart/former";
-import { GeoJsonLag, useKartKlikk } from "../../kart/Kart";
-import { tegneLag } from "../../kart/lag";
-import { Punktredigering } from "../../kart/Punktredigering";
-import { useTegning } from "../../kart/tegning";
-import { arealM2, visAreal } from "../../lib/geo";
-import { PrimaryButton, SecondaryButton } from "../../ui";
+} from "./former";
+import { GeoJsonLag, useKartKlikk } from "./Kart";
+import { tegneLag } from "./lag";
+import { Punktredigering } from "./Punktredigering";
+import { useTegning } from "./tegning";
+import { arealM2, visAreal } from "../lib/geo";
+import { PrimaryButton, SecondaryButton } from "../ui";
 
 type Tegner = "form" | "oy";
 interface Tilstand {
@@ -48,7 +48,7 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry } | null
   }, [ny, tegner, former]);
 
   function velg(del: Del | null) {
-    // Den eneste formen kan ikke slettes her. Da tar man området ut av ruta i stedet.
+    // Den eneste formen kan ikke slettes her. Da tar man bort stedet i stedet.
     const kan = del && (del.ring > 0 || former.length > 1);
     setTilstand({ nokkel: aktiv?.key ?? null, tegner: null, valgt: kan ? del : null });
   }
@@ -131,7 +131,8 @@ function KartTrykk({ onTrykk }: { onTrykk: (p: Position) => void }) {
   return null;
 }
 
-export function OmradeFormPanel({ form: o, onAngre, onFerdig }: { form: OmradeForm; onAngre?: () => void; onFerdig: () => void }) {
+/** `children` er det som skal fylles ut om området, og `knapper` det som avslutter. De er borte mens en form tegnes. */
+export function OmradeFormPanel({ form: o, tittel = "Endre formen", onAngre, children, knapper }: { form: OmradeForm; tittel?: string; onAngre?: () => void; children?: ReactNode; knapper?: ReactNode }) {
   const oyer = antallOyer(o.former);
   if (o.tegner) {
     const oy = o.tegner === "oy";
@@ -163,13 +164,14 @@ export function OmradeFormPanel({ form: o, onAngre, onFerdig }: { form: OmradeFo
   return (
     <div className="space-y-2">
       <div className="flex min-h-12 items-center justify-between gap-3">
-        <div className="font-semibold">Endre formen</div>
+        <div className="font-semibold">{tittel}</div>
         {onAngre && (
           <button type="button" onClick={onAngre} title="Ctrl+Z" className="min-h-12 rounded-control px-3 text-sm font-semibold text-link hover:bg-raised">
             Angre
           </button>
         )}
       </div>
+      {children}
       {o.valgt && o.valgtRing ? (
         <div className="flex items-center justify-between gap-3 rounded-control border border-line p-3">
           <div>
@@ -192,9 +194,7 @@ export function OmradeFormPanel({ form: o, onAngre, onFerdig }: { form: OmradeFo
       {oyer > 1 && (
         <SecondaryButton onClick={() => (o.endre(o.former.map((f) => f.slice(0, 1))), o.velg(null))}>Fjern alle øyer ({oyer})</SecondaryButton>
       )}
-      <PrimaryButton type="button" onClick={onFerdig}>
-        Ferdig
-      </PrimaryButton>
+      {knapper}
     </div>
   );
 }
