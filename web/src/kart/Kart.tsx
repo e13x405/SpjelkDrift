@@ -31,7 +31,6 @@ export function Kart({
   zoomTil,
   markor,
   sok = true,
-  husk = true,
 }: {
   children?: ReactNode;
   className?: string;
@@ -43,8 +42,6 @@ export function Kart({
   markor?: string;
   /** Søkefelt for stedsnavn og adresser oppe til venstre. */
   sok?: boolean;
-  /** Husk utsnittet til neste kart. Av i små kart som bare viser ett punkt. */
-  husk?: boolean;
 }) {
   const boks = useRef<HTMLDivElement>(null);
   const [kart, setKart] = useState<MlMap | null>(null);
@@ -71,7 +68,7 @@ export function Kart({
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     // Ikke «load»: den venter på kartflisene, så steder og biler kom først når hele bakgrunnen var hentet.
     m.once("style.load", () => setKart(m));
-    if (husk) m.on("moveend", () => lagreUtsnitt(m.getCenter().toArray(), m.getZoom()));
+    m.on("moveend", () => lagreUtsnitt(m.getCenter().toArray(), m.getZoom()));
     return () => {
       setKart(null);
       m.remove();

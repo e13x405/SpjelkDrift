@@ -7,8 +7,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Bilder åpnes på samme side
 - På web åpnes et bilde i et vindu over siden i stedet for i en ny fane. Bla mellom bildene med pilene, og lukk med
   krysset, Esc eller et trykk utenfor.
-- Bilder fra turene viser type, sted, tid, sjåfør og rute, og et kart over hvor de er tatt. Småbildene under gjør det
-  lett å hoppe mellom dem.
+- Øverst står det hva bildet gjelder, sted, tid og sjåfør. Småbildene nederst gjør det lett å hoppe mellom dem.
 
 ### Roligere start av turen
 - Ruten, «Brøyt» og «Strø» ligger samlet i et panel nederst på kartet. Tegningene som beveget seg, er borte.

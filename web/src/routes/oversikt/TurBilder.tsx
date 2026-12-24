@@ -17,28 +17,12 @@ export type Turbilde = Tur["photos"][number];
 /** Stedet bildet hører til, eller «Underveis». */
 export const bildeSted = (tur: Tur, b: Turbilde) => tur.stops.find((s) => s.site_id === b.site_id)?.name ?? "Underveis";
 
-const nar = (iso: string) => datoOgKlokke(iso, { weekday: "long", day: "numeric", month: "long" });
-
-/** Alt vi vet om et bilde fra turen, til den store visningen. */
-function turVisning(tur: Tur, b: Turbilde): Visning {
-  const sted = tur.stops.find((s) => s.site_id === b.site_id);
-  return {
-    id: b.id,
-    tittel: b.kind ? avvikNavn[b.kind] : "Bilde",
-    fakta: [
-      ["Sted", bildeSted(tur, b)],
-      ["Adresse", sted?.address],
-      ["Tatt", nar(b.taken_at)],
-      ["Sjåfør", tur.user_name],
-      ["Rute", tur.route_name],
-      ["Oppfølging", b.handled ? "Ordnet" : "Ikke ordnet"],
-    ],
-    punkt:
-      b.lat != null && b.lon != null
-        ? { lat: b.lat, lon: b.lon, forklaring: "Der sjåføren satte nålen." }
-        : sted && { lat: sted.lat, lon: sted.lon, forklaring: "Bildet har ikke eget punkt. Kartet viser stedet." },
-  };
-}
+/** Det som står øverst i den store visningen av et bilde fra turen. */
+const turVisning = (tur: Tur, b: Turbilde): Visning => ({
+  id: b.id,
+  tittel: b.kind ? avvikNavn[b.kind] : "Bilde",
+  detalj: `${bildeSted(tur, b)} · ${datoOgKlokke(b.taken_at)} · ${tur.user_name}`,
+});
 
 const bildeKort = (id: string) => `turbilde-${id}`;
 

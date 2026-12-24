@@ -217,18 +217,7 @@ function AvvikRad({ bilder }: { bilder: TurAvvik[] }) {
           blant={bilder.map((x) => ({
             id: x.id,
             tittel: hva,
-            fakta: [
-              ["Sted", x.site_name ?? "Underveis"],
-              ["Tatt", datoOgKlokke(x.taken_at, { weekday: "long", day: "numeric", month: "long" })],
-              ["Sjåfør", x.user_name],
-              ["Oppfølging", "Ikke ordnet"],
-            ],
-            punkt: x.lat != null && x.lon != null ? { lat: x.lat, lon: x.lon, forklaring: "Der sjåføren satte nålen." } : undefined,
-            lenke: (
-              <Link to="/turlogg" search={{ id: x.trip_id }} className="inline-flex min-h-12 items-center font-semibold text-link hover:underline">
-                Se turen
-              </Link>
-            ),
+            detalj: `${x.site_name ?? "Underveis"} · ${datoOgKlokke(x.taken_at)} · ${x.user_name}`,
           }))}
         />
       ))}
