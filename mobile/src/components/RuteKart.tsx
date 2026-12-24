@@ -5,13 +5,15 @@ import type { Rute, Sted } from "../lib/sesongdrift";
 import { paaFoto, useTheme } from "../lib/theme";
 import { StedPunkter } from "./StedPunkter";
 import type { StedPunkt } from "../lib/stedsinfo";
+import { medOmrader } from "../lib/omrade";
 import { RuteTegning, tegningspunkter } from "./RuteTegning";
 
 const INGEN: Rute["roads"] = [];
 const INGEN_PUNKTER: StedPunkt[] = [];
 
-export function RuteKart({ id, siteIds, veier = INGEN, steder, merket = INGEN_PUNKTER, foto }: { id: string; siteIds: string[]; veier?: Rute["roads"]; steder: Sted[]; merket?: StedPunkt[]; foto?: boolean }) {
+export function RuteKart({ id, siteIds, veier: roads = INGEN, steder, merket = INGEN_PUNKTER, foto }: { id: string; siteIds: string[]; veier?: Rute["roads"]; steder: Sted[]; merket?: StedPunkt[]; foto?: boolean }) {
   const { c, scheme } = useTheme();
+  const veier = medOmrader(roads, siteIds, steder);
   const iRuta = steder.filter((s) => siteIds.includes(s.id));
   const punkter = [...iRuta.map((s) => ({ latitude: s.lat, longitude: s.lon })), ...tegningspunkter(veier), ...merket.map((p) => ({ latitude: p.lat, longitude: p.lon }))];
   if (punkter.length === 0) return null;

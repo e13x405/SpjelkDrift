@@ -46,7 +46,7 @@ import { hvaErFeil, kanLeses } from "../lib/posisjonstilgang";
 import { HAR_SATELLITT, useKartvalg, useVisMerker, type Kartlag } from "../lib/kartvalg";
 import { meter, useKartPosisjon } from "../lib/kartposisjon";
 import { erFramme, forlatt, harVaertPaa, kamera, klartUnna, peiling, stedetHer, tilSted, type Opphold } from "../lib/kjoring";
-import { lagOmrader, omradeKamera } from "../lib/omrade";
+import { lagOmrader, medOmrader, omradeKamera } from "../lib/omrade";
 import { synkNa } from "../lib/synk";
 import { useKartglid, type Kartvisning } from "../lib/useKartglid";
 import { useFerdigTid } from "../lib/useFerdigTid";
@@ -204,14 +204,13 @@ export function Kartskjerm() {
   const utkallRute = valg.ubesvarteUtkall[0]?.route_id;
   const ruteId = tur ? tur.route_id : (utkallRute ?? (ferdigTur ? ferdigTur.ruteId : valg.rute?.id) ?? null);
   const kartRute = ruter.find((r) => r.id === ruteId);
-  const ruteTegning = kartRute?.roads ?? INGEN_VEIER;
 
   const omrader = useMemo(() => {
     if (!tur) return [];
     const paTuren = tur.stops;
     const andre = ruteId ? [] : steder.filter((s) => !paTuren.some((t) => t.site_id === s.id)).map((s) => ({ ...s, site_id: s.id }));
-    return lagOmrader([...paTuren, ...andre], steder, ruteTegning);
-  }, [!!tur, tur?.stops, ruteId, steder, ruteTegning]);
+    return lagOmrader([...paTuren, ...andre], steder);
+  }, [!!tur, tur?.stops, ruteId, steder]);
   const { omrade, kjort, bommerM } = useOmrade(tur?.id, omrader, posisjon);
   const dekker = DEKKER.includes(aktivitet);
   // Meter per punkt på skjermen, så sporet på kartet får riktig bredde.
@@ -304,6 +303,10 @@ export function Kartskjerm() {
     const paaRuten = kartRute && (valgtJobb ? stederMedJobb(kartRute, steder, valgtJobb) : kartRute.site_ids.flatMap((id) => steder.find((s) => s.id === id) ?? []));
     return (paaRuten ?? steder).map(tilStopp);
   }, [tur, ferdigTur, utkallRute, kartRute, steder, valgtJobb]);
+  const ruteTegning = useMemo(
+    () => medOmrader(kartRute?.roads ?? INGEN_VEIER, stops.map((s) => s.site_id), steder),
+    [kartRute, stops, steder],
+  );
   const erGjort = (s: Stopp) => s.status === "ferdig" || s.status === "hoppet_over";
   const ferdige = stops.filter(erGjort).length;
   // Stedet knappen gjelder: det sjåføren har valgt, ellers det bilen står på, ellers neste i ruta.
@@ -323,7 +326,7 @@ export function Kartskjerm() {
   );
   const linjeKart = useMemo(() => linje?.map(tilKart) ?? [], [linje]);
   // Området bilen er på, tegnes for seg.
-  const ruteveier = useMemo(() => (omrade ? ruteTegning.filter((v) => v.id !== omrade.veiId) : ruteTegning), [omrade?.veiId, ruteTegning]);
+  const ruteveier = useMemo(() => (omrade ? ruteTegning.filter((v) => v.id !== omrade.id) : ruteTegning), [omrade?.id, ruteTegning]);
   // Langs veien når vi har den, ellers i luftlinje.
   const avstandNeste = vei?.m ?? (neste && posisjon ? tilSted(posisjon, neste) : null);
   /** «4 min». Under ett minutt sier avstanden nok. */

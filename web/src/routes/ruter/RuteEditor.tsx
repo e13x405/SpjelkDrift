@@ -7,31 +7,32 @@ import { useAngre } from "../../lib/angre";
 import { Ikon } from "../../ikoner";
 import { avgrensning, GeoJsonLag, Kart, useKartKlikk } from "../../kart/Kart";
 import { autoTransportLag, klikkbareStedLag, ruteStedLag, tegneLag, veirodeLag } from "../../kart/lag";
+import { erOmrade } from "../../kart/former";
+import { OmradeFormKart, OmradeFormPanel, omradeTekst, useOmradeForm } from "../../kart/OmradeForm";
 import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
 import { Punktredigering } from "../../kart/Punktredigering";
 import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
-import { stedTypeNavn, visMinutter } from "../../lib/tekst";
+import { stedTypeNavn, stedTyper, visMinutter } from "../../lib/tekst";
 import { useDraOmsortering } from "../../lib/dra";
 import { flyttElement, foreslaRekkefolge, lengdeIRekkefolge } from "../../lib/rekkefolge";
-import type { Rute, Sted } from "../../lib/typer";
+import type { Rute, Sted, StedType } from "../../lib/typer";
 import { ruteRoute } from "../../router";
 import { stedPunkt } from "../../lib/rute";
 import { useKjorevei } from "./kjorevei";
-import { OmradeFormKart, OmradeFormPanel, omradeTekst, useOmradeForm } from "./OmradeForm";
 import { RodeRapport } from "./RodeRapport";
 import { Empty, ErrorText, Field, Laster, PrimaryButton, SecondaryButton, Utvid } from "../../ui";
 import type { Position } from "geojson";
 import type { LngLatBoundsLike } from "maplibre-gl";
-import { Velger } from "../../Velger";
+import { Valgknapper, Velger } from "../../Velger";
 import { nyId } from "../../lib/uuid";
 import { medlemmerQuery } from "../../lib/brukere";
 import { maskinerQuery } from "../../lib/maskiner";
-import { stedGeometri } from "../steder/felles";
+import { stedGeometri, stedInn } from "../steder/felles";
 
-type VeiKind = "jobb" | "transport" | "omrade";
+type VeiKind = "jobb" | "transport";
 interface Vei {
   /** Fast nøkkel i skjemaet, siden veirodene får ny id ved hver lagring. */
   key: string;
@@ -39,7 +40,19 @@ interface Vei {
   name: string;
   geometry: Geometry;
 }
-const veiKindNavn: Record<VeiKind, string> = { jobb: "Jobb", transport: "Transport", omrade: "Område" };
+const veiKindNavn: Record<VeiKind, string> = { jobb: "Jobb", transport: "Transport" };
+
+/** Et område er et sted. Her ligger det mens det tegnes eller endres. */
+interface Omrade {
+  /** Stedet som endres, eller null for et nytt. */
+  id: string | null;
+  navn: string;
+  type: StedType;
+  kunde: string;
+  geometry: Geometry;
+}
+const NYTT = "nytt-omrade";
+const omradeTyper = stedTyper.filter((t) => t.verdi !== "vei");
 
 export function RuteEditor() {
   const { id } = ruteRoute.useParams();
@@ -98,15 +111,17 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       return t ? [(st.kind === "sted" ? "s:" : "v:") + t] : [];
     }),
   );
-  // Hva neste klikk i kartet gjør: tegner en vei (jobb eller transport), plasserer et nytt sted, eller velger sted.
-  const [tegnerKind, setTegnerKind] = useState<VeiKind | null>(null);
+  // Hva neste klikk i kartet gjør: tegner en vei (jobb eller transport) eller et område, plasserer et nytt sted, eller velger sted.
+  const [tegnerKind, setTegnerKind] = useState<VeiKind | "omrade" | null>(null);
   const [nyttSted, setNyttSted] = useState<string | null>(null);
   // En ny rute starter med «+ Legg til» åpen, så det er tydelig hva man gjør først.
   const [meny, setMeny] = useState(!rute);
   // Stedet man har trykket på i kartet: et lite kort spør hva man vil, i stedet for at det legges til eller fjernes med en gang.
   const [kartSted, setKartSted] = useState<string | null>(null);
-  // Veien eller området som formen endres på.
+  // Veien som formen endres på.
   const [rediger, setRediger] = useState<string | null>(null);
+  const [omrade, setOmrade] = useState<Omrade | null>(null);
+  const omradehistorie = useAngre(omrade?.geometry ?? null, (geometry) => geometry && setOmrade((o) => o && { ...o, geometry }));
   const [detaljer, setDetaljer] = useState(false);
   const tegn = useTegning(null);
   // Veifelt: tegn et område, hent veiene i det som forslag, fjern de du ikke vil ha, og legg resten til som én veirode.
@@ -166,7 +181,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   );
   const bilde = JSON.stringify([navn, valgte, veier, rekkefolge, sjafor, maskin]);
   const [forste] = useState(bilde);
-  const ulagret = useUlagret(bilde !== forste);
+  const ulagret = useUlagret(bilde !== forste || omrade !== null);
   const stegFra = (tokens: string[], stedIder: string[], vNokler: Vei[]): { kind: "sted" | "vei"; index: number }[] => {
     const iS = new Map(stedIder.map((id, i) => [id, i]));
     const iV = new Map(vNokler.map((v, i) => [v.key, i]));
@@ -196,6 +211,11 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       .sort((a, b) => (a.m ?? 0) - (b.m ?? 0));
   }, [steder, valgte, iRuta, kunder.data]);
 
+  const kundevalg = useMemo(
+    () => (kunder.data ?? []).filter((k) => !k.archived).map((k) => ({ id: k.id, navn: k.name, detalj: [k.customer_number, k.address].filter(Boolean).join(" · ") || undefined })),
+    [kunder.data],
+  );
+
   const omfang = useMemo(
     () => avgrensning((iRuta.length ? iRuta : steder).map(stedGeometri)),
     [iRuta, steder],
@@ -219,15 +239,16 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const geojson = useMemo(() => {
     const paAndre = new Set((alleRuter.data ?? []).filter((r) => !r.archived && r.id !== rute?.id).flatMap((r) => r.site_ids));
     const med = new Set(valgte);
+    const nytt = omrade && !omrade.id ? [{ type: "Feature" as const, id: NYTT, properties: { id: NYTT, tilstand: "med" }, geometry: omrade.geometry }] : [];
     return {
       type: "FeatureCollection" as const,
       features: steder.flatMap((s) => {
-        const geometry = stedGeometri(s);
+        const geometry = s.id === omrade?.id ? omrade.geometry : stedGeometri(s);
         const tilstand = med.has(s.id) ? "med" : paAndre.has(s.id) ? "andre" : "uten";
         return geometry ? [{ type: "Feature" as const, id: s.id, properties: { id: s.id, tilstand }, geometry }] : [];
-      }),
+      }).concat(nytt),
     };
-  }, [steder, valgte, alleRuter.data, rute?.id]);
+  }, [steder, valgte, alleRuter.data, rute?.id, omrade?.id, omrade?.geometry]);
   const veksle = (id: string) => setValgte((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const flytt = (i: number, d: -1 | 1) => setOrden(flyttElement(rekkefolge, i, i + d));
   const dra = useDraOmsortering((fra, til) => setOrden(flyttElement(rekkefolge, fra, til)));
@@ -285,19 +306,28 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     [veier],
   );
 
-  function startVei(kind: VeiKind) {
+  function startVei(kind: VeiKind | "omrade") {
     setNyttSted(null);
     tegn.nullstill();
     tegn.setVerktoy(kind === "omrade" ? "omrade" : "vei");
     setTegnerKind(kind);
   }
   function ferdigVei() {
-    if (!tegnerKind || !tegn.geometri || tegn.venter) return null;
-    const key = nyNokkel();
-    setVeier((v) => [...v, { key, kind: tegnerKind, name: "", geometry: tegn.geometri as Geometry }]);
+    const geometry = tegn.geometri;
+    if (!tegnerKind || !geometry || tegn.venter) return;
+    if (tegnerKind === "omrade") apneOmrade({ id: null, navn: "", type: "parkering", kunde: "", geometry });
+    else setVeier((v) => [...v, { key: nyNokkel(), kind: tegnerKind, name: "", geometry }]);
     tegn.nullstill();
     setTegnerKind(null);
-    return key;
+  }
+  function apneOmrade(o: Omrade) {
+    omradehistorie.glem();
+    setOmrade(o);
+  }
+  function avbrytOmrade() {
+    omradeForm.avbryt();
+    lagreOmrade.reset();
+    setOmrade(null);
   }
   function avbrytVei() {
     tegn.nullstill();
@@ -425,6 +455,23 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     },
   });
 
+  // Området lagres som et sted med en gang, slik «Nytt sted» gjør. Det er med på ruta når ruta lagres.
+  const lagreOmrade = useMutation({
+    meta: { melding: "Området er lagret" },
+    mutationFn: (o: Omrade) => {
+      const sted = o.id ? steder.find((s) => s.id === o.id) : undefined;
+      const form = { geometry: { ...o.geometry }, lat: null, lon: null };
+      return sted
+        ? lagreSted(sted.id, { ...stedInn(sted), ...form })
+        : lagreSted(null, { name: o.navn.trim(), kind: o.type, customer_id: o.kunde || null, ...form });
+    },
+    onSuccess: (sted, o) => {
+      leggIListe(queryClient, "steder", sted);
+      if (!o.id) setValgte((v) => [...v, sted.id]);
+      setOmrade(null);
+    },
+  });
+
   const lagre = useMutation({
     meta: { melding: (arkiv) => (arkiv ? "Ruta er slettet" : "Ruten er lagret") },
     mutationFn: (archived: boolean) => lagreRute(rute?.id ?? null, {
@@ -454,19 +501,19 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   });
 
   const redigerVei = rediger ? veier.find((v) => v.key === rediger) ?? null : null;
-  const aktivModus = tegnerKind !== null || feltModus !== null || delModus || nyttSted !== null || redigerVei !== null;
+  const aktivModus = tegnerKind !== null || feltModus !== null || delModus || nyttSted !== null || redigerVei !== null || omrade !== null;
   const settGeometri = (geometry: Geometry) => setVeier((l) => l.map((x) => (x.key === rediger ? { ...x, geometry } : x)));
-  const omradeForm = useOmradeForm(redigerVei, settGeometri);
+  const omradeForm = useOmradeForm(omrade && { key: omrade.id ?? NYTT, geometry: omrade.geometry }, (geometry) => setOmrade((o) => o && { ...o, geometry }));
+  const kanLagreOmrade = !!omrade && (!!omrade.id || !!omrade.navn.trim()) && !omradeForm.tegner && !lagreOmrade.isPending;
   function angreForm() {
+    if (!omrade) return historie.angre();
     omradeForm.velg(null);
-    historie.angre();
+    omradehistorie.angre();
   }
-  /** Legger til området som er tegnet, og fortsetter rett på neste form i det samme området. */
+  /** Fortsetter rett på neste form i det samme området. */
   function enFormTil() {
-    const key = ferdigVei();
-    if (!key) return;
-    setRediger(key);
-    omradeForm.start("form", key);
+    ferdigVei();
+    omradeForm.start("form", NYTT);
   }
 
   // Esc går ett steg tilbake, Enter gjør ferdig tegningen, Ctrl/⌘+Z angrer.
@@ -486,11 +533,13 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       else if (tegnerKind || feltModus || delModus) avbrytVei();
       else if (nyttSted !== null) setNyttSted(null);
       else if (rediger) setRediger(null);
+      else if (omrade) avbrytOmrade();
       else if (meny) setMeny(false);
       else setDetaljer(false);
     } else if (e.key === "Enter" && !iFelt && !mal?.closest("button, a")) {
       if (tegnerKind) ferdigVei();
       else if (rediger) setRediger(null);
+      else if (omrade && kanLagreOmrade) lagreOmrade.mutate(omrade);
       else return;
       e.preventDefault();
     }
@@ -503,7 +552,9 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (navn.trim()) lagre.mutate(false);
+    // Enter i et felt mens noe tegnes, skal ikke lagre hele ruta og gå ut av den.
+    if (omrade && kanLagreOmrade) lagreOmrade.mutate(omrade);
+    else if (navn.trim() && !aktivModus) lagre.mutate(false);
   }
 
   const kortSted = kartSted ? steder.find((x) => x.id === kartSted) ?? null : null;
@@ -531,7 +582,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
           <GeoJsonLag id="veiroder" data={veiGeo} lag={veirodeLag("veiroder")} />
           {(tegnerKind || feltModus === "tegner" || delModus) && <GeoJsonLag id="tegning" data={tegn.visning} lag={tegneLag()} />}
           {(tegnerKind || feltModus === "tegner" || delModus) && <KartKlikk onKlikk={tegn.klikk} />}
-          {redigerVei && !omradeForm.aktiv && (
+          {redigerVei && (
             <Punktredigering ringer={linjerAv(redigerVei.geometry)} lukket={false} onEndre={(l) => settGeometri(veiAv(redigerVei.geometry, l))} />
           )}
           <OmradeFormKart form={omradeForm} />
@@ -551,7 +602,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             />
           )}
           {nyttSted?.trim() && !nyttStedMut.isPending && <KartKlikk onKlikk={(p) => nyttStedMut.mutate(p)} />}
-          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && !redigerVei && (
+          {!tegnerKind && feltModus === null && nyttSted === null && !delModus && !redigerVei && !omrade && (
             // Mens man legger til, er ett trykk på et sted nok. Ellers spør kortet hva man vil.
             <VelgFraKart onVelg={(sted) => (meny && !valgte.includes(sted) ? veksle(sted) : setKartSted(sted))} />
           )}
@@ -624,10 +675,35 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
         <div className="space-y-4 lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2">
           {aktivModus ? (
             <>
-              {omradeForm.aktiv && (
-                <OmradeFormPanel form={omradeForm} onAngre={historie.kanAngre ? angreForm : undefined} onFerdig={() => setRediger(null)} />
+              {omrade && (
+                <OmradeFormPanel
+                  form={omradeForm}
+                  tittel={omrade.id ? `Endre ${steder.find((s) => s.id === omrade.id)?.name ?? "formen"}` : "Nytt område"}
+                  onAngre={omradehistorie.kanAngre ? angreForm : undefined}
+                  knapper={
+                    <>
+                      <ErrorText>{lagreOmrade.error?.message}</ErrorText>
+                      <div className="grid grid-cols-2 gap-2">
+                        <SecondaryButton className="h-14" onClick={avbrytOmrade}>
+                          Avbryt
+                        </SecondaryButton>
+                        <PrimaryButton type="button" onClick={() => lagreOmrade.mutate(omrade)} disabled={!kanLagreOmrade}>
+                          {omrade.id ? "Lagre formen" : "Legg til i ruta"}
+                        </PrimaryButton>
+                      </div>
+                    </>
+                  }
+                >
+                  {!omrade.id && (
+                    <div className="space-y-4 pb-2">
+                      <Field label="Navn" placeholder="F.eks. Parkeringen ved Kiwi" value={omrade.navn} onChange={(e) => setOmrade({ ...omrade, navn: e.target.value })} autoFocus />
+                      <Valgknapper etikett="Type" valg={omradeTyper} verdi={omrade.type} onVelg={(type) => setOmrade({ ...omrade, type })} />
+                      <Velger etikett="Kunde" husk="kunde" tomValg="Ingen kunde" plassholder="Søk kunde" valg={kundevalg} verdi={omrade.kunde} onVelg={(kunde) => setOmrade({ ...omrade, kunde })} />
+                    </div>
+                  )}
+                </OmradeFormPanel>
               )}
-              {redigerVei && !omradeForm.aktiv && (
+              {redigerVei && (
                 <div className="space-y-2">
                   <div className="font-semibold">Endre formen</div>
                   <p className="text-sm text-muted">
@@ -690,7 +766,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                 </div>
               ) : tegnerKind !== null ? (
                 <div className="space-y-2 rounded-control border border-line p-3">
-                  <div className="font-semibold">{tegnerKind === "omrade" ? "Tegner område" : `Tegner ${veiKindNavn[tegnerKind].toLowerCase()}vei`}</div>
+                  <div className="font-semibold">{tegnerKind === "omrade" ? "Tegner nytt område" : `Tegner ${veiKindNavn[tegnerKind].toLowerCase()}vei`}</div>
                   <p className="text-sm text-muted">
                     {tegnerKind === "omrade"
                       ? tegn.antall < 3
@@ -921,6 +997,8 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                     if (t[0] === "s") {
                       const s = steder.find((x) => x.id === t.slice(2));
                       if (!s) return null;
+                      const g = stedGeometri(s);
+                      const flate = g && erOmrade(g) ? g : null;
                       return (
                         <li key={t} {...dra.rad(i)} className={klasse}>
                           {rad}
@@ -928,9 +1006,11 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                             <div className="truncate font-semibold">{s.name}</div>
                             <div className="truncate text-xs text-muted">
                               {stedTypeNavn(s.kind)}
+                              {flate && ` · ${omradeTekst(flate)}`}
                               {(s.plan_minutes ?? s.typical_minutes) ? ` · ${visMinutter((s.plan_minutes ?? s.typical_minutes) as number)}` : ""}
                             </div>
                           </button>
+                          {flate && <FormKnapp navn={s.name} onClick={() => (setMeny(false), apneOmrade({ id: s.id, navn: s.name, type: s.kind, kunde: "", geometry: flate }))} />}
                           {knapper(s.name, () => veksle(s.id))}
                         </li>
                       );
@@ -947,31 +1027,24 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                           onClick={() => visIKartet(v.key, v.geometry)}
                           className="grid h-12 w-8 shrink-0 place-items-center"
                         >
-                        <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : v.kind === "omrade" ? "bg-ok/40 border border-ok" : "border-t-2 border-dashed border-muted")} />
+                        <span className={"h-1 w-6 shrink-0 rounded-full " + (v.kind === "jobb" ? "bg-ok" : "border-t-2 border-dashed border-muted")} />
                         </button>
                         <div className="min-w-0 flex-1">
                           <input
                             aria-label={`Navn på veiroden (${veiKindNavn[v.kind].toLowerCase()})`}
                             value={v.name}
-                            placeholder={v.kind === "jobb" ? "Navn, f.eks. Furuveien" : v.kind === "omrade" ? "Navn, f.eks. Parkeringen" : "Transport (valgfritt navn)"}
+                            placeholder={v.kind === "jobb" ? "Navn, f.eks. Furuveien" : "Transport (valgfritt navn)"}
                             onChange={(e) => setVeier((l) => l.map((x) => (x.key === v.key ? { ...x, name: e.target.value } : x)))}
                             className="min-h-12 w-full bg-transparent font-semibold outline-none placeholder:font-normal placeholder:text-muted"
                           />
                           <div className="tall text-xs text-muted">
                             {veiKindNavn[v.kind]}
-                            {v.kind === "omrade" && ` · ${omradeTekst(v.geometry)}`}
                             {v.geometry.type === "LineString" && ` · ${visMeter(Math.round(lengdeM(v.geometry.coordinates)))}`}
                             {v.geometry.type === "MultiLineString" &&
                               ` · ${v.geometry.coordinates.length} veier, ${visMeter(Math.round(v.geometry.coordinates.reduce((sum, l) => sum + lengdeM(l), 0)))}`}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => (setMeny(false), setRediger(v.key))}
-                          className="min-h-12 shrink-0 rounded-control px-2 text-sm font-semibold text-link hover:bg-raised"
-                        >
-                          Form
-                        </button>
+                        <FormKnapp navn={v.name || veiKindNavn[v.kind].toLowerCase()} onClick={() => (setMeny(false), setRediger(v.key))} />
                         {knapper(v.name || veiKindNavn[v.kind].toLowerCase() + "veien", () => setVeier((l) => l.filter((x) => x.key !== v.key)))}
                       </li>
                     );
@@ -1081,6 +1154,14 @@ function MenyValg({ onClick, children }: { onClick: () => void; children: string
   return (
     <button type="button" onClick={onClick} className="min-h-12 rounded-control border border-line bg-bg px-3 text-sm font-medium hover:bg-raised">
       {children}
+    </button>
+  );
+}
+
+function FormKnapp({ navn, onClick }: { navn: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={`Endre formen på ${navn}`} onClick={onClick} className="min-h-12 shrink-0 rounded-control px-2 text-sm font-semibold text-link hover:bg-raised">
+      Form
     </button>
   );
 }
