@@ -4,10 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
-### Flere bilder av samme avvik
-- Kameraet på turen blir stående åpent, så du kan ta flere bilder etter hverandre. Trykk «Ferdig» og velg type og sted én
-  gang for alle. Trykk på det lille bildet for å se dem og slette de som ble dårlige.
-- På Hjem står bildene samlet på én rad per avvik.
+### Ny innlogging i appen
+- Innloggingen, låseskjermen og «Velg ditt eget passord» har fått samme utseende som på web.
+- Koden fra autentiseringsappen har fått sitt eget steg, og sendes av seg selv når alle seks sifrene er skrevet.
+- «Glemt passord?» åpner en egen side der du ser hvilken e-post lenken sendes til.
 
 ### Start turen rett fra kartet
 - Appen åpner på kartet med ruten din klar. Trykk «Brøyt» eller «Strø», så er turen i gang. Høvling, bortkjøring og annet
@@ -18,6 +18,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Nye avvik på Hjem
 - Avvik sjåførene tar bilde av, står under «Bør ordnes» på Hjem med bildet, stedet og en lenke til turen. Trykk «Ordnet»
   når det er fulgt opp. I Turlogg kan du åpne det igjen.
+
+### Flere bilder av samme avvik
+- Kameraet på turen blir stående åpent, så du kan ta flere bilder etter hverandre. Trykk «Ferdig» og velg type og sted én
+  gang for alle. Trykk på det lille bildet for å se dem og slette de som ble dårlige.
+- På Hjem står bildene samlet på én rad per avvik.
 
 ### Tydeligere bilder av avvik på turen
 - Kameraet er en del av appen, med stor utløser og lys til bruk om natten.
