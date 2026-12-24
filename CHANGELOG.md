@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Bilder åpnes på samme side
+- På web åpnes et bilde i et vindu over siden i stedet for i en ny fane. Bla mellom bildene med pilene, og lukk med
+  krysset, Esc eller et trykk utenfor.
+- Øverst står det hva bildet gjelder, sted, tid og sjåfør. Småbildene nederst gjør det lett å hoppe mellom dem.
+
 ### Områder er egne steder
 - Tegner du et område i en rute, for eksempel en parkeringsplass, blir det et eget sted med navn, type og kunde. Det
   krysses av på turen og kommer med i turlogg, turrapport og fakturagrunnlag som andre steder.
