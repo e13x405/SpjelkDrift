@@ -40,7 +40,7 @@ export function Kart({
   /** Zoom til dette området første gang det er kjent. */
   avgrens?: LngLatBoundsLike | null;
   /** Zoom (med animasjon) hver gang nøkkelen endres, f.eks. når en sjåfør velges. */
-  zoomTil?: { nokkel: string; avgrens: LngLatBoundsLike } | null;
+  zoomTil?: { nokkel: string; avgrens: LngLatBoundsLike; maksZoom?: number } | null;
   /** CSS-markør på kartet, f.eks. «crosshair» mens man tegner. */
   markor?: string;
   /** Søkefelt for stedsnavn og adresser oppe til venstre. */
@@ -110,7 +110,7 @@ export function Kart({
   useEffect(() => {
     if (!kart || !zoomTil || sistZoomNokkel.current === zoomTil.nokkel) return;
     sistZoomNokkel.current = zoomTil.nokkel;
-    kart.fitBounds(zoomTil.avgrens, { padding: marg(80), maxZoom: 16, duration: 600 });
+    kart.fitBounds(zoomTil.avgrens, { padding: marg(80), maxZoom: zoomTil.maksZoom ?? 16, duration: 600 });
   }, [kart, zoomTil]);
 
   useEffect(() => {

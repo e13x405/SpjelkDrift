@@ -1,7 +1,8 @@
 // Forstår hva en frihåndsstrek i kartet betyr. Går den gjennom steder, er det stedene i den rekkefølgen. Går den langs
 // en vei, er det veien. Går den rundt noe, er det en plass, eller alt som ligger inni. Rene regnestykker, uten kart.
-import type { Position } from "geojson";
+import type { Geometry, Position } from "geojson";
 import type { Veinett, Veitreff } from "../../../kart/veinett";
+import type { Form } from "../../../kart/former";
 import { arealM2, avstandM, lengdeM, punktIRing } from "../../../lib/geo";
 
 type Xy = [number, number];
@@ -134,7 +135,12 @@ export type Tolkning =
   | { slag: "vei"; spor: Veispor; linje: Position[]; meter: number }
   | { slag: "omrade"; ring: Position[]; m2: number }
   | { slag: "veier"; ring: Position[] }
-  | { slag: "fri"; linje: Position[]; meter: number };
+  | { slag: "fri"; linje: Position[]; meter: number }
+  /** Plassen som er valgt, med ny form. `bort` er det som klippes av. */
+  | { slag: "form"; key: string; navn: string; geometry: Geometry; bort: Geometry | null; m2: number }
+  /** Flaten kartet viser rundt et trykk (kart/flatefinner.ts), og bare selve punktet. */
+  | { slag: "flate"; form: Form; m2: number; p: Position }
+  | { slag: "punkt"; p: Position };
 
 export interface Strek {
   p: Position[];
@@ -143,7 +149,7 @@ export interface Strek {
   mpp: number;
 }
 
-const pxLengde = (l: Xy[]) => l.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0);
+export const pxLengde = (l: Xy[]) => l.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0);
 
 function pxTil(l: Xy[], p: Xy): { d: number; i: number } {
   let best = { d: Infinity, i: 0 };
@@ -158,7 +164,7 @@ function pxTil(l: Xy[], p: Xy): { d: number; i: number } {
 }
 
 /** Er streken en runde rundt noe? Da er enden nær starten, og den har en bukt å romme noe i. */
-function erRunde(s: Strek): boolean {
+export function erRunde(s: Strek): boolean {
   const l = pxLengde(s.xy);
   const [a, b] = [s.xy[0], s.xy.at(-1)!];
   if (l < 80 || Math.hypot(a[0] - b[0], a[1] - b[1]) > Math.max(26, l * 0.16)) return false;

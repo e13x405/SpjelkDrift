@@ -1,6 +1,6 @@
 // Dra i punktene på en tegnet vei eller et område, og sett inn nye punkter mellom de som finnes.
 import * as maplibre from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Position } from "geojson";
 import { useKart } from "./Kart";
@@ -97,6 +97,33 @@ function Midtpunkt({ pos, ...hendelser }: { pos: Position; onKlikk: () => void; 
   );
 }
 
+/** Så langt fra hverandre (piksler) må to hjørner ligge for at begge skal vises, og for at det er plass til et midtpunkt. */
+const HJORNE_PX = 26;
+const MIDT_PX = 90;
+
+/** Zoomen når kartet har stoppet. Følges bare når den trengs. */
+function useZoom(paa: boolean): number {
+  const kart = useKart();
+  const [zoom, setZoom] = useState(() => kart?.getZoom() ?? 0);
+  useEffect(() => {
+    if (!kart || !paa) return;
+    const les = () => setZoom(kart.getZoom());
+    les();
+    kart.on("zoomend", les);
+    return () => void kart.off("zoomend", les);
+  }, [kart, paa]);
+  return zoom;
+}
+
+function medPlass(ring: Position[], kart: maplibre.Map) {
+  const px = ring.map((p) => kart.project([p[0], p[1]]));
+  const hjorner = new Set<number>();
+  px.forEach((p, i) => {
+    if (![...hjorner].some((j) => p.dist(px[j]) < HJORNE_PX)) hjorner.add(i);
+  });
+  return { hjorner, midt: new Set(px.flatMap((p, i) => (p.dist(px[(i + 1) % px.length]) > MIDT_PX ? [i] : []))) };
+}
+
 /**
  * Håndtak for én eller flere ringer/linjer. `lukket` betyr at siste punkt henger sammen med første (område).
  * Ringene er åpne: uten gjentatt sluttpunkt.
@@ -104,11 +131,14 @@ function Midtpunkt({ pos, ...hendelser }: { pos: Position; onKlikk: () => void; 
 export function Punktredigering({
   ringer,
   lukket,
+  glissent = false,
   onEndre,
   onVelg,
 }: {
   ringer: Position[][];
   lukket: boolean;
+  /** Viser bare håndtakene det er plass til. Zoomer man inn, kommer resten. */
+  glissent?: boolean;
   onEndre: (ringer: Position[][]) => void;
   /** Kalles med ringen når et av hjørnene i den trykkes eller dras. */
   onVelg?: (ring: number) => void;
@@ -116,6 +146,9 @@ export function Punktredigering({
   const minst = lukket ? 3 : 2;
   // Mens man drar i et midtpunkt, står håndtakene slik de var da man begynte.
   const [grunnlag, setGrunnlag] = useState<Position[][] | null>(null);
+  const zoom = useZoom(glissent);
+  const kart = useKart();
+  const vises = useMemo(() => (glissent && kart ? (grunnlag ?? ringer).map((r) => medPlass(r, kart)) : null), [glissent, kart, zoom, grunnlag ?? ringer]);
   const bytt = (ri: number, ny: Position[]) => onEndre(ringer.map((r, j) => (j === ri ? ny : r)));
   return (
     <>
@@ -123,7 +156,7 @@ export function Punktredigering({
         const antallStrekninger = lukket ? (ring.length >= 3 ? ring.length : 0) : ring.length - 1;
         return (
           <span key={ri}>
-            {ring.map((p, i) => (
+            {ring.map((p, i) => vises && !vises[ri].hjorner.has(i) ? null : (
               <Hjorne
                 key={`h${ri}-${i}`}
                 pos={p}
@@ -133,6 +166,7 @@ export function Punktredigering({
               />
             ))}
             {Array.from({ length: antallStrekninger }, (_, i) => {
+              if (vises && !vises[ri].midt.has(i)) return null;
               const a = ring[i];
               const b = ring[(i + 1) % ring.length];
               return (
