@@ -51,7 +51,11 @@ export function HjemSesong({ orgId, brukerId }: { orgId: string; brukerId: strin
   const [visning, setVisning] = useState<Visning>("hoved");
   const [valgt, setValgt] = useState<string | null>(null);
   const [pekt, setPekt] = useState<string | null>(null);
-  const velg = (id: string) => setValgt((v) => (v === id ? null : id));
+  function velg(id: string) {
+    setValgt((v) => (v === id ? null : id));
+    // Radene flytter seg når en åpnes eller lukkes, uten at musa sier fra om det.
+    setPekt(null);
+  }
 
   const ute = useMemo(() => sorterTurer((live.data ?? []).filter((t) => !erGlemt(t))), [live.data]);
   const glemte = useMemo(() => (live.data ?? []).filter(erGlemt), [live.data]);
