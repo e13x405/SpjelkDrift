@@ -39,18 +39,21 @@ export function langs(vei: P[], m: number): P {
 }
 
 /** Kameraet før turen: alle punktene med nord opp, i den synlige delen av kartet. */
-export function punkterKamera(punkter: P[], skjerm: { hoyde: number; bredde: number; topp: number; ark: number }) {
+export function punkterKamera(punkter: P[], skjerm: { hoyde: number; bredde: number; topp: number; ark: number; hoyre?: number }) {
+  // Knappene til høyre dekker en stripe av kartet.
+  const hoyre = skjerm.hoyre ?? 0;
   const lat = punkter.map((p) => p.lat);
   const lon = punkter.map((p) => p.lon);
   const [s, n, v, o] = [Math.min(...lat), Math.max(...lat), Math.min(...lon), Math.max(...lon)];
   const midt = { lat: (s + n) / 2, lon: (v + o) / 2 };
   const synlig = Math.max(skjerm.hoyde - skjerm.topp - skjerm.ark, 160);
   // Ikke nærmere enn at gatene rundt synes, også når det bare er ett sted.
-  const skala = Math.max(((n - s) * M_PER_GRAD) / (synlig - 60), ((o - v) * M_PER_GRAD * Math.cos(midt.lat * RAD)) / (skjerm.bredde - 90), 1);
+  const skala = Math.max(((n - s) * M_PER_GRAD) / (synlig - 60), ((o - v) * M_PER_GRAD * Math.cos(midt.lat * RAD)) / (skjerm.bredde - hoyre - 90), 1);
+  const mot = ((hoyre / 2) * skala) / (M_PER_GRAD * Math.cos(midt.lat * RAD));
   const ned = (skjerm.hoyde / 2 - (skjerm.topp + synlig / 2)) * skala;
   const synligM = skala * skjerm.hoyde;
   return {
-    center: { latitude: midt.lat - ned / M_PER_GRAD, longitude: midt.lon },
+    center: { latitude: midt.lat - ned / M_PER_GRAD, longitude: midt.lon + mot },
     heading: 0,
     mPerPunkt: skala,
     altitude: synligM / (2 * Math.tan(Math.PI / 12)),

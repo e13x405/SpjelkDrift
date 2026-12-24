@@ -4,8 +4,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
-### Roligere knapper for «Brøyt» og «Strø»
-- Tegningene som beveget seg, er borte. Knappene har et enkelt ikon og tar mindre plass, så du ser mer av kartet.
+### Roligere start av turen
+- Ruten, «Brøyt» og «Strø» ligger samlet i et panel nederst på kartet. Tegningene som beveget seg, er borte.
+- Knappene til høyre på kartet dekker ikke lenger ruten.
 
 ### Brøyting eller strøing per kunde
 - «Skal ha» øverst på kunden sier om det skal brøytes, strøs eller begge deler. Trykk på det for å endre. Uten valg er
@@ -22,7 +23,7 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 ### Start turen rett fra kartet
 - Appen åpner på kartet med ruten din klar. Trykk «Brøyt» eller «Strø», så er turen i gang. Høvling, bortkjøring og annet
   ligger under «Annen jobb».
-- Trykk på rutenavnet øverst for å bytte rute. Rutene vises med kart, og den du velger, vokser til kartet.
+- Trykk på rutenavnet for å bytte rute. Rutene vises med kart, og den du velger, vokser til kartet.
 - Trykket du feil, ligger «Angre» øverst de første sekundene. Da blir det ingen tur.
 
 ### Nye avvik på Hjem

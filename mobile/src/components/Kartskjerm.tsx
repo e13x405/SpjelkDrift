@@ -1,5 +1,5 @@
-// Ett kart i fullskjerm, før, under og etter turen. Uten tur viser det hele ruten i ro, med rutenavnet øverst
-// og «Brøyt» og «Strø» nederst (StartArk). Bytte av rute og andre jobber åpnes over kartet (StartSider).
+// Ett kart i fullskjerm, før, under og etter turen. Uten tur viser det hele ruten i ro, med rutenavnet,
+// «Brøyt» og «Strø» i arket nederst (StartArk). Bytte av rute og andre jobber åpnes over kartet (StartSider).
 // Når turen starter, zoomer det samme kartet inn på bilen og viser veien til neste sted.
 // Det er ingen meny. Appen spør selv når bilen kjører fra et sted, aktiviteten velges før turen starter, og
 // kamera og pluss ligger på kartet. Arket nederst er lavt; dratt opp viser det søk, stedene og «Avslutt turen».
@@ -62,9 +62,11 @@ import { naermesteSted, omStedet, punkterRundt, punktType, VIS_KODE_M, type Punk
 import { paaFoto, useTheme } from "../lib/theme";
 import { tilStopp, useTur } from "../lib/tur";
 import { useMeg } from "../lib/useMeg";
-import { omRuten, useStart } from "../lib/useStart";
+import { useStart } from "../lib/useStart";
 
 // Kartverkets åpne WMTS-cache (gratis, krever kreditering «© Kartverket»).
+/** Bredden på knappestripen til høyre, som ruten ikke skal ligge under før turen. */
+const STRIPE = 56;
 /** Uten url er det kartet som følger med telefonen. */
 type Lagkilde = { navn: string; url?: string; kreditt?: string; maksZoom: number; foto?: boolean };
 const KARTLAG: Partial<Record<Kartlag, Lagkilde>> = {
@@ -348,7 +350,7 @@ export function Kartskjerm() {
   const harPosisjon = !!posisjon;
   /** Kameraet som viser punktene i ro, og bilen når den er i nærheten. */
   function kameraFor(punkter: { lat: number; lon: number }[]) {
-    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde + FOT };
+    const skjerm = { hoyde: skjermHoyde, bredde: skjermBredde, topp: inn.top + 8 + kortHoyde, ark: arkHoyde + FOT, hoyre: STRIPE };
     const naer = !!posisjon && punkter.some((p) => meter(posisjon, p) < VIS_BILEN_M);
     return punkterKamera(naer ? [...punkter, posisjon] : punkter, skjerm);
   }
@@ -557,9 +559,6 @@ export function Kartskjerm() {
     meld({ tekst: "Turen er alt sendt", undertekst: "Dra opp arket og velg «Avslutt turen»", tone: "venter", plass: "topp" });
   }
 
-  /** Før turen ligger bare knappene oppå kartet, uten ark. */
-  const bareKnapp = arkNokkel === "start";
-
   const flate = { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth };
   const graa = { backgroundColor: c.raised, borderRadius: radius.control, minHeight: size.glove };
   const ikonknapp = (navn: IkonNavn, etikett: string, onPress: () => void, aktiv = false) => (
@@ -752,25 +751,7 @@ export function Kartskjerm() {
 
       {/* Øverst: tid og hvor mange steder som er ferdige. Til høyre: kartlag og følg bilen. */}
       {!opptattKort && !hjelpVises && <View style={[styles.topp, { top: inn.top + 8 }]} pointerEvents="box-none">
-        {kortHoyde <= ledig && <View pointerEvents="box-none" onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.venstre, bareKnapp && { flex: 1 }]}>
-        {bareKnapp && ruter.length > 0 && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${valg.rute?.name ?? "Uten rute"}. Bytt rute`}
-            onPress={() => setStartside("rute")}
-            style={({ pressed }) => [styles.rute, flate, { borderRadius: radius.card, minHeight: size.glove }, pressed && { backgroundColor: c.raised }]}
-          >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.rutenavn, { color: c.text }]} numberOfLines={2}>{valg.rute?.name ?? "Uten rute"}</Text>
-              <Text style={{ color: c.muted, fontSize: 15 }} numberOfLines={2}>
-                {valg.rute && valg.dineRuter.includes(valg.rute) && <Text style={{ color: c.ok, fontWeight: "600" }}>Din rute · </Text>}
-                {valg.rute ? omRuten(valg.rute) : "Trykk for å velge en rute"}
-              </Text>
-            </View>
-            <Ikon navn="neste" farge={c.muted} str={18} />
-          </Pressable>
-        )}
-        <View style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
+        {kortHoyde <= ledig && <View onLayout={(e) => setKortHoyde(e.nativeEvent.layout.height)} style={[styles.statuskort, flate, { borderRadius: radius.card }, !tilkoblet && { backgroundColor: c.warnBg, borderColor: c.warn }]}>
           {tur && <View style={styles.tidRad}>
             <Text style={[styles.tid, { color: c.text }]}>{visTid(tur.started_at, na)}</Text>
             <Text style={{ color: c.muted, fontSize: 16 }}>
@@ -791,7 +772,6 @@ export function Kartskjerm() {
           {gpsAdvarsel && <Text style={{ color: c.warn, fontSize: 14, fontWeight: "600" }}>{gpsAdvarsel}</Text>}
           {modus === "forgrunn" && erExpoGo && <Text style={{ color: c.muted, fontSize: 12 }}>Hold appen åpen (Expo Go)</Text>}
           <PosisjonVarsel tilgang={tilgang} liten />
-        </View>
         </View>}
         {/* Én samlet stripe, som i Apple Kart. */}
         {(!enkel || !folg) && stripeHoyde <= ledig && <View onLayout={(e) => setStripeHoyde(e.nativeEvent.layout.height)} style={[styles.stripe, flate, { borderRadius: radius.card }]}>
@@ -891,9 +871,9 @@ export function Kartskjerm() {
             <Text style={[styles.omtrentlig, { color: c.text, backgroundColor: c.surface }]}>Omtrentlig · GPS ± {bommerM} m</Text>
           )}
         </View>
-        <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[bareKnapp ? styles.bareKnapp : [styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }], { paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
+        <View onLayout={(e) => settArkHoyde(e.nativeEvent.layout.height)} style={[styles.ark, { backgroundColor: c.surface, borderColor: c.line, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }, { paddingBottom: Math.max(inn.bottom, 12) + 8 }]}>
         {!tur ? (
-          <StartArk valg={valg} ferdig={ferdigTur} onSettFerdig={() => setFerdigTur(null)} onStart={(j) => void startMed(j)} onAnnenJobb={() => setStartside("jobb")} />
+          <StartArk valg={valg} ferdig={ferdigTur} onSettFerdig={() => setFerdigTur(null)} onStart={(j) => void startMed(j)} onBytt={() => setStartside("rute")} onAnnenJobb={() => setStartside("jobb")} />
         ) : bekreftNa ? (
           <View style={styles.sporsmal}>
             <Text style={[styles.overskrift, { color: c.muted }]}>Du er ikke ved</Text>
@@ -1062,7 +1042,7 @@ export function Kartskjerm() {
           </Skuff>
         )}
         {/* Fyller under arket mens det glir ned til en lavere høyde. */}
-        {!bareKnapp && <View pointerEvents="none" style={[styles.under, { backgroundColor: c.surface }]} />}
+        <View pointerEvents="none" style={[styles.under, { backgroundColor: c.surface }]} />
         </View>
       </MyktArk>}
 
@@ -1101,9 +1081,6 @@ export function Kartskjerm() {
 const styles = StyleSheet.create({
   topp: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "flex-start", gap: 10 },
   stripe: { borderCurve: "continuous", marginLeft: "auto", overflow: "hidden" },
-  venstre: { flexShrink: 1, alignItems: "flex-start", gap: 8 },
-  rute: { borderCurve: "continuous", alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingLeft: 18, paddingRight: 14 },
-  rutenavn: { fontSize: 20, fontWeight: "700", letterSpacing: -0.5 },
   statuskort: { borderCurve: "continuous", paddingVertical: 10, paddingHorizontal: 14, gap: 2, flexShrink: 1 },
   tidRad: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
   framdrift: { height: 4, borderRadius: 2, marginTop: 4, marginBottom: 5, overflow: "hidden" },
@@ -1119,7 +1096,6 @@ const styles = StyleSheet.create({
   bunn: { position: "absolute", left: 0, right: 0, bottom: 0 },
   under: { position: "absolute", top: "100%", left: 0, right: 0, height: 600 },
   ark: { borderCurve: "continuous", paddingHorizontal: 20, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  bareKnapp: { paddingHorizontal: 16 },
   kartfot: { marginHorizontal: 8, marginBottom: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6 },
   logo: { paddingLeft: 5, paddingRight: 8, paddingVertical: 4, borderRadius: 8 },
   kreditering: { flexShrink: 1, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
