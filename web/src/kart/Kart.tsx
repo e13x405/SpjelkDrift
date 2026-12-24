@@ -31,6 +31,8 @@ export function Kart({
   zoomTil,
   markor,
   sok = true,
+  kartvalg = "bottom-3 left-3",
+  bunn = 64,
 }: {
   children?: ReactNode;
   className?: string;
@@ -42,6 +44,10 @@ export function Kart({
   markor?: string;
   /** Søkefelt for stedsnavn og adresser oppe til venstre. */
   sok?: boolean;
+  /** Hvor kartvalget står, når noe annet ligger nederst i kartet. */
+  kartvalg?: string;
+  /** Så mye av bunnen er dekket av knapper, så innholdet må ligge over. */
+  bunn?: number;
 }) {
   const boks = useRef<HTMLDivElement>(null);
   const [kart, setKart] = useState<MlMap | null>(null);
@@ -51,7 +57,7 @@ export function Kart({
   const marg = (onsket: number) => {
     // På et lavt kart (telefon) ville full marg presset innholdet sammen til en liten klump.
     const m = Math.min(onsket, (boks.current?.clientHeight ?? Infinity) * 0.15);
-    return { top: sok ? Math.max(m, 100) : m, right: m, bottom: Math.max(m, 64), left: m };
+    return { top: sok ? Math.max(m, 100) : m, right: m, bottom: Math.max(m, bunn), left: m };
   };
 
   useEffect(() => {
@@ -112,7 +118,7 @@ export function Kart({
         <div
           role="radiogroup"
           aria-label="Kartlag"
-          className="absolute bottom-3 left-3 z-10 flex gap-0.5 rounded-control border border-line bg-bg p-1"
+          className={"absolute z-10 flex gap-0.5 rounded-control border border-line bg-bg p-1 " + kartvalg}
         >
           {kartkilder.map((k) => (
             <button

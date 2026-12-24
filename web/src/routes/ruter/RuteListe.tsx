@@ -66,6 +66,11 @@ export function RuteListe({
   return (
     <div className="space-y-5">
       <PageHeader title={`${ruter.length} ${ruter.length === 1 ? "rute" : "ruter"}`}>{leder && <NyRute />}</PageHeader>
+      {leder && (
+        <Link to="/ruter/$id/tegn" params={{ id: "ny" }} className="-mt-3 flex min-h-12 items-center justify-end px-2 text-sm font-medium text-link hover:underline">
+          Lag rute i den nye rutetegneren
+        </Link>
+      )}
       {ruter.length >= SOK_FRA && (
         <label className="relative block">
           <span className="sr-only">Søk etter rute, sted eller sjåfør</span>

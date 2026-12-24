@@ -4,6 +4,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Prøv den nye rutetegneren
+- Åpne en rute og trykk «Prøv ny rutetegner». Kartet er arbeidsflaten, med tre verktøy nederst: «Steder», «Vei» og
+  «Område». Den gamle tegneren virker som før.
+- Streken følger veien mens du peker, og lengden står ved pekeren. Dra i et punkt etterpå for å legge veien om.
+- Områder retter seg inn mot rette hjørner. Når du lukker flaten, gir du den navn og kunde, og den blir et sted på ruta.
+- «Ta flere» legger til alle stedene eller veiene innenfor en ramme.
+- Alt kan angres og gjøres om igjen, og kjøreveien mellom stedene tegnes langs veiene.
+
 ### Roligere start av turen
 - Ruten, «Brøyt» og «Strø» ligger samlet i et panel nederst på kartet. Tegningene som beveget seg, er borte.
 - Knappene til høyre på kartet dekker ikke lenger ruten.

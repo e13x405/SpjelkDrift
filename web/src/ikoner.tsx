@@ -44,6 +44,13 @@ const stier = {
       <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
     </>
   ),
+  gjenta: (
+    <>
+      <path d="M15 14l5-5-5-5" />
+      <path d="M20 9H10a6 6 0 0 0 0 12h3" />
+    </>
+  ),
+  ramme: <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 12h6M12 9v6" />,
   pluss: <path d="M12 5v14M5 12h14" />,
   lagre: <path d="M5 12l5 5 9-10" />,
   opp: <path d="M6 15l6-6 6 6" />,
