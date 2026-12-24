@@ -167,6 +167,8 @@ export function Penn({
     let vokser: Vokser | null = null;
     /** Flaten under musa, slik den blir ved et trykk. */
     let flateUnder: Form | null = null;
+    /** Er den regnet ut i det fineste kartet? */
+    let flateFerdig = false;
     let flateklokke = 0;
     /** Øker når musa eller fingeren har gått videre, så sene svar ikke brukes. */
     let flatenr = 0;
@@ -409,7 +411,7 @@ export function Penn({
     }
     /** Trykket traff verken sted eller vei. Viser kartet en flate der, blir den en plass. */
     async function trykkFlate(p: Position, x: number, y: number, finger: boolean) {
-      const kjent = flateUnder && iForm(flateUnder, p) ? flateUnder : null;
+      const kjent = flateUnder && flateFerdig && iForm(flateUnder, p) ? flateUnder : null;
       glemFlate();
       const nr = flatenr;
       if (!kjent && meterPerPx(kart!, p[1]) > FLATE_MPP) return cb.current.onTomt(p);
@@ -574,11 +576,14 @@ export function Penn({
       glemFlate();
       const nr = flatenr;
       flateklokke = window.setTimeout(async () => {
-        const form = await finnFlate(p);
-        if (borte || nr !== flatenr || !form) return;
-        flateUnder = form;
-        vis(form);
-        tegnSnart();
+        const bruk = (form: Form | null, ferdig: boolean) => {
+          if (borte || nr !== flatenr || !form) return;
+          flateUnder = form;
+          flateFerdig = ferdig;
+          vis(form);
+          tegnSnart();
+        };
+        bruk(await finnFlate(p, (f) => bruk(f, false)), true);
       }, FLATE_VENT_MS);
     };
     const ut = () => {

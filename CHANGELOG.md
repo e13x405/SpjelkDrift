@@ -10,6 +10,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   bytter du med ett trykk. Du kan også bare trykke på steder og veier.
 - Trykk på en parkeringsplass, så fyller den seg ut til kantene i kartet, med bygg og øyer klippet ut. På PC ser du flaten
   før du trykker. Tegn tvers over for å dele av en bit, rundt noe for å ta det ut, eller sett hjørnene selv.
+- Flatene regnes ut fra det mest detaljerte kartet til Kartverket, så også smale øyer kommer med. Når du drar i et punkt,
+  fester det seg til kanten like ved. Zoom inn for å sette det helt fritt.
 - Streken retter seg inn på veien og i kryssene, og plasser får rette kanter. Finjuster ved å dra i punktene. På telefon
   viser en lupe hvor punktet havner.
 - Kartet fyller hele skjermen. På telefon ligger ruta i et ark du drar opp.

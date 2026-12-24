@@ -102,6 +102,8 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
   const [holder, setHolder] = useState(false);
   const [sisteStrek, setSisteStrek] = useState<Sistestrek | null>(null);
   const strekNr = useRef(0);
+  /** Hvert drag i et punkt er ett steg i Angre. */
+  const dragNr = useRef(0);
   const [harTegnet, setHarTegnet] = useState(false);
   const [valgt, setValgt] = useState<string | null>(null);
   const [hjorner, setHjorner] = useState<Hjornetegning | null>(null);
@@ -283,7 +285,9 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
     setHjorner({ key, p: [] });
   }
   function nyttHjorne(p: Position) {
-    void festTil(p, FEST_M).then((q) => setHjorner((x) => x && { ...x, p: [...x.p, q] }));
+    // Hjørnet kommer med en gang, og glir til kanten når den er funnet.
+    setHjorner((x) => x && { ...x, p: [...x.p, p] });
+    void festTil(p, FEST_M).then((q) => setHjorner((x) => x && { ...x, p: x.p.map((r) => (r === p ? q : r)) }));
   }
   function ferdigHjorner() {
     if (!hjorner || hjorner.p.length < 3) return;
@@ -446,7 +450,6 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
   // --- Taster ---
   const angre = () => {
     if (hjorner) return setHjorner(hjorner.p.length ? { ...hjorner, p: hjorner.p.slice(0, -1) } : null);
-    setValgt(null);
     setSisteStrek(null);
     h.angre();
   };
@@ -476,7 +479,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
     } else if (k === "t") setPenn(!penn);
     else if (k === " " && !mal?.closest("button, a, [role=button]")) setHolder(true);
     else if (k === "escape") {
-      if (valgt) setValgt(null);
+      if (valgtSteg) setValgt(null);
       else if (sisteStrek) setSisteStrek(null);
       else if (etter) setEtter(null);
       else if (penn) setPenn(false);
@@ -562,7 +565,7 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
           onNyVei={leggTilVei}
           onTomt={(p) => {
             setListeApen(false);
-            if (valgt || sisteStrek) return setValgt(null), setSisteStrek(null);
+            if (valgtSteg || sisteStrek) return setValgt(null), setSisteStrek(null);
             const s = nyttSted({ type: "Point", coordinates: p });
             leggTil([s]);
             setValgt(s.key);
@@ -578,16 +581,18 @@ function Tegner({ rute, ruter, steder }: { rute: Rute | null; ruter: Rute[]; ste
             ringer={former.flat()}
             lukket
             glissent
+            fest={festTil}
+            onVelg={() => dragNr.current++}
             onEndre={(r) => {
               const deler = alleDeler(former);
               const i = r.findIndex((ring, j) => ring !== former[deler[j].form][deler[j].ring]);
-              if (i >= 0) settForm(valgtPlass.key, geometriAvFormer(byttRing(former, deler[i], r[i])), `form${valgtPlass.key}`);
+              if (i >= 0) settForm(valgtPlass.key, geometriAvFormer(byttRing(former, deler[i], r[i])), `form${dragNr.current}`);
             }}
           />
         )}
         <GeoJsonLag id="hjorner" data={hjorneGeo} lag={tegneLag()} />
         {hjorner && hjorner.p.length > 0 && (
-          <Punktredigering ringer={[hjorner.p]} lukket={hjorner.p.length > 2} onEndre={([p]) => setHjorner({ ...hjorner, p })} />
+          <Punktredigering ringer={[hjorner.p]} lukket={hjorner.p.length > 2} fest={festTil} onEndre={([p]) => setHjorner({ ...hjorner, p })} />
         )}
         {synlige.map((s) => {
           const n = nummer.get(s.key);
