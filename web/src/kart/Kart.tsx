@@ -33,6 +33,7 @@ export function Kart({
   rolig = false,
   sok = !rolig,
   dekket,
+  kartvalg = "bottom-3 left-3",
 }: {
   children?: ReactNode;
   className?: string;
@@ -48,6 +49,8 @@ export function Kart({
   rolig?: boolean;
   /** Hvor mange piksler som er dekket av noe annet. Innholdet plasseres i det som er igjen. */
   dekket?: () => { venstre: number; bunn: number };
+  /** Hvor kartvalget står, når noe annet ligger nederst i kartet. */
+  kartvalg?: string;
 }) {
   const boks = useRef<HTMLDivElement>(null);
   const [kart, setKart] = useState<MlMap | null>(null);
@@ -120,7 +123,7 @@ export function Kart({
         <div
           role="radiogroup"
           aria-label="Kartlag"
-          className="absolute bottom-3 left-3 z-10 flex gap-0.5 rounded-control border border-line bg-bg p-1"
+          className={"absolute z-10 flex gap-0.5 rounded-control border border-line bg-bg p-1 " + kartvalg}
         >
           {kartkilder.map((k) => (
             <button

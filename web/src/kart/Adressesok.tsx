@@ -46,6 +46,24 @@ export async function finnAdresse(tekst: string, signal: AbortSignal): Promise<A
   return gate.length === 1 && treff.length === 1 ? gate[0] : null;
 }
 
+/** Adressen nærmest et punkt i kartet, som forslag til navn. Null når det ikke er noen i nærheten. */
+export async function adresseVed(p: [number, number] | number[], radius = 80): Promise<{ adresse: string; vei: string } | null> {
+  const url = new URL("https://ws.geonorge.no/adresser/v1/punktsok");
+  url.searchParams.set("lon", p[0].toFixed(6));
+  url.searchParams.set("lat", p[1].toFixed(6));
+  url.searchParams.set("radius", String(radius));
+  url.searchParams.set("treffPerSide", "1");
+  url.searchParams.set("utkoordsys", "4258");
+  try {
+    const svar = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (!svar.ok) return null;
+    const a = ((await svar.json()) as { adresser?: { adressetekst: string; adressenavn?: string }[] }).adresser?.[0];
+    return a ? { adresse: a.adressetekst, vei: a.adressenavn ?? "" } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Adressesok({
   etikett = "Adresse",
   verdi,

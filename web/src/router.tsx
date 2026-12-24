@@ -160,6 +160,8 @@ const ruterRoute = createRoute({
     typeof s.rute === "string" ? { rute: s.rute } : s.vis === "uten-rute" ? { vis: s.vis } : {},
 });
 const ruteRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id", loader: forhand.rute, component: lazyRouteComponent(() => import("./routes/ruter/RuteEditor"), "RuteEditor") });
+// Den nye rutetegneren. Ligger ved siden av den gamle til den er prøvd.
+const ruteTegnerRoute = createRoute({ getParentRoute: () => appRoute, path: "/ruter/$id/tegn", loader: forhand.rute, component: lazyRouteComponent(() => import("./routes/ruter/tegner/Rutetegner"), "Rutetegner") });
 const kunderRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/kunder",
@@ -320,6 +322,7 @@ const routeTree = rootRoute.addChildren([
     utkallRoute,
     ruterRoute,
     ruteRoute,
+    ruteTegnerRoute,
     kunderRoute,
     kundeRoute,
     aFakturereRoute,
@@ -349,4 +352,4 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export { appRoute, byggetRoute, invitasjonRoute, kontoRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, ruterRoute, signerRoute, stedEditorRoute, turRoute };
+export { appRoute, byggetRoute, invitasjonRoute, kontoRoute, kundeRoute, kunderRoute, kvitteringRoute, meldRoute, nyttPassordRoute, ruteRoute, ruterRoute, ruteTegnerRoute, signerRoute, stedEditorRoute, turRoute };

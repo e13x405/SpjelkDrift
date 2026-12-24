@@ -10,6 +10,14 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   eksempel en vikar, får du beskjed om hvilke steder hen ikke kommer inn på. Du kan velge hen likevel.
 - På turen ser sjåføren kortet og får en knapp som ringer bommen.
 
+### Prøv den nye rutetegneren
+- Åpne en rute og trykk «Prøv ny rutetegner». Kartet er arbeidsflaten, med tre verktøy nederst: «Steder», «Vei» og
+  «Område». Den gamle tegneren virker som før.
+- Streken følger veien mens du peker, og lengden står ved pekeren. Dra i et punkt etterpå for å legge veien om.
+- Områder retter seg inn mot rette hjørner. Når du lukker flaten, gir du den navn og kunde, og den blir et sted på ruta.
+- «Ta flere» legger til alle stedene eller veiene innenfor en ramme.
+- Alt kan angres og gjøres om igjen, og kjøreveien mellom stedene tegnes langs veiene.
+
 ### Færre varsler
 - «God morgen» er borte, både på telefonen og i listen på web.
 - «Uka som gikk» handler om turene og avvikene fra dem, og åpner turloggen på web.

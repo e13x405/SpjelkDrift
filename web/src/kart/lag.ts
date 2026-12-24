@@ -268,3 +268,41 @@ export function autoTransportLag(prefix: string): Lag[] {
     },
   ];
 }
+
+/**
+ * Rutetegneren. `del`: «strek» og «flate» er det som tegnes, «neste» er forslaget fram til pekeren, «punkt» er trykkene
+ * og «forste» er hjørnet man lukker på. Hvit kant gjør at det synes på alle kartene.
+ */
+export function rutetegnerLag(): Lag[] {
+  const f = kartfarger();
+  const er = (...del: string[]) => ["in", ["get", "del"], ["literal", del]] as never;
+  const rund = { "line-cap": "round", "line-join": "round" } as const;
+  return [
+    { id: "rt-flate", type: "fill", filter: er("flate"), paint: { "fill-color": f.action, "fill-opacity": 0.25 } },
+    { id: "rt-under", type: "line", filter: er("strek", "neste"), layout: rund, paint: { "line-color": f.bg, "line-width": 9 } },
+    { id: "rt-strek", type: "line", filter: er("strek"), layout: rund, paint: { "line-color": f.action, "line-width": 5.5 } },
+    { id: "rt-neste", type: "line", filter: er("neste"), layout: rund, paint: { "line-color": f.action, "line-width": 5.5, "line-opacity": 0.5 } },
+    {
+      id: "rt-punkt",
+      type: "circle",
+      filter: er("punkt", "forste"),
+      paint: {
+        "circle-radius": ["match", ["get", "del"], "forste", 9, 5.5] as unknown as number,
+        "circle-color": f.bg,
+        "circle-stroke-color": f.action,
+        "circle-stroke-width": 3,
+      },
+    },
+  ];
+}
+
+/** Kjøreveien mellom stegene i rutetegneren. Stiplet der vi bare vet luftlinjen. */
+export function kjorestrekLag(prefix: string): Lag[] {
+  const f = kartfarger();
+  const rund = { "line-cap": "round", "line-join": "round" } as const;
+  return [
+    { id: `${prefix}-under`, type: "line", layout: rund, paint: { "line-color": f.bg, "line-width": 6, "line-opacity": 0.9 } },
+    { id: `${prefix}-vei`, type: "line", filter: ["==", ["get", "luft"], false], layout: rund, paint: { "line-color": f.link, "line-width": 3 } },
+    { id: `${prefix}-luft`, type: "line", filter: ["==", ["get", "luft"], true], layout: rund, paint: { "line-color": f.link, "line-width": 2.5, "line-dasharray": [0.5, 2.2] } },
+  ];
+}
