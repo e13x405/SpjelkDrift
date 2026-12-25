@@ -26,6 +26,7 @@ export function Stegliste({
   nummer,
   valgt,
   etter,
+  merket,
   onVelg,
   onRekkefolge,
   onEtter,
@@ -35,6 +36,8 @@ export function Stegliste({
   nummer: ReadonlyMap<string, number>;
   valgt: string | null;
   etter: string | null;
+  /** Når ruta deles: stegene som skal over i den nye. */
+  merket: ReadonlySet<string> | null;
   onVelg: (s: Steg) => void;
   onRekkefolge: (s: Steg[]) => void;
   onEtter: (key: string | null) => void;
@@ -65,7 +68,7 @@ export function Stegliste({
             : s.type === "nytt"
               ? [stedTypeNavn(s.slag), erOmradeGeo(s.geometry) && omradeTekst(s.geometry), "nytt"]
               : [sted && stedTypeNavn(sted.kind), tid && visMinutter(tid)];
-        const apen = valgt === s.key;
+        const apen = merket ? merket.has(s.key) : valgt === s.key;
         const tittel = navn || (s.type === "vei" ? veiNavn[s.slag] : "");
         return (
           <Fragment key={s.key}>
@@ -80,14 +83,14 @@ export function Stegliste({
                       <span className={"w-5 " + (s.slag === "transport" ? "border-t-2 border-dashed border-muted" : "h-1.5 rounded-full bg-ok")} />
                     </span>
                   ) : (
-                    <span className="tall grid size-7 shrink-0 place-items-center rounded-full bg-action text-sm font-semibold text-on-action">{nummer.get(s.key)}</span>
+                    <span className={"tall grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold " + (merket?.has(s.key) ? "bg-text text-bg" : "bg-action text-on-action")}>{nummer.get(s.key)}</span>
                   )}
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{tittel}</span>
                     <span className="tall block truncate text-xs text-muted">{om.filter(Boolean).join(" · ")}</span>
                   </span>
                 </button>
-                <span
+                {!merket && <span
                   {...dra.handtak(i)}
                   role="button"
                   tabIndex={0}
@@ -102,7 +105,7 @@ export function Stegliste({
                   className="grid size-12 shrink-0 cursor-grab place-items-center rounded-control text-muted hover:bg-raised active:cursor-grabbing pointer-coarse:hidden"
                 >
                   <Ikon navn="dra" />
-                </span>
+                </span>}
               </div>
             </li>
             {etter === s.key && (

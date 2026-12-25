@@ -58,7 +58,7 @@ export function tolkForm(s: Strek, plass: { key: string; geometry: Geometry }): 
     return andel > 0.6 ? [...klipp, ...mer] : [...mer, ...klipp];
   }
 
-  // Et kutt begynner og slutter utenfor, eller like ved kanten, og er ikke stort lenger enn plassen.
+  // Et kutt begynner og slutter utenfor, eller like ved kanten, og går ikke langt forbi plassen.
   const l = forenkle(s.p, 3 * s.mpp);
   const forbi = FORBI_PX * s.mpp;
   const treff = s.p.flatMap((p, i) => (inne(p) ? [i] : []));
@@ -66,7 +66,7 @@ export function tolkForm(s: Strek, plass: { key: string; geometry: Geometry }): 
   const [forste, siste] = [treff[0], treff[treff.length - 1]];
   const langs = (a: number, b: number) => s.p.slice(a, b).reduce((n, p, i) => n + avstandM(p, s.p[a + i + 1]), 0);
   const inni = langs(forste, siste);
-  if (langs(0, forste) + langs(siste, s.p.length - 1) > Math.max(inni, 60 * s.mpp)) return [];
+  if (langs(0, forste) + langs(siste, s.p.length - 1) > Math.max(1.5 * inni, 60 * s.mpp)) return [];
   const biter = rydd(polygonClipping.difference(hel, ...stripe(l, forbi)));
   if (biter.length <= former.length) return [];
   const sortert = biter.sort((a, b) => arealM2(b[0]) - arealM2(a[0]));

@@ -1,5 +1,6 @@
 // Kortet for det som er valgt i kartet: navnet, og det man kan gjøre med akkurat det.
 import { Link } from "@tanstack/react-router";
+import type { Geometry } from "geojson";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Ikon } from "../../../ikoner";
 import { omradeTekst } from "../../../kart/OmradeForm";
@@ -9,6 +10,8 @@ import type { Sted } from "../../../lib/typer";
 import { TextButton } from "../../../ui";
 import { Velger, type Valg } from "../../../Velger";
 import { erOmradeGeo, sammen, veiMeter, type Steg } from "./plan";
+
+const formhjelp = "tegn tvers over for å dele, eller rundt en øy for å ta den ut";
 
 export function Valgtkort({
   steg: s,
@@ -52,12 +55,14 @@ export function Valgtkort({
   useLayoutEffect(() => {
     if (!skrev.current && document.activeElement === felt.current) felt.current?.select();
   }, [navn]);
+  const geo = (s.type === "sted" ? sted?.geometry : s.geometry) as Geometry | null | undefined;
+  const plass = s.type !== "vei" && geo && erOmradeGeo(geo) ? geo : null;
   const mal =
     s.type === "vei"
       ? [visMeter(Math.round(veiMeter(s.geometry))), s.geometry.type === "MultiLineString" ? "trykk på en vei for å ta den ut" : "dra i punktene for å legge den om"]
       : s.type === "nytt"
-        ? [erOmradeGeo(s.geometry) && omradeTekst(s.geometry), erOmradeGeo(s.geometry) ? "tegn tvers over for å dele, eller rundt en øy for å ta den ut" : "dra for å flytte"]
-        : [sted && stedTypeNavn(sted.kind), sted?.address];
+        ? plass ? [omradeTekst(plass), formhjelp] : ["dra for å flytte"]
+        : plass ? [sted && stedTypeNavn(sted.kind), omradeTekst(plass), formhjelp] : [sted && stedTypeNavn(sted.kind), sted?.address];
   return (
     <section
       aria-label="Valgt i kartet"
@@ -130,11 +135,11 @@ export function Valgtkort({
         )}
         {sted && (
           <Link to="/steder/$id" params={{ id: sted.id }} className="inline-flex min-h-12 items-center rounded-control px-3 font-medium text-link hover:bg-raised">
-            {erOmradeGeo((sted.geometry ?? { type: "Point" }) as never) ? "Endre form og kunde" : "Åpne stedet"}
+            Åpne stedet
           </Link>
         )}
         {punkter !== null && <TextButton onClick={onPunkter}>{punkter ? "Skjul punktene" : "Flytt punkter"}</TextButton>}
-        {s.type === "nytt" && <TextButton onClick={onHjorner}>{erOmradeGeo(s.geometry) ? "Sett hjørnene selv" : "Tegn plassen"}</TextButton>}
+        {s.type !== "vei" && <TextButton onClick={onHjorner}>{plass ? "Sett hjørnene selv" : "Tegn plassen"}</TextButton>}
         {!sist && <TextButton onClick={onEtter}>Legg til etter denne</TextButton>}
         <span className="contents pointer-fine:hidden">
           {!forst && <TextButton onClick={() => onFlytt(-1)}>Flytt fram</TextButton>}

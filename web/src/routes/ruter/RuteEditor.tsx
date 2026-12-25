@@ -13,7 +13,7 @@ import { useTegning } from "../../kart/tegning";
 import { Markor } from "../../kart/Markor";
 import { Punktredigering } from "../../kart/Punktredigering";
 import { TilgangVarsel } from "./Tilgang";
-import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, settNatt, slettNatt, stederQuery, veierIOmrade } from "../../lib/drift";
+import { kunderQuery, lagreRute, lagreSted, leggIListe, ruterQuery, stederQuery, veierIOmrade } from "../../lib/drift";
 import type { Geometry } from "geojson";
 import { avstandM, lengdeM, midtpunkt, punktIRing, visMeter } from "../../lib/geo";
 import { stedTypeNavn, stedTyper, visMinutter } from "../../lib/tekst";
@@ -23,8 +23,9 @@ import type { Rute, Sted, StedType } from "../../lib/typer";
 import { ruteRoute } from "../../router";
 import { stedPunkt } from "../../lib/rute";
 import { useKjorevei } from "./kjorevei";
+import { ByttEnNatt } from "./ByttEnNatt";
 import { RodeRapport } from "./RodeRapport";
-import { Empty, ErrorText, Field, Laster, PrimaryButton, SecondaryButton, Utvid } from "../../ui";
+import { Empty, ErrorText, Field, Laster, PrimaryButton, SecondaryButton } from "../../ui";
 import type { Position } from "geojson";
 import type { LngLatBoundsLike } from "maplibre-gl";
 import { Valgknapper, Velger } from "../../Velger";
@@ -150,23 +151,6 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
     () => (maskiner.data ?? []).map((m) => ({ id: m.id, navn: m.name, detalj: m.reg_number ?? m.category ?? undefined })),
     [maskiner.data],
   );
-  // Bytte for én natt: lagres med en gang og endrer ikke den faste tildelingen.
-  const [nattDato, setNattDato] = useState(() => new Date().toLocaleDateString("sv-SE"));
-  const [nattSjafor, setNattSjafor] = useState("");
-  const [nattMaskin, setNattMaskin] = useState("");
-  const nyttBytte = useMutation({
-    meta: { melding: () => "Byttet er lagret" },
-    mutationFn: () => settNatt(rute?.id ?? "", nattDato, { user_id: nattSjafor || null, equipment_id: nattMaskin || null }),
-    onSuccess: (lagret) => leggIListe(queryClient, "ruter", lagret),
-  });
-  const fjernBytte = useMutation({
-    meta: { melding: () => "Byttet er fjernet" },
-    mutationFn: (dato: string) => slettNatt(rute?.id ?? "", dato),
-    onSuccess: (lagret) => leggIListe(queryClient, "ruter", lagret),
-  });
-  // Etter at ruten er lagret får den nye listen med bytter fra serveren, så bruk den fra cachen.
-  const bytter = alleRuter.data?.find((r) => r.id === rute?.id)?.nights ?? rute?.nights ?? [];
-
   const kunder = useQuery(kunderQuery);
   // Rekkefølgen med det som faktisk er med: det som er tatt ut forsvinner, nytt legges bakerst (steder først).
   const rekkefolge = useMemo(() => {
@@ -837,43 +821,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
             {(maskinValg.length > 0 || maskin) && (
               <Velger etikett="Fast maskin" plassholder="Ingen fast" valg={maskinValg} verdi={maskin} onVelg={setMaskin} tomValg="Ingen fast maskin" />
             )}
-            {rute && (
-              <Utvid
-                className="rounded-control border border-line px-3"
-                open={bytter.length > 0}
-                tittel={<span className="text-sm font-semibold">Bytt for én natt{bytter.length > 0 ? ` (${bytter.length})` : ""}</span>}
-              >
-                <div className="space-y-3 pb-3">
-                  {bytter.length > 0 && (
-                    <ul className="divide-y divide-line">
-                      {bytter.map((b) => (
-                        <li key={b.date} className="flex items-center gap-2 py-1">
-                          <div className="min-w-0 flex-1">
-                            <div className="font-semibold">
-                              {new Date(b.date + "T12:00:00").toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" })}
-                            </div>
-                            <div className="truncate text-sm text-muted">
-                              {[b.assignment.user_name ?? "Ingen sjåfør", b.assignment.equipment_name ?? "ingen maskin"].join(" · ")}
-                            </div>
-                          </div>
-                          <IkonKnapp navn="fjern" etikett={`Fjern bytte ${b.date}`} onClick={() => fjernBytte.mutate(b.date)} disabled={fjernBytte.isPending} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Field label="Natt" type="date" value={nattDato} onChange={(e) => setNattDato(e.target.value)} />
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <Velger etikett="Sjåfør denne natten" plassholder="Ingen" valg={sjaforer} verdi={nattSjafor} onVelg={setNattSjafor} tomValg="Ingen sjåfør" />
-                    <Velger etikett="Maskin denne natten" plassholder="Ingen" valg={maskinValg} verdi={nattMaskin} onVelg={setNattMaskin} tomValg="Ingen maskin" />
-                  </div>
-                  <TilgangVarsel steder={valgte} id={nattSjafor} navn={sjaforer.find((s) => s.id === nattSjafor)?.navn} />
-                  <ErrorText>{nyttBytte.error?.message ?? fjernBytte.error?.message}</ErrorText>
-                  <SecondaryButton onClick={() => nyttBytte.mutate()} disabled={!nattDato || nyttBytte.isPending}>
-                    Lagre bytte
-                  </SecondaryButton>
-                </div>
-              </Utvid>
-            )}
+            {rute && <ByttEnNatt rute={rute} sjaforer={sjaforer} maskiner={maskinValg} className="rounded-control border border-line px-3" />}
 
               {rute && (
                 <div className="space-y-2">

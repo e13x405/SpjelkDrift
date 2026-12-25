@@ -122,6 +122,7 @@ export function Penn({
   steder,
   nesteNr,
   plass,
+  ramme,
   naerSted,
   onStart,
   onStrek,
@@ -136,6 +137,8 @@ export function Penn({
   nesteNr: number;
   /** Den nye plassen som er valgt. En strek over eller rundt noe i den endrer formen. */
   plass: { key: string; geometry: Geometry } | null;
+  /** Når noe skal velges, er et drag en ramme rundt det og ikke noe nytt på ruta. */
+  ramme: { tekst: (ring: Position[]) => string; ferdig: (ring: Position[]) => void } | null;
   /** Stedet under pekeren, med teksten som skal stå ved den. */
   naerSted: (x: number, y: number) => { tekst: string } | null;
   onStart: () => void;
@@ -148,8 +151,8 @@ export function Penn({
   const kart = useKart();
   const lerret = useRef<HTMLCanvasElement>(null);
   const merke = useRef<HTMLDivElement>(null);
-  const cb = useRef({ aktiv, nett, steder, nesteNr, plass, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt });
-  cb.current = { aktiv, nett, steder, nesteNr, plass, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt };
+  const cb = useRef({ aktiv, nett, steder, nesteNr, plass, ramme, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt });
+  cb.current = { aktiv, nett, steder, nesteNr, plass, ramme, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt };
 
   useEffect(() => {
     if (kart) kart.getCanvas().style.cursor = aktiv ? "crosshair" : "";
@@ -251,6 +254,16 @@ export function Penn({
     }
 
     function tegnStrek(s: Pagar) {
+      const { ramme } = cb.current;
+      if (ramme) {
+        const xy = s.p.map(px);
+        sti(xy, true, true);
+        fyll(f.action, 0.22);
+        sti(xy, true);
+        dra(f.bg, 8);
+        dra(f.action, 4);
+        return visMerke(ramme.tekst(s.p), s.x, s.y, s.finger);
+      }
       const strek = somStrek(s);
       if (s.versjon !== cb.current.nett.versjon) forfra(s);
       if (s.sendt < s.p.length) {
@@ -428,6 +441,13 @@ export function Penn({
     }
 
     async function slipp(s: Pagar) {
+      const { ramme } = cb.current;
+      if (ramme) {
+        pagar = null;
+        visMerke(null);
+        tegnSnart();
+        return ramme.ferdig(s.p);
+      }
       const les = () => {
         forfra(s);
         for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt], s.sendt === s.p.length - 1);
@@ -554,7 +574,7 @@ export function Penn({
       const p: Position = [e.lngLat.lng, e.lngLat.lat];
       const { x, y } = e.point;
       if (cb.current.onTrykk(p, x, y, finger)) glemFlate();
-      else void trykkFlate(p, x, y, finger);
+      else if (!cb.current.ramme) void trykkFlate(p, x, y, finger);
     };
 
     // Musepekeren viser hva et trykk vil gjøre.
@@ -565,12 +585,12 @@ export function Penn({
       const p: Position = [e.lngLat.lng, e.lngLat.lat];
       const overMarkor = (e.originalEvent.target as Element | null)?.closest(".maplibregl-marker");
       const sted = overMarkor ? null : cb.current.naerSted(x, y);
-      const t = sted || overMarkor ? null : veiVed(kart, cb.current.nett, p, false);
+      const t = sted || overMarkor || cb.current.ramme ? null : veiVed(kart, cb.current.nett, p, false);
       const hadde = peker?.stykke;
       peker = { stykke: t };
       visMerke(sted ? sted.tekst : t ? `Legg til veien · ${visMeter(Math.round(lengdeM(t)))}` : null, x, y);
       if (t || hadde) tegnSnart();
-      if (sted || overMarkor || t || !cb.current.aktiv || meterPerPx(kart, p[1]) > FLATE_MPP) return glemFlate();
+      if (sted || overMarkor || t || !cb.current.aktiv || cb.current.ramme || meterPerPx(kart, p[1]) > FLATE_MPP) return glemFlate();
       const vis = (form: Form) => visMerke(`Ny plass · ${flatetekst(form)}`, x, y);
       if (flateUnder && iForm(flateUnder, p)) return vis(flateUnder);
       glemFlate();

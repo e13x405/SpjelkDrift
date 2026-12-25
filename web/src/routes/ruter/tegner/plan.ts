@@ -43,6 +43,10 @@ export type Steg = Stedsteg | Nyttsteg | Veisteg;
 export interface Plan {
   navn: string;
   steg: Steg[];
+  /** Ny form på steder som er lagret fra før. Lagres sammen med ruta. */
+  former: Readonly<Record<string, Geometry>>;
+  /** Ruter som er slått sammen med denne, og om de skal slettes når den lagres. */
+  slatt: { id: string; navn: string; slett: boolean }[];
 }
 
 export const erOmradeGeo = (g: Geometry) => g.type === "Polygon" || g.type === "MultiPolygon";
@@ -97,9 +101,11 @@ export function fraLagret(g: Geometry): Pick<Veisteg, "anker" | "deler"> {
 }
 
 export function planFra(r: Rute | null, navn: string): Plan {
-  if (!r) return { navn, steg: [] };
+  if (!r) return { navn, steg: [], former: {}, slatt: [] };
   return {
     navn: r.name,
+    former: {},
+    slatt: [],
     steg: r.steps.flatMap((s): Steg[] => {
       if (s.kind === "sted") return r.site_ids[s.index] ? [{ type: "sted", key: r.site_ids[s.index] }] : [];
       const v = r.roads[s.index];
@@ -108,6 +114,24 @@ export function planFra(r: Rute | null, navn: string): Plan {
       return [{ type: "vei", key: nyId(), slag: v.kind as Veisteg["slag"], navn: v.name ?? "", geometry, ...fraLagret(geometry) }];
     }),
   };
+}
+
+/** Planen med ny form på én plass. Var det bare et punkt, er det en parkeringsplass nå. */
+export function formet(p: Plan, key: string, geometry: Geometry): Plan {
+  if (!p.steg.some((x) => x.key === key && x.type === "nytt")) return { ...p, former: { ...p.former, [key]: geometry } };
+  return {
+    ...p,
+    steg: p.steg.map((x) =>
+      x.key === key && x.type === "nytt" ? { ...x, geometry, slag: x.geometry.type === "Point" && x.slag === "privat" ? ("parkering" as const) : x.slag } : x,
+    ),
+  };
+}
+
+/** Legger inn det den andre ruta har og denne mangler, bakerst og i samme rekkefølge. */
+export function slaSammen(p: Plan, annen: Rute): Plan {
+  const har = new Set(p.steg.map((s) => s.key));
+  const nye = planFra(annen, "").steg.filter((s) => !har.has(s.key));
+  return { ...p, steg: [...p.steg, ...nye], slatt: [...p.slatt.filter((x) => x.id !== annen.id), { id: annen.id, navn: annen.name, slett: false }] };
 }
 
 /** Flytter et punkt på en strek. Bare strekkene på hver side regnes på nytt. */
