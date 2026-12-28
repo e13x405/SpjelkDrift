@@ -6,18 +6,16 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Prøv den nye rutetegneren
 - Åpne en rute og trykk «Prøv ny rutetegner», eller lag en ny derfra. Den gamle tegneren virker som før.
-- Ingen verktøy å velge: dra langs en vei, gjennom stedene eller rundt en plass, så forstår den hva du mener. Tok den feil,
-  bytter du med ett trykk. Du kan også bare trykke på steder og veier.
-- Trykk på en parkeringsplass, så fyller den seg ut til kantene i kartet, med bygg og øyer klippet ut. På PC ser du flaten
-  før du trykker. Tegn tvers over for å dele av en bit, rundt noe for å ta det ut, eller sett hjørnene selv.
-- Er plassen valgt, får det som ligger inntil et pluss: innkjørsler, fortau og veier. Trykk på det, eller dra over flere, så
-  blir det med. Trykk på noe blått for å ta det bort igjen.
-- Flatene regnes ut fra det mest detaljerte kartet til Kartverket, så også smale øyer kommer med. Når du drar i et punkt,
-  fester det seg til kanten like ved. Zoom inn for å sette det helt fritt.
+- Dra langs en vei, gjennom stedene eller rundt en plass, så forstår den hva du mener. Tok den feil, bytter du med ett
+  trykk. Du kan også bare trykke på steder og veier.
+- En plass tegner og retter du på tre måter: «Tegn rundt» (dra en strek rundt), «Punkter» (trykk hjørnene, eller dra i
+  dem som er der) og «Mal» (mal over). Hver av dem kan «Ta med» eller «Ta bort» (hold Skift for det andre).
+- Flaten går aldri mer enn omtrent en meter utenfor det du selv har tegnet. Bygg faller ut, og der kartet viser asfalten,
+  følger kanten den. Et trykk ved siden av gjør ingenting med plassen.
+- Velger du en lagret plass i lista, går kartet tett inn og verktøyene ligger klare. Angre tar ett grep om gangen.
 - «Mer» har resten: fast maskin, bytte for én natt, kopi, sammenslåing og rapport. Skal ruta deles, tegner du rundt det
   som skal over i den nye.
-- Plasser som er lagret fra før, endrer du rett i ruta med de samme strekene.
-- Streken retter seg inn på veien og i kryssene, og plasser får rette kanter. Finjuster ved å dra i punktene. På telefon
+- Streken retter seg inn på veien og i kryssene. Finjuster ved å dra i punktene. På telefon
   viser en lupe hvor punktet havner.
 - Kartet fyller hele skjermen. På telefon ligger ruta i et ark du drar opp.
 - Ett søk finner steder, kunder og adresser. Alt kan angres.

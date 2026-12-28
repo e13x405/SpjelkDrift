@@ -5,16 +5,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Ikon } from "../../../ikoner";
 import { omradeTekst } from "../../../kart/OmradeForm";
 import { visMeter } from "../../../lib/geo";
-import { erStorSkjerm } from "../../../lib/skjerm";
 import { stedTyper, stedTypeNavn } from "../../../lib/tekst";
 import type { Sted } from "../../../lib/typer";
 import { TextButton } from "../../../ui";
 import { Velger, type Valg } from "../../../Velger";
 import { erOmradeGeo, sammen, veiMeter, type Steg } from "./plan";
-
-/** Når det er biter å ta med, står hjelpen i kartet på stor skjerm. */
-const formhjelp = (naboer: number) =>
-  naboer ? !erStorSkjerm() && "trykk på + for å ta med mer, og på noe blått for å ta det bort" : "tegn tvers over for å dele, eller rundt en øy for å ta den ut";
 
 export function Valgtkort({
   steg: s,
@@ -27,10 +22,7 @@ export function Valgtkort({
   onFlytt,
   onEtter,
   onTaUt,
-  punkter,
-  naboer,
-  onPunkter,
-  onHjorner,
+  onTegn,
   onLukk,
 }: {
   steg: Steg;
@@ -43,13 +35,8 @@ export function Valgtkort({
   onFlytt: (d: -1 | 1) => void;
   onEtter: () => void;
   onTaUt: () => void;
-  /** Vises punktene på en plass med mange hjørner? Null når det ikke er noe å velge. */
-  punkter: boolean | null;
-  /** Antall biter i kartet man kan ta med. */
-  naboer: number;
-  onPunkter: () => void;
-  /** Sett hjørnene på plassen selv. */
-  onHjorner: () => void;
+  /** Henter fram verktøyene for plassen. Null når de er framme. */
+  onTegn: (() => void) | null;
   onLukk: () => void;
 }) {
   // Kommer det et navneforslag mens feltet er åpent, merkes det, så det bare er å skrive over.
@@ -67,8 +54,8 @@ export function Valgtkort({
     s.type === "vei"
       ? [visMeter(Math.round(veiMeter(s.geometry))), s.geometry.type === "MultiLineString" ? "trykk på en vei for å ta den ut" : "dra i punktene for å legge den om"]
       : s.type === "nytt"
-        ? plass ? [omradeTekst(plass), formhjelp(naboer)] : ["dra for å flytte"]
-        : plass ? [sted && stedTypeNavn(sted.kind), omradeTekst(plass), formhjelp(naboer)] : [sted && stedTypeNavn(sted.kind), sted?.address];
+        ? plass ? [omradeTekst(plass)] : ["dra for å flytte"]
+        : plass ? [sted && stedTypeNavn(sted.kind), omradeTekst(plass)] : [sted && stedTypeNavn(sted.kind), sted?.address];
   return (
     <section
       aria-label="Valgt i kartet"
@@ -89,7 +76,7 @@ export function Valgtkort({
               ref={felt}
               data-navn
               // Skriv navnet med en gang når man har tastatur. På telefon ville tastaturet dekket kartet.
-              autoFocus={s.type === "nytt" && window.matchMedia("(pointer: fine)").matches}
+              autoFocus={s.type === "nytt" && !!onTegn && window.matchMedia("(pointer: fine)").matches}
               onFocus={(e) => e.target.select()}
               aria-label="Navn"
               value={s.navn}
@@ -144,8 +131,7 @@ export function Valgtkort({
             Åpne stedet
           </Link>
         )}
-        {punkter !== null && <TextButton onClick={onPunkter}>{punkter ? "Skjul punktene" : "Flytt punkter"}</TextButton>}
-        {s.type !== "vei" && <TextButton onClick={onHjorner}>{plass ? "Sett hjørnene selv" : "Tegn plassen"}</TextButton>}
+        {s.type !== "vei" && onTegn && <TextButton onClick={onTegn}>{plass ? "Endre plassen" : "Tegn plassen"}</TextButton>}
         {!sist && <TextButton onClick={onEtter}>Legg til etter denne</TextButton>}
         <span className="contents pointer-fine:hidden">
           {!forst && <TextButton onClick={() => onFlytt(-1)}>Flytt fram</TextButton>}
