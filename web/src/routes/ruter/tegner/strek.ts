@@ -2,7 +2,7 @@
 // en vei, er det veien. Går den rundt noe, er det en plass, eller alt som ligger inni. Rene regnestykker, uten kart.
 import type { Geometry, Position } from "geojson";
 import type { Veinett, Veitreff } from "../../../kart/veinett";
-import type { Form } from "../../../kart/former";
+import { geometriAvFormer } from "../../../kart/former";
 import { arealM2, avstandM, lengdeM, punktIRing } from "../../../lib/geo";
 
 type Xy = [number, number];
@@ -133,14 +133,10 @@ export interface Stedpunkt {
 export type Tolkning =
   | { slag: "steder"; id: string[]; ring: boolean }
   | { slag: "vei"; spor: Veispor; linje: Position[]; meter: number }
-  | { slag: "omrade"; ring: Position[]; m2: number }
+  /** `ring` er streken rettet opp, og `geometry` det plassen blir. Pennen henter kantene fra kartet før den lagres. */
+  | { slag: "omrade"; ring: Position[]; geometry: Geometry; m2: number }
   | { slag: "veier"; ring: Position[] }
-  | { slag: "fri"; linje: Position[]; meter: number }
-  /** Plassen som er valgt, med ny form. `bort` er det som klippes av. */
-  | { slag: "form"; key: string; navn: string; geometry: Geometry; bort: Geometry | null; m2: number }
-  /** Flaten kartet viser rundt et trykk (kart/flatefinner.ts), og bare selve punktet. */
-  | { slag: "flate"; form: Form; m2: number; p: Position }
-  | { slag: "punkt"; p: Position };
+  | { slag: "fri"; linje: Position[]; meter: number };
 
 export interface Strek {
   p: Position[];
@@ -189,7 +185,7 @@ export function tolk(s: Strek, steder: { punkt: Stedpunkt; xy: Xy }[], spor: Vei
     const m2 = arealM2(s.p);
     const samle: Tolkning = { slag: "steder", id: inni.map((x) => x.punkt.id), ring: true };
     const ring = rettOpp(s.p, s.mpp);
-    const omrade: Tolkning = { slag: "omrade", ring, m2: arealM2(ring) };
+    const omrade: Tolkning = { slag: "omrade", ring, geometry: geometriAvFormer([[ring]]), m2: arealM2(ring) };
     const veier: Tolkning = { slag: "veier", ring: forenkle(s.p, 6 * s.mpp) };
     // En runde rundt kvartalet som ligger tett på veien hele tiden, er kjøring.
     const kvartal = vei?.slag === "vei" && vei.spor.andel > 0.95 && vei.spor.avvik < 8 * s.mpp && vei.meter > 150 && Math.abs(vei.meter / meter - 1) < 0.2;
