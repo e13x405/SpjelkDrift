@@ -1,6 +1,8 @@
 // Finner flaten rundt et punkt i Kartverkets gråtonekart: en parkeringsplass fram til bygg, vei og kantstein, med øyene
 // klippet ut. Rene regnestykker over et bilde, uten kart og nettleser.
 
+import { forenkleLinje, omriss, ringareal, type Ring } from "./omriss";
+
 /** Mørkere enn dette er bygg, vei eller strek. Lysere enn HVIT er vann og trafikkøyer. */
 const GRA = 203;
 const HVIT = 250;
@@ -30,11 +32,33 @@ function voks(inn: Uint8Array, b: number, h: number, av: 0 | 1 = 0): Uint8Array 
   return ut;
 }
 
+/** En prikk er mindre enn dette (piksler) og henger ikke sammen med noe. Stier og lyktestolper er prikker, og stopper ikke fyllet. */
+const PRIKK = 40;
+
+function glemPrikker(mork: Uint8Array, b: number, h: number) {
+  const sett = new Uint8Array(mork.length);
+  for (let s = b + 1; s < (h - 1) * b - 1; s++) {
+    if (!mork[s] || sett[s]) continue;
+    const klump = [s];
+    sett[s] = 1;
+    for (let j = 0; j < klump.length; j++)
+      for (const v of [1, -1, b, -b, b + 1, b - 1, -b + 1, -b - 1]) {
+        const i = klump[j] + v;
+        if (!mork[i] || sett[i]) continue;
+        sett[i] = 1;
+        klump.push(i);
+      }
+    if (klump.length < PRIKK) for (const i of klump) mork[i] = 0;
+  }
+}
+
 export function lesKanter(gra: Uint8Array, b: number, h: number): Kantbilde {
   const fylt = gra.map((v) => (v < GRA || v >= HVIT ? 1 : 0));
   // Flater overlever at kanten skrelles av, tynne streker gjør ikke.
   const flater = voks(voks(fylt, b, h, 1), b, h);
-  const fri = flater.map((v, i) => (v || gra[i] < SVART ? 0 : 1));
+  const mork = gra.map((v) => (v < SVART ? 1 : 0));
+  glemPrikker(mork, b, h);
+  const fri = flater.map((v, i) => (v || mork[i] ? 0 : 1));
   const avstand = new Uint8Array(fri.length);
   const legg = (i: number, fra: number, m: number) => {
     const v = avstand[fra] + m;
@@ -60,7 +84,6 @@ export function lesKanter(gra: Uint8Array, b: number, h: number): Kantbilde {
   return { b, h, fri, avstand };
 }
 
-export type Ring = [number, number][];
 /** «stor» betyr at flaten går ut av bildet eller er større enn `maks` piksler. */
 export type Fylt = { ytre: Ring; oyer: Ring[] } | "stor" | null;
 
@@ -144,7 +167,10 @@ export function fyllFlate(k: Kantbilde, x: number, y: number, m: { smalest: numb
   const vern = voks(innestengt, ub, uh);
   for (let i = 0; i < tett.length; i++) if (vern[i] && !utsnitt[i]) tett[i] = 0;
 
-  const ringer = omriss(tett, ub, uh).map((r) => ({ r: r.map(([u, v]): [number, number] => [u + x0, v + y0]), a: areal(r) }));
+  const ringer = omriss(tett, ub, uh).map(({ ring }) => {
+    const r = ring.map(([u, v]): [number, number] => [u + x0, v + y0]);
+    return { r, a: ringareal(r) };
+  });
   const ytre = ringer.reduce((s, r) => (r.a > s.a ? r : s), { r: [] as Ring, a: 0 });
   if (!ytre.a) return null;
   return {
@@ -153,60 +179,10 @@ export function fyllFlate(k: Kantbilde, x: number, y: number, m: { smalest: numb
   };
 }
 
-/** Følger kanten mellom piksler, med flaten på høyre side. Den ytre ringen får positivt areal og hullene negativt. */
-function omriss(med: Uint8Array, b: number, h: number): Ring[] {
-  const inne = (x: number, y: number) => x >= 0 && y >= 0 && x < b && y < h && med[y * b + x] === 1;
-  const gatt = new Uint8Array(med.length);
-  const ringer: Ring[] = [];
-  const [dx, dy] = [[1, 0, -1, 0], [0, 1, 0, -1]];
-  for (let y0 = 0; y0 < h; y0++)
-    for (let x0 = 0; x0 < b; x0++) {
-      if (gatt[y0 * b + x0] || !inne(x0, y0) || inne(x0, y0 - 1)) continue;
-      const ring: Ring = [];
-      let [x, y, r] = [x0, y0, 0];
-      do {
-        if (r === 0) gatt[y * b + x] = 1;
-        x += dx[r];
-        y += dy[r];
-        // De to pikslene foran hjørnet, på høyre og venstre side av retningen.
-        const hx = x + (r === 0 || r === 3 ? 0 : -1);
-        const hy = y + (r === 0 || r === 1 ? 0 : -1);
-        const vx = x + (r === 0 || r === 1 ? 0 : -1);
-        const vy = y + (r === 1 || r === 2 ? 0 : -1);
-        const forrige = r;
-        if (!inne(hx, hy)) r = (r + 1) % 4;
-        else if (inne(vx, vy)) r = (r + 3) % 4;
-        if (r !== forrige) ring.push([x, y]);
-      } while (x !== x0 || y !== y0 || r !== 0);
-      ringer.push(ring);
-    }
-  return ringer;
-}
-
-const areal = (r: Ring) => r.reduce((s, [x, y], i) => s + x * r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0] * y, 0) / 2;
-
-/** Færre punkter (Douglas-Peucker). Ringen deles i de to punktene som ligger lengst fra hverandre. */
+/** Færre punkter i en ring. Den begynner i punktet lengst fra det første, så det ikke blir stående en tilfeldig knekk. */
 function forenkleRing(r: Ring, tol: number): Ring {
-  const lengstFra = (p: [number, number]) => r.reduce((s, q, i) => (Math.hypot(q[0] - p[0], q[1] - p[1]) > Math.hypot(r[s][0] - p[0], r[s][1] - p[1]) ? i : s), 0);
-  const a = lengstFra(r[0]);
-  const rund = [...r.slice(a), ...r.slice(0, a + 1)];
-  const c = (lengstFra(r[a]) - a + r.length) % r.length;
-  const behold = new Set([0, c]);
-  const stabel = [[0, c], [c, rund.length - 1]];
-  while (stabel.length) {
-    const [i, j] = stabel.pop()!;
-    const [[ax, ay], [bx, by]] = [rund[i], rund[j]];
-    const l = Math.hypot(bx - ax, by - ay) || 1;
-    let [best, hvor] = [tol, -1];
-    for (let n = i + 1; n < j; n++) {
-      const d = Math.abs((rund[n][0] - ax) * (by - ay) - (rund[n][1] - ay) * (bx - ax)) / l;
-      if (d > best) [best, hvor] = [d, n];
-    }
-    if (hvor < 0) continue;
-    behold.add(hvor);
-    stabel.push([i, hvor], [hvor, j]);
-  }
-  return [...behold].sort((p, q) => p - q).map((i) => rund[i]);
+  const a = r.reduce((s, q, i) => (Math.hypot(q[0] - r[0][0], q[1] - r[0][1]) > Math.hypot(r[s][0] - r[0][0], r[s][1] - r[0][1]) ? i : s), 0);
+  return forenkleLinje([...r.slice(a), ...r.slice(0, a + 1)], tol).slice(0, -1);
 }
 
 /** Kanten nær et trykk, helst et hjørne. Null når det ikke er noen kant innen `rekkevidde` piksler. */

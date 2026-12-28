@@ -10,6 +10,8 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   bytter du med ett trykk. Du kan også bare trykke på steder og veier.
 - Trykk på en parkeringsplass, så fyller den seg ut til kantene i kartet, med bygg og øyer klippet ut. På PC ser du flaten
   før du trykker. Tegn tvers over for å dele av en bit, rundt noe for å ta det ut, eller sett hjørnene selv.
+- Er plassen valgt, får det som ligger inntil et pluss: innkjørsler, fortau og veier. Trykk på det, eller dra over flere, så
+  blir det med. Trykk på noe blått for å ta det bort igjen.
 - Flatene regnes ut fra det mest detaljerte kartet til Kartverket, så også smale øyer kommer med. Når du drar i et punkt,
   fester det seg til kanten like ved. Zoom inn for å sette det helt fritt.
 - «Mer» har resten: fast maskin, bytte for én natt, kopi, sammenslåing og rapport. Skal ruta deles, tegner du rundt det

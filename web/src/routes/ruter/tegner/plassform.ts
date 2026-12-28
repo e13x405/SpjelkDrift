@@ -36,6 +36,16 @@ function stripe(l: Position[], forbi: number): Polygon[] {
   });
 }
 
+/** Plassen med bitene i tillegg. Biter fra kartet ligger helt inntil hverandre, så de blir ett stykke. */
+export const medBiter = (g: Geometry, biter: Form[]): Geometry =>
+  geometriAvFormer(rydd(polygonClipping.union(tilPoly(g), ...biter.map((b) => tilPoly(geometriAvFormer([b]))))));
+
+/** Plassen uten biten, eller null når det ikke blir noe igjen. */
+export function utenBit(g: Geometry, bit: Form): Geometry | null {
+  const igjen = rydd(polygonClipping.difference(tilPoly(g), tilPoly(geometriAvFormer([bit]))));
+  return igjen.length ? geometriAvFormer(igjen) : null;
+}
+
 /** Måtene streken kan endre plassen på. Tom når den ikke har noe med plassen å gjøre. */
 export function tolkForm(s: Strek, plass: { key: string; geometry: Geometry }): Tolkning[] {
   const { key } = plass;

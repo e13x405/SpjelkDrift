@@ -1,5 +1,6 @@
 // Panelet med ruta. På stor skjerm flyter det over kartet. På telefon er det et ark man drar opp og ned med fingeren.
 import { useRef, useState, type ReactNode } from "react";
+import { erStorSkjerm } from "../../../lib/skjerm";
 
 /** Toppen av arket, som alltid synes på telefon. */
 export const ARK_TOPP = 92;
@@ -15,15 +16,15 @@ export function Ark({ apen, onApen, topp, children }: { apen: boolean; onApen: (
       ref={ark}
       style={{ "--ark": drar === null ? (apen ? "0px" : `calc(100% - ${ARK_TOPP}px)`) : `${drar}px` } as React.CSSProperties}
       className={
-        "z-20 flex flex-col border border-line bg-bg absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[82%] max-lg:translate-y-(--ark) max-lg:rounded-t-[28px] max-lg:border-b-0 " +
-        "lg:top-3 lg:left-3 lg:max-h-[calc(100%-1.5rem)] lg:w-88 lg:rounded-card " +
+        "z-20 flex flex-col border border-line bg-bg max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[82%] max-lg:translate-y-(--ark) max-lg:rounded-t-[28px] max-lg:border-b-0 " +
+        "lg:pointer-events-auto lg:relative lg:min-h-0 lg:rounded-card " +
         (drar === null ? "max-lg:motion-safe:transition-transform max-lg:motion-safe:duration-300 max-lg:motion-safe:ease-[cubic-bezier(0.2,0.9,0.25,1)]" : "")
       }
     >
       <div
         className="shrink-0 max-lg:touch-none"
         onPointerDown={(e) => {
-          if (window.matchMedia("(min-width: 1024px)").matches || !e.isPrimary) return;
+          if (erStorSkjerm() || !e.isPrimary) return;
           flyttet.current = false;
           start.current = { y: e.clientY, t: performance.now(), hoyde: ark.current!.offsetHeight - ARK_TOPP };
         }}
@@ -61,7 +62,7 @@ export function Ark({ apen, onApen, topp, children }: { apen: boolean; onApen: (
         </button>
         {topp}
       </div>
-      <div inert={!apen && window.matchMedia("(max-width: 1023px)").matches} className="flex min-h-0 flex-1 flex-col">
+      <div inert={!apen && !erStorSkjerm()} className="flex min-h-0 flex-1 flex-col">
         {children}
       </div>
     </div>
