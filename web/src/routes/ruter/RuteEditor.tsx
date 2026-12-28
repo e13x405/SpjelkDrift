@@ -33,6 +33,8 @@ import { nyId } from "../../lib/uuid";
 import { medlemmerQuery } from "../../lib/brukere";
 import { maskinerQuery } from "../../lib/maskiner";
 import { stedGeometri, stedInn } from "../steder/felles";
+import { visMelding } from "../../lib/melding";
+import { leggEtterPaRutene } from "../kunder/leggPaRute";
 
 type VeiKind = "jobb" | "transport";
 interface Vei {
@@ -488,7 +490,18 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
   const redigerVei = rediger ? veier.find((v) => v.key === rediger) ?? null : null;
   const aktivModus = tegnerKind !== null || feltModus !== null || delModus || nyttSted !== null || redigerVei !== null || omrade !== null;
   const settGeometri = (geometry: Geometry) => setVeier((l) => l.map((x) => (x.key === rediger ? { ...x, geometry } : x)));
-  const omradeForm = useOmradeForm(omrade && { key: omrade.id ?? NYTT, geometry: omrade.geometry }, (geometry) => setOmrade((o) => o && { ...o, geometry }));
+  const omradeForm = useOmradeForm(omrade && { key: omrade.id ?? NYTT, geometry: omrade.geometry, navn: omrade.navn }, (geometry) => setOmrade((o) => o && { ...o, geometry }));
+  const delSted = omrade?.id ? steder.find((s) => s.id === omrade.id) : undefined;
+  // Den nye delen havner rett etter den gamle. Ruta man redigerer lagres som vanlig, de andre med en gang.
+  function delt(gammel: Sted, ny: Sted) {
+    if (valgte.includes(gammel.id)) {
+      setValgte((v) => [...v, ny.id]);
+      setOrden(rekkefolge.flatMap((t) => (t === "s:" + gammel.id ? [t, "s:" + ny.id] : [t])));
+      visMelding("Husk å lagre ruta");
+    }
+    setOmrade(null);
+    leggEtterPaRutene(queryClient, gammel.id, ny.id, rute?.id).catch(() => visMelding("Den nye delen kom ikke med på de andre rutene"));
+  }
   const kanLagreOmrade = !!omrade && (!!omrade.id || !!omrade.navn.trim()) && !omradeForm.tegner && !lagreOmrade.isPending;
   function angreForm() {
     if (!omrade) return historie.angre();
@@ -665,6 +678,7 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
                   form={omradeForm}
                   tittel={omrade.id ? `Endre ${steder.find((s) => s.id === omrade.id)?.name ?? "formen"}` : "Nytt område"}
                   onAngre={omradehistorie.kanAngre ? angreForm : undefined}
+                  deling={delSted && { sted: delSted, inn: { ...stedInn(delSted), geometry: { ...omrade.geometry }, lat: null, lon: null }, onDelt: delt }}
                   knapper={
                     <>
                       <ErrorText>{lagreOmrade.error?.message}</ErrorText>

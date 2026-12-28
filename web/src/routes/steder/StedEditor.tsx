@@ -17,11 +17,12 @@ import { useUlagret } from "../../lib/ulagret";
 import { alleStederQuery, kunderQuery, lagreKunde, lagreSted, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
 import { visAreal, visMeter } from "../../lib/geo";
 import { stedTyper, visMinutter } from "../../lib/tekst";
-import type { Kunde, Sted, StedType } from "../../lib/typer";
+import type { Kunde, Sted, StedInn, StedType } from "../../lib/typer";
 import { stedEditorRoute } from "../../router";
 import { ErrorText, Field, Laster, PageHeader, PrimaryButton, SecondaryButton, TextArea, Utvid } from "../../ui";
 import { huskValg, Valgknapper, Velger } from "../../Velger";
-import { useLeggPaRute } from "../kunder/leggPaRute";
+import { leggEtterPaRutene, useLeggPaRute } from "../kunder/leggPaRute";
+import { visMelding } from "../../lib/melding";
 import { stedGeometri, stedInn, stederSomGeoJson } from "./felles";
 import { StedVisning } from "./StedVisning";
 
@@ -104,7 +105,7 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
   const flatehistorie = useAngre(flate, setFlate);
   const tegning = useTegning(flate ? { type: "Polygon", coordinates: [[]] } : start);
   const former = tegning.verktoy === "omrade" ? flate : null;
-  const omradeForm = useOmradeForm(former && { key: "sted", geometry: former }, setFlate);
+  const omradeForm = useOmradeForm(former && { key: "sted", geometry: former, navn: sted?.name }, setFlate);
   function tilFormer() {
     if (!tegning.geometri) return;
     flatehistorie.glem();
@@ -213,25 +214,33 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
   const andreGeo = useMemo(() => stederSomGeoJson(andre), [andre]);
   const omfang = useMemo(() => avgrensning(start ? [start] : andre.map(stedGeometri)), [start, andre]);
 
+  /** Stedet slik det står i skjemaet. */
+  const skjema = (g: Geometry, punkt: number[] | null): StedInn => ({
+    name: navn.trim(),
+    kind: type,
+    address: adresse.trim() || null,
+    customer_id: kunde || null,
+    radius_m: Number(radius) || null,
+    contact_name: kontakt.trim() || null,
+    contact_phone: kontaktTlf.trim() || null,
+    note: notat.trim() || null,
+    plan_minutes: Number(tid) || null,
+    geometry: { ...g },
+    lat: punkt ? punkt[1] : null,
+    lon: punkt ? punkt[0] : null,
+  });
+  function delt(gammel: Sted, ny: Sted) {
+    leggEtterPaRutene(queryClient, gammel.id, ny.id).catch(() => visMelding("Den nye delen kom ikke med på ruta"));
+    ulagret.slipp();
+    ferdig();
+  }
+
   const lagre = useMutation({
     meta: { melding: "Stedet er lagret" },
     mutationFn: () => {
       const g = geometri as Geometry;
       const punkt = g.type === "Point" ? g.coordinates : null;
-      return lagreSted(sted?.id ?? null, {
-        name: navn.trim(),
-        kind: type,
-        address: adresse.trim() || null,
-        customer_id: kunde || null,
-        radius_m: Number(radius) || null,
-        contact_name: kontakt.trim() || null,
-        contact_phone: kontaktTlf.trim() || null,
-        note: notat.trim() || null,
-        plan_minutes: Number(tid) || null,
-        geometry: { ...g },
-        lat: punkt ? punkt[1] : null,
-        lon: punkt ? punkt[0] : null,
-      });
+      return lagreSted(sted?.id ?? null, skjema(g, punkt));
     },
     onSuccess: (lagret) => {
       leggIListe(queryClient, "steder", lagret);
@@ -275,6 +284,7 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
     () => ({ type: "FeatureCollection", features: former ? [{ type: "Feature", properties: {}, geometry: former }] : [] }),
     [former],
   );
+  const deling = sted && former ? { sted, inn: skjema(former, null), onDelt: delt } : undefined;
   const kanLagre = navn.trim().length > 0 && !!geometri && !tegning.venter && !omradeForm.tegner;
   const aktivt = verktoyListe.find((v) => v.id === tegning.verktoy)!;
 
@@ -347,9 +357,9 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
                 {former ? visAreal(arealAv(former)) : tegning.mal.lengde ? visMeter(tegning.mal.lengde) : visAreal(tegning.mal.areal!)}
               </span>
             )}
-            {former ? (
+            {former && omradeForm.tegner === "del" ? null : former ? (
               <div className="w-full px-2 pb-1">
-                <OmradeFormPanel form={omradeForm} tittel="Formen på området" />
+                <OmradeFormPanel form={omradeForm} tittel="Formen på området" deling={deling} />
               </div>
             ) : (
             <p className="w-full px-2 pb-1 text-[13px] leading-5 text-muted" aria-live="polite">
@@ -389,6 +399,8 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
         </div>
 
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 self-start rounded-card bg-surface p-5 max-md:order-first xl:max-w-md">
+          {/* Deles plassen, tar det feltenes plass, så kartet ikke flytter seg mens man trykker. */}
+          {omradeForm.tegner === "del" ? <OmradeFormPanel form={omradeForm} deling={deling} /> : <>
           <Adressesok
             autoFocus={!sted}
             verdi={adresse}
@@ -492,6 +504,7 @@ function Skjema({ sted, kundeId, startRute, ferdig, nesteSted, andre }: { sted: 
               {sted.archived ? "Hent stedet fra arkivet" : "Arkiver stedet"}
             </button>
           )}
+          </>}
         </div>
       </div>
     </form>

@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Del en plass mellom to kunder
+- Deler to kunder samme parkering, kan du tegne hele plassen og dele den etterpå. Trykk «Form» på stedet i ruta (eller
+  «Endre» på stedet), så «Del plassen mellom to kunder», og sett skillet med to trykk i kartet.
+- Den ene delen beholder stedet og historikken. Den andre blir et nytt sted med egen kunde, rett etter i ruta.
+
 ### Kort og telefonnummer til bommen
 - «Portkode» på stedet heter nå «Adkomst». Der kan du også skrive hvilket kort som åpner, eller nummeret man må ringe.
 - Har ikke alle kortet, eller er bare noen registrert på nummeret, velger du hvem. Setter du en annen på ruta, for

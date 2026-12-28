@@ -72,6 +72,14 @@ export function leggInn(r: Rute, stedId: string, steder: Stedkart): { body: Rute
   };
 }
 
+/** Setter stedet rett etter et annet som alt står på ruta, som når en plass deles i to. */
+export function leggEtter(r: Rute, etterId: string, stedId: string): RuteInn {
+  const i = r.site_ids.indexOf(etterId);
+  const plass = r.steps.findIndex((s) => s.kind === "sted" && s.index === i) + 1 || r.steps.length;
+  const steps = [...r.steps.slice(0, plass), { kind: "sted" as const, index: r.site_ids.length }, ...r.steps.slice(plass)];
+  return { name: r.name, site_ids: [...r.site_ids, stedId], steps };
+}
+
 export function taUt(r: Rute, stedId: string): RuteInn {
   const ut = r.site_ids.indexOf(stedId);
   return {
