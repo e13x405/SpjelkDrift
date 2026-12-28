@@ -1,7 +1,7 @@
 // Endre et område: dra i hjørnene, legg til flere frittstående former, tegn øyer, og slett den du velger.
 import type { Geometry, Position } from "geojson";
 import { useMemo, useState, type ReactNode } from "react";
-import { delLangs } from "./delForm";
+import { delOpp, fordel } from "./delForm";
 import { DelKart, DelPanel, type Deling } from "./DelPlass";
 import {
   alleDeler, antallOyer, arealAv, byttRing, delVed, erOmrade, formerAv, geometriAvFormer, medOy, ringPa, utenDel, type Del,
@@ -14,7 +14,17 @@ import { arealM2, visAreal } from "../lib/geo";
 import { PrimaryButton, SecondaryButton } from "../ui";
 
 type Tegner = "form" | "oy" | "del";
-const ingenDeling = { bytt: false, kunde: "", navn: "" };
+interface Delvalg {
+  /** Ett kutt per par av trykk. Et kutt kan få knekk ved å dra i midten. */
+  kutt: Position[][];
+  /** Første punkt i et kutt som ikke er ferdig. */
+  apen: Position | null;
+  /** Biter som er trykket over på den andre siden. Glemmes når kuttene endres. */
+  byttet: number[];
+  kunde: string;
+  navn: string;
+}
+const ingenDeling: Delvalg = { kutt: [], apen: null, byttet: [], kunde: "", navn: "" };
 interface Tilstand {
   /** Området tilstanden gjelder. Byttes området, er ingenting valgt. */
   nokkel: string | null;
@@ -44,14 +54,19 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry; navn?: 
   const valgtRing = gjelder ? ringPa(former, tilstand.valgt) : undefined;
   const valgt = valgtRing ? tilstand.valgt : null;
 
-  const [delvalg, setDelvalg] = useState(ingenDeling);
+  const [delvalg, setDelvalg] = useState<Delvalg>(ingenDeling);
   const ny = tegn.omradePunkter;
-  // Den største halvdelen beholder stedet til man bytter.
-  const halvdeler = useMemo(() => (tegner === "del" && aktiv ? delLangs(aktiv.geometry, ny) : null), [tegner, aktiv?.geometry, ny]);
-  const deler = useMemo(
-    () => halvdeler && { beholdes: halvdeler[delvalg.bytt ? 1 : 0], ny: halvdeler[delvalg.bytt ? 0 : 1] },
-    [halvdeler, delvalg.bytt],
-  );
+  const oppdelt = useMemo(() => (tegner === "del" && aktiv ? delOpp(aktiv.geometry, delvalg.kutt) : null), [tegner, aktiv?.geometry, delvalg.kutt]);
+  const erNy = useMemo(() => (oppdelt?.forslag ?? []).map((n, i) => n !== delvalg.byttet.includes(i)), [oppdelt, delvalg.byttet]);
+  const deler = useMemo(() => (oppdelt && aktiv ? fordel(aktiv.geometry, oppdelt.biter, erNy) : null), [oppdelt, erNy]);
+  const nyttKutt = (kutt: Position[][], apen: Position | null = null) => setDelvalg((d) => ({ ...d, kutt, apen, byttet: [] }));
+  // Mens plassen deles, er trykk og Angre kuttene og ikke hjørnene i en ny form.
+  const delTegning = {
+    ...tegn,
+    klikk: (p: Position) => (delvalg.apen ? nyttKutt([...delvalg.kutt, [delvalg.apen, p]]) : setDelvalg((d) => ({ ...d, apen: p }))),
+    angre: () => (delvalg.apen ? setDelvalg((d) => ({ ...d, apen: null })) : nyttKutt(delvalg.kutt.slice(0, -1))),
+    tom: !delvalg.apen && delvalg.kutt.length === 0,
+  };
   const medNy = useMemo(() => {
     if (ny.length < 3 || !tegner || tegner === "del") return null;
     return tegner === "form" ? [...former, [ny]] : medOy(former, ny);
@@ -84,13 +99,16 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry; navn?: 
   }
 
   return {
-    aktiv: aktiv !== null, former, tegn, tegner, valgt, valgtRing, velg, start, avbryt, ferdig, slettValgt,
+    aktiv: aktiv !== null, former, tegn: tegner === "del" ? delTegning : tegn, tegner, valgt, valgtRing, velg, start, avbryt, ferdig, slettValgt,
     kanFerdig: medNy !== null,
     deling: {
-      deler, kunde: delvalg.kunde, navn: delvalg.navn,
+      deler, erNy, kunde: delvalg.kunde, navn: delvalg.navn,
+      biter: oppdelt?.biter ?? [], streker: oppdelt?.streker ?? [], kutt: delvalg.kutt, apen: delvalg.apen,
+      settKutt: nyttKutt,
       /** Navnet på stedet som deles. */
       sted: omrade?.navn ?? "",
-      bytt: () => setDelvalg((d) => ({ ...d, bytt: !d.bytt })),
+      bytt: (i: number) => setDelvalg((d) => ({ ...d, byttet: d.byttet.includes(i) ? d.byttet.filter((x) => x !== i) : [...d.byttet, i] })),
+      byttAlle: () => setDelvalg((d) => ({ ...d, byttet: (oppdelt?.biter ?? []).map((_, i) => i).filter((i) => !d.byttet.includes(i)) })),
       sett: (v: { kunde?: string; navn?: string }) => setDelvalg((d) => ({ ...d, ...v })),
     },
     /** Øya er tegnet ferdig, men ligger utenfor området. */

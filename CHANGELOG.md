@@ -6,7 +6,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ### Del en plass mellom to kunder
 - Deler to kunder samme parkering, kan du tegne hele plassen og dele den etterpå. Trykk «Form» på stedet i ruta (eller
-  «Endre» på stedet), så «Del plassen mellom to kunder», og sett skillet med to trykk i kartet.
+  «Endre» på stedet), så «Del plassen mellom to kunder», og sett et kutt med to trykk i kartet. Kuttet gjelder
+  bare der du setter det. Sett flere kutt hvis plassen henger sammen flere steder, og trykk på en bit for å bytte
+  hvem den hører til.
 - Den ene delen beholder stedet og historikken. Den andre blir et nytt sted med egen kunde, rett etter i ruta.
 
 ### Kort og telefonnummer til bommen

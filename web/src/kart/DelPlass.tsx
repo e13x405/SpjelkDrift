@@ -1,13 +1,14 @@
-// Del en plass mellom to kunder: en strek i kartet, og den ene halvdelen blir et nytt sted med sin egen kunde.
+// Del en plass mellom to kunder: korte kutt i kartet, og bitene man velger blir et nytt sted med sin egen kunde.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Geometry } from "geojson";
 import { useMemo } from "react";
 import { kunderQuery, lagreSted, leggIListe } from "../lib/drift";
-import { midtpunkt, visAreal } from "../lib/geo";
+import { visAreal } from "../lib/geo";
 import type { Sted, StedInn } from "../lib/typer";
 import { ErrorText, Field, PrimaryButton, SecondaryButton } from "../ui";
 import { Velger } from "../Velger";
-import { arealAv } from "./former";
+import { punktI } from "./delForm";
+import { arealAv, geometriAvFormer } from "./former";
 import { GeoJsonLag } from "./Kart";
 import { ruteStedLag, tegneLag } from "./lag";
 import { Markor } from "./Markor";
@@ -22,45 +23,43 @@ export interface Deling {
   onDelt: (gammel: Sted, ny: Sted) => void;
 }
 
-/** Halvdelene, streken og hvem som får hva. */
+/** Bitene, kuttene og hvem som får hva. */
 export function DelKart({ form: o }: { form: OmradeForm }) {
-  const { deler, navn } = o.deling;
-  const punkter = o.tegn.omradePunkter;
+  const { biter, erNy, streker, kutt, apen, navn } = o.deling;
   const geo = useMemo(
     () => ({
       type: "FeatureCollection" as const,
-      features: deler
-        ? [
-            { type: "Feature" as const, properties: { tilstand: "med" }, geometry: deler.beholdes },
-            { type: "Feature" as const, properties: { tilstand: "uten" }, geometry: deler.ny },
-          ]
-        : [],
+      features: biter.map((b, i) => ({ type: "Feature" as const, properties: { tilstand: erNy[i] ? "uten" : "med" }, geometry: geometriAvFormer([b]) })),
     }),
-    [deler],
+    [biter, erNy],
   );
-  const strek = useMemo(
+  const strekGeo = useMemo(
     () => ({
       type: "FeatureCollection" as const,
-      features: punkter.length >= 2 ? [{ type: "Feature" as const, properties: { del: "form" }, geometry: { type: "LineString" as const, coordinates: punkter } }] : [],
+      features: [
+        ...streker.map((s) => ({ type: "Feature" as const, properties: { del: "form" }, geometry: { type: "LineString" as const, coordinates: s } })),
+        // Det første punktet er bare tegnet, uten håndtak. Et håndtak ville tatt imot det neste trykket rett ved siden av.
+        ...(apen ? [{ type: "Feature" as const, properties: { del: "form" }, geometry: { type: "Point" as const, coordinates: apen } }] : []),
+      ],
     }),
-    [punkter],
+    [streker, apen],
   );
-  /** `flytt` holder de to merkelappene fra hverandre når delene er smale. */
-  const merke = (g: Geometry, tekst: string, flytt: string) => {
-    const p = midtpunkt(g);
-    return p && (
-      <Markor lon={p[0]} lat={p[1]}>
-        <span className={flytt + " pointer-events-none block max-w-48 truncate rounded-control border border-line bg-surface px-2.5 py-1.5 text-sm font-semibold"}>{tekst}</span>
-      </Markor>
-    );
-  };
+  const punkter = useMemo(() => biter.map(punktI), [biter]);
   return (
     <>
       <GeoJsonLag id="deling" data={geo} lag={ruteStedLag("deling")} />
-      <GeoJsonLag id="delestrek" data={strek} lag={tegneLag()} />
-      {punkter.length > 0 && <Punktredigering ringer={[punkter]} lukket={false} onEndre={(r) => o.tegn.settOmrade(r[0])} />}
-      {deler && merke(deler.beholdes, o.deling.sted, "-translate-y-8")}
-      {deler && merke(deler.ny, navn.trim() || "Ny del", "translate-y-8")}
+      <GeoJsonLag id="delestrek" data={strekGeo} lag={tegneLag()} />
+      <Punktredigering ringer={kutt} lukket={false} onEndre={(r) => o.deling.settKutt(r, apen)} />
+      {/* Mens et kutt settes, er merkelappene borte så de ikke tar imot trykket. */}
+      {!apen && biter.length > 1 &&
+        punkter.map((p, i) => (
+          <Markor key={i} lon={p[0]} lat={p[1]} onKlikk={() => o.deling.bytt(i)}>
+            <button type="button" title="Trykk for å bytte hvem biten hører til" className="flex min-h-12 items-center gap-2 rounded-control border border-line bg-surface px-2.5 text-sm font-semibold">
+              <span className={"size-3 shrink-0 rounded-full " + (erNy[i] ? "bg-warn" : "bg-action")} />
+              <span className="max-w-32 truncate">{erNy[i] ? navn.trim() || "Ny del" : o.deling.sted}</span>
+            </button>
+          </Markor>
+        ))}
     </>
   );
 }
@@ -68,7 +67,7 @@ export function DelKart({ form: o }: { form: OmradeForm }) {
 export function DelPanel({ form: o, deling }: { form: OmradeForm; deling: Deling }) {
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
-  const { deler, kunde, navn } = o.deling;
+  const { deler, biter, kutt, apen, kunde, navn } = o.deling;
   const kundevalg = useMemo(
     () =>
       (kunder.data ?? [])
@@ -88,7 +87,7 @@ export function DelPanel({ form: o, deling }: { form: OmradeForm; deling: Deling
   const del = useMutation({
     meta: { melding: "Plassen er delt" },
     mutationFn: async () => {
-      if (!deler) throw new Error("Tegn streken først");
+      if (!deler) throw new Error("Sett et kutt først");
       const form = (g: Geometry) => ({ geometry: { ...g }, lat: null, lon: null });
       const gammel = await lagreSted(deling.sted.id, { ...deling.inn, ...form(deler.beholdes) });
       try {
@@ -115,19 +114,21 @@ export function DelPanel({ form: o, deling }: { form: OmradeForm; deling: Deling
     },
   });
 
-  const antall = o.tegn.antall;
   return (
     <div className="space-y-3 rounded-control border border-line p-3">
       <div className="font-semibold">Del plassen</div>
       <p className="text-sm text-muted">
-        {antall === 0
-          ? "Trykk i kartet der skillet starter, og så der det slutter."
-          : antall === 1
-            ? "Trykk der skillet slutter. Streken går helt ut til kanten av seg selv."
-            : deler
-              ? "Går skillet i vinkel, trykk flere steder. Dra i punktene for å rette."
-              : "Streken deler ikke plassen. Dra i punktene, eller trykk Angre."}
+        {apen
+          ? "Trykk på den andre siden av der skillet skal gå."
+          : deler
+            ? "Trykk på merkelappen på en bit for å bytte hvem den hører til. Flere kutt settes på samme måte."
+            : biter.length > 1
+              ? "Trykk på merkelappen på biten som skal bli den nye delen."
+              : kutt.length
+                ? "Plassen henger fortsatt sammen et annet sted. Sett et kutt til der."
+                : "Sett et kutt med to trykk, ett på hver side. Det kutter bare der, ikke tvers over hele plassen."}
       </p>
+      {kutt.length > 0 && !apen && <p className="text-sm text-muted">Går skillet i vinkel, dra i den lille prikken midt på kuttet.</p>}
       {deler && (
         <>
           <dl className="space-y-1 text-sm">
@@ -142,7 +143,7 @@ export function DelPanel({ form: o, deling }: { form: OmradeForm; deling: Deling
               <dd className="tall">{visAreal(arealAv(deler.ny))}</dd>
             </div>
           </dl>
-          <SecondaryButton onClick={o.deling.bytt}>Bytt sider</SecondaryButton>
+          <SecondaryButton onClick={o.deling.byttAlle}>Bytt sider</SecondaryButton>
           <Velger etikett="Kunde for den nye delen" tomValg="Ingen kunde" plassholder="Søk kunde" valg={kundevalg} verdi={kunde} onVelg={velgKunde} />
           <Field label="Navn på den nye delen" placeholder={`${deling.sted.name} 2`} value={navn} maxLength={120} onChange={(e) => o.deling.sett({ navn: e.target.value })} />
         </>
