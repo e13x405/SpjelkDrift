@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { lagreRute, leggIListe, ruterQuery, stederQuery } from "../../lib/drift";
 import { visMelding } from "../../lib/melding";
-import { leggInn, taUt } from "../../lib/rute";
+import { leggEtter, leggInn, taUt } from "../../lib/rute";
 
 /** Ruta slik den er nå. Hele rekkefølgen lagres, så en gammel utgave ville slettet det andre har endret. */
 export async function hentRute(qc: QueryClient, id: string) {
@@ -15,6 +15,14 @@ async function leggPa(qc: QueryClient, ruteId: string, stedId: string) {
   if (r.site_ids.includes(stedId)) return { rute: r, nummer: null };
   const { body, nummer } = leggInn(r, stedId, new Map(steder.map((s) => [s.id, s])));
   return { rute: await lagreRute(r.id, body), nummer };
+}
+
+/** Når en plass deles, skal den nye delen kjøres rett etter den gamle, på alle rutene den gamle står på. */
+export async function leggEtterPaRutene(qc: QueryClient, gammelId: string, nyId: string, unntatt?: string) {
+  const ruter = await qc.fetchQuery({ ...ruterQuery, staleTime: 0 });
+  for (const r of ruter) {
+    if (r.id !== unntatt && !r.archived && r.site_ids.includes(gammelId)) leggIListe(qc, "ruter", await lagreRute(r.id, leggEtter(r, gammelId, nyId)));
+  }
 }
 
 /** Legger stedet på ruta, der det gir minst omvei. */

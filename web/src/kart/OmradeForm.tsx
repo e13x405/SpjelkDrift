@@ -1,6 +1,8 @@
 // Endre et område: dra i hjørnene, legg til flere frittstående former, tegn øyer, og slett den du velger.
 import type { Geometry, Position } from "geojson";
 import { useMemo, useState, type ReactNode } from "react";
+import { delLangs } from "./delForm";
+import { DelKart, DelPanel, type Deling } from "./DelPlass";
 import {
   alleDeler, antallOyer, arealAv, byttRing, delVed, erOmrade, formerAv, geometriAvFormer, medOy, ringPa, utenDel, type Del,
 } from "./former";
@@ -11,7 +13,8 @@ import { useTegning } from "./tegning";
 import { arealM2, visAreal } from "../lib/geo";
 import { PrimaryButton, SecondaryButton } from "../ui";
 
-type Tegner = "form" | "oy";
+type Tegner = "form" | "oy" | "del";
+const ingenDeling = { bytt: false, kunde: "", navn: "" };
 interface Tilstand {
   /** Området tilstanden gjelder. Byttes området, er ingenting valgt. */
   nokkel: string | null;
@@ -31,7 +34,7 @@ export function omradeTekst(g: Geometry): string {
 }
 
 /** `omrade` er området som endres nå, eller null. */
-export function useOmradeForm(omrade: { key: string; geometry: Geometry } | null, onEndre: (g: Geometry) => void) {
+export function useOmradeForm(omrade: { key: string; geometry: Geometry; navn?: string } | null, onEndre: (g: Geometry) => void) {
   const tegn = useTegning({ type: "Polygon", coordinates: [[]] });
   const [tilstand, setTilstand] = useState<Tilstand>({ nokkel: null, tegner: null, valgt: null });
   const aktiv = omrade && erOmrade(omrade.geometry) ? omrade : null;
@@ -41,9 +44,16 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry } | null
   const valgtRing = gjelder ? ringPa(former, tilstand.valgt) : undefined;
   const valgt = valgtRing ? tilstand.valgt : null;
 
+  const [delvalg, setDelvalg] = useState(ingenDeling);
   const ny = tegn.omradePunkter;
+  // Den største halvdelen beholder stedet til man bytter.
+  const halvdeler = useMemo(() => (tegner === "del" && aktiv ? delLangs(aktiv.geometry, ny) : null), [tegner, aktiv?.geometry, ny]);
+  const deler = useMemo(
+    () => halvdeler && { beholdes: halvdeler[delvalg.bytt ? 1 : 0], ny: halvdeler[delvalg.bytt ? 0 : 1] },
+    [halvdeler, delvalg.bytt],
+  );
   const medNy = useMemo(() => {
-    if (ny.length < 3 || !tegner) return null;
+    if (ny.length < 3 || !tegner || tegner === "del") return null;
     return tegner === "form" ? [...former, [ny]] : medOy(former, ny);
   }, [ny, tegner, former]);
 
@@ -55,6 +65,7 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry } | null
   /** `nokkel` gis når området nettopp er lagt til og ikke er valgt ennå. */
   function start(hva: Tegner, nokkel = aktiv?.key ?? null) {
     tegn.nullstill();
+    setDelvalg(ingenDeling);
     setTilstand({ nokkel, tegner: hva, valgt: null });
   }
   function avbryt() {
@@ -75,6 +86,13 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry } | null
   return {
     aktiv: aktiv !== null, former, tegn, tegner, valgt, valgtRing, velg, start, avbryt, ferdig, slettValgt,
     kanFerdig: medNy !== null,
+    deling: {
+      deler, kunde: delvalg.kunde, navn: delvalg.navn,
+      /** Navnet på stedet som deles. */
+      sted: omrade?.navn ?? "",
+      bytt: () => setDelvalg((d) => ({ ...d, bytt: !d.bytt })),
+      sett: (v: { kunde?: string; navn?: string }) => setDelvalg((d) => ({ ...d, ...v })),
+    },
     /** Øya er tegnet ferdig, men ligger utenfor området. */
     utenfor: tegner === "oy" && ny.length >= 3 && !medNy,
     endre: (f: Position[][][]) => onEndre(geometriAvFormer(f)),
@@ -88,7 +106,7 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry } | null
     },
   };
 }
-type OmradeForm = ReturnType<typeof useOmradeForm>;
+export type OmradeForm = ReturnType<typeof useOmradeForm>;
 
 /** Det som ligger i kartet: håndtakene, det som er valgt, og det som tegnes. */
 export function OmradeFormKart({ form: o }: { form: OmradeForm }) {
@@ -106,8 +124,10 @@ export function OmradeFormKart({ form: o }: { form: OmradeForm }) {
   return (
     <>
       <KartTrykk onTrykk={(p) => (o.tegner ? o.tegn.klikk(p) : o.velg(delVed(o.former, p)))} />
-      <GeoJsonLag id="omradeform" data={o.tegner ? o.tegn.visning : valgtGeo} lag={tegneLag()} />
-      {o.tegner
+      {o.tegner !== "del" && <GeoJsonLag id="omradeform" data={o.tegner ? o.tegn.visning : valgtGeo} lag={tegneLag()} />}
+      {o.tegner === "del" ? (
+        <DelKart form={o} />
+      ) : o.tegner
         ? o.tegn.antall > 0 && (
             <Punktredigering ringer={[o.tegn.omradePunkter]} lukket={o.tegn.antall >= 3} onEndre={(r) => o.tegn.settOmrade(r[0])} />
           )
@@ -131,9 +151,13 @@ function KartTrykk({ onTrykk }: { onTrykk: (p: Position) => void }) {
   return null;
 }
 
-/** `children` er det som skal fylles ut om området, og `knapper` det som avslutter. De er borte mens en form tegnes. */
-export function OmradeFormPanel({ form: o, tittel = "Endre formen", onAngre, children, knapper }: { form: OmradeForm; tittel?: string; onAngre?: () => void; children?: ReactNode; knapper?: ReactNode }) {
+/**
+ * `children` er det som skal fylles ut om området, og `knapper` det som avslutter. De er borte mens en form tegnes.
+ * `deling` gis for et lagret sted, som da kan deles i to.
+ */
+export function OmradeFormPanel({ form: o, tittel = "Endre formen", onAngre, deling, children, knapper }: { form: OmradeForm; tittel?: string; onAngre?: () => void; deling?: Deling; children?: ReactNode; knapper?: ReactNode }) {
   const oyer = antallOyer(o.former);
+  if (o.tegner === "del") return deling ? <DelPanel form={o} deling={deling} /> : null;
   if (o.tegner) {
     const oy = o.tegner === "oy";
     return (
@@ -191,6 +215,11 @@ export function OmradeFormPanel({ form: o, tittel = "Endre formen", onAngre, chi
         <SecondaryButton onClick={() => o.start("form")}>Tegn en form til</SecondaryButton>
         <SecondaryButton onClick={() => o.start("oy")}>Tegn øy</SecondaryButton>
       </div>
+      {deling && (
+        <SecondaryButton className="w-full" onClick={() => o.start("del")}>
+          Del plassen mellom to kunder
+        </SecondaryButton>
+      )}
       {oyer > 1 && (
         <SecondaryButton onClick={() => (o.endre(o.former.map((f) => f.slice(0, 1))), o.velg(null))}>Fjern alle øyer ({oyer})</SecondaryButton>
       )}
