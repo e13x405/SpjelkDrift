@@ -279,3 +279,12 @@ export function kjorestrekLag(prefix: string): Lag[] {
     { id: `${prefix}-luft`, type: "line", filter: ["==", ["get", "luft"], true], layout: rund, paint: { "line-color": f.link, "line-width": 2.5, "line-dasharray": [0.5, 2.2] } },
   ];
 }
+
+/** Bitene man kan ta med i plassen som er valgt. */
+export function naboLag(): Lag[] {
+  const f = kartfarger();
+  return [
+    { id: "nabo-flate", type: "fill", paint: { "fill-color": f.action, "fill-opacity": 0.12 } },
+    { id: "nabo-kant", type: "line", paint: { "line-color": f.action, "line-width": 1.5, "line-opacity": 0.8 } },
+  ];
+}

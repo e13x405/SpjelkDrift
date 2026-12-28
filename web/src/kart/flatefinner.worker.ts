@@ -1,13 +1,10 @@
 // Henter kartfliser og regner ut flater utenom hovedtråden, så kartet aldri hakker mens flaten finnes.
 import type { Position } from "geojson";
-import { festTilKant, fyllFlate, lesKanter, type Kantbilde, type Ring } from "./flatekant";
-import { kartverketFlis } from "./kartverket";
+import { festTilKant, fyllFlate, lesKanter, type Kantbilde } from "./flatekant";
+import type { Ring } from "./omriss";
+import { FLIS, fraPiksler, hentFlis, husk, iPiksler, mppPa } from "./utmfliser";
 import { fraUtm33, tilUtm33 } from "./utm33";
 
-const FLIS = 256;
-/** Hjørnet flisene i Kartverkets UTM-rutenett telles fra, og meter per piksel på zoom 0. */
-const [OST0, NORD0] = [-2_500_000, 9_045_984];
-const MPP0 = 21_664;
 /**
  * Først finnes flaten i et stort og grovt bilde (33 cm per piksel). Så regnes den ut på nytt i det fineste kartet, men
  * bare i ruten der den ligger. Da er den nøyaktig uten at vi henter mange fliser.
@@ -30,24 +27,9 @@ export type Svar = { nr: number; flate?: Position[][] | null; grov?: true; punkt
 const fliser = new Map<string, Promise<Uint8Array>>();
 const utsnitt = new Map<string, Promise<Kantbilde>>();
 
-/** Beholder de siste `antall`, og prøver på nytt neste gang når noe feilet. */
-function husk<T>(lager: Map<string, Promise<T>>, nokkel: string, antall: number, lag: () => Promise<T>): Promise<T> {
-  const svar = lager.get(nokkel) ?? lag();
-  lager.delete(nokkel);
-  lager.set(nokkel, svar);
-  svar.catch(() => lager.delete(nokkel));
-  if (lager.size > antall) lager.delete(lager.keys().next().value!);
-  return svar;
-}
-
 const flis = (z: number, x: number, y: number) =>
   husk(fliser, `${z}/${x}/${y}`, 400, async () => {
-    const r = await fetch(kartverketFlis("topograatone", z, x, y, "utm33n"));
-    if (!r.ok) throw new Error(`Flis ${r.status}`);
-    const bilde = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none" });
-    const g = new OffscreenCanvas(FLIS, FLIS).getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(bilde, 0, 0, FLIS, FLIS);
-    const { data } = g.getImageData(0, 0, FLIS, FLIS);
+    const data = await hentFlis("topograatone", z, x, y);
     return Uint8Array.from({ length: FLIS * FLIS }, (_, i) => Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]));
   });
 
@@ -73,9 +55,6 @@ const kanter = ({ z, fx, fy, nx, ny }: Utsnitt) =>
     return lesKanter(gra, b, h);
   });
 
-const mppPa = (z: number) => MPP0 / 2 ** z;
-/** Piksler i hele rutenettet på zoom `z`, og tilbake. */
-const iPiksler = ([ost, nord]: [number, number], z: number): [number, number] => [(ost - OST0) / mppPa(z), (NORD0 - nord) / mppPa(z)];
 const rundt = (p: [number, number], z: number, side: number): Utsnitt => {
   const [x, y] = iPiksler(p, z);
   return { z, fx: Math.floor(x / FLIS) - side, fy: Math.floor(y / FLIS) - side, nx: 2 * side + 1, ny: 2 * side + 1 };
@@ -95,7 +74,7 @@ async function flateI(u: Utsnitt, p: [number, number]): Promise<Flate | null> {
     if (f === "stor") return null;
     if (!f) continue;
     if (arealAvRing(f.ytre) * mpp ** 2 < MINSTE_M2) return null;
-    return [f.ytre, ...f.oyer].map((r: Ring) => r.map(([a, b]): [number, number] => [OST0 + (a + x0) * mpp, NORD0 - (b + y0) * mpp]));
+    return [f.ytre, ...f.oyer].map((r: Ring) => r.map(([a, b]): [number, number] => fraPiksler([a + x0, b + y0], u.z)));
   }
   return null;
 }
@@ -122,7 +101,7 @@ async function fest(q: Sporsmal & { hva: "fest" }): Promise<Omit<Svar, "nr">> {
   const [x, y] = iPiksler(p, FIN_Z);
   const [x0, y0] = [u.fx * FLIS, u.fy * FLIS];
   const t = festTilKant(await kanter(u), Math.floor(x - x0), Math.floor(y - y0), q.meter / mpp);
-  return { punkt: t && fraUtm33(OST0 + (t[0] + x0) * mpp, NORD0 - (t[1] + y0) * mpp) };
+  return { punkt: t && fraUtm33(...fraPiksler([t[0] + x0, t[1] + y0], FIN_Z)) };
 }
 
 self.onmessage = (e: MessageEvent<Sporsmal>) => {

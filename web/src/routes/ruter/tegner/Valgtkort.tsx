@@ -5,13 +5,16 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Ikon } from "../../../ikoner";
 import { omradeTekst } from "../../../kart/OmradeForm";
 import { visMeter } from "../../../lib/geo";
+import { erStorSkjerm } from "../../../lib/skjerm";
 import { stedTyper, stedTypeNavn } from "../../../lib/tekst";
 import type { Sted } from "../../../lib/typer";
 import { TextButton } from "../../../ui";
 import { Velger, type Valg } from "../../../Velger";
 import { erOmradeGeo, sammen, veiMeter, type Steg } from "./plan";
 
-const formhjelp = "tegn tvers over for å dele, eller rundt en øy for å ta den ut";
+/** Når det er biter å ta med, står hjelpen i kartet på stor skjerm. */
+const formhjelp = (naboer: number) =>
+  naboer ? !erStorSkjerm() && "trykk på + for å ta med mer, og på noe blått for å ta det bort" : "tegn tvers over for å dele, eller rundt en øy for å ta den ut";
 
 export function Valgtkort({
   steg: s,
@@ -25,6 +28,7 @@ export function Valgtkort({
   onEtter,
   onTaUt,
   punkter,
+  naboer,
   onPunkter,
   onHjorner,
   onLukk,
@@ -41,6 +45,8 @@ export function Valgtkort({
   onTaUt: () => void;
   /** Vises punktene på en plass med mange hjørner? Null når det ikke er noe å velge. */
   punkter: boolean | null;
+  /** Antall biter i kartet man kan ta med. */
+  naboer: number;
   onPunkter: () => void;
   /** Sett hjørnene på plassen selv. */
   onHjorner: () => void;
@@ -61,12 +67,12 @@ export function Valgtkort({
     s.type === "vei"
       ? [visMeter(Math.round(veiMeter(s.geometry))), s.geometry.type === "MultiLineString" ? "trykk på en vei for å ta den ut" : "dra i punktene for å legge den om"]
       : s.type === "nytt"
-        ? plass ? [omradeTekst(plass), formhjelp] : ["dra for å flytte"]
-        : plass ? [sted && stedTypeNavn(sted.kind), omradeTekst(plass), formhjelp] : [sted && stedTypeNavn(sted.kind), sted?.address];
+        ? plass ? [omradeTekst(plass), formhjelp(naboer)] : ["dra for å flytte"]
+        : plass ? [sted && stedTypeNavn(sted.kind), omradeTekst(plass), formhjelp(naboer)] : [sted && stedTypeNavn(sted.kind), sted?.address];
   return (
     <section
       aria-label="Valgt i kartet"
-      className="gli-opp pointer-events-auto max-h-[60vh] w-full max-w-md space-y-2 overflow-y-auto rounded-card border border-line bg-bg p-2"
+      className="gli-opp pointer-events-auto max-h-[60vh] w-full max-w-md shrink-0 lg:max-h-1/2 space-y-2 overflow-y-auto rounded-card border border-line bg-bg p-2"
       onKeyDown={(e) => {
         if ((e.key !== "Enter" && e.key !== "Escape") || e.defaultPrevented || !(e.target as Element).matches("[data-navn]")) return;
         e.preventDefault();

@@ -2,13 +2,15 @@
 // følger hånda uten forsinkelse, og glir på plass når man slipper.
 import * as maplibregl from "maplibre-gl";
 import type { Geometry, Position } from "geojson";
+import { flushSync } from "react-dom";
 import { useEffect, useRef } from "react";
 import { kartfarger } from "../../../kart/farger";
+import { avstandTilFormer, erNaer, finnBit, harBit, kjentBit, NAER_M, type Bitt } from "../../../kart/biter";
 import { finnFlate } from "../../../kart/flatefinner";
 import { antallOyer, arealAv, formerAv, geometriAvFormer, type Form } from "../../../kart/former";
 import { useKart } from "../../../kart/Kart";
 import { avstandM, lengdeM, punktIRing, visAreal, visMeter } from "../../../lib/geo";
-import { tolkForm } from "./plassform";
+import { medBiter, tolkForm } from "./plassform";
 import { tolk, Veifolger, type Stedpunkt, type Strek, type Tolkning, type Veispor } from "./strek";
 import type { Nett } from "./useVeinett";
 import { meterPerPx } from "./Veihandtak";
@@ -47,6 +49,9 @@ export function navnPa(t: Tolkning): string {
   }
 }
 
+/** Mindre enn dette er bare en rand av plassen. */
+const MINST_IGJEN_M2 = 15;
+const bittekst = (n: number) => `Ta med ${n} ${n === 1 ? "bit" : "biter"}`;
 const flatetekst = (f: Form) => {
   const n = antallOyer([f]);
   return visAreal(arealAv(geometriAvFormer([f]))) + (n ? ` uten ${n} ${n === 1 ? "øy" : "øyer"}` : "");
@@ -69,7 +74,11 @@ interface Pagar {
   /** Har pekeren vært et stykke inne på kartet? Først da flytter kartet seg ved kanten. */
   inne: boolean;
   steder: Stedpunkt[];
+  /** Biter av kartet streken har gått over, og hvor mange ganger den er sett der. */
+  biter: Map<Bitt, number>;
 }
+/** Det et trykk på en bit av kartet gjør: legger den til plassen som er valgt, tar den bort, eller lager en ny plass. */
+export type Bitvalg = { bit: Bitt; hva: "med" | "bort" | "ny" };
 interface Glir {
   fra: Position[];
   til: Position[];
@@ -123,11 +132,13 @@ export function Penn({
   nesteNr,
   plass,
   ramme,
+  velgBiter,
   naerSted,
   onStart,
   onStrek,
   onTrykk,
   onFlate,
+  onBit,
   onTomt,
 }: {
   /** Tegner ett drag en strek, eller flytter det kartet? */
@@ -139,20 +150,24 @@ export function Penn({
   plass: { key: string; geometry: Geometry } | null;
   /** Når noe skal velges, er et drag en ramme rundt det og ikke noe nytt på ruta. */
   ramme: { tekst: (ring: Position[]) => string; ferdig: (ring: Position[]) => void } | null;
-  /** Stedet under pekeren, med teksten som skal stå ved den. */
-  naerSted: (x: number, y: number) => { tekst: string } | null;
+  /** Kan man trykke på bitene i kartet nå? */
+  velgBiter: boolean;
+  /** Stedet under pekeren, med teksten som skal stå ved den. En bit av kartet går foran når det er `svak`. */
+  naerSted: (x: number, y: number) => { tekst: string; svak?: boolean } | null;
   onStart: () => void;
   onStrek: (alle: Tolkning[]) => void;
   /** Gir false når det ikke er noe der man trykket. Da ser pennen etter en flate. */
   onTrykk: (p: Position, x: number, y: number, finger: boolean) => boolean;
   onFlate: (p: Position, form: Form) => void;
+  onBit: (p: Position, valg: Bitvalg) => void;
   onTomt: (p: Position) => void;
 }) {
   const kart = useKart();
   const lerret = useRef<HTMLCanvasElement>(null);
   const merke = useRef<HTMLDivElement>(null);
-  const cb = useRef({ aktiv, nett, steder, nesteNr, plass, ramme, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt });
-  cb.current = { aktiv, nett, steder, nesteNr, plass, ramme, naerSted, onStart, onStrek, onTrykk, onFlate, onTomt };
+  const na = { aktiv, nett, steder, nesteNr, plass, ramme, velgBiter, naerSted, onStart, onStrek, onTrykk, onFlate, onBit, onTomt };
+  const cb = useRef(na);
+  cb.current = na;
 
   useEffect(() => {
     if (kart) kart.getCanvas().style.cursor = aktiv ? "crosshair" : "";
@@ -173,8 +188,16 @@ export function Penn({
     /** Er den regnet ut i det fineste kartet? */
     let flateFerdig = false;
     let flateklokke = 0;
+    let forklokke = 0;
+    /** Biten av kartet under musa. */
+    let bitUnder: Bitvalg | null = null;
+    /** Musa sist den sto over kartet, så den leses på nytt når kartet er klart. */
+    let sistOver: maplibregl.MapMouseEvent | null = null;
     /** Øker når musa eller fingeren har gått videre, så sene svar ikke brukes. */
     let flatenr = 0;
+    /** Trykket som venter på kartet. Musa kan flytte seg imens, men et nytt trykk eller en strek overtar. */
+    let leter = 0;
+    let trykknr = 0;
     let bilde = 0;
     let borte = false;
     const flate = kart.getCanvasContainer();
@@ -236,11 +259,50 @@ export function Penn({
       g.fill("evenodd");
       g.globalAlpha = 1;
     };
+    /** Hva et trykk på biten gjør. Null når et trykk der ikke skal gjøre noe med den. */
+    let naerPlass: { geometry: Geometry | null; svar: Map<Bitt, boolean> } = { geometry: null, svar: new Map() };
+    const bitvalg = (bit: Bitt | null | undefined): Bitvalg | null => {
+      if (!bit) return null;
+      const { plass } = cb.current;
+      if (!plass) return { bit, hva: "ny" };
+      const former = formerAv(plass.geometry);
+      // Den siste biten kan ikke tas bort slik. Da er det hele plassen som skal ut.
+      if (harBit(former, bit)) return arealAv(plass.geometry) - bit.m2 > MINST_IGJEN_M2 ? { bit, hva: "bort" } : null;
+      if (naerPlass.geometry !== plass.geometry) naerPlass = { geometry: plass.geometry, svar: new Map() };
+      const naer = naerPlass.svar.get(bit) ?? erNaer(former, bit.form);
+      naerPlass.svar.set(bit, naer);
+      return { bit, hva: naer ? "med" : "ny" };
+    };
+    const kanVelgeBiter = (p: Position) => cb.current.velgBiter && !cb.current.ramme && meterPerPx(kart, p[1]) <= FLATE_MPP;
+    /** Bitene streken tar med, når den begynner på eller ved plassen som er valgt. */
+    const nyeBiter = (s: Pagar): Bitt[] => {
+      const { plass } = cb.current;
+      if (!plass || !s.biter.size) return [];
+      const former = formerAv(plass.geometry);
+      return [...s.biter].flatMap(([b, ganger]) => (ganger > 1 && !harBit(former, b) ? [b] : []));
+    };
+    const samleBiter = (s: Pagar, fra: Position, til: Position) => {
+      if (!cb.current.plass || !kanVelgeBiter(til)) return;
+      const n = Math.ceil(avstandM(fra, til) / (3 * s.mpp)) || 1;
+      for (let i = 1; i <= n; i++) {
+        const b = kjentBit([fra[0] + ((til[0] - fra[0]) * i) / n, fra[1] + ((til[1] - fra[1]) * i) / n]);
+        if (b) s.biter.set(b, (s.biter.get(b) ?? 0) + 1);
+      }
+    };
+    const begynnerVed = (s: Pagar, plass: { geometry: Geometry }) => avstandTilFormer(formerAv(plass.geometry), s.p[0]) < NAER_M;
+
     /** Alt som er mulig for streken. Er en plass valgt, gjelder den først. */
     const lesStrek = (s: Pagar): Tolkning[] => {
       const strek = somStrek(s);
       const { plass } = cb.current;
-      return [...(plass ? tolkForm(strek, plass) : []), ...tolk(strek, medXy(s), s.spor)];
+      if (!plass) return tolk(strek, medXy(s), s.spor);
+      const form = tolkForm(strek, plass);
+      const biter = nyeBiter(s);
+      const andre = tolk(strek, medXy(s), s.spor);
+      if (!biter.length) return [...form, ...andre];
+      const geometry = medBiter(plass.geometry, biter.map((b) => b.form));
+      const med: Tolkning = { slag: "form", key: plass.key, navn: bittekst(biter.length), geometry, bort: null, m2: arealAv(geometry) };
+      return form.length ? [...form, med, ...andre] : begynnerVed(s, plass) ? [med, ...andre] : [...andre, med];
     };
 
     const somStrek = (s: Pagar): Strek => ({ p: s.p, xy: s.p.map(px), mpp: s.mpp });
@@ -270,9 +332,22 @@ export function Penn({
         for (; s.sendt < s.p.length; s.sendt++) s.folger.leggTil(s.p[s.sendt]);
         s.spor = s.folger.spor();
       }
-      const alle = medXy(s);
-      const t = lesStrek(s)[0];
       const { xy } = strek;
+      const { plass } = cb.current;
+      const biter = nyeBiter(s);
+      if (plass && biter.length && begynnerVed(s, plass) && !tolkForm(strek, plass).length) {
+        for (const b of biter) {
+          formsti(geometriAvFormer([b.form]));
+          fyll(f.action, 0.35);
+          dra(f.action, 2.5);
+        }
+        sti(xy, true);
+        dra(f.bg, 8, 0.7);
+        dra(f.action, 4);
+        return visMerke(`${bittekst(biter.length)} · ${visAreal(biter.reduce((n, b) => n + b.m2, 0))}`, s.x, s.y, s.finger);
+      }
+      const alle = medXy(s);
+      const t = [...(plass ? tolkForm(strek, plass) : []), ...tolk(strek, alle, s.spor)][0];
       if (t.slag === "form") {
         if (t.bort) {
           formsti(t.bort);
@@ -375,6 +450,11 @@ export function Penn({
         sti(peker.stykke.map(px), false);
         dra(f.bg, 10, 0.8);
         dra(f.ok, 6, 0.55);
+      } else if (bitUnder && !vokser) {
+        const farge = bitUnder.hva === "bort" ? f.crit : f.action;
+        formsti(geometriAvFormer([bitUnder.bit.form]));
+        fyll(farge, 0.28);
+        dra(farge, 2.5);
       } else if (flateUnder && !vokser) {
         formsti(geometriAvFormer([flateUnder]));
         fyll(f.action, 0.18);
@@ -400,6 +480,7 @@ export function Penn({
       const p: Position = [q.lng, q.lat];
       const [ax, ay] = px(s.p.at(-1)!);
       if (Math.hypot(ax - s.x, ay - s.y) < 2.5) return;
+      samleBiter(s, s.p.at(-1)!, p);
       s.p.push(p);
       cb.current.nett.hent([p]);
     }
@@ -418,20 +499,33 @@ export function Penn({
     function glemFlate() {
       flatenr++;
       clearTimeout(flateklokke);
-      if (!flateUnder) return;
+      if (!flateUnder && !bitUnder) return;
       flateUnder = null;
+      bitUnder = null;
+      tegnSnart();
+    }
+    /** Biten legges på med en gang, og vokser ut fra trykket. */
+    function brukBit(p: Position, valg: Bitvalg) {
+      glemFlate();
+      const ferdig = () => cb.current.onBit(p, valg);
+      if (valg.hva === "bort" || roligBevegelse()) return ferdig();
+      vokser = { geometry: geometriAvFormer([valg.bit.form]), p, start: performance.now(), ferdig };
       tegnSnart();
     }
     /** Trykket traff verken sted eller vei. Viser kartet en flate der, blir den en plass. */
     async function trykkFlate(p: Position, x: number, y: number, finger: boolean) {
       const kjent = flateUnder && flateFerdig && iForm(flateUnder, p) ? flateUnder : null;
       glemFlate();
-      const nr = flatenr;
       if (!kjent && meterPerPx(kart!, p[1]) > FLATE_MPP) return cb.current.onTomt(p);
       const klokke = setTimeout(() => visMerke("Finner kanten …", x, y, finger), 150);
-      const form = kjent ?? (await finnFlate(p));
+      const nr = ++trykknr;
+      leter = nr;
+      const valg = !kjent && kanVelgeBiter(p) ? bitvalg(await finnBit(p)) : null;
+      const form = valg ? null : (kjent ?? (await finnFlate(p)));
       clearTimeout(klokke);
-      if (borte || nr !== flatenr) return;
+      if (borte || nr !== leter) return;
+      leter = 0;
+      if (valg) return visMerke(null), brukBit(p, valg);
       visMerke(null);
       if (!form) return cb.current.onTomt(p);
       const ferdig = () => cb.current.onFlate(p, form);
@@ -516,10 +610,11 @@ export function Penn({
           const mpp = meterPerPx(kart, e.lngLat.lat);
           s = {
             p: [[e.lngLat.lng, e.lngLat.lat]], mpp, folger: new Veifolger(cb.current.nett.bil, mpp), sendt: 0, versjon: cb.current.nett.versjon, spor: null,
-            finger, ...na, inne: false, steder: cb.current.steder,
+            finger, ...na, inne: false, steder: cb.current.steder, biter: new Map(),
           };
           pagar = s;
           peker = null;
+          leter = 0;
           glemFlate();
         }
         for (const q of ev.getCoalescedEvents?.() ?? []) {
@@ -566,31 +661,64 @@ export function Penn({
 
     const klikk = (e: maplibregl.MapMouseEvent) => {
       if (pagar || performance.now() - nettopp < 80) return;
-      gjorFerdig();
+      leter = 0;
+      // Biten fra forrige trykk må være på plassen før vi ser hva dette gjør.
+      flushSync(gjorFerdig);
       peker = null;
       visMerke(null);
       tegnSnart();
       const finger = (e.originalEvent as PointerEvent).pointerType === "touch";
       const p: Position = [e.lngLat.lng, e.lngLat.lat];
       const { x, y } = e.point;
-      if (cb.current.onTrykk(p, x, y, finger)) glemFlate();
+      const under = cb.current.naerSted(x, y);
+      const valg = kanVelgeBiter(p) && (!under || under.svak) ? bitvalg(kjentBit(p)) : null;
+      if (valg && foranVeien(valg, p, finger)) brukBit(p, valg);
+      else if (cb.current.onTrykk(p, x, y, finger)) glemFlate();
       else if (!cb.current.ramme) void trykkFlate(p, x, y, finger);
     };
+
+    /** Uten en valgt plass er et trykk på en vei veien, men en parkeringsplass går foran veien over den. */
+    const foranVeien = ({ bit, hva }: Bitvalg, p: Position, finger: boolean) => hva !== "ny" || bit.slag === "plass" || !veiVed(kart, cb.current.nett, p, finger);
 
     // Musepekeren viser hva et trykk vil gjøre.
     const fin = window.matchMedia("(pointer: fine)").matches;
     const over = (e: maplibregl.MapMouseEvent) => {
       if (!fin || pagar || stopp || e.originalEvent.buttons) return;
+      sistOver = e;
+      if (leter) return;
       const { x, y } = e.point;
       const p: Position = [e.lngLat.lng, e.lngLat.lat];
       const overMarkor = (e.originalEvent.target as Element | null)?.closest(".maplibregl-marker");
       const sted = overMarkor ? null : cb.current.naerSted(x, y);
+      if (!overMarkor && cb.current.aktiv && kanVelgeBiter(p) && (!sted || sted.svak)) {
+        const bit = kjentBit(p);
+        if (bit === undefined) {
+          setTimeout(() => {
+            if (borte || sistOver !== e) return;
+            void finnBit(p).then(() => !borte && !pagar && sistOver === e && kjentBit(p) !== undefined && over(e));
+          }, FLATE_VENT_MS);
+        }
+        const valg = bitvalg(bit);
+        if (valg && foranVeien(valg, p, false)) {
+          const { m2, slag, form } = valg.bit;
+          const hva = valg.hva === "med" ? { plass: "Ta med plassen", smal: "Ta med", vei: "Ta med veien" }[slag] : "Ta bort";
+          visMerke(valg.hva === "ny" ? `Ny plass · ${flatetekst(form)}` : `${hva} · ${visAreal(m2)}`, x, y);
+          if (bitUnder?.bit === valg.bit && bitUnder.hva === valg.hva) return;
+          glemFlate();
+          peker = null;
+          bitUnder = valg;
+          return tegnSnart();
+        }
+      }
       const t = sted || overMarkor || cb.current.ramme ? null : veiVed(kart, cb.current.nett, p, false);
       const hadde = peker?.stykke;
       peker = { stykke: t };
       visMerke(sted ? sted.tekst : t ? `Legg til veien · ${visMeter(Math.round(lengdeM(t)))}` : null, x, y);
       if (t || hadde) tegnSnart();
+      if (bitUnder) glemFlate();
       if (sted || overMarkor || t || !cb.current.aktiv || cb.current.ramme || meterPerPx(kart, p[1]) > FLATE_MPP) return glemFlate();
+      // Kartet leses fortsatt. Da vet vi ikke ennå om det er en bit her.
+      if (cb.current.velgBiter && kjentBit(p) === undefined) return glemFlate();
       const vis = (form: Form) => visMerke(`Ny plass · ${flatetekst(form)}`, x, y);
       if (flateUnder && iForm(flateUnder, p)) return vis(flateUnder);
       glemFlate();
@@ -607,7 +735,8 @@ export function Penn({
       }, FLATE_VENT_MS);
     };
     const ut = () => {
-      if (pagar) return;
+      sistOver = null;
+      if (pagar || leter) return;
       peker = null;
       glemFlate();
       visMerke(null);
@@ -618,11 +747,16 @@ export function Penn({
       const b = kart.getBounds();
       cb.current.nett.hent([b.getSouthWest().toArray(), b.getNorthEast().toArray()]);
       // Kartet rundt midten leses på forhånd, så flaten er klar når man trykker.
+      clearTimeout(forklokke);
+      forklokke = window.setTimeout(lesMidten, 250);
+    };
+    const lesMidten = () => {
       const midt = kart.getCenter();
-      if (meterPerPx(kart, midt.lat) <= FLATE_MPP) void finnFlate([midt.lng, midt.lat]);
+      if (meterPerPx(kart, midt.lat) > FLATE_MPP) return;
+      void finnBit([midt.lng, midt.lat]).then((b) => (b ? null : finnFlate([midt.lng, midt.lat])));
     };
     const ikkeMeny = (e: Event) => e.preventDefault();
-    const naer = () => (pagar || glir.length || peker?.stykke || flateUnder || vokser) && tegnSnart();
+    const naer = () => (pagar || glir.length || peker?.stykke || flateUnder || bitUnder || vokser) && tegnSnart();
 
     kart.on("mousedown", ned);
     kart.on("touchstart", ned);
@@ -636,6 +770,7 @@ export function Penn({
     return () => {
       borte = true;
       clearTimeout(flateklokke);
+      clearTimeout(forklokke);
       stopp?.();
       cancelAnimationFrame(bilde);
       kart.off("mousedown", ned);
