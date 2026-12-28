@@ -4,22 +4,6 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
-### Prøv den nye rutetegneren
-- Åpne en rute og trykk «Prøv ny rutetegner», eller lag en ny derfra. Den gamle tegneren virker som før.
-- Dra langs en vei, gjennom stedene eller rundt en plass, så forstår den hva du mener. Tok den feil, bytter du med ett
-  trykk. Du kan også bare trykke på steder og veier.
-- En plass tegner og retter du på tre måter: «Tegn rundt» (dra en strek rundt), «Punkter» (trykk hjørnene, eller dra i
-  dem som er der) og «Mal» (mal over). Hver av dem kan «Ta med» eller «Ta bort» (hold Skift for det andre).
-- Flaten går aldri mer enn omtrent en meter utenfor det du selv har tegnet. Bygg faller ut, og der kartet viser asfalten,
-  følger kanten den. Et trykk ved siden av gjør ingenting med plassen.
-- Velger du en lagret plass i lista, går kartet tett inn og verktøyene ligger klare. Angre tar ett grep om gangen.
-- «Mer» har resten: fast maskin, bytte for én natt, kopi, sammenslåing og rapport. Skal ruta deles, tegner du rundt det
-  som skal over i den nye.
-- Streken retter seg inn på veien og i kryssene. Finjuster ved å dra i punktene. På telefon
-  viser en lupe hvor punktet havner.
-- Kartet fyller hele skjermen. På telefon ligger ruta i et ark du drar opp.
-- Ett søk finner steder, kunder og adresser. Alt kan angres.
-
 ### Kort og telefonnummer til bommen
 - «Portkode» på stedet heter nå «Adkomst». Der kan du også skrive hvilket kort som åpner, eller nummeret man må ringe.
 - Har ikke alle kortet, eller er bare noen registrert på nummeret, velger du hvem. Setter du en annen på ruta, for

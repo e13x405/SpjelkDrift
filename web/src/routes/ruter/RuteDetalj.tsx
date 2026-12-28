@@ -93,9 +93,6 @@ export function RuteDetalj({
               <Link to="/ruter/$id" params={{ id: r.id }} className={hovedKnappKlasse}>
                 Endre ruta
               </Link>
-              <Link to="/ruter/$id/tegn" params={{ id: r.id }} className="grid min-h-12 place-items-center px-2 text-sm font-medium text-link hover:underline">
-                Prøv ny rutetegner
-              </Link>
             </div>
           )}
         </div>
