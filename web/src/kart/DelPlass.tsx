@@ -1,7 +1,7 @@
 // Del en plass mellom to kunder: korte kutt i kartet, og bitene man velger blir et nytt sted med sin egen kunde.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Geometry } from "geojson";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { kunderQuery, lagreSted, leggIListe } from "../lib/drift";
 import { visAreal } from "../lib/geo";
 import type { Sted, StedInn } from "../lib/typer";
@@ -25,7 +25,7 @@ export interface Deling {
 
 /** Bitene, kuttene og hvem som får hva. */
 export function DelKart({ form: o }: { form: OmradeForm }) {
-  const { biter, erNy, streker, kutt, apen, navn } = o.deling;
+  const { biter, erNy, streker, kutt, apen, navn, gammelNavn } = o.deling;
   const geo = useMemo(
     () => ({
       type: "FeatureCollection" as const,
@@ -56,7 +56,7 @@ export function DelKart({ form: o }: { form: OmradeForm }) {
           <Markor key={i} lon={p[0]} lat={p[1]} onKlikk={() => o.deling.bytt(i)}>
             <button type="button" title="Trykk for å bytte hvem biten hører til" className="flex min-h-12 items-center gap-2 rounded-control border border-line bg-surface px-2.5 text-sm font-semibold">
               <span className={"size-3 shrink-0 rounded-full " + (erNy[i] ? "bg-warn" : "bg-action")} />
-              <span className="max-w-32 truncate">{erNy[i] ? navn.trim() || "Ny del" : o.deling.sted}</span>
+              <span className="max-w-32 truncate">{erNy[i] ? navn.trim() || "Ny del" : gammelNavn?.trim() || o.deling.sted}</span>
             </button>
           </Markor>
         ))}
@@ -64,32 +64,49 @@ export function DelKart({ form: o }: { form: OmradeForm }) {
   );
 }
 
+/** Det som fylles ut for én av de to delene. Fargen er den samme som i kartet. */
+function Delen({ farge, tittel, areal, children }: { farge: string; tittel: string; areal: number; children: ReactNode }) {
+  return (
+    <fieldset className="space-y-2 border-t border-line pt-3">
+      <legend className="sr-only">{tittel}</legend>
+      <div className="flex items-center gap-2 text-sm">
+        <span className={"size-3 shrink-0 rounded-full " + farge} />
+        <span aria-hidden className="min-w-0 flex-1 font-semibold">{tittel}</span>
+        <span className="tall">{visAreal(areal)}</span>
+      </div>
+      {children}
+    </fieldset>
+  );
+}
+
 export function DelPanel({ form: o, deling }: { form: OmradeForm; deling: Deling }) {
   const queryClient = useQueryClient();
   const kunder = useQuery(kunderQuery);
-  const { deler, biter, kutt, apen, kunde, navn } = o.deling;
+  const { deler, biter, kutt, apen, kunde, navn, gammelKunde, gammelNavn } = o.deling;
+  const forKunde = gammelKunde ?? deling.inn.customer_id ?? "";
+  const forNavn = gammelNavn ?? deling.inn.name;
   const kundevalg = useMemo(
     () =>
       (kunder.data ?? [])
-        .filter((k) => !k.archived && k.id !== deling.inn.customer_id)
+        .filter((k) => !k.archived || k.id === deling.inn.customer_id)
         .map((k) => ({ id: k.id, navn: k.name, detalj: [k.customer_number, k.address].filter(Boolean).join(" · ") || undefined })),
     [kunder.data, deling.inn.customer_id],
   );
-  function velgKunde(id: string) {
-    // Navnet følger kunden til man har skrevet noe eget.
-    const forrige = kunder.data?.find((k) => k.id === kunde)?.name ?? "";
-    const ny = kunder.data?.find((k) => k.id === id)?.name ?? "";
-    o.deling.sett({ kunde: id, navn: !navn.trim() || navn === forrige ? ny : navn });
+  /** Navnet følger kunden når det er tomt eller er navnet til forrige kunde. */
+  function navnEtter(navnNa: string, fraKunde: string, tilKunde: string) {
+    const av = (id: string) => kunder.data?.find((k) => k.id === id)?.name ?? "";
+    return !navnNa.trim() || navnNa === av(fraKunde) ? av(tilKunde) || navnNa : navnNa;
   }
 
-  // Uten eget navn får den nye delen navnet til den gamle med «2» bak.
-  const nyttNavn = navn.trim() || `${deling.sted.name} 2`;
+  // Uten eget navn beholder den gamle navnet sitt, og den nye får det samme med «2» bak.
+  const beholdtNavn = forNavn.trim() || deling.inn.name;
+  const nyttNavn = navn.trim() || `${beholdtNavn} 2`;
   const del = useMutation({
     meta: { melding: "Plassen er delt" },
     mutationFn: async () => {
       if (!deler) throw new Error("Sett et kutt først");
       const form = (g: Geometry) => ({ geometry: { ...g }, lat: null, lon: null });
-      const gammel = await lagreSted(deling.sted.id, { ...deling.inn, ...form(deler.beholdes) });
+      const gammel = await lagreSted(deling.sted.id, { ...deling.inn, name: beholdtNavn, customer_id: forKunde || null, ...form(deler.beholdes) });
       try {
         const ny = await lagreSted(null, {
           name: nyttNavn,
@@ -131,21 +148,15 @@ export function DelPanel({ form: o, deling }: { form: OmradeForm; deling: Deling
       {kutt.length > 0 && !apen && <p className="text-sm text-muted">Går skillet i vinkel, dra i den lille prikken midt på kuttet.</p>}
       {deler && (
         <>
-          <dl className="space-y-1 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="size-3 shrink-0 rounded-full bg-action" />
-              <dt className="min-w-0 flex-1 truncate">{deling.sted.name} beholder</dt>
-              <dd className="tall">{visAreal(arealAv(deler.beholdes))}</dd>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="size-3 shrink-0 rounded-full bg-warn" />
-              <dt className="min-w-0 flex-1 truncate">{navn.trim() || "Ny del"} får</dt>
-              <dd className="tall">{visAreal(arealAv(deler.ny))}</dd>
-            </div>
-          </dl>
+          <Delen farge="bg-action" tittel="Beholder historikken" areal={arealAv(deler.beholdes)}>
+            <Velger etikett="Kunde" tomValg="Ingen kunde" plassholder="Søk kunde" valg={kundevalg} verdi={forKunde} onVelg={(id) => o.deling.sett({ gammelKunde: id, gammelNavn: navnEtter(forNavn, forKunde, id) })} />
+            <Field label="Navn" placeholder={deling.inn.name} value={forNavn} maxLength={120} onChange={(e) => o.deling.sett({ gammelNavn: e.target.value })} />
+          </Delen>
+          <Delen farge="bg-warn" tittel="Ny del" areal={arealAv(deler.ny)}>
+            <Velger etikett="Kunde" tomValg="Ingen kunde" plassholder="Søk kunde" valg={kundevalg} verdi={kunde} onVelg={(id) => o.deling.sett({ kunde: id, navn: navnEtter(navn, kunde, id) })} />
+            <Field label="Navn" placeholder={`${beholdtNavn} 2`} value={navn} maxLength={120} onChange={(e) => o.deling.sett({ navn: e.target.value })} />
+          </Delen>
           <SecondaryButton onClick={o.deling.byttAlle}>Bytt sider</SecondaryButton>
-          <Velger etikett="Kunde for den nye delen" tomValg="Ingen kunde" plassholder="Søk kunde" valg={kundevalg} verdi={kunde} onVelg={velgKunde} />
-          <Field label="Navn på den nye delen" placeholder={`${deling.sted.name} 2`} value={navn} maxLength={120} onChange={(e) => o.deling.sett({ navn: e.target.value })} />
         </>
       )}
       <ErrorText>{del.error?.message}</ErrorText>
