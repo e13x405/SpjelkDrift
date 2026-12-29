@@ -15,6 +15,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Kartsok } from "./Kartsok";
 import type { Lag } from "./lag";
 import { grunnstil, kartkilder, lagreGrunnkart, lagretGrunnkart, lagreUtsnitt, NORGE, roligStil, sistUtsnitt, type Grunnkart } from "./grunnkart";
+import { tegnbar } from "./ryddFlate";
 
 maplibregl.setWorkerUrl(arbeidstrad);
 
@@ -168,7 +169,7 @@ export function GeoJsonLag({
 
   useEffect(() => {
     if (!kart) return;
-    const kilde: GeoJSONSourceSpecification = { type: "geojson", data };
+    const kilde: GeoJSONSourceSpecification = { type: "geojson", data: tegnbar(data) };
     kart.addSource(id, kilde);
     for (const l of lag) kart.addLayer({ ...l, source: id } as LayerSpecification);
     return () => {
@@ -183,7 +184,7 @@ export function GeoJsonLag({
   useEffect(() => {
     if (!kart) return;
     const kilde = kart.getSource(id) as maplibregl.GeoJSONSource | undefined;
-    kilde?.setData(data);
+    kilde?.setData(tegnbar(data));
   }, [kart, id, data]);
 
   return null;

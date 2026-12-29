@@ -4,6 +4,10 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Rar fargelegging i kartet
+- Et område kunne få skjeve fargefelt tvers over hus og plen når en øy gikk utenfor kanten, eller to hjørner var
+  dratt over hverandre. Nå farges bare selve området.
+
 ### Del en plass mellom to kunder
 - Deler to kunder samme parkering, kan du tegne hele plassen og dele den etterpå. Trykk «Form» på stedet i ruta (eller
   «Endre» på stedet), så «Del plassen mellom to kunder», og sett et kutt med to trykk i kartet. Kuttet gjelder
