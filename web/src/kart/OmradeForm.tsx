@@ -23,8 +23,11 @@ interface Delvalg {
   byttet: number[];
   kunde: string;
   navn: string;
+  /** Kunde og navn på stedet som deles. Null: som før. */
+  gammelKunde: string | null;
+  gammelNavn: string | null;
 }
-const ingenDeling: Delvalg = { kutt: [], apen: null, byttet: [], kunde: "", navn: "" };
+const ingenDeling: Delvalg = { kutt: [], apen: null, byttet: [], kunde: "", navn: "", gammelKunde: null, gammelNavn: null };
 interface Tilstand {
   /** Området tilstanden gjelder. Byttes området, er ingenting valgt. */
   nokkel: string | null;
@@ -102,14 +105,14 @@ export function useOmradeForm(omrade: { key: string; geometry: Geometry; navn?: 
     aktiv: aktiv !== null, former, tegn: tegner === "del" ? delTegning : tegn, tegner, valgt, valgtRing, velg, start, avbryt, ferdig, slettValgt,
     kanFerdig: medNy !== null,
     deling: {
-      deler, erNy, kunde: delvalg.kunde, navn: delvalg.navn,
+      deler, erNy, kunde: delvalg.kunde, navn: delvalg.navn, gammelKunde: delvalg.gammelKunde, gammelNavn: delvalg.gammelNavn,
       biter: oppdelt?.biter ?? [], streker: oppdelt?.streker ?? [], kutt: delvalg.kutt, apen: delvalg.apen,
       settKutt: nyttKutt,
       /** Navnet på stedet som deles. */
       sted: omrade?.navn ?? "",
       bytt: (i: number) => setDelvalg((d) => ({ ...d, byttet: d.byttet.includes(i) ? d.byttet.filter((x) => x !== i) : [...d.byttet, i] })),
       byttAlle: () => setDelvalg((d) => ({ ...d, byttet: (oppdelt?.biter ?? []).map((_, i) => i).filter((i) => !d.byttet.includes(i)) })),
-      sett: (v: { kunde?: string; navn?: string }) => setDelvalg((d) => ({ ...d, ...v })),
+      sett: (v: Partial<Pick<Delvalg, "kunde" | "navn" | "gammelKunde" | "gammelNavn">>) => setDelvalg((d) => ({ ...d, ...v })),
     },
     /** Øya er tegnet ferdig, men ligger utenfor området. */
     utenfor: tegner === "oy" && ny.length >= 3 && !medNy,
