@@ -282,11 +282,13 @@ pub async fn start(
         super::kundevarsel::changed(&mut tx, ctx.org_id, e.id).await?;
     }
 
+    // Uten kolonne i ON CONFLICT: tabellen er også unik på (organization_id, id), og to like starter samtidig kan
+    // støte sammen der først.
     let inserted = sqlx::query!(
         r#"INSERT INTO trips (id, organization_id, user_id, route_id, started_at, ended_at, ended_auto)
            SELECT $1, $2, $3, $4, $5, CASE WHEN n.later THEN $5 END, n.later
              FROM (SELECT EXISTS (SELECT 1 FROM trips WHERE user_id = $3 AND started_at > $5) AS later) n
-           ON CONFLICT (id) DO NOTHING"#,
+           ON CONFLICT DO NOTHING"#,
         input.id,
         ctx.org_id,
         ctx.user.id,
@@ -917,7 +919,7 @@ pub async fn new_stop(
         r#"INSERT INTO sites (id, organization_id, name, address, position, note)
            VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($6::float8, $5::float8), 4326),
                    'Lagt til av sjåføren under tur. Sjekk navn og kunde.')
-           ON CONFLICT (id) DO NOTHING"#,
+           ON CONFLICT DO NOTHING"#,
         input.id,
         ctx.org_id,
         name,

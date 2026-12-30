@@ -9,6 +9,9 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
   ting som mangler i stedet for å forsvinne ut av siden.
 - Når du lager en rute, synes områdene på andre ruter bedre i kartet, så du ser hva du kan trykke på.
 
+### Start av tur
+- Ble starten av en tur sendt to ganger på likt, kunne den ene gi feilmelding i appen. Nå gir begge samme tur.
+
 ### Rar fargelegging i kartet
 - Et område kunne få skjeve fargefelt tvers over hus og plen når en øy gikk utenfor kanten, eller to hjørner var
   dratt over hverandre. Nå farges bare selve området.
