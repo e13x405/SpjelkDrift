@@ -224,6 +224,16 @@ impl Outcome {
     }
 }
 
+/// Én advarsel per linje. Er det mange, sier vi hvor mange som ikke er med, så feltet ikke fyller hele siden.
+fn warning_text(warnings: &[&String]) -> String {
+    const MAX: usize = 12;
+    let mut lines: Vec<String> = warnings.iter().take(MAX).map(|w| w.to_string()).collect();
+    if warnings.len() > MAX {
+        lines.push(format!("… og {} til. Se «Å fakturere».", warnings.len() - MAX));
+    }
+    lines.join("\n")
+}
+
 /// Sesongen starter 1. juli, så en vinter aldri deles i to.
 fn season_start(d: NaiveDate) -> NaiveDate {
     let year = if d.month() >= 7 { d.year() } else { d.year() - 1 };
@@ -1176,7 +1186,7 @@ pub async fn pdf(
     if !warnings.is_empty() {
         pdf.banner(
             "Sjekk før du fakturerer",
-            &warnings.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" · "),
+            &warning_text(&warnings),
             color::CRIT,
             color::CRIT_BG,
         );

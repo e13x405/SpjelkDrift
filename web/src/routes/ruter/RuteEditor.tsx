@@ -231,11 +231,12 @@ function Skjema({ rute, steder }: { rute: Rute | null; steder: Sted[] }) {
       type: "FeatureCollection" as const,
       features: steder.flatMap((s) => {
         const geometry = s.id === omrade?.id ? omrade.geometry : stedGeometri(s);
-        const tilstand = med.has(s.id) ? "med" : paAndre.has(s.id) ? "andre" : "uten";
+        // Mens man legger til, kan alle stedene trykkes på, så de på andre ruter er ikke dempet.
+        const tilstand = med.has(s.id) ? "med" : !paAndre.has(s.id) ? "uten" : meny ? "oversikt" : "andre";
         return geometry ? [{ type: "Feature" as const, id: s.id, properties: { id: s.id, tilstand }, geometry }] : [];
       }).concat(nytt),
     };
-  }, [steder, valgte, alleRuter.data, rute?.id, omrade?.id, omrade?.geometry]);
+  }, [steder, valgte, alleRuter.data, rute?.id, omrade?.id, omrade?.geometry, meny]);
   const veksle = (id: string) => setValgte((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const flytt = (i: number, d: -1 | 1) => setOrden(flyttElement(rekkefolge, i, i + d));
   const dra = useDraOmsortering((fra, til) => setOrden(flyttElement(rekkefolge, fra, til)));

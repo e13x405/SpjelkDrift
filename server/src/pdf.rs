@@ -800,9 +800,10 @@ impl Pdf {
         self.space(6.0);
     }
 
-    /// Statusfelt over hele bredden: en tydelig overskrift og en linje under, med en kraftig strek til venstre.
+    /// Statusfelt over hele bredden: en tydelig overskrift og teksten under, med en kraftig strek til venstre.
     pub fn banner(&mut self, headline: &str, sub: &str, fg: &'static str, bg: &'static str) {
-        let h = 58.0;
+        let lines = wrap(sub, Weight::Regular, 9.5, CONTENT_W - 32.0);
+        let h = 58.0 + 13.0 * (lines.len().max(1) - 1) as f32;
         self.ensure(h + 8.0);
         let y = self.y;
         self.ops().push(Op::Rect {
@@ -827,14 +828,16 @@ impl Pdf {
             color: fg,
             text: headline.to_string(),
         });
-        self.ops().push(Op::Text {
-            x: MARGIN + 20.0,
-            y: y + 44.0,
-            weight: Weight::Regular,
-            size: 9.5,
-            color: color::TEXT,
-            text: sub.to_string(),
-        });
+        for (i, line) in lines.into_iter().enumerate() {
+            self.ops().push(Op::Text {
+                x: MARGIN + 20.0,
+                y: y + 44.0 + 13.0 * i as f32,
+                weight: Weight::Regular,
+                size: 9.5,
+                color: color::TEXT,
+                text: line,
+            });
+        }
         self.y += h + 10.0;
     }
 
@@ -847,6 +850,7 @@ impl Pdf {
         let gap = 8.0;
         let h = 64.0;
         let w = (CONTENT_W - gap * (items.len() as f32 - 1.0)) / items.len() as f32;
+        let size = figure_size(items.iter().map(|i| i.0.as_str()), w - 24.0);
         self.ensure(h + 6.0);
         let y = self.y;
         for (i, (value, label, value_color, bg)) in items.iter().enumerate() {
@@ -856,7 +860,7 @@ impl Pdf {
                 x: x + 12.0,
                 y: y + 32.0,
                 weight: Weight::Bold,
-                size: 24.0,
+                size,
                 color: value_color,
                 text: value.clone(),
             });
@@ -1357,6 +1361,14 @@ impl Pdf {
     }
 }
 
+/// Størrelsen på nøkkeltallene: 24 punkt, eller så mye mindre at det lengste får plass i boksen. Lik for hele raden.
+fn figure_size<'a>(values: impl Iterator<Item = &'a str>, width: f32) -> f32 {
+    let widest = values
+        .map(|v| text_width(v, Weight::Bold, 24.0))
+        .fold(0.0_f32, f32::max);
+    if widest > width { 24.0 * width / widest } else { 24.0 }
+}
+
 /// Skjæret fra logoen, `half` punkter til hver side og dreid `angle` radianer med klokka fra rett opp.
 fn blade_mark(x: f32, y: f32, half: f32, angle: f32, color: &'static str) -> Op {
     let (sin, cos) = angle.sin_cos();
@@ -1608,6 +1620,14 @@ mod tests {
         assert_eq!(bilder, 5, "HEIC hoppes over");
         let bytes = pdf.render().unwrap();
         assert!(bytes.starts_with(b"%PDF-"));
+    }
+
+    #[test]
+    fn store_belop_far_plass_i_boksen() {
+        let w = 140.0;
+        assert_eq!(figure_size(["10", "14"].into_iter(), w), 24.0);
+        let size = figure_size(["1 029 360,00 kr", "10"].into_iter(), w);
+        assert!(text_width("1 029 360,00 kr", Weight::Bold, size) <= w + 0.1);
     }
 
     #[test]
