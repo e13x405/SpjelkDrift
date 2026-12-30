@@ -504,11 +504,15 @@ async fn lenken_viser_bare_kundens_egne_steder(pool: PgPool) {
     assert_eq!(s, StatusCode::OK);
     assert_eq!(side["sites"].as_array().unwrap().len(), 2, "{side}");
     assert_eq!(side["customer_name"], "Lia borettslag");
+    // Klokkeslettene tas ut først: «18:52:59.9» ligner på en koordinat.
+    let mut uten_tid = side.clone();
+    uten_tid["started_at"] = Value::Null;
+    for sted in uten_tid["sites"].as_array_mut().unwrap() {
+        sted["done_at"] = Value::Null;
+    }
+    let uten_tid = uten_tid.to_string();
     for hemmelig in ["Nabo", "Ole", "Hemmelig", "10.7", "59.9", "lat"] {
-        assert!(
-            !side.to_string().contains(hemmelig),
-            "«{hemmelig}» skal ikke være med: {side}"
-        );
+        assert!(!uten_tid.contains(hemmelig), "«{hemmelig}» skal ikke være med: {side}");
     }
     let pdf = async |t: &str| {
         let req = Request::get(format!("/api/delt/tur/{t}/rapport"))
