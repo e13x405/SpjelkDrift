@@ -4,6 +4,11 @@ Eneste kilde for versjoner. Appene viser «Hva er nytt» herfra.
 
 ## Ikke utgitt
 
+### Fakturagrunnlag og ny rute
+- Store beløp øverst i fakturagrunnlaget (PDF) går ikke lenger ut av boksen, og «Sjekk før du fakturerer» får én linje per
+  ting som mangler i stedet for å forsvinne ut av siden.
+- Når du lager en rute, synes områdene på andre ruter bedre i kartet, så du ser hva du kan trykke på.
+
 ### Rar fargelegging i kartet
 - Et område kunne få skjeve fargefelt tvers over hus og plen når en øy gikk utenfor kanten, eller to hjørner var
   dratt over hverandre. Nå farges bare selve området.
